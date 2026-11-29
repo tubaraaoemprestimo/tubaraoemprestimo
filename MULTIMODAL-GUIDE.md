@@ -63,7 +63,7 @@ A IA agora processa **áudio, imagens e documentos** enviados no WhatsApp:
 Conecte no servidor e monitore em tempo real:
 
 ```bash
-ssh -i ssh-key-2026-02-12.key ubuntu@136.248.115.113
+ssh -i ssh-key-2026-02-12.key ubuntu@150.230.226.76
 cd ~/backend/backend
 pm2 logs tubarao-backend --lines 0
 ```

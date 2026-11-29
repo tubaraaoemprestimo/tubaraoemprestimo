@@ -117,10 +117,10 @@ cd "J:\AREA DE TRABALHO\Projetos\TUBARÃO EMPRÉSTIMOS LTDA\backend"
 npm run build
 
 # Upload para servidor
-scp -i ssh-key-2026-02-12.key dist/routes/whatsappStatus.js ubuntu@136.248.115.113:/home/ubuntu/backend/backend/dist/routes/whatsappStatus.js
+scp -i ssh-key-2026-02-12.key dist/routes/whatsappStatus.js ubuntu@150.230.226.76:/home/ubuntu/backend/backend/dist/routes/whatsappStatus.js
 
 # Reiniciar backend
-ssh ubuntu@136.248.115.113 "pm2 restart tubarao-backend"
+ssh ubuntu@150.230.226.76 "pm2 restart tubarao-backend"
 ```
 
 ---
@@ -186,7 +186,7 @@ Sem erros nos logs após correção
 
 ## 📊 Informações Técnicas
 
-**Servidor:** 136.248.115.113
+**Servidor:** 150.230.226.76
 **Backend:** PM2 process `tubarao-backend` (PID 968030)
 **Evolution API:** Docker container `evolution_api` (v2.3.7)
 **PostgreSQL Evolution:** Docker container `evolution_postgres` (172.18.0.2:5432)

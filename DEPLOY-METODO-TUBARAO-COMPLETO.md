@@ -398,7 +398,7 @@ DATABASE_URL=postgresql://postgres:tubarao123@localhost:5432/tubarao_db
 
 **Logs em produção**:
 ```bash
-ssh ubuntu@136.248.115.113
+ssh ubuntu@150.230.226.76
 pm2 logs tubarao-backend --lines 100
 ```
 

@@ -29,8 +29,16 @@ A rede corporativa bloqueia conexões de saída diretas (portas 22, 80, etc.). O
 1. **Túnel SSH (`tubarao-ssh`):**
    - Rota: `ssh.tubaraoemprestimo.com.br` -> `localhost:22`
    - Permite conectar via SSH a partir de qualquer rede usando `cloudflared access ssh`.
-   - Configuração local em `~/.ssh/config`:
+   - Configuração local em `~/.ssh/config` (atualizada em 29/11/2026):
      ```ssh
+     # Acesso direto pelo IP público (porta 22): ssh tubarao
+     Host tubarao tubarao-v2
+         HostName 150.230.226.76
+         User ubuntu
+         IdentityFile "C:\Users\Jefferson Santos\Documents\Projetos\tubaraoemprestimo-main\ssh-key-2026-02-12.key"
+         IdentitiesOnly yes
+
+     # Pelo Cloudflare Tunnel (redes que bloqueiam a porta 22): ssh tubarao-vm
      Host tubarao-vm
          HostName ssh.tubaraoemprestimo.com.br
          User ubuntu

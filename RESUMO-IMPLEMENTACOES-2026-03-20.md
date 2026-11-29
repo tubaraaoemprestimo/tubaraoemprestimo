@@ -363,7 +363,7 @@ Obrigado pelo seu feedback. Qualquer dúvida, estamos à disposição!
 - ✅ Migrações de banco executadas
 - ✅ Prisma Client regenerado
 - ✅ Sistema funcionando 100%
-- ✅ Servidor: 136.248.115.113
+- ✅ Servidor: 150.230.226.76
 
 ---
 
@@ -494,7 +494,7 @@ Para dúvidas ou problemas:
 - Verificar status: `pm2 status`
 - Reiniciar se necessário: `pm2 restart tubarao-backend`
 
-**Servidor:** ubuntu@136.248.115.113
+**Servidor:** ubuntu@150.230.226.76
 **Banco:** PostgreSQL (tubarao_db)
 **Backend:** Node.js + Express (porta 3000)
 **Frontend:** React + Vite

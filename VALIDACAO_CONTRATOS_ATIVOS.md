@@ -301,7 +301,7 @@ CREATE INDEX "loans_next_payment_date_idx" ON "loans"("next_payment_date");
 
 1. Verificar logs do backend:
    ```bash
-   ssh ubuntu@136.248.115.113
+   ssh ubuntu@150.230.226.76
    pm2 logs tubarao-backend
    ```
 

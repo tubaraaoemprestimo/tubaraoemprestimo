@@ -78,7 +78,7 @@ status: needsAcceptance ? 'PENDING_ACCEPTANCE' : 'APPROVED'
 
 ```bash
 # 1. Conectar
-ssh -i ssh-key-2026-02-12.key ubuntu@136.248.115.113
+ssh -i ssh-key-2026-02-12.key ubuntu@150.230.226.76
 
 # 2. Backup manual
 pg_dump -U postgres tubarao_db > /home/ubuntu/backups/manual_bugs_criticos_$(date +%Y%m%d_%H%M%S).sql

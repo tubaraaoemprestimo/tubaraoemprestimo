@@ -45,7 +45,7 @@ Validar que o fluxo completo de solicitação e envio de documentos funciona sem
 **Validação Backend:**
 ```bash
 # Verificar logs do PM2
-ssh ubuntu@136.248.115.113
+ssh ubuntu@150.230.226.76
 pm2 logs tubarao-backend --lines 50
 ```
 

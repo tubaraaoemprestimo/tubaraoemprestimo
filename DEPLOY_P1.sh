@@ -1,9 +1,9 @@
 #!/bin/bash
 # DEPLOY P1: Baixa Manual e Quitação Total
-# Execute este script no servidor: ubuntu@136.248.115.113
+# Execute este script no servidor: ubuntu@150.230.226.76
 
 echo "=== DEPLOY P1: Baixa Manual + Quitação Total ==="
-echo "Servidor: ubuntu@136.248.115.113"
+echo "Servidor: ubuntu@150.230.226.76"
 echo "Data: $(date)"
 echo ""
 

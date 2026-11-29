@@ -13,7 +13,7 @@ O Tubarão Empréstimos é uma plataforma fintech (Progressive Web App - PWA) de
 - **Frontend (PWA)**: React 18 + Vite + TailwindCSS. Interface responsiva, dividida entre área pública/cliente (assistente wizard) e Painel Administrativo.
 - **Backend (API REST)**: Node.js + Express + TypeScript. Responsável por regras de negócio, integrações e segurança.
 - **Banco de Dados**: PostgreSQL gerenciado via Prisma ORM.
-- **Infraestrutura**: Servidor Ubuntu (136.248.115.113) gerenciado via PM2. Backups automáticos via Cron.
+- **Infraestrutura**: Servidor Ubuntu (150.230.226.76) gerenciado via PM2. Backups automáticos via Cron.
 
 ### Stack Tecnológica Completa
 - **Frontend**: React 18.3.1, TypeScript 5.8, Vite 6.2, Tailwind CSS 3.4, React Router DOM 6.22, Recharts (gráficos), Lucide React (ícones), TipTap (editor HTML), Tesseract.js (OCR), Firebase (Push Notifications).

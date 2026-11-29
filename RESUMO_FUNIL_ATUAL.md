@@ -347,7 +347,7 @@ Registra compras confirmadas.
 - ✅ Responsivo em todos os dispositivos
 - ✅ Animações suaves
 - ✅ Sistema de sessionId persistente
-- ✅ API backend funcionando (servidor 136.248.115.113:3001)
+- ✅ API backend funcionando (servidor app-api.tubaraoemprestimo.com.br (porta 3001 só interna))
 - ✅ Banco de dados PostgreSQL configurado
 - ✅ Endpoints de tracking e analytics
 
@@ -413,9 +413,9 @@ Registra compras confirmadas.
 - 05-obrigado-final.mp4
 
 ### Servidor Backend
-- IP: 136.248.115.113
+- IP: 150.230.226.76
 - Porta: 3001
-- API Base: http://136.248.115.113:3001/api/funil
+- API Base: https://app-api.tubaraoemprestimo.com.br/api/funil
 
 ---
 
@@ -433,7 +433,7 @@ http://localhost:5173/funil
 ### Backend
 ```bash
 # Verificar status do servidor
-ssh root@136.248.115.113
+ssh ubuntu@150.230.226.76
 pm2 status
 
 # Ver logs

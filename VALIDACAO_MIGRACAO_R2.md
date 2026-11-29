@@ -352,7 +352,7 @@ npx tsx scripts/migrate-all-media-to-r2.ts
 
 **Verificar logs do backend:**
 ```bash
-ssh ubuntu@136.248.115.113
+ssh ubuntu@150.230.226.76
 pm2 logs tubarao-backend
 ```
 

@@ -19,7 +19,7 @@
 
 ## 🖥️ Backend (Servidor Ubuntu)
 
-✅ **Servidor:** 136.248.115.113
+✅ **Servidor:** 150.230.226.76
 ✅ **Git Pull:** Concluído (commit f5c7e35)
 ✅ **PM2 Restart:** Concluído (restart #168)
 ✅ **Status:** online

@@ -196,7 +196,7 @@ SELECT * FROM push_subscriptions WHERE user_id = 'SEU_USER_ID';
 
 **3. Verificar logs do backend**
 ```bash
-ssh ubuntu@136.248.115.113
+ssh ubuntu@150.230.226.76
 pm2 logs tubarao-backend --lines 50 | grep -i "push\|fcm"
 ```
 

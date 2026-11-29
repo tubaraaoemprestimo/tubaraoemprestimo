@@ -1,7 +1,7 @@
 # ✅ Validação Completa - Sistema em Produção
 **Data:** 2026-03-14 12:52 UTC
 **Commit:** c6762d3 (main)
-**Servidor:** 136.248.115.113:3001
+**Servidor:** app-api.tubaraoemprestimo.com.br (porta 3001 só interna)
 **Status:** 100% OPERACIONAL
 
 ---
@@ -184,7 +184,7 @@
 
 ### Monitoramento
 - PM2 logs: `pm2 logs tubarao-backend --lines 100`
-- Health check: `curl http://136.248.115.113:3001/api/health`
+- Health check: `curl https://app-api.tubaraoemprestimo.com.br/api/health`
 - Vercel deploy: https://www.tubaraoemprestimo.com.br
 
 ---

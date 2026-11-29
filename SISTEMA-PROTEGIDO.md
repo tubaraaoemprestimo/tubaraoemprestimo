@@ -97,26 +97,26 @@ const systemPrompt = `${adminPrompt}\n\n${contextData}`; // Admin PRIMEIRO
 
 ### Backup manual:
 ```bash
-ssh -i ssh-key-2026-02-12.key ubuntu@136.248.115.113
+ssh -i ssh-key-2026-02-12.key ubuntu@150.230.226.76
 ~/backup-tubarao.sh
 ```
 
 ### Listar backups:
 ```bash
-ssh -i ssh-key-2026-02-12.key ubuntu@136.248.115.113
+ssh -i ssh-key-2026-02-12.key ubuntu@150.230.226.76
 ls -lh ~/backups/
 ```
 
 ### Restaurar backup:
 ```bash
-ssh -i ssh-key-2026-02-12.key ubuntu@136.248.115.113
+ssh -i ssh-key-2026-02-12.key ubuntu@150.230.226.76
 gunzip -c ~/backups/tubarao_db_YYYYMMDD_HHMMSS.sql.gz | PGPASSWORD=tubarao123 psql -U postgres -h localhost tubarao_db
 pm2 restart tubarao-backend
 ```
 
 ### Ver logs do backup:
 ```bash
-ssh -i ssh-key-2026-02-12.key ubuntu@136.248.115.113
+ssh -i ssh-key-2026-02-12.key ubuntu@150.230.226.76
 tail -f ~/backup.log
 ```
 

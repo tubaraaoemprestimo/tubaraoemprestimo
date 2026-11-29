@@ -33,19 +33,19 @@
 
 #### Fazer backup manual:
 ```bash
-ssh -i ssh-key-2026-02-12.key ubuntu@136.248.115.113
+ssh -i ssh-key-2026-02-12.key ubuntu@150.230.226.76
 ~/backup-tubarao.sh
 ```
 
 #### Listar backups disponíveis:
 ```bash
-ssh -i ssh-key-2026-02-12.key ubuntu@136.248.115.113
+ssh -i ssh-key-2026-02-12.key ubuntu@150.230.226.76
 ls -lh ~/backups/
 ```
 
 #### Restaurar backup:
 ```bash
-ssh -i ssh-key-2026-02-12.key ubuntu@136.248.115.113
+ssh -i ssh-key-2026-02-12.key ubuntu@150.230.226.76
 
 # 1. Listar backups
 ls -lh ~/backups/

@@ -94,7 +94,7 @@ COMMENT ON COLUMN lessons.attachments IS 'Array de objetos {name, url, type, siz
 
 **Executar:**
 ```bash
-ssh -i ssh-key-2026-02-12.key ubuntu@136.248.115.113
+ssh -i ssh-key-2026-02-12.key ubuntu@150.230.226.76
 cd /home/ubuntu/backend/backend
 PGPASSWORD='tubarao123' psql -h localhost -U postgres -d tubarao_db -f migrations/add_lesson_rich_content.sql
 ```
@@ -471,7 +471,7 @@ mkdir -p migrations
 # Criar arquivo add_lesson_rich_content.sql com o SQL acima
 
 # Executar no servidor
-ssh -i ../ssh-key-2026-02-12.key ubuntu@136.248.115.113
+ssh -i ../ssh-key-2026-02-12.key ubuntu@150.230.226.76
 cd /home/ubuntu/backend/backend
 PGPASSWORD='tubarao123' psql -h localhost -U postgres -d tubarao_db -f migrations/add_lesson_rich_content.sql
 
@@ -526,7 +526,7 @@ Co-Authored-By: Claude Opus 4.6 <noreply@anthropic.com>"
 git push origin main
 
 # Deploy backend
-ssh -i ssh-key-2026-02-12.key ubuntu@136.248.115.113
+ssh -i ssh-key-2026-02-12.key ubuntu@150.230.226.76
 cd /home/ubuntu/backend/backend
 git pull origin main
 npm install

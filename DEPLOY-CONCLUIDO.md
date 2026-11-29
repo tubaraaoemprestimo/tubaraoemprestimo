@@ -31,7 +31,7 @@ git commit -m "fix: corrige bugs críticos de aprovação e referências"
 git push origin main
 
 # 2. No servidor
-ssh ubuntu@136.248.115.113
+ssh ubuntu@150.230.226.76
 cd /home/ubuntu/backend/backend
 git stash
 git pull origin main

@@ -127,7 +127,7 @@
 - ✅ Prisma Client regenerado
 - ✅ TypeScript compilado
 - ✅ PM2 reiniciado
-- ✅ Servidor: `136.248.115.113:3001`
+- ✅ Servidor: `app-api.tubaraoemprestimo.com.br (porta 3001 só interna)`
 
 ### Frontend (Vercel)
 - ✅ Build concluído
