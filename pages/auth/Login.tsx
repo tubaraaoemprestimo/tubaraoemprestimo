@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { User, Lock, ArrowRight, ShieldCheck, ScanFace, AlertCircle, Smartphone, Mail, Loader2, CheckCircle2, X, Fingerprint } from 'lucide-react';
+import { User, Lock, ArrowRight, ShieldCheck, ScanFace, AlertCircle, Smartphone, Mail, Loader2, CheckCircle2, X, Fingerprint, MapPin } from 'lucide-react';
 import { Button } from '../../components/Button';
 import { Logo } from '../../components/Logo';
 import { apiService } from '../../services/apiService';
@@ -22,6 +22,29 @@ export const Login: React.FC = () => {
   const [offerBio, setOfferBio] = useState<null | { user: any; go: string }>(null);
   const [bioActivating, setBioActivating] = useState(false);
   const [bioActivateError, setBioActivateError] = useState<string | null>(null);
+  // 📍 Localização obrigatória para clientes entrarem
+  const [locationBlocked, setLocationBlocked] = useState<null | 'unsupported' | 'denied' | 'unavailable' | 'timeout' | 'server'>(null);
+
+  const LOCATION_MESSAGES: Record<string, string> = {
+    denied: 'Você bloqueou a localização. Libere a permissão de localização e toque em Entrar de novo.',
+    unavailable: 'Não conseguimos pegar sua localização. Ligue o GPS (Localização) do celular e toque em Entrar de novo.',
+    timeout: 'A localização demorou para responder. Ligue o GPS, vá para perto de uma janela e toque em Entrar de novo.',
+    unsupported: 'Este navegador não informa localização. Use o Chrome (Android) ou o Safari (iPhone).',
+    server: 'Para entrar, ligue a Localização (GPS) do celular e permita a localização para o app.',
+  };
+
+  const getRequiredLocation = async (): Promise<{ location: { latitude: number; longitude: number; accuracy: number } | null; reason?: string }> => {
+    if (IS_DEMO) return { location: null };
+    const r = await antifraudService.requireLocation();
+    if (r.ok === true) { setLocationBlocked(null); return { location: r.location }; }
+    return { location: null, reason: r.reason };
+  };
+
+  const showLocationBlock = (reason?: string) => {
+    const key = (reason as any) || 'server';
+    setLocationBlocked(key);
+    setError(LOCATION_MESSAGES[key] || LOCATION_MESSAGES.server);
+  };
 
   // Modal Esqueceu Senha
   const [forgotPasswordOpen, setForgotPasswordOpen] = useState(false);
@@ -71,19 +94,15 @@ export const Login: React.FC = () => {
     setLoading(true);
     setError(null);
 
-    // Captura localização ANTES de qualquer outra operação (skip em DEMO)
-    let locationData: { latitude: number; longitude: number; accuracy: number } | null = null;
-    if (!IS_DEMO) {
-      try {
-        locationData = await antifraudService.requestLocation();
-        console.log('[Antifraud] Location captured:', locationData);
-      } catch (e) {
-        console.log('[Antifraud] Location request failed or denied', e);
-      }
-    }
+    // Captura localização ANTES do login: o servidor barra cliente sem GPS (admin passa).
+    const { location: locationData, reason: locationReason } = await getRequiredLocation();
 
     try {
-      const result = await apiService.auth.signIn(creds) as any;
+      const result = await apiService.auth.signIn({ ...creds, location: locationData, locationError: locationReason }) as any;
+      if (!result.user && (result.error as any)?.code === 'LOCATION_REQUIRED') {
+        showLocationBlock(locationReason);
+        return;
+      }
       if (result.user) {
         // Antifraud Log com localização capturada (skip em DEMO)
         if (!IS_DEMO) {
@@ -163,7 +182,13 @@ export const Login: React.FC = () => {
     }
     setIsScanning(true);
     setError(null);
-    const result = await biometricService.login();
+    const { location: bioLocation, reason: bioLocationReason } = await getRequiredLocation();
+    const result = await biometricService.login(bioLocation, bioLocationReason);
+    if (!result.success && result.locationRequired) {
+      setIsScanning(false);
+      showLocationBlock(bioLocationReason);
+      return;
+    }
     if (!result.success || !result.user) {
       setIsScanning(false);
       if (!IS_DEMO) antifraudService.logRiskEvent('BIOMETRIC_FAILED', undefined, { flow: 'LOGIN_BIOMETRIC_BUTTON', reason: result.error || 'auth_failed' }).catch(() => { });
@@ -303,7 +328,7 @@ export const Login: React.FC = () => {
         )}
 
         {/* Banner de Erro */}
-        {error && (
+        {error && !locationBlocked && (
           <div className="flex items-center gap-3 p-4 bg-red-900/20 border border-red-500/30 rounded-xl mb-4">
             <AlertCircle size={20} className="text-red-400 flex-shrink-0" />
             <p className="text-red-300 text-sm">{error}</p>
@@ -341,7 +366,20 @@ export const Login: React.FC = () => {
             </div>
           </div>
 
-          {error && (
+          {locationBlocked && (
+            <div className="p-4 rounded-xl border border-blue-500/40 bg-blue-900/15 space-y-2">
+              <p className="text-blue-300 font-bold text-sm flex items-center gap-2">
+                <MapPin size={16} /> Localização obrigatória para entrar
+              </p>
+              <p className="text-zinc-300 text-sm">{LOCATION_MESSAGES[locationBlocked]}</p>
+              <div className="text-zinc-400 text-xs space-y-1">
+                <p><strong className="text-zinc-300">Android:</strong> ligue a Localização no painel de cima do celular. No Chrome, toque no cadeado 🔒 ao lado do endereço → Permissões → Localização.</p>
+                <p><strong className="text-zinc-300">iPhone:</strong> Ajustes → Privacidade e Segurança → Serviços de Localização → ligado. No Safari, toque em "aA" → Ajustes do Site → Localização → Permitir.</p>
+              </div>
+            </div>
+          )}
+
+          {error && !locationBlocked && (
             <div className="flex items-center gap-2 text-red-500 text-sm bg-red-900/10 p-3 rounded-lg border border-red-900/50">
               <AlertCircle size={16} /> {error}
             </div>

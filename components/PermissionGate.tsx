@@ -265,7 +265,8 @@ export const PermissionGate: React.FC<PermissionGateProps> = ({ children, requir
 
     const p = platform();
     const notifOk = notif === 'granted' || notif === 'unavailable';
-    const locOk = loc === 'granted' || loc === 'unavailable';
+    // Localização é obrigatória: sem permissão ou sem GPS no navegador, não entra.
+    const locOk = loc === 'granted';
     if (locOk && notifOk) return <>{children}</>;
     if (loc === 'checking' || notif === 'checking') {
         return (
@@ -332,6 +333,13 @@ export const PermissionGate: React.FC<PermissionGateProps> = ({ children, requir
                             <button onClick={() => window.location.reload()} className="mt-4 w-full py-3 bg-[#D4AF37] text-black rounded-xl font-bold text-sm active:scale-[0.98]">
                                 Já liberei — continuar
                             </button>
+                        </div>
+                    ) : step === 'location' && status === 'unavailable' ? (
+                        <div className="bg-zinc-900 border border-red-500/30 rounded-2xl p-5 text-center">
+                            <p className="text-red-300 text-sm font-bold">Este navegador não informa a localização.</p>
+                            <p className="text-zinc-400 text-sm mt-2">
+                                Abra o app pelo <strong className="text-white">Chrome</strong> (Android) ou pelo <strong className="text-white">Safari</strong> (iPhone) para continuar.
+                            </p>
                         </div>
                     ) : step === 'notification' && p.ios && !p.standalone ? (
                         <div className="bg-zinc-900 border border-yellow-500/30 rounded-2xl p-5 text-center">

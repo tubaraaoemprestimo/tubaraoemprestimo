@@ -145,6 +145,207 @@ customersRouter.get('/:id', requireAdmin, async (req: Request, res: Response) =>
     }
 });
 
+// GET /api/customers/:id/location-intel — Localizações detalhadas do cliente (admin)
+// Agrupa todos os pontos de GPS (logins, biometria, solicitações) em locais
+// e calcula o ponto mais preciso de cada um (mediana).
+customersRouter.get('/:id/location-intel', requireAdmin, async (req: Request, res: Response) => {
+    try {
+        const customer = await prisma.customer.findUnique({
+            where: { id: req.params.id as string },
+            select: {
+                id: true, userId: true, name: true, email: true, phone: true,
+                address: true, neighborhood: true, city: true, state: true, zipCode: true,
+                latitude: true, longitude: true, locationUpdatedAt: true, lastIp: true,
+            },
+        });
+        if (!customer) {
+            res.status(404).json({ error: 'Cliente não encontrado' });
+            return;
+        }
+
+        const userIds = new Set<string>();
+        if (customer.userId) userIds.add(customer.userId);
+        if (customer.email) {
+            const users = await prisma.user.findMany({
+                where: { email: { equals: customer.email, mode: 'insensitive' } },
+                select: { id: true },
+            });
+            users.forEach(u => userIds.add(u.id));
+        }
+
+        const [events, requests] = await Promise.all([
+            userIds.size
+                ? prisma.riskEvent.findMany({
+                    where: { userId: { in: [...userIds] } },
+                    orderBy: { createdAt: 'desc' },
+                    take: 3000,
+                    select: { id: true, eventType: true, latitude: true, longitude: true, ipAddress: true, createdAt: true, details: true },
+                })
+                : Promise.resolve([] as any[]),
+            prisma.loanRequest.findMany({
+                where: { OR: [{ customerId: customer.id }, ...(userIds.size ? [{ userId: { in: [...userIds] } }] : [])] },
+                orderBy: { createdAt: 'desc' },
+                select: {
+                    id: true, status: true, createdAt: true, address: true, neighborhood: true, city: true,
+                    state: true, zipCode: true, latitude: true, longitude: true, accuracy: true, companyAddress: true, companyName: true,
+                },
+            }),
+        ]);
+
+        type Pt = { lat: number; lng: number; at: Date; type: string; ip: string | null; source: string };
+        const pts: Pt[] = [];
+        for (const e of events) {
+            if (e.latitude == null || e.longitude == null) continue;
+            pts.push({ lat: e.latitude, lng: e.longitude, at: e.createdAt, type: e.eventType, ip: e.ipAddress, source: 'event' });
+        }
+        for (const r of requests) {
+            if (r.latitude == null || r.longitude == null) continue;
+            pts.push({ lat: r.latitude, lng: r.longitude, at: r.createdAt, type: 'LOAN_REQUEST', ip: null, source: 'request' });
+        }
+
+        const toRad = Math.PI / 180;
+        const dist = (aLat: number, aLng: number, bLat: number, bLng: number) => {
+            const dLat = (bLat - aLat) * toRad, dLng = (bLng - aLng) * toRad;
+            const h = Math.sin(dLat / 2) ** 2 + Math.cos(aLat * toRad) * Math.cos(bLat * toRad) * Math.sin(dLng / 2) ** 2;
+            return 2 * 6371000 * Math.asin(Math.sqrt(h));
+        };
+        const median = (arr: number[]) => {
+            const s = [...arr].sort((a, b) => a - b), m = s.length >> 1;
+            return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
+        };
+
+        // Agrupamento: pontos a até 200 m do centro de um grupo entram nele
+        const RADIUS = 200;
+        const groups: { pts: Pt[]; lat: number; lng: number }[] = [];
+        for (const p of [...pts].sort((a, b) => a.at.getTime() - b.at.getTime())) {
+            let best: typeof groups[number] | null = null, bestD = Infinity;
+            for (const g of groups) {
+                const d = dist(g.lat, g.lng, p.lat, p.lng);
+                if (d < RADIUS && d < bestD) { best = g; bestD = d; }
+            }
+            if (best) {
+                best.pts.push(p);
+                best.lat = median(best.pts.map(x => x.lat));
+                best.lng = median(best.pts.map(x => x.lng));
+            } else {
+                groups.push({ pts: [p], lat: p.lat, lng: p.lng });
+            }
+        }
+
+        const brtHour = (d: Date) => (d.getUTCHours() + 21) % 24; // UTC-3
+        const brtDay = (d: Date) => new Date(d.getTime() - 3 * 3600000).getUTCDay();
+
+        const clusters = groups.map((g, i) => {
+            const lat = median(g.pts.map(p => p.lat));
+            const lng = median(g.pts.map(p => p.lng));
+            const ds = g.pts.map(p => dist(lat, lng, p.lat, p.lng)).sort((a, b) => a - b);
+            const logins = g.pts.filter(p => p.type === 'LOGIN_SUCCESS');
+            const base = logins.length ? logins : g.pts;
+            const hours = base.map(p => brtHour(p.at));
+            const night = hours.filter(h => h >= 20 || h < 7).length;
+            const workday = base.filter(p => {
+                const h = brtHour(p.at), wd = brtDay(p.at);
+                return wd >= 1 && wd <= 5 && h >= 8 && h < 18;
+            }).length;
+            const times = g.pts.map(p => p.at.getTime());
+            return {
+                id: `L${i + 1}`,
+                latitude: Number(lat.toFixed(6)),
+                longitude: Number(lng.toFixed(6)),
+                points: g.pts.length,
+                logins: logins.length,
+                precisionMeters: Math.round(ds[ds.length >> 1] || 0),
+                maxSpreadMeters: Math.round(ds[ds.length - 1] || 0),
+                firstSeen: new Date(Math.min(...times)).toISOString(),
+                lastSeen: new Date(Math.max(...times)).toISOString(),
+                ips: [...new Set(g.pts.map(p => p.ip).filter(ip => ip && ip !== 'unknown'))],
+                hasLoanRequest: g.pts.some(p => p.source === 'request' || p.type === 'form_submit'),
+                nightRatio: base.length ? night / base.length : 0,
+                workdayRatio: base.length ? workday / base.length : 0,
+                label: '' as string,
+                confidence: '' as 'alta' | 'media' | 'baixa' | '',
+            };
+        });
+
+        // Classificação
+        const recurring = clusters.filter(c => c.logins >= 3);
+        const current = [...recurring].sort((a, b) => b.lastSeen.localeCompare(a.lastSeen))[0];
+        for (const c of clusters) {
+            if (c === current) { c.label = 'Local atual mais provável'; c.confidence = c.logins >= 5 ? 'alta' : 'media'; }
+            // Um login gera vários eventos (login + biometria): conta como uma visita só
+            else if (c.logins <= 1 && !c.hasLoanRequest) { c.label = 'Ponto isolado'; c.confidence = 'baixa'; }
+            else if (c.workdayRatio >= 0.6) { c.label = 'Possível trabalho'; c.confidence = c.logins >= 4 ? 'media' : 'baixa'; }
+            else if (recurring.includes(c)) { c.label = c.hasLoanRequest ? 'Endereço anterior / da solicitação' : 'Local recorrente'; c.confidence = 'media'; }
+            else { c.label = 'Local ocasional'; c.confidence = 'baixa'; }
+        }
+        const rank = (c: typeof clusters[number]) => (c === current ? 0 : c.label === 'Ponto isolado' ? 2 : 1);
+        clusters.sort((a, b) => rank(a) - rank(b) || b.points - a.points || b.lastSeen.localeCompare(a.lastSeen));
+
+        const declared: { source: string; address: string; date: string | null; latitude: number | null; longitude: number | null }[] = [];
+        const join = (...p: (string | null | undefined)[]) => p.filter(Boolean).join(', ');
+        if (customer.address || customer.city) {
+            declared.push({
+                source: 'Cadastro do cliente',
+                address: join(customer.address, customer.neighborhood, customer.city && `${customer.city}/${customer.state || ''}`, customer.zipCode),
+                date: customer.locationUpdatedAt?.toISOString() || null,
+                latitude: customer.latitude, longitude: customer.longitude,
+            });
+        }
+        for (const r of requests) {
+            if (r.address || r.city) {
+                declared.push({
+                    source: `Solicitação (${r.status})`,
+                    address: join(r.address, r.neighborhood, r.city && `${r.city}/${r.state || ''}`, r.zipCode),
+                    date: r.createdAt.toISOString(), latitude: r.latitude, longitude: r.longitude,
+                });
+            }
+            const ca: any = r.companyAddress;
+            if (ca && typeof ca === 'object' && (ca.street || ca.address || ca.city)) {
+                declared.push({
+                    source: `Trabalho${r.companyName ? ` (${r.companyName})` : ''}`,
+                    address: join(ca.street || ca.address, ca.number, ca.neighborhood, ca.city && `${ca.city}/${ca.state || ''}`, ca.zipCode || ca.cep),
+                    date: r.createdAt.toISOString(), latitude: null, longitude: null,
+                });
+            }
+        }
+
+        const clusterOf = (lat: number, lng: number) => {
+            let best = null as string | null, bd = Infinity;
+            for (const c of clusters) { const d = dist(c.latitude, c.longitude, lat, lng); if (d < bd) { bd = d; best = c.id; } }
+            return bd <= RADIUS * 1.5 ? best : null;
+        };
+
+        const timeline = events.slice(0, 500).map(e => ({
+            id: e.id,
+            type: e.eventType,
+            at: e.createdAt.toISOString(),
+            latitude: e.latitude,
+            longitude: e.longitude,
+            ip: e.ipAddress,
+            clusterId: e.latitude != null && e.longitude != null ? clusterOf(e.latitude, e.longitude) : null,
+        }));
+
+        const lastEvent = events[0];
+        res.json({
+            customer: { id: customer.id, name: customer.name, phone: customer.phone, email: customer.email },
+            summary: {
+                totalEvents: events.length,
+                eventsWithGps: events.filter(e => e.latitude != null).length,
+                logins: events.filter(e => e.eventType === 'LOGIN_SUCCESS').length,
+                distinctIps: new Set(events.map(e => e.ipAddress).filter(ip => ip && ip !== 'unknown')).size,
+                lastAccess: lastEvent?.createdAt?.toISOString() || null,
+                lastIp: lastEvent?.ipAddress || customer.lastIp || null,
+            },
+            clusters,
+            declared,
+            timeline,
+        });
+    } catch (error) {
+        console.error('[Customers] location-intel error:', error);
+        res.status(500).json({ error: 'Erro ao buscar localizações do cliente' });
+    }
+});
+
 // PUT /api/customers/:id — Atualizar cliente
 customersRouter.put('/:id', requireAdmin, async (req: Request, res: Response) => {
     try {

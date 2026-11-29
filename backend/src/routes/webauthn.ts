@@ -3,6 +3,7 @@ import { prisma } from '../services/prisma';
 import { authenticate, generateAccessToken, generateRefreshToken } from '../middleware/auth';
 import { allowRequest } from '../services/passwordReset';
 import { newChallenge, verifyAssertion, verifyRegistration, WebAuthnError } from '../services/webauthn';
+import { enforceLoginLocation } from '../services/loginLocation';
 
 /** /api/auth/biometric — entrar com a biometria do aparelho (conferida aqui no servidor). */
 export const webauthnRouter = Router();
@@ -28,6 +29,8 @@ webauthnRouter.post('/login', async (req: Request, res: Response) => {
         const { signCount } = verifyAssertion({ publicKey: cred.publicKey, clientDataJSON, authenticatorData, signature });
         await prisma.webAuthnCredential.update({ where: { id: cred.id }, data: { signCount, lastUsedAt: new Date() } });
         const u = cred.user;
+        // 📍 Cliente sem localização não entra
+        if (!(await enforceLoginLocation(req, res, u, 'BIOMETRIC'))) return;
         const authUser = { id: u.id, email: u.email, name: u.name, role: u.role };
         res.json({
             user: { id: u.id, name: u.name, email: u.email, role: u.role, phone: u.phone, avatarUrl: u.avatarUrl },

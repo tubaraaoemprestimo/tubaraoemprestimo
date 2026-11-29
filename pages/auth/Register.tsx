@@ -9,6 +9,7 @@ import { User, Mail, Lock, ArrowRight, ShieldCheck, Eye, EyeOff, Loader2, Phone 
 import { Button } from '../../components/Button';
 import { Logo } from '../../components/Logo';
 import { apiService } from '../../services/apiService';
+import { antifraudService } from '../../services/antifraudService';
 import { useToast } from '../../components/Toast';
 import { UserRole } from '../../types';
 
@@ -87,7 +88,13 @@ const Register: React.FC = () => {
             addToast('Cadastro realizado com sucesso!', 'success');
 
             try {
-                const loginResult = await apiService.auth.signIn({ identifier: email, password }) as any;
+                const loc = await antifraudService.requireLocation();
+                const loginResult = await apiService.auth.signIn({
+                    identifier: email,
+                    password,
+                    location: loc.ok === true ? loc.location : null,
+                    locationError: loc.ok === true ? undefined : loc.reason,
+                }) as any;
                 if (loginResult.user) {
                     navigate('/client/dashboard');
                     return;

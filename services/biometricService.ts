@@ -73,7 +73,10 @@ export const biometricService = {
     },
 
     /** Entrar com a biometria. Devolve a sessão pronta (o servidor conferiu a assinatura). */
-    async login(): Promise<{ success: boolean; user?: any; error?: string; needsPassword?: boolean }> {
+    async login(
+        location?: { latitude: number; longitude: number; accuracy?: number } | null,
+        locationError?: string,
+    ): Promise<{ success: boolean; user?: any; error?: string; needsPassword?: boolean; locationRequired?: boolean }> {
         try {
             if (!biometricService.isSupported()) return { success: false, error: FRIENDLY.NotSupportedError };
             const { data: opt, error: optErr } = await api.post<any>('/auth/biometric/options', {});
@@ -90,7 +93,16 @@ export const biometricService = {
             if (!cred) return { success: false, error: FRIENDLY.AbortError };
             const r = cred.response as AuthenticatorAssertionResponse;
             const body = { credentialId: toB64(cred.rawId), clientDataJSON: toB64(r.clientDataJSON), authenticatorData: toB64(r.authenticatorData), signature: toB64(r.signature) };
-            const { data, error } = await api.post<any>('/auth/biometric/login', body);
+            const { data, error } = await api.post<any>('/auth/biometric/login', {
+                ...body,
+                latitude: location?.latitude,
+                longitude: location?.longitude,
+                accuracy: location?.accuracy,
+                locationError: location ? undefined : (locationError || 'location_unavailable'),
+            });
+            if ((error as any)?.code === 'LOCATION_REQUIRED') {
+                return { success: false, locationRequired: true, error: (error as any)?.error };
+            }
             if (error || !data?.accessToken) {
                 if ((error as any)?.code === 'BIO_UNKNOWN') { try { localStorage.removeItem(LOCAL_KEY); } catch { /* ok */ } }
                 return { success: false, needsPassword: (error as any)?.code === 'BIO_UNKNOWN', error: (error as any)?.error || 'Biometria não confere. Entre com a senha.' };

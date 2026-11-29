@@ -10,6 +10,7 @@ import { Customer, SystemSettings } from '../../types';
 import { Button } from '../../components/Button';
 import { useToast } from '../../components/Toast';
 import { api } from '../../services/apiClient';
+import { CustomerLocationIntel } from '../../components/CustomerLocationIntel';
 import { CustomerQuickAccess } from '../../components/admin/CustomerQuickAccess';
 import { CommunicationPreferences } from './LegacyClients';
 import {
@@ -2027,6 +2028,9 @@ const HistoryModal: React.FC<{ customer: any; loading: boolean; onClose: () => v
                   </div>
                 </SectionCard>
               )}
+
+              {/* ── Localizações precisas (GPS dos logins) ── */}
+              {customer.id && <CustomerLocationIntel customerId={customer.id} />}
 
               {/* ── Contratos ── */}
               {customer.loans && customer.loans.length > 0 && (

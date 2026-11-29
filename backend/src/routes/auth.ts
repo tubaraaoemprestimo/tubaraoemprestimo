@@ -8,6 +8,7 @@ import { emailService } from '../services/email';
 import { sendWhatsAppMessage } from '../services/whatsapp';
 import { sendPushToRole } from './push';
 import { allowRequest, requestPasswordReset, resetPassword, ResetError } from '../services/passwordReset';
+import { enforceLoginLocation } from '../services/loginLocation';
 
 export const authRouter = Router();
 
@@ -228,6 +229,9 @@ authRouter.post('/login', async (req: Request, res: Response) => {
             res.status(401).json({ error: 'Credenciais inválidas' });
             return;
         }
+
+        // 📍 Cliente sem localização não entra (depois da senha: não revela se a conta existe)
+        if (!(await enforceLoginLocation(req, res, user, 'PASSWORD'))) return;
 
         // Backfill de customer para contas antigas migradas sem registro em customers
         if ((user.role || '').toUpperCase() === 'CLIENT') {

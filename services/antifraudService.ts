@@ -238,6 +238,32 @@ export const antifraudService = {
     },
 
     /**
+     * Localização obrigatória para login: alta precisão, sem cache.
+     * Retorna o motivo da falha para orientar o usuário.
+     */
+    async requireLocation(): Promise<
+        | { ok: true; location: { latitude: number; longitude: number; accuracy: number } }
+        | { ok: false; reason: 'unsupported' | 'denied' | 'unavailable' | 'timeout' }
+    > {
+        if (!navigator.geolocation) return { ok: false, reason: 'unsupported' };
+        return new Promise((resolve) => {
+            navigator.geolocation.getCurrentPosition(
+                (position) => {
+                    const { latitude, longitude, accuracy } = position.coords;
+                    resolve({ ok: true, location: { latitude, longitude, accuracy } });
+                },
+                (error) => {
+                    resolve({
+                        ok: false,
+                        reason: error.code === 1 ? 'denied' : error.code === 3 ? 'timeout' : 'unavailable',
+                    });
+                },
+                { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 }
+            );
+        });
+    },
+
+    /**
      * Calcula score de risco baseado em fatores
      */
     calculateRiskScore(data: {

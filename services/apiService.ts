@@ -195,9 +195,22 @@ export const apiService = {
     // ============= AUTH NAMESPACE =============
 
     auth: {
-        async signIn(creds: { identifier?: string; email?: string; password: string }) {
+        async signIn(creds: {
+            identifier?: string;
+            email?: string;
+            password: string;
+            location?: { latitude: number; longitude: number; accuracy?: number } | null;
+            locationError?: string;
+        }) {
             const identifier = normalizeEmail(creds.identifier || creds.email || '');
-            const { data, error } = await api.auth.signIn({ identifier, password: creds.password });
+            const { data, error } = await api.auth.signIn({
+                identifier,
+                password: creds.password,
+                latitude: creds.location?.latitude,
+                longitude: creds.location?.longitude,
+                accuracy: creds.location?.accuracy,
+                locationError: creds.location ? undefined : (creds.locationError || 'location_unavailable'),
+            });
 
             if (error || !data) {
                 return { user: null, accessToken: null, refreshToken: null, error };

@@ -118,6 +118,19 @@ export const AntiFraudMonitor: React.FC = () => {
     const [trustedDevices, setTrustedDevices] = useState<TrustedDevice[]>([]);
     const [users, setUsers] = useState<UserAccess[]>([]);
     const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
+    const [deviceUserSearch, setDeviceUserSearch] = useState('');
+
+    const normalizeText = (value: string) =>
+        (value || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+
+    const clientUsers = users.filter(u => u.role === 'CLIENT');
+    const filteredClientUsers = (() => {
+        const term = normalizeText(deviceUserSearch);
+        if (!term) return clientUsers;
+        return clientUsers.filter(u =>
+            normalizeText(u.name).includes(term) || normalizeText(u.email).includes(term)
+        );
+    })();
 
     useEffect(() => {
         loadAllData();
@@ -580,14 +593,33 @@ export const AntiFraudMonitor: React.FC = () => {
                     <p className="text-zinc-500 text-sm mt-1">Visualize e remova dispositivos autorizados de cada cliente</p>
                 </div>
                 <div className="p-4">
+                    <div className="relative mb-2">
+                        <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500" />
+                        <input
+                            type="text"
+                            placeholder="Pesquisar cliente por nome ou email..."
+                            value={deviceUserSearch}
+                            onChange={(e) => setDeviceUserSearch(e.target.value)}
+                            className={inputStyle + " pl-10"}
+                        />
+                    </div>
+                    <p className="text-zinc-500 text-xs mb-2">
+                        {filteredClientUsers.length} de {clientUsers.length} clientes
+                    </p>
                     <div className="flex gap-2 mb-4">
                         <select
                             className="flex-1 bg-black border border-zinc-700 rounded-lg p-3 text-white"
                             value={selectedUserId || ''}
                             onChange={(e) => e.target.value && handleLoadUserDevices(e.target.value)}
                         >
-                            <option value="">Selecione um cliente...</option>
-                            {users.filter(u => u.role === 'CLIENT').map(user => (
+                            <option value="">
+                                {filteredClientUsers.length === 0 ? 'Nenhum cliente encontrado' : 'Selecione um cliente...'}
+                            </option>
+                            {selectedUserId && !filteredClientUsers.some(u => u.id === selectedUserId) && (() => {
+                                const current = clientUsers.find(u => u.id === selectedUserId);
+                                return current ? <option value={current.id}>{current.name} ({current.email})</option> : null;
+                            })()}
+                            {filteredClientUsers.map(user => (
                                 <option key={user.id} value={user.id}>{user.name} ({user.email})</option>
                             ))}
                         </select>
