@@ -11,6 +11,7 @@ import { Button } from '../../components/Button';
 import { useToast } from '../../components/Toast';
 import { api } from '../../services/apiClient';
 import { CustomerLocationIntel } from '../../components/CustomerLocationIntel';
+import { CustomerOverview } from '../../components/admin/CustomerOverview';
 import { CustomerQuickAccess } from '../../components/admin/CustomerQuickAccess';
 import { CommunicationPreferences } from './LegacyClients';
 import {
@@ -28,6 +29,25 @@ const savedState = (): Record<string, any> => {
 };
 const normalizeText = (s?: string | null) => (s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 const onlyDigits = (s?: string | null) => (s || '').replace(/\D/g, '');
+// Palavras de ligação não precisam bater ("Marcela de Souza" acha "Marcela Souza").
+const STOP_WORDS = new Set(['de', 'da', 'do', 'das', 'dos', 'e']);
+
+/**
+ * Busca por nome: cada palavra digitada é procurada separadamente, em qualquer ordem, no nome do cadastro
+ * e nos nomes usados nas solicitações. Se nenhum resultado tiver todas as palavras, a tela mostra os que
+ * têm a maioria (ex.: "Marcela Nascimento Cabral" encontra o cadastro "Marcela Cabral").
+ */
+export function nameMatchScore(query: string, names: (string | null | undefined)[]): number {
+  const words = normalizeText(query).split(/\s+/).filter(w => w && !STOP_WORDS.has(w));
+  if (!words.length) return 1;
+  const hay = names.map(n => normalizeText(n)).filter(Boolean);
+  let best = 0;
+  for (const h of hay) {
+    const hits = words.filter(w => h.includes(w)).length;
+    best = Math.max(best, hits / words.length);
+  }
+  return best;
+}
 const PAGE_STEP = 50;
 
 export const Customers: React.FC = () => {
@@ -104,13 +124,19 @@ export const Customers: React.FC = () => {
   // 1. Definição de Dados Derivados
   const textQuery = normalizeText(filter.trim());
   const digitQuery = onlyDigits(filter);
+  const isTextQuery = /[a-z]/i.test(filter);
+  // Busca exata por CPF/telefone/e-mail; nome por palavras (ver nameMatchScore).
+  const exactMatch = (c: Customer) =>
+    normalizeText(c.email).includes(textQuery) ||
+    (digitQuery.length >= 3 && (onlyDigits(c.cpf).includes(digitQuery) || onlyDigits(c.phone).includes(digitQuery))) ||
+    (c.cpf || '').includes(filter.trim());
+  const nameScore = (c: Customer) => (isTextQuery ? nameMatchScore(filter, [c.name, ...(c.searchAliases || [])]) : 0);
+  // Se ninguém tem todas as palavras, aceita quem tem a maioria (nome cadastrado sem sobrenome do meio, etc.).
+  const anyFullName = !!textQuery && isTextQuery && customers.some(c => nameScore(c) === 1);
+  const minScore = anyFullName ? 1 : 0.6;
   const filteredCustomers = customers.filter(c => {
     // Sem acento/maiúscula; CPF e telefone com ou sem máscara.
-    const matchesText = !textQuery ||
-      normalizeText(c.name).includes(textQuery) ||
-      normalizeText(c.email).includes(textQuery) ||
-      (digitQuery.length >= 3 && (onlyDigits(c.cpf).includes(digitQuery) || onlyDigits(c.phone).includes(digitQuery))) ||
-      (c.cpf || '').includes(filter.trim());
+    const matchesText = !textQuery || exactMatch(c) || nameScore(c) >= minScore;
 
     const matchesStatus = statusFilter === 'ALL' || c.status === statusFilter;
 
@@ -1944,6 +1970,13 @@ const HistoryModal: React.FC<{ customer: any; loading: boolean; onClose: () => v
   }, [onClose]);
 
   const loans: any[] = customer?.loans || [];
+  // Campo vazio no cadastro → usa o da solicitação mais recente que tiver (o cliente digitou lá).
+  const reqsNewest: any[] = [...(customer?.loanRequests || [])].sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
+  const fromReq = (key: string) => reqsNewest.map(r => r?.[key]).find(v => v !== null && v !== undefined && String(v).trim() !== '') ?? null;
+  const pick = (key: string) => (customer?.[key] !== null && customer?.[key] !== undefined && String(customer[key]).trim() !== '' ? customer[key] : fromReq(key));
+  const realCpf = /^\d{11}$/.test(String(customer?.cpf || '').replace(/\D/g, '')) ? customer.cpf : (/^\d{11}$/.test(String(fromReq('cpf') || '').replace(/\D/g, '')) ? fromReq('cpf') : null);
+  const otherNames = [...new Set(reqsNewest.map(r => (r.clientName || '').trim()).filter((n: string) => n && n.toLowerCase() !== String(customer?.name || '').trim().toLowerCase()))];
+  const instagram = String(pick('instagram') || '').replace(/^@/, '').replace(/^https?:\/\/(www\.)?instagram\.com\//i, '').replace(/\/.*$/, '');
   const openInstallments = loans.flatMap((l: any) => (l.installments || []).filter((i: any) => ['OPEN', 'LATE', 'AWAITING_CONFIRMATION'].includes(i.status)));
   const today = new Date(); today.setHours(0, 0, 0, 0);
   const overdue = openInstallments.filter((i: any) => new Date(i.dueDate) < today);
@@ -1984,6 +2017,9 @@ const HistoryModal: React.FC<{ customer: any; loading: boolean; onClose: () => v
 
               <CustomerQuickAccess customer={customer} renderDoc={(url, label) => <DocViewer url={url} label={label} />} />
 
+              {/* ── Resumo financeiro, pagamentos, conversas e linha do tempo ── */}
+              <CustomerOverview customerId={customer.id} renderDoc={(url, label) => <DocViewer url={url} label={label} />} />
+
               {/* ── Preferências de comunicação (respeitadas por todo envio automático) ── */}
               <SectionCard title="📵 Preferências de comunicação">
                 <CommunicationPreferences customerId={customer.id} />
@@ -1995,37 +2031,45 @@ const HistoryModal: React.FC<{ customer: any; loading: boolean; onClose: () => v
               <SectionCard title="👤 Dados Pessoais">
                 <div className="grid grid-cols-2 md:grid-cols-3 gap-3 text-sm">
                   <Field label="Nome" value={customer.name} />
-                  <Field label="CPF" value={customer.cpf} />
+                  {otherNames.length > 0 && <Field label="Nome nas solicitações" value={otherNames.join(' · ')} />}
+                  <Field label="CPF" value={realCpf || 'Não informado (cadastro sem CPF real)'} />
+                  <Field label="RG" value={pick('rg')} />
                   <Field label="Telefone" value={customer.phone} />
-                  <Field label="E-mail" value={customer.email} />
-                  <Field label="Data de Nascimento" value={customer.birthDate} />
-                  {customer.instagram && (
+                  <Field label="E-mail" value={/@whatsapp\.lead$/i.test(customer.email || '') ? fromReq('email') : customer.email} />
+                  <Field label="Data de Nascimento" value={pick('birthDate')} />
+                  {instagram && (
                     <div>
                       <p className="text-zinc-500 text-xs">Instagram</p>
                       <a
-                        href={`https://instagram.com/${customer.instagram.replace(/^@/, '')}`}
+                        href={`https://instagram.com/${instagram}`}
                         target="_blank" rel="noopener noreferrer"
                         className="text-pink-400 hover:text-pink-300 font-semibold text-sm flex items-center gap-1"
                       >
-                        📸 @{customer.instagram.replace(/^@/, '')}
+                        📸 @{instagram}
                       </a>
                     </div>
                   )}
-                  <Field label="Renda Mensal" value={customer.monthlyIncome ? fmt(customer.monthlyIncome) : null} />
+                  <Field label="Renda Mensal" value={pick('monthlyIncome') ? fmt(pick('monthlyIncome')) : null} />
                   <Field label="Score Interno" value={customer.internalScore} />
-                  <Field label="Status" value={customer.status} />
+                  <Field label="Status" value={customer.status === 'ACTIVE' ? 'Ativo' : customer.status === 'BLOCKED' ? 'Bloqueado' : customer.status} />
+                  <Field label="Cliente desde" value={customer.joinedAt ? fmtDate(customer.joinedAt) : null} />
+                  <Field label="Origem do cadastro" value={customer.source} />
+                  <Field label="Acesso ao app" value={customer.userId ? 'Sim (tem login)' : 'Não'} />
+                  <Field label="Pré-aprovado" value={customer.preApprovedAmount ? `${fmt(customer.preApprovedAmount)}${customer.preApprovedAt ? ` em ${fmtDate(customer.preApprovedAt)}` : ''}` : null} />
+                  <Field label="Último acesso registrado" value={customer.locationUpdatedAt ? new Date(customer.locationUpdatedAt).toLocaleString('pt-BR') : null} />
                 </div>
               </SectionCard>
 
               {/* ── Endereço ── */}
-              {(customer.address || customer.city) && (
+              {(pick('address') || pick('city')) && (
                 <SectionCard title="🏠 Endereço">
                   <div className="grid grid-cols-2 md:grid-cols-3 gap-3 text-sm">
-                    <Field label="Endereço" value={customer.address} />
-                    <Field label="Bairro" value={customer.neighborhood} />
-                    <Field label="Cidade / UF" value={customer.city ? `${customer.city}/${customer.state}` : null} />
-                    <Field label="CEP" value={customer.zipCode} />
+                    <Field label="Endereço" value={pick('address')} />
+                    <Field label="Bairro" value={pick('neighborhood')} />
+                    <Field label="Cidade / UF" value={pick('city') ? `${pick('city')}${pick('state') ? `/${pick('state')}` : ''}` : null} />
+                    <Field label="CEP" value={pick('zipCode')} />
                   </div>
+                  {!customer.address && fromReq('address') && <p className="text-zinc-600 text-xs mt-2">Endereço da solicitação mais recente (o cadastro não tem endereço).</p>}
                 </SectionCard>
               )}
 

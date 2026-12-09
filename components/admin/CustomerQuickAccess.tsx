@@ -29,15 +29,21 @@ const parseJson = (s: unknown): any => {
 };
 const instaHandle = (s?: string | null) => (s || '').trim().replace(/^@/, '').replace(/^https?:\/\/(www\.)?instagram\.com\//i, '').replace(/\/.*$/, '');
 
-/** Documentos de identificação e Instagram do titular, sem duplicar (solicitação mais recente primeiro). */
+/**
+ * Documentos de identificação e Instagram do titular, sem duplicar (solicitação mais recente primeiro).
+ * `proofs`: comprovantes do próprio titular (renda, endereço, carteira de trabalho, assinatura).
+ */
 export function collectQuickAccess(customer: any) {
   const reqs: any[] = [...(customer?.loanRequests || [])].sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
   const docs: Doc[] = [];
+  const proofs: Doc[] = [];
   const seen = new Set<string>();
-  const addDoc = (url: string | null, label: string) => {
+  const addTo = (list: Doc[]) => (url: string | null, label: string) => {
     if (!url || seen.has(url)) return;
-    seen.add(url); docs.push({ url, label });
+    seen.add(url); list.push({ url, label });
   };
+  const addDoc = addTo(docs);
+  const addProof = addTo(proofs);
   let instagram = instaHandle(customer?.instagram);
 
   for (const r of reqs) {
@@ -47,9 +53,13 @@ export function collectQuickAccess(customer: any) {
     addDoc(first(r.idCardBackUrl), 'Documento (verso)');
     all(extra.cnh).forEach((u, i) => addDoc(u, `CNH ${i + 1}`));
     addDoc(first(r.videoSelfieUrl), 'Vídeo selfie');
+    addProof(first(r.proofIncomeUrl), 'Comprovante de renda');
+    addProof(first(r.proofOfAddressUrl), 'Comprovante de endereço');
+    addProof(first(r.workCardUrl), 'Carteira de trabalho');
+    addProof(first(r.signatureUrl), 'Assinatura');
     if (!instagram) instagram = instaHandle(r.instagram || extra.instagram);
   }
-  return { docs, instagram: instagram || null };
+  return { docs, proofs, instagram: instagram || null };
 }
 
 export const CustomerQuickAccess: React.FC<{ customer: any; renderDoc: (url: string, label: string) => React.ReactNode }> = ({ customer, renderDoc }) => {
@@ -79,6 +89,13 @@ export const CustomerQuickAccess: React.FC<{ customer: any; renderDoc: (url: str
           <div className="flex flex-wrap gap-2">{q.docs.map(d => <React.Fragment key={d.url}>{renderDoc(d.url, d.label)}</React.Fragment>)}</div>
         )}
       </div>
+
+      {q.proofs.length > 0 && (
+        <div>
+          <p className="text-zinc-500 text-xs mb-2">Comprovantes do titular</p>
+          <div className="flex flex-wrap gap-2">{q.proofs.map(d => <React.Fragment key={d.url}>{renderDoc(d.url, d.label)}</React.Fragment>)}</div>
+        </div>
+      )}
     </section>
   );
 };

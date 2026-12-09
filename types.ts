@@ -215,6 +215,8 @@ export interface Customer {
   source?: string;
   source_detail?: string;
   loanRequestsCount?: number;
+  /** Nomes usados nas solicitações quando diferentes do cadastro (entram na busca). */
+  searchAliases?: string[];
 
   // Oferta de parcelamento enviada pelo admin
   installmentOffer?: {

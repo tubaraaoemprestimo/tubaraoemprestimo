@@ -11,14 +11,17 @@ customersRouter.get('/', requireAdmin, async (_req: Request, res: Response) => {
         const customers = await prisma.customer.findMany({
             orderBy: { joinedAt: 'desc' },
             include: {
-                _count: { select: { loanRequests: true } }
+                _count: { select: { loanRequests: true } },
+                // Nome digitado na solicitação pode ser diferente do cadastro (ex.: com sobrenome do meio): entra na busca.
+                loanRequests: { select: { clientName: true } },
             }
         });
 
-        res.json(customers.map(c => ({
-            ...c,
-            loanRequestsCount: c._count.loanRequests
-        })));
+        res.json(customers.map(({ _count, loanRequests, ...c }) => {
+            const own = c.name.trim().toLowerCase();
+            const aliases = [...new Set((loanRequests ?? []).map(r => (r.clientName || '').trim()).filter(n => n && n.toLowerCase() !== own))];
+            return { ...c, loanRequestsCount: _count.loanRequests, searchAliases: aliases };
+        }));
     } catch (error) {
         console.error('[Customers] list error:', error);
         res.status(500).json({ error: 'Erro ao buscar clientes' });
@@ -142,6 +145,118 @@ customersRouter.get('/:id', requireAdmin, async (req: Request, res: Response) =>
         res.json(customer);
     } catch (error) {
         res.status(500).json({ error: 'Erro ao buscar cliente' });
+    }
+});
+
+// GET /api/customers/:id/overview — Ficha completa: resumo financeiro, pagamentos, conversas e linha do tempo (admin)
+// Só leitura. Valores vêm do que está registrado (parcelas, comprovantes, cobranças); nada é recalculado aqui.
+customersRouter.get('/:id/overview', requireAdmin, async (req: Request, res: Response) => {
+    try {
+        const id = req.params.id as string;
+        const customer = await prisma.customer.findUnique({
+            where: { id },
+            select: { id: true, userId: true, phone: true, joinedAt: true, preApprovedAmount: true, preApprovedAt: true },
+        });
+        if (!customer) { res.status(404).json({ error: 'Cliente não encontrado' }); return; }
+
+        const [loans, requests, receipts, charges] = await Promise.all([
+            prisma.loan.findMany({
+                where: { customerId: id },
+                select: {
+                    id: true, status: true, amount: true, principalAmount: true, remainingAmount: true, startDate: true, createdAt: true,
+                    lastPaymentDate: true, nextPaymentDate: true, daysOverdue: true,
+                    installments: { select: { id: true, amount: true, status: true, dueDate: true, paidAt: true, proofUrl: true, isInterestPayment: true, lateFeeAmount: true, fineAccumulated: true } },
+                },
+            }),
+            prisma.loanRequest.findMany({ where: { customerId: id }, select: { id: true, status: true, amount: true, approvedAmount: true, createdAt: true, approvedAt: true } }),
+            prisma.paymentReceipt.findMany({ where: { customerId: id }, orderBy: { createdAt: 'desc' }, take: 200, select: { id: true, installmentId: true, receiptUrl: true, amount: true, status: true, createdAt: true, reviewedAt: true } }),
+            prisma.paymentCharge.findMany({ where: { customerId: id }, orderBy: { createdAt: 'desc' }, take: 200, select: { id: true, loanId: true, installmentId: true, amountCents: true, paidAmountCents: true, status: true, paymentMethod: true, paidAt: true, createdAt: true, receiptUrl: true, chargeType: true } }),
+        ]);
+
+        // ── Resumo financeiro ──
+        const today = new Date(); today.setHours(0, 0, 0, 0);
+        const OPEN = new Set(['OPEN', 'LATE', 'AWAITING_CONFIRMATION', 'PENDING']);
+        const insts = loans.flatMap(l => l.installments.map(i => ({ ...i, loanId: l.id })));
+        const paid = insts.filter(i => i.status === 'PAID');
+        const open = insts.filter(i => OPEN.has(i.status));
+        const overdue = open.filter(i => new Date(i.dueDate) < today);
+        const next = open.filter(i => new Date(i.dueDate) >= today).sort((a, b) => +new Date(a.dueDate) - +new Date(b.dueDate))[0];
+        const activeLoans = loans.filter(l => ['ACTIVE', 'LATE', 'DEFAULTED', 'OVERDUE'].includes(l.status));
+        const sum = (xs: number[]) => Math.round(xs.reduce((a, b) => a + (Number(b) || 0), 0) * 100) / 100;
+        const lastPaid = paid.map(i => i.paidAt).filter(Boolean).sort((a, b) => +new Date(b!) - +new Date(a!))[0] || null;
+        // Algumas baixas zeram o valor da parcela: o valor pago vem do comprovante aprovado ou da cobrança online paga.
+        const approvedByInst = new Map<string, number>(receipts.filter(r => r.status === 'APPROVED' && r.amount).map(r => [r.installmentId, Number(r.amount)]));
+        const chargedByInst = new Map<string, number>(charges.filter(c => c.status === 'PAID' && c.installmentId).map(c => [c.installmentId!, (c.paidAmountCents ?? c.amountCents) / 100]));
+        const paidValue = (i: { id: string; amount: number }): number => (i.amount > 0 ? i.amount : approvedByInst.get(i.id) ?? chargedByInst.get(i.id) ?? 0);
+        const paidWithoutValue = paid.filter(i => paidValue(i) <= 0).length;
+        // Cobrança online paga sem parcela ligada (ex.: quitação) também conta como pagamento recebido.
+        const extraCharges = charges.filter(c => c.status === 'PAID' && !c.installmentId).map(c => (c.paidAmountCents ?? c.amountCents) / 100);
+
+        const summary = {
+            loansTotal: loans.length,
+            loansActive: activeLoans.length,
+            totalBorrowed: sum(loans.map(l => l.principalAmount || l.amount)),
+            totalPaid: sum([...paid.map(paidValue), ...extraCharges]),
+            paidWithoutValue,
+            outstanding: sum(activeLoans.map(l => l.remainingAmount)),
+            installmentsPaid: paid.length,
+            installmentsOpen: open.length,
+            installmentsOverdue: overdue.length,
+            overdueAmount: sum(overdue.map(i => i.amount)),
+            maxDaysOverdue: Math.max(0, ...activeLoans.map(l => l.daysOverdue || 0)),
+            nextDue: next ? { date: next.dueDate, amount: next.amount, loanId: next.loanId } : null,
+            lastPayment: lastPaid,
+            requestsTotal: requests.length,
+            receiptsPending: receipts.filter(r => r.status === 'PENDING').length,
+        };
+
+        // ── Pagamentos (parcelas pagas + comprovantes + cobranças online) ──
+        const payments = [
+            ...paid.map(i => ({ kind: 'INSTALLMENT', id: i.id, loanId: i.loanId, date: i.paidAt || i.dueDate, amount: paidValue(i) > 0 ? paidValue(i) : null, status: 'PAID', method: i.isInterestPayment ? 'Juros' : 'Parcela', proofUrl: i.proofUrl || null })),
+            ...receipts.map(r => ({ kind: 'RECEIPT', id: r.id, loanId: insts.find(i => i.id === r.installmentId)?.loanId || null, date: r.createdAt, amount: r.amount, status: r.status, method: 'Comprovante enviado', proofUrl: r.receiptUrl })),
+            ...charges.map(c => ({ kind: 'CHARGE', id: c.id, loanId: c.loanId, date: c.paidAt || c.createdAt, amount: (c.paidAmountCents ?? c.amountCents) / 100, status: c.status, method: c.paymentMethod ? `InfinitePay (${c.paymentMethod})` : 'InfinitePay', proofUrl: c.receiptUrl || null })),
+        ].sort((a, b) => +new Date(b.date as any) - +new Date(a.date as any)).slice(0, 300);
+
+        // ── Conversas na Central (vinculadas ao cliente ou pelo telefone) ──
+        const digits = (customer.phone || '').replace(/\D/g, '');
+        const phones = digits.length >= 10 ? [...new Set([digits, digits.startsWith('55') ? digits.slice(2) : `55${digits}`])] : [];
+        const conversations = await prisma.waConversation.findMany({
+            where: { OR: [{ customerId: id }, ...(phones.length ? [{ phone: { in: phones } }] : [])] },
+            orderBy: { lastMessageAt: 'desc' },
+            take: 10,
+            select: { id: true, instance: true, mode: true, lastMessageAt: true, lastMessagePreview: true, lastMessageFromMe: true, unreadCount: true, archived: true },
+        });
+        const recentMessages = conversations.length ? await prisma.waMessage.findMany({
+            where: { conversationId: { in: conversations.map(c => c.id) } },
+            orderBy: { timestamp: 'desc' },
+            take: 30,
+            select: { id: true, conversationId: true, fromMe: true, origin: true, type: true, text: true, timestamp: true },
+        }) : [];
+
+        // ── Linha do tempo ──
+        type Ev = { date: Date | string; type: string; title: string; detail?: string | null; loanId?: string | null };
+        const events: Ev[] = [{ date: customer.joinedAt, type: 'SIGNUP', title: 'Cadastro criado' }];
+        if (customer.preApprovedAt) events.push({ date: customer.preApprovedAt, type: 'PREAPPROVED', title: 'Pré-aprovado', detail: customer.preApprovedAmount ? `R$ ${customer.preApprovedAmount.toLocaleString('pt-BR')}` : null });
+        for (const r of requests) {
+            events.push({ date: r.createdAt, type: 'REQUEST', title: 'Solicitação enviada', detail: `R$ ${Number(r.amount || 0).toLocaleString('pt-BR')} · ${r.status}` });
+            if (r.approvedAt) events.push({ date: r.approvedAt, type: 'APPROVED', title: 'Solicitação aprovada', detail: r.approvedAmount ? `R$ ${r.approvedAmount.toLocaleString('pt-BR')}` : null });
+        }
+        for (const l of loans) events.push({ date: l.startDate || l.createdAt, type: 'LOAN', title: 'Contrato iniciado', detail: `R$ ${Number(l.principalAmount || l.amount).toLocaleString('pt-BR')} · ${l.status}`, loanId: l.id });
+        for (const p of payments) {
+            if (p.kind === 'INSTALLMENT') events.push({ date: p.date as any, type: 'PAYMENT', title: `${p.method} paga`, detail: p.amount ? `R$ ${Number(p.amount).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}` : 'valor não registrado na baixa', loanId: p.loanId });
+            else if (p.kind === 'RECEIPT') events.push({ date: p.date as any, type: 'RECEIPT', title: 'Comprovante enviado', detail: p.status, loanId: p.loanId });
+            else if (p.status === 'PAID') events.push({ date: p.date as any, type: 'PAYMENT', title: 'Pagamento online confirmado', detail: `R$ ${Number(p.amount || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`, loanId: p.loanId });
+        }
+        for (const c of conversations) if (c.lastMessageAt) events.push({ date: c.lastMessageAt, type: 'MESSAGE', title: c.lastMessageFromMe ? 'Mensagem enviada' : 'Mensagem recebida', detail: (c.lastMessagePreview || '').slice(0, 80) });
+        const timeline = events
+            .filter(e => e.date && !isNaN(+new Date(e.date)))
+            .sort((a, b) => +new Date(b.date) - +new Date(a.date))
+            .slice(0, 150);
+
+        res.json({ summary, payments, conversations, recentMessages, timeline });
+    } catch (error) {
+        console.error('[Customers] overview error:', error);
+        res.status(500).json({ error: 'Erro ao montar a ficha do cliente' });
     }
 });
 
