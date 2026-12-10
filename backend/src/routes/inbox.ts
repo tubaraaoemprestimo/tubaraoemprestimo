@@ -14,6 +14,7 @@ function pilotFailure(res: Response,e: unknown) {
     res.status(503).json({error:'Operação indisponível. Consulte o histórico antes de tentar novamente.'});
 }
 import { whaileysInstanceKey, whaileysEnabled, whaileysSend } from '../services/whaileys';
+import { activeButtonsSend, evoButtonsDownloadMedia, evoButtonsEnabled, evoButtonsInstanceKey, evoButtonsSend, evoButtonsSendMedia, getButtonsEngine, isButtonsInstance } from '../services/evoButtons';
 
 /**
  * Central WhatsApp (admin). Toda conversa com a Evolution passa por aqui (a chave nunca vai ao navegador).
@@ -25,8 +26,10 @@ inboxRouter.use(authenticate, requireAdmin);
 const MAX_MEDIA = 16 * 1024 * 1024;
 const ALLOWED_MIME = /^(image\/(jpeg|png|webp|gif)|video\/(mp4|3gpp|quicktime)|audio\/(ogg|mpeg|mp4|aac|webm|wav|x-m4a)|application\/(pdf|msword|vnd\.openxmlformats-officedocument\.[a-z.]+|vnd\.ms-excel|zip)|text\/plain)(;.*)?$/i;
 const actor = (req: Request) => ({ id: req.user!.id, name: req.user!.name });
-/** Instâncias que a Central mostra: número principal (Evolution) + número de botões (Whaileys), se ligado. */
-async function instances(): Promise<string[]> { return [await instanceName(), ...(whaileysEnabled() ? [whaileysInstanceKey()] : [])]; }
+/** Instâncias que a Central mostra: número principal (Evolution) + números de botões (Whaileys e/ou Evolution V2). */
+async function instances(): Promise<string[]> {
+    return [await instanceName(), ...(whaileysEnabled() ? [whaileysInstanceKey()] : []), ...(evoButtonsEnabled() ? [evoButtonsInstanceKey()] : [])];
+}
 /** Filtro opcional ?line=main|buttons. */
 async function lineScope(line: unknown): Promise<string[]> {
     const all = await instances();
@@ -138,7 +141,6 @@ async function decorate(items: any[]) {
         ids.length ? prisma.waConversationTag.findMany({ where: { conversationId: { in: ids } } }) : [],
     ]);
     const tagDefs = tagRows.length ? await prisma.waTag.findMany({ where: { id: { in: [...new Set(tagRows.map(t => t.tagId))] } } }) : [];
-    const wkey = whaileysInstanceKey();
     const aiOn = new Set((ids.length ? await prisma.systemSetting.findMany({ where: { key: { in: ids.map(id => `wa_bot_ai:${id}`) } }, select: { key: true, value: true } }) : []).filter(r => r.value === 'on').map(r => r.key.slice(10)));
     const digits = (s: string) => { let d = s.replace(/\D/g, ''); if (d.length === 10 || d.length === 11) d = '55' + d; return d; };
     return items.map(i => {
@@ -146,7 +148,7 @@ async function decorate(items: any[]) {
         const byPhone = !linked && i.phone ? customers.filter(c => digits(c.phone || '') === i.phone) : [];
         return {
             ...i, operatorName: users.find(u => u.id === i.assignedTo)?.name || null,
-            line: i.instance === wkey ? 'buttons' : 'main', botAi: aiOn.has(i.id),
+            line: isButtonsInstance(i.instance) ? 'buttons' : 'main', botAi: aiOn.has(i.id),
             tags: tagRows.filter(t => t.conversationId === i.id).map(t => tagDefs.find(d => d.id === t.tagId)).filter(Boolean).map((d: any) => ({ id: d.id, name: d.name, color: d.color })),
             customer: linked ? { id: linked.id, name: linked.name, isLegacy: linked.isLegacy, hasAccount: !!linked.userId, confirmed: true }
                 : byPhone.length === 1 ? { id: byPhone[0].id, name: byPhone[0].name, isLegacy: byPhone[0].isLegacy, hasAccount: !!byPhone[0].userId, confirmed: false } : null,
@@ -227,20 +229,27 @@ inboxRouter.post('/conversations/:id/send', async (req, res) => {
         pilotFailure(res,e); return;
     }
     publish('message.created', { conversationId: conv.id, message: pending });
-    // Responde pelo mesmo número em que a pessoa está falando: conversa do número principal com mensagem
-    // recebida nas últimas 24 h sai pela Evolution. Conversas antigas do número principal (o número oficial
-    // migrou para o Whaileys) seguem pelo número de botões. WA_SEND_VIA_EVOLUTION=true força a Evolution.
-    const mainActive = conv.instance !== whaileysInstanceKey() && await prisma.waMessage.count({ where: { conversationId: conv.id, fromMe: false, timestamp: { gte: new Date(Date.now() - 86400000) } } }) > 0;
-    if (conv.instance === whaileysInstanceKey() || (!mainActive && process.env.WA_SEND_VIA_EVOLUTION !== 'true')) {
-        if (media) { await fail(pending.id, conv.id, 'O WhatsApp envia só texto.'); res.status(400).json({ error: 'O WhatsApp de atendimento envia só texto. Mande o arquivo por link (ex.: envie pelo app e cole o link).' }); return; }
+    // Responde pelo mesmo número em que a pessoa está falando:
+    // - Conversa de botões Evolution V2 → sai pela Evolution V2 (texto ou mídia).
+    // - Conversa de botões Whaileys → sai pelo Whaileys (só texto).
+    // - Conversa do número principal com mensagem nas últimas 24 h → sai pela Evolution principal; antigas seguem pelo motor oficial de botões.
+    const evoBtnKey = evoButtonsInstanceKey();
+    const wBtnKey = whaileysInstanceKey();
+    const mainActive = !isButtonsInstance(conv.instance) && await prisma.waMessage.count({ where: { conversationId: conv.id, fromMe: false, timestamp: { gte: new Date(Date.now() - 86400000) } } }) > 0;
+    if (isButtonsInstance(conv.instance) || (!mainActive && process.env.WA_SEND_VIA_EVOLUTION !== 'true')) {
+        const useEvo = conv.instance === evoBtnKey || (conv.instance !== wBtnKey && (await getButtonsEngine()) === 'evolution');
+        if (media && !useEvo) { await fail(pending.id, conv.id, 'O WhatsApp envia só texto.'); res.status(400).json({ error: 'O WhatsApp Whaileys envia só texto. Mande o arquivo por link ou use a linha Evolution V2.' }); return; }
         try {
-            const r = await whaileysSend(conv.phone || conv.remoteJid, { text });
+            const dest = conv.phone || conv.remoteJid;
+            const r = media
+                ? await evoButtonsSendMedia(dest, media, text, quoted ? { id: quoted, remoteJid: conv.remoteJid } : null)
+                : useEvo ? await evoButtonsSend(dest, { text }) : await whaileysSend(dest, { text });
             const sent = await prisma.waMessage.update({ where: { id: pending.id }, data: { status: 'SENT', statusRank: 2, externalId: String(r.messageId) } });
             // Atendente respondeu: a sessão do bot deixa de mostrar "aguardando atendente".
             await prisma.waBotSession.updateMany({ where: { phone: conv.phone || '', step: 'HUMAN_WAIT' }, data: { step: 'HUMAN_CHAT' } });
             await prisma.waConversation.update({ where: { id: conv.id }, data: { lastMessageAt: sent.timestamp, lastMessagePreview: preview(sent), lastMessageFromMe: true } });
             publish('message.updated', { conversationId: conv.id, message: sent });
-            await prisma.auditLog.create({ data: { userId: req.user!.id, userName: req.user!.name, action: 'WA_MESSAGE_SENT', entity: 'WA_CONVERSATION', entityId: conv.id, details: JSON.stringify({ type: 'text', line: 'buttons', fromLegacyLine: conv.instance !== whaileysInstanceKey() }) } }).catch(() => {});
+            await prisma.auditLog.create({ data: { userId: req.user!.id, userName: req.user!.name, action: 'WA_MESSAGE_SENT', entity: 'WA_CONVERSATION', entityId: conv.id, details: JSON.stringify({ type, line: 'buttons', engine: useEvo ? 'evolution' : 'whaileys', fromLegacyLine: !isButtonsInstance(conv.instance) }) } }).catch(() => {});
             res.json({ message: sent });
         } catch (err: any) { await fail(pending.id, conv.id, err.message); res.status(502).json({ error: err.message }); }
         return;
@@ -299,13 +308,20 @@ inboxRouter.get('/messages/:id/media', async (req, res) => {
     if (!m || !m.mediaMime || m.externalId.startsWith('local:') || m.externalId.startsWith('sys:')) { res.status(404).json({ error: 'Mídia indisponível' }); return; }
     if (m.type === 'view_once') { res.status(403).json({ error: 'Mensagem de visualização única' }); return; }
     try {
-        const e = await evo();
-        const r = await axios.post(`${e.base}/chat/getBase64FromMediaMessage/${e.instance}`, { message: { key: { id: m.externalId, remoteJid: m.conversation.remoteJid, fromMe: m.fromMe } }, convertToMp4: m.type === 'video' }, { headers: { apikey: e.key }, timeout: 45000, maxContentLength: Math.ceil(MAX_MEDIA * 1.5) });
-        const b64 = r.data?.base64;
+        let b64: string | undefined;
+        let rawMime: string | undefined;
+        if (m.instance === evoButtonsInstanceKey()) {
+            const dl = await evoButtonsDownloadMedia({ id: m.externalId, remoteJid: m.conversation.remoteJid, fromMe: m.fromMe }, m.type === 'video');
+            b64 = dl?.data; rawMime = dl?.mimetype;
+        } else {
+            const e = await evo();
+            const r = await axios.post(`${e.base}/chat/getBase64FromMediaMessage/${e.instance}`, { message: { key: { id: m.externalId, remoteJid: m.conversation.remoteJid, fromMe: m.fromMe } }, convertToMp4: m.type === 'video' }, { headers: { apikey: e.key }, timeout: 45000, maxContentLength: Math.ceil(MAX_MEDIA * 1.5) });
+            b64 = r.data?.base64; rawMime = r.data?.mimetype;
+        }
         if (!b64) { res.status(404).json({ error: 'Mídia não está mais disponível no WhatsApp' }); return; }
         if (typeof b64 !== 'string' || b64.length > Math.ceil(MAX_MEDIA / 3) * 4) { res.sendStatus(413); return; }
         const buf = Buffer.from(b64, 'base64');
-        const mime = String(r.data?.mimetype || m.mediaMime).split(';')[0];
+        const mime = String(rawMime || m.mediaMime).split(';')[0];
         if (!ALLOWED_MIME.test(mime)) { res.sendStatus(415); return; }
         res.setHeader('Content-Type', mime);
         res.setHeader('Cache-Control', 'private, no-store');
@@ -327,7 +343,7 @@ inboxRouter.post('/conversations/:id/return-ai', async (req, res) => { try { res
 inboxRouter.post('/conversations/:id/bot-mode', async (req, res) => {
     const mode = req.body?.mode === 'ai' ? 'ai' : 'bot';
     const conv = await prisma.waConversation.findUnique({ where: { id: String(req.params.id) } });
-    if (!conv || conv.instance !== whaileysInstanceKey()) { res.status(400).json({ error: 'Só para conversas do número de botões' }); return; }
+    if (!conv || !isButtonsInstance(conv.instance)) { res.status(400).json({ error: 'Só para conversas do número de botões' }); return; }
     try {
         const { setAi } = await import('../services/waBotInbox');
         await setAi(conv.id, mode === 'ai', actor(req));

@@ -5,7 +5,7 @@ import { parseIncoming, verifySignature, whaileysConnect, whaileysEnabled, whail
 import { botSender, handleBotMessage, viaCep, signInfo, signSubmit, SignError } from '../services/waBot';
 import { recordInbound, inboxSender, aiEnabledFor, aiAnswer } from '../services/waBotInbox';
 import { alertFromMessage } from '../services/waAlert';
-import { ownedByPilot } from './pilotEvents';
+import { evoButtonsConnect, evoButtonsEnabled, evoButtonsInstance, evoButtonsLogout, evoButtonsStatus, getButtonsEngine, setButtonsEngine, type ButtonsEngine } from '../services/evoButtons';
 
 /**
  * WhatsApp por botões (Whaileys): número separado da Evolution, sem IA.
@@ -24,9 +24,6 @@ whaileysWebhookRouter.post('/', express.raw({ type: '*/*', limit: '45mb' }), asy
     const pn = [jid, body.key.senderPn].find((j: any) => typeof j === 'string' && /^\d{10,15}@s\.whatsapp\.net$/.test(j));
     if (!pn) { res.json({ ignored: true }); return; }
     const phone = pn.split('@')[0];
-    // Conversa técnica com rota Evolution: registra na Central, mas bot e IA ficam quietos.
-    let pilotOwned = false;
-    try { pilotOwned = await ownedByPilot(phone); } catch { res.sendStatus(503); return; }
     try { await prisma.waBotInbound.create({ data: { id, phone } }); }
     catch { res.json({ duplicate: true }); return; }
     res.json({ received: true });
@@ -38,50 +35,84 @@ whaileysWebhookRouter.post('/', express.raw({ type: '*/*', limit: '45mb' }), asy
     (async () => {
         // Admin pelo WhatsApp não entra na Central (é o painel dele).
         const isAdmin = await prisma.waAdminPhone.findUnique({ where: { phone }, select: { active: true } }).catch(() => null);
-        if (isAdmin?.active) return handleBotMessage(ev, { phone, messageId: id, media, send: botSender(phone), cep: viaCep });
-        const conv = await recordInbound(phone, id, ev, typeof body.pushName === 'string' ? body.pushName.slice(0, 120) : null).catch((e: any) => { console.error('[WaBot] central:', e?.message); return null; });
-        if (pilotOwned) return; // conversa técnica: só registro na Central
+        if (isAdmin?.active) return handleBotMessage(ev, { phone, messageId: id, media, send: botSender(phone, 'whaileys'), cep: viaCep, channel: 'whaileys' });
+        const conv = await recordInbound(phone, id, ev, typeof body.pushName === 'string' ? body.pushName.slice(0, 120) : null, 'whaileys').catch((e: any) => { console.error('[WaBot] central:', e?.message); return null; });
         // O aviso é interno: não assume a conversa nem atrasa a resposta do bot.
         void alertFromMessage(ev, phone);
         // Atendente na conversa: bot e IA ficam quietos (a pessoa responde pela Central).
         if (conv && (conv.mode === 'HUMAN_ACTIVE' || conv.mode === 'WAITING_HUMAN')) return;
         // IA só quando o atendente passou a conversa para ela.
         if (conv && conv.mode === 'AI_ACTIVE' && ev.kind === 'text' && await aiEnabledFor(conv.id)) {
-            if (await aiAnswer(conv.id, phone, ev.text)) return;
+            if (await aiAnswer(conv.id, phone, ev.text, prisma, 'whaileys')) return;
         }
-        return handleBotMessage(ev, { phone, messageId: id, media, send: inboxSender(phone, 'AUTOMACAO'), cep: viaCep });
+        return handleBotMessage(ev, { phone, messageId: id, media, send: inboxSender(phone, 'AUTOMACAO', 'whaileys'), cep: viaCep, channel: 'whaileys' });
     })().catch((e: any) => console.error('[WaBot] erro ao processar:', e?.message));
     // Limpeza da deduplicação (> 7 dias), barata e ocasional.
     if (Math.random() < 0.01) prisma.waBotInbound.deleteMany({ where: { createdAt: { lt: new Date(Date.now() - 7 * 86400000) } } }).catch(() => {});
 });
 
-/** Tela de conexão (admin): status, QR/código e desconectar. Credenciais só no servidor. */
+/** Tela de conexão (admin): status, seletor de motor (Evolution V2 ↔ Whaileys), QR/código e desconectar. Credenciais só no servidor. */
 export const whaileysAdminRouter = Router();
 whaileysAdminRouter.use(authenticate, requireAdmin);
-const off = (res: Response) => res.status(503).json({ error: 'WhatsApp por botões não configurado no servidor' });
-const fail = (res: Response, e: any) => res.status(502).json({ error: e?.message || 'Whaileys indisponível' });
+const off = (res: Response, label = 'WhatsApp por botões') => res.status(503).json({ error: `${label} não configurado no servidor` });
+const fail = (res: Response, e: any) => res.status(502).json({ error: e?.message || 'Motor de botões indisponível' });
+const maskMe = (id: unknown) => (typeof id === 'string' && id ? `***${id.split('@')[0].split(':')[0].slice(-4)}` : null);
+
+async function probeEngine(engine: ButtonsEngine) {
+    if (engine === 'evolution') {
+        if (!evoButtonsEnabled()) return { enabled: false, instance: evoButtonsInstance() };
+        try {
+            const s = await evoButtonsStatus();
+            return { enabled: true, instance: evoButtonsInstance(), state: s.state, qr: s.qr, pairingCode: s.pairingCode, connected: maskMe(s.me?.id) };
+        } catch (e: any) { return { enabled: true, instance: evoButtonsInstance(), state: 'erro', error: e?.message }; }
+    }
+    if (!whaileysEnabled()) return { enabled: false, instance: process.env.WHAILEYS_INSTANCE || 'tubarao-botoes' };
+    try {
+        const s = await whaileysStatus();
+        return { enabled: true, instance: process.env.WHAILEYS_INSTANCE || 'tubarao-botoes', state: s.state, qr: s.qr, pairingCode: s.pairingCode, connected: maskMe(s.me?.id) };
+    } catch (e: any) { return { enabled: true, instance: process.env.WHAILEYS_INSTANCE || 'tubarao-botoes', state: 'erro', error: e?.message }; }
+}
+
+async function resolveTarget(raw: unknown): Promise<ButtonsEngine> {
+    if (raw === 'evolution' || raw === 'whaileys') return raw;
+    return getButtonsEngine();
+}
 
 whaileysAdminRouter.get('/status', async (_req, res) => {
-    if (!whaileysEnabled()) { res.json({ enabled: false }); return; }
-    try { const s = await whaileysStatus(); res.json({ enabled: true, state: s.state, qr: s.qr, pairingCode: s.pairingCode, connected: s.me?.id ? `***${String(s.me.id).split('@')[0].split(':')[0].slice(-4)}` : null }); }
-    catch (e) { fail(res, e); }
+    try {
+        const [activeEngine, evolution, whaileys] = await Promise.all([getButtonsEngine(), probeEngine('evolution'), probeEngine('whaileys')]);
+        const cur = activeEngine === 'evolution' ? evolution : whaileys;
+        res.json({ ...cur, activeEngine, engines: { evolution, whaileys } });
+    } catch (e) { fail(res, e); }
+});
+whaileysAdminRouter.post('/engine', async (req, res) => {
+    const engine = req.body?.engine;
+    if (engine !== 'evolution' && engine !== 'whaileys') { res.status(400).json({ error: 'Motor inválido (evolution ou whaileys)' }); return; }
+    try {
+        const activeEngine = await setButtonsEngine(engine, { id: req.user!.id, name: req.user!.name });
+        const [evolution, whaileys] = await Promise.all([probeEngine('evolution'), probeEngine('whaileys')]);
+        const cur = activeEngine === 'evolution' ? evolution : whaileys;
+        res.json({ ...cur, activeEngine, engines: { evolution, whaileys } });
+    } catch (e: any) { res.status(400).json({ error: e?.message || 'Não foi possível trocar o motor' }); }
 });
 whaileysAdminRouter.post('/connect', async (req, res) => {
-    if (!whaileysEnabled()) { off(res); return; }
+    const engine = await resolveTarget(req.body?.engine);
+    if (engine === 'evolution' ? !evoButtonsEnabled() : !whaileysEnabled()) { off(res, engine === 'evolution' ? 'Evolution V2' : 'Whaileys'); return; }
     const phone = typeof req.body?.phone === 'string' ? req.body.phone.replace(/\D/g, '') : '';
     if (phone && !/^55\d{10,11}$/.test(phone)) { res.status(400).json({ error: 'Informe 55 + DDD + número' }); return; }
     try {
-        const s = await whaileysConnect(phone || undefined);
-        await prisma.auditLog.create({ data: { userId: req.user!.id, userName: req.user!.name, action: phone ? 'WHAILEYS_PAIRING_REQUESTED' : 'WHAILEYS_QR_REQUESTED', entity: 'WHATSAPP', entityId: 'whaileys', details: `estado=${s.state}` } }).catch(() => {});
-        res.json({ state: s.state, qr: s.qr, pairingCode: s.pairingCode });
+        const s = engine === 'evolution' ? await evoButtonsConnect(phone || undefined) : await whaileysConnect(phone || undefined);
+        await prisma.auditLog.create({ data: { userId: req.user!.id, userName: req.user!.name, action: phone ? 'WA_BUTTONS_PAIRING_REQUESTED' : 'WA_BUTTONS_QR_REQUESTED', entity: 'WHATSAPP', entityId: engine, details: `estado=${s.state}` } }).catch(() => {});
+        res.json({ engine, state: s.state, qr: s.qr, pairingCode: s.pairingCode });
     } catch (e) { fail(res, e); }
 });
 whaileysAdminRouter.post('/disconnect', async (req, res) => {
-    if (!whaileysEnabled()) { off(res); return; }
+    const engine = await resolveTarget(req.body?.engine);
+    if (engine === 'evolution' ? !evoButtonsEnabled() : !whaileysEnabled()) { off(res, engine === 'evolution' ? 'Evolution V2' : 'Whaileys'); return; }
     try {
-        await whaileysLogout();
-        await prisma.auditLog.create({ data: { userId: req.user!.id, userName: req.user!.name, action: 'WHAILEYS_LOGOUT', entity: 'WHATSAPP', entityId: 'whaileys', details: '' } }).catch(() => {});
-        res.json({ ok: true });
+        if (engine === 'evolution') await evoButtonsLogout(); else await whaileysLogout();
+        await prisma.auditLog.create({ data: { userId: req.user!.id, userName: req.user!.name, action: 'WA_BUTTONS_LOGOUT', entity: 'WHATSAPP', entityId: engine, details: '' } }).catch(() => {});
+        res.json({ ok: true, engine });
     } catch (e) { fail(res, e); }
 });
 

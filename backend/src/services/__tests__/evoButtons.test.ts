@@ -1,0 +1,237 @@
+import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest';
+
+const httpCalls: { method: string; url: string; data?: any }[] = [];
+const ingested: any[] = [];
+const botInbound = new Set<string>();
+const sessions = new Map<string, any>();
+let settingValue: string | null = null;
+let convMode = 'AI_ACTIVE';
+
+vi.mock('axios', () => {
+    const instance = {
+        post: vi.fn(async (url: string, data: any) => {
+            httpCalls.push({ method: 'POST', url, data });
+            return { data: { key: { id: `evo-msg-${httpCalls.length}` } } };
+        }),
+        get: vi.fn(async (url: string) => {
+            httpCalls.push({ method: 'GET', url });
+            if (url.includes('/connectionState/')) return { data: { instance: { state: 'open' } } };
+            if (url.includes('/fetchInstances')) return { data: [{ name: 'tubarao-tecnico-v2', ownerJid: '5511999995271@s.whatsapp.net' }] };
+            return { data: {} };
+        }),
+        delete: vi.fn(async (url: string) => {
+            httpCalls.push({ method: 'DELETE', url });
+            return { data: { ok: true } };
+        }),
+    };
+    return {
+        default: {
+            create: vi.fn(() => instance),
+            post: instance.post,
+            get: instance.get,
+            request: vi.fn(async (cfg: any) => {
+                httpCalls.push({ method: String(cfg.method).toUpperCase(), url: cfg.url, data: cfg.data });
+                return { data: { messageId: `wh-msg-${httpCalls.length}` } };
+            }),
+        },
+    };
+});
+
+vi.mock('../prisma', () => ({
+    prisma: {
+        systemSetting: {
+            findUnique: vi.fn(async ({ where }: any) => {
+                if (where.key === 'wa_buttons_engine') return settingValue ? { value: settingValue } : null;
+                return null;
+            }),
+            upsert: vi.fn(async ({ create, update }: any) => {
+                settingValue = update?.value ?? create?.value ?? null;
+                return { value: settingValue };
+            }),
+        },
+        auditLog: { create: vi.fn(async () => ({})) },
+        waBotInbound: {
+            create: vi.fn(async ({ data }: any) => {
+                if (botInbound.has(data.id)) throw new Error('P2002');
+                botInbound.add(data.id);
+                return data;
+            }),
+            deleteMany: vi.fn(async () => ({})),
+        },
+        waBotSession: {
+            findUnique: vi.fn(async ({ where }: any) => sessions.get(where.phone) || null),
+            upsert: vi.fn(async ({ where }: any) => {
+                const cur = sessions.get(where.phone) || { phone: where.phone, userId: null, step: 'MENU', data: {}, options: [], verified: false, otpHash: null, otpTries: 0, otpExpires: null };
+                sessions.set(where.phone, cur);
+                return cur;
+            }),
+            update: vi.fn(async ({ where, data }: any) => {
+                const cur = { ...(sessions.get(where.phone) || { phone: where.phone }), ...data };
+                sessions.set(where.phone, cur);
+                return cur;
+            }),
+        },
+        waAdminPhone: { findUnique: vi.fn(async () => null) },
+    },
+}));
+
+vi.mock('../inbox', () => ({
+    ingestMessage: vi.fn(async (msg: any, opts: any) => {
+        ingested.push({ msg, opts });
+        return { created: true, conversation: { id: 'conv-evo-1', mode: convMode, instance: opts.instance } };
+    }),
+    applyStatusUpdate: vi.fn(async () => {}),
+    publish: vi.fn(),
+    preview: vi.fn(() => ''),
+}));
+
+import {
+    __resetButtonsEngineCache,
+    evoButtonsEnabled,
+    evoButtonsInstanceKey,
+    evoButtonsSend,
+    evoButtonsStatus,
+    getButtonsEngine,
+    setButtonsEngine,
+    splitInteractiveBody,
+} from '../evoButtons';
+import { sendWhatsAppMessage, __resetSendQueue } from '../whatsapp';
+import { dispatchEvoButtonsInbound } from '../../routes/pilotEvents';
+
+const VALID_ENV = {
+    EVO_PILOT_URL: 'http://127.0.0.1:8080',
+    EVO_PILOT_INSTANCE: 'tubarao-tecnico-v2',
+    EVO_PILOT_TOKEN: 'TOKEN-DEDICADO',
+    EVO_PILOT_WEBHOOK_SECRET: 's'.repeat(40),
+    WHAILEYS_API_URL: 'http://127.0.0.1:8790',
+    WHAILEYS_INSTANCE: 'tubarao-botoes',
+    WHAILEYS_TOKEN: 'wh-token',
+    WHAILEYS_WEBHOOK_SECRET: 'w'.repeat(40),
+    WA_SEND_MIN_GAP_MS: '0',
+    WA_SEND_MAX_GAP_MS: '0',
+};
+
+describe('Motor de botões Evolution V2 + coexistência com Whaileys', () => {
+    const prevEnv = { ...process.env };
+    beforeEach(() => {
+        Object.assign(process.env, VALID_ENV);
+        httpCalls.length = 0;
+        ingested.length = 0;
+        botInbound.clear();
+        sessions.clear();
+        settingValue = null;
+        convMode = 'AI_ACTIVE';
+        __resetButtonsEngineCache();
+        __resetSendQueue();
+    });
+    afterEach(() => {
+        process.env = { ...prevEnv };
+    });
+
+    it('envia texto, botões nativos (<=3) e listas SINGLE_SELECT compatíveis com schema V2', async () => {
+        expect(evoButtonsEnabled()).toBe(true);
+        expect(evoButtonsInstanceKey()).toBe('evo:tubarao-tecnico-v2');
+
+        await evoButtonsSend('11961626897', { text: 'Olá!' });
+        expect(httpCalls[0]).toMatchObject({ url: '/message/sendText/tubarao-tecnico-v2', data: { number: '5511961626897', text: 'Olá!' } });
+
+        await evoButtonsSend('5511961626897', {
+            text: 'Confirma?',
+            buttons: [{ id: 'ok', title: '✅ Enviar' }, { id: 'no', title: '❌ Cancelar' }],
+        });
+        expect(httpCalls[1]).toMatchObject({
+            url: '/message/sendButtons/tubarao-tecnico-v2',
+            data: {
+                number: '5511961626897',
+                description: 'Confirma?',
+                buttons: [
+                    { type: 'reply', id: 'ok', displayText: '✅ Enviar' },
+                    { type: 'reply', id: 'no', displayText: '❌ Cancelar' },
+                ],
+            },
+        });
+
+        await evoButtonsSend('5511961626897', {
+            text: 'Escolha uma opção:',
+            buttonText: 'Ver opções',
+            sections: [{ title: 'Menu', rows: [{ id: 'a', title: 'Empréstimo', description: '' }, { id: 'b', title: 'Quanto devo?', description: 'Saldo e juros' }] }],
+        });
+        const listCall = httpCalls[2];
+        expect(listCall.url).toBe('/message/sendList/tubarao-tecnico-v2');
+        expect(listCall.data).toMatchObject({
+            number: '5511961626897',
+            title: 'Tubarão Empréstimos',
+            footerText: 'Toque para escolher ou envie o número',
+            buttonText: 'Ver opções',
+        });
+        // Row sem descrição não envia string vazia (respeita isNotEmpty do JSONSchema da Evolution)
+        expect(listCall.data.sections[0].rows[0]).not.toHaveProperty('description');
+        expect(listCall.data.sections[0].rows[1].description).toBe('Saldo e juros');
+    });
+
+    it('divide texto acima de 980 caracteres antes de enviar botões para não exceder 1024 na Evolution V2', async () => {
+        const longText = `${'Resumo do contrato linha longa.\n'.repeat(35)}\nPosso enviar para análise?`;
+        const [head, tail] = splitInteractiveBody(longText);
+        expect(head).toBeTruthy();
+        expect(tail.length).toBeLessThanOrEqual(980);
+
+        await evoButtonsSend('5511961626897', { text: longText, buttons: [{ id: 'confirm', title: '✅ Enviar' }] });
+        expect(httpCalls).toHaveLength(2);
+        expect(httpCalls[0].url).toBe('/message/sendText/tubarao-tecnico-v2');
+        expect(httpCalls[1].url).toBe('/message/sendButtons/tubarao-tecnico-v2');
+    });
+
+    it('alterna motor oficial entre Whaileys e Evolution V2 para disparos do sistema e lê status conectado', async () => {
+        expect(await getButtonsEngine()).toBe('whaileys');
+        await sendWhatsAppMessage('11961626897', 'Aviso 1');
+        expect(httpCalls[0].url).toContain('/sessions/tubarao-botoes/send');
+
+        await setButtonsEngine('evolution', { id: 'adm-1', name: 'Jefferson' });
+        expect(await getButtonsEngine()).toBe('evolution');
+        await sendWhatsAppMessage('11961626897', 'Aviso 2', { buttons: [{ id: 'b1', title: 'Ver' }] });
+        expect(httpCalls[1].url).toBe('/message/sendButtons/tubarao-tecnico-v2');
+
+        const st = await evoButtonsStatus();
+        expect(st.state).toBe('open');
+        expect(st.me?.id).toContain('5271');
+    });
+
+    it('webhook Evolution V2 abre menu oficial do waBot no "Oi", deduplica retry, processa clique e respeita takeover humano', async () => {
+        const payload = {
+            event: 'messages.upsert',
+            instance: 'tubarao-tecnico-v2',
+            data: { key: { id: 'MSG-OI-1', remoteJid: '5511961626897@s.whatsapp.net', fromMe: false }, pushName: 'Jefferson', message: { conversation: 'Oi' } },
+        };
+        await dispatchEvoButtonsInbound(payload);
+        // Menu principal tem 7 opções → sai como lista SINGLE_SELECT pela Evolution V2
+        expect(httpCalls).toHaveLength(1);
+        expect(httpCalls[0].url).toBe('/message/sendList/tubarao-tecnico-v2');
+        expect(ingested.map(i => i.opts.instance)).toEqual(['evo:tubarao-tecnico-v2', 'evo:tubarao-tecnico-v2']);
+
+        // Retry do mesmo key.id é ignorado
+        await dispatchEvoButtonsInbound(payload);
+        expect(httpCalls).toHaveLength(1);
+
+        // Clique em opção V2 ("Outros assuntos") avança o robô
+        await dispatchEvoButtonsInbound({
+            event: 'messages.upsert',
+            instance: 'tubarao-tecnico-v2',
+            data: {
+                key: { id: 'MSG-CLICK-2', remoteJid: '5511961626897@s.whatsapp.net', fromMe: false },
+                message: {},
+                interaction: { selectedId: 'help:topics', displayText: 'Outros assuntos' },
+            },
+        });
+        expect(httpCalls).toHaveLength(2);
+        expect(httpCalls[1].url).toBe('/message/sendList/tubarao-tecnico-v2');
+
+        // Conversa assumida por humano na Central: grava mensagem, mas o robô fica quieto
+        convMode = 'HUMAN_ACTIVE';
+        await dispatchEvoButtonsInbound({
+            event: 'messages.upsert',
+            instance: 'tubarao-tecnico-v2',
+            data: { key: { id: 'MSG-HUM-3', remoteJid: '5511961626897@s.whatsapp.net', fromMe: false }, message: { conversation: 'Oi' } },
+        });
+        expect(httpCalls).toHaveLength(2);
+    });
+});

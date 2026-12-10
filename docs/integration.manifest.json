@@ -27,8 +27,8 @@
     "carousel": "experimental"
   },
   "routing": {
-    "currentProvider": "whaileys (padrão); evolution somente nas conversas técnicas marcadas em wa_pilot_configs",
-    "rolloutMode": "per-conversation-opt-in",
+    "currentProvider": "dual-engine: qualquer número conectado (Evolution V2 ou Whaileys) atende o waBot completo; system_settings.wa_buttons_engine define o motor oficial dos disparos",
+    "rolloutMode": "official-selectable-in-settings",
     "technicalConversationRefs": "wa_pilot_configs (provider='evolution', technical=true)",
     "revision": "wa_pilot_configs.revision",
     "persistProviderPerOperation": true,

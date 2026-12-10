@@ -4,30 +4,85 @@ import { prisma } from '../services/prisma';
 import { authenticate, requireAdmin } from '../middleware/auth';
 import { handlePilotEvent } from '../services/pilotInbound';
 import { pilotInstance as inst } from '../services/pilotDto';
+import { applyStatusUpdate } from '../services/inbox';
+import { parseIncoming, type BotEvent } from '../services/whaileys';
+import { botSender, handleBotMessage, viaCep } from '../services/waBot';
+import { aiAnswer, aiEnabledFor, inboxSender, recordInbound } from '../services/waBotInbox';
+import { alertFromMessage } from '../services/waAlert';
+import { evoButtonsDownloadMedia, evoButtonsInstance, evoButtonsInstanceKey } from '../services/evoButtons';
 
 /**
- * Webhook da instância técnica Evolution (tubarao-tecnico-v2).
+ * Webhook da instância Evolution V2 de botões (tubarao-tecnico-v2).
  * Autenticação: cabeçalho privado x-pilot-secret (>= 32 caracteres), comparado em tempo constante, ANTES de ler o corpo.
+ * - Conversa presa no compositor técnico manual (wa_pilot_configs.provider='evolution'): tratada só como teste técnico.
+ * - Demais conversas: executa o autoatendimento oficial completo da Tubarão (waBot: botões/listas, empréstimo, Pix, comprovante, PIN admin).
  */
 const digest = (s: string) => createHash('sha256').update(s).digest();
 export function authorized(header: unknown, secret = process.env.EVO_PILOT_WEBHOOK_SECRET) {
     return typeof header === 'string' && !!secret && secret.length >= 32 && timingSafeEqual(digest(header), digest(secret));
 }
 
-/** Conversa com rota Evolution ativa: o webhook do Whaileys não aciona bot/IA para esse telefone. */
 export async function ownedByPilot(phone: string) {
     const r = await prisma.$queryRaw<unknown[]>`SELECT 1 FROM wa_pilot_configs p JOIN wa_conversations c ON c.id = p.conversation_id WHERE p.provider = 'evolution' AND p.technical AND p.instance = ${inst} AND c.phone = ${phone} LIMIT 1`;
     return r.length > 0;
+}
+
+export async function dispatchEvoButtonsInbound(body: any) {
+    const d = body?.data || {}, k = d.key || {};
+    const id = typeof k.id === 'string' ? k.id.slice(0, 110) : '';
+    if (!id || !/^[A-Za-z0-9._:-]{4,110}$/.test(id) || k.fromMe !== false) return;
+    const pn = [k.remoteJid, k.remoteJidAlt, k.senderPn].find((j: any) => typeof j === 'string' && /^\d{10,15}@s\.whatsapp\.net$/.test(j));
+    if (!pn) return;
+    const phone = pn.split('@')[0];
+    try { await prisma.waBotInbound.create({ data: { id: `evo:${id}`, phone } }); }
+    catch { return; }
+
+    const session = await prisma.waBotSession.findUnique({ where: { phone }, select: { options: true } }).catch(() => null);
+    const opts = Array.isArray(session?.options) ? (session!.options as any) : [];
+    const selectedId = typeof d.interaction?.selectedId === 'string' ? d.interaction.selectedId.trim() : '';
+    const ev: BotEvent = selectedId ? { kind: 'action', id: selectedId.slice(0, 120) } : parseIncoming(d.message, opts);
+    if (ev.kind === 'ignored') return;
+
+    const media = ev.kind === 'media' ? await evoButtonsDownloadMedia(k, ev.media === 'video') : undefined;
+    const isAdmin = await prisma.waAdminPhone.findUnique({ where: { phone }, select: { active: true } }).catch(() => null);
+    if (isAdmin?.active) {
+        await handleBotMessage(ev, { phone, messageId: id, media, send: botSender(phone, 'evolution'), cep: viaCep, channel: 'evolution' });
+        return;
+    }
+    const pushName = typeof d.pushName === 'string' ? d.pushName.slice(0, 120) : null;
+    const conv = await recordInbound(phone, id, ev, pushName, 'evolution').catch((e: any) => { console.error('[EvoBot] central:', e?.message); return null; });
+    void alertFromMessage(ev, phone);
+    if (conv && (conv.mode === 'HUMAN_ACTIVE' || conv.mode === 'WAITING_HUMAN')) return;
+    if (conv && conv.mode === 'AI_ACTIVE' && ev.kind === 'text' && await aiEnabledFor(conv.id)) {
+        if (await aiAnswer(conv.id, phone, ev.text, prisma, 'evolution')) return;
+    }
+    await handleBotMessage(ev, { phone, messageId: id, media, send: inboxSender(phone, 'AUTOMACAO', 'evolution'), cep: viaCep, channel: 'evolution' });
 }
 
 export const pilotHooks = Router();
 pilotHooks.post('/', (req, res, next) => {
     if (!authorized(req.get('x-pilot-secret'))) { res.sendStatus(403); return; }
     next();
-}, express.json({ limit: '2mb' }), async (req, res) => {
-    if (req.body?.instance !== inst || process.env.EVO_PILOT_INSTANCE !== inst) { res.sendStatus(403); return; }
-    try { await handlePilotEvent(req.body); res.sendStatus(204); }
-    catch (e: any) { console.error('[Piloto] webhook:', e?.message); res.sendStatus(503); }
+}, express.json({ limit: '15mb' }), async (req, res) => {
+    const expected = evoButtonsInstance();
+    if (req.body?.instance !== expected || process.env.EVO_PILOT_INSTANCE !== expected) { res.sendStatus(403); return; }
+    try {
+        const result = await handlePilotEvent(req.body);
+        res.sendStatus(204);
+        if (req.body?.event === 'messages.update') {
+            applyStatusUpdate(req.body.data, evoButtonsInstanceKey()).catch(() => {});
+        } else if (req.body?.event === 'messages.upsert' && result === 'pending') {
+            dispatchEvoButtonsInbound(req.body).catch((e: any) => console.error('[EvoBot] erro ao processar:', e?.message));
+            if (Math.random() < 0.01) {
+                const cutoff = new Date(Date.now() - 7 * 86400000);
+                prisma.waBotInbound.deleteMany({ where: { createdAt: { lt: cutoff } } }).catch(() => {});
+                prisma.$executeRaw`DELETE FROM wa_pilot_events WHERE payload = '{}'::jsonb AND received_at < ${cutoff}`.catch(() => {});
+            }
+        }
+    } catch (e: any) {
+        console.error('[Piloto] webhook:', e?.message);
+        if (!res.headersSent) res.sendStatus(503);
+    }
 });
 
 /** Histórico técnico da conversa (eventos sanitizados: resumo, sem payload do provedor). */

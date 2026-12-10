@@ -1,4 +1,5 @@
-import { whaileysSend, type BotEvent } from './whaileys';
+import { type BotEvent } from './whaileys';
+import { activeButtonsSend } from './evoButtons';
 
 const reasons = {
     human: 'Pedido de atendimento humano', card: 'Menção a carteirinha',
@@ -26,7 +27,7 @@ function classify(ev: BotEvent): Reason[] {
     return result;
 }
 
-export async function alertFromMessage(ev: BotEvent, phone: string, send = whaileysSend, now = Date.now()) {
+export async function alertFromMessage(ev: BotEvent, phone: string, send: (to: string, card: { text: string }) => Promise<unknown> = activeButtonsSend, now = Date.now()) {
     const to = process.env.WA_BOT_ALERT_PHONE || '';
     if (!/^55\d{10,11}$/.test(to) || to === phone) return;
     const fresh = classify(ev).filter(k => (recent.get(`${phone}:${k}`) ?? 0) <= now);

@@ -1,6 +1,7 @@
 import axios from 'axios';
 import { prisma } from './prisma';
 import { whaileysEnabled } from './whaileys';
+import { evoButtonsEnabled, evoButtonsInstance, getButtonsEngine } from './evoButtons';
 
 /**
  * Publicador único de status (stories) — painel e WhatsApp de admin usam o mesmo.
@@ -48,10 +49,26 @@ async function viaWhaileys(item: StatusItem, kind: StatusKind) {
         .catch((e: any) => { throw new Error(e?.response?.data?.error || e.message); });
 }
 
+async function viaEvoButtons(item: StatusItem, kind: StatusKind) {
+    if (!evoButtonsEnabled()) throw new Error('Evolution V2 de botões não configurada');
+    const url = item.mediaUrl || item.imageUrl;
+    const body = kind === 'text'
+        ? { type: 'text', content: item.content || item.caption || '', backgroundColor: '#000000', font: 1, allContacts: true }
+        : { type: kind, content: url, caption: item.caption || item.content || '', allContacts: true };
+    if (kind !== 'text' && !url) throw new Error('Status sem mídia');
+    if (!body.content) throw new Error('Status vazio');
+    const base = String(process.env.EVO_PILOT_URL).replace(/\/+$/, '');
+    const inst = encodeURIComponent(evoButtonsInstance());
+    await axios.post(`${base}/message/sendStatus/${inst}`, body, { headers: { apikey: String(process.env.EVO_PILOT_TOKEN) }, timeout: 120000 })
+        .catch((e: any) => { throw new Error(e?.response?.data?.response?.message?.[0] || e?.response?.data?.message || e.message); });
+}
+
 export async function publishStatus(item: StatusItem) {
     const kind = kindOf(item);
-    // Só o número de botões (Whaileys). Status antigo marcado como "número principal" também sai por ele.
-    if (item.channel === 'WHAILEYS' || process.env.WA_SEND_VIA_EVOLUTION !== 'true') return viaWhaileys(item, kind);
+    // Motor oficial de botões selecionado no painel (Evolution V2 ou Whaileys).
+    if (item.channel === 'WHAILEYS' || process.env.WA_SEND_VIA_EVOLUTION !== 'true') {
+        return (await getButtonsEngine()) === 'evolution' ? viaEvoButtons(item, kind) : viaWhaileys(item, kind);
+    }
     return viaEvolution(item, kind);
 }
 
