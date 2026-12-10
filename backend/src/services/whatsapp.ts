@@ -1,8 +1,10 @@
+import axios from 'axios';
 import { whaileysEnabled, whaileysSend, whaileysInstanceKey, type Button } from './whaileys';
 
 /**
- * Envio de WhatsApp do sistema: TUDO sai pelo número de botões (motor Whaileys).
- * Notificações, cobranças, lembretes, avisos a admin, campanhas e respostas — nada usa mais a Evolution.
+ * Envio de WhatsApp do sistema: notificações, cobranças, lembretes, avisos a admin e campanhas saem pelo número
+ * de botões (motor Whaileys). Exceção: resposta a quem escreveu no número principal (Evolution) sai pelo próprio
+ * número principal (sendViaEvolution), para a pessoa receber a resposta na mesma conversa.
  *
  * Cadência anti-bloqueio: uma fila única, com intervalo aleatório entre envios (padrão 3–8 s,
  * WA_SEND_MIN_GAP_MS / WA_SEND_MAX_GAP_MS). Rajadas (campanha, cobrança em lote) viram uma fila
@@ -79,6 +81,28 @@ export async function sendWhatsAppMessage(to: string, message: string, opts: { o
         return true;
     } catch (error: any) {
         console.error(`[WhatsApp] ❌ Falha ao enviar (final ${number.slice(-4)}): ${error?.message}`);
+        return false;
+    }
+}
+
+/**
+ * Resposta pelo número principal (Evolution), na mesma fila espaçada. Sem fallback para o Whaileys:
+ * falha ou timeout não gera segundo envio por outro número.
+ */
+export async function sendViaEvolution(cfg: { apiUrl: string; apiKey: string; instanceName: string }, to: string, message: string, origin: Origin = 'IA'): Promise<boolean> {
+    const number = normalizePhoneBR(to);
+    if (!message || number.length < 12 || !cfg?.apiUrl || !cfg.apiKey || !cfg.instanceName) return false;
+    if (pending >= MAX_PENDING) { console.error('[WhatsApp] Fila cheia, envio descartado'); return false; }
+    const text = message.slice(0, 4000);
+    try {
+        const resp = await enqueue(() => axios.post(`${cfg.apiUrl.replace(/\/+$/, '')}/message/sendText/${encodeURIComponent(cfg.instanceName)}`,
+            { number, text, options: { delay: 1200, presence: 'composing', linkPreview: false } }, { headers: { apikey: cfg.apiKey }, timeout: 20000 }));
+        console.log(`[WhatsApp] ✅ Enviado pelo número principal (final ${number.slice(-4)})`);
+        const { recordOutgoing } = await import('./inbox');
+        await recordOutgoing({ to: number, text, origin, response: resp.data });
+        return true;
+    } catch (error: any) {
+        console.error(`[WhatsApp] ❌ Falha no número principal (final ${number.slice(-4)}): ${error?.response?.status || error?.message}`);
         return false;
     }
 }

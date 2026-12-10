@@ -7,9 +7,12 @@ vi.mock('../whaileys', () => ({
     whaileysInstanceKey: () => 'whaileys:teste',
     whaileysSend: vi.fn(async (to: string, card: any) => { sent.push({ to, card, at: Date.now() }); return { messageId: `m${sent.length}` }; }),
 }));
-vi.mock('../inbox', () => ({ ingestMessage: vi.fn(async () => {}) }));
+const recorded: any[] = [];
+const posts: any[] = [];
+vi.mock('../inbox', () => ({ ingestMessage: vi.fn(async () => {}), recordOutgoing: vi.fn(async (p: any) => { recorded.push(p); }) }));
+vi.mock('axios', () => ({ default: { post: vi.fn(async (url: string, body: any) => { posts.push({ url, body }); if (body.text === 'falha') throw new Error('timeout'); return { data: { key: { id: 'e1' } } }; }) } }));
 
-import { sendWhatsAppMessage, sendWhatsAppMedia, normalizePhoneBR, __resetSendQueue } from '../whatsapp';
+import { sendWhatsAppMessage, sendWhatsAppMedia, sendViaEvolution, normalizePhoneBR, __resetSendQueue } from '../whatsapp';
 
 describe('envio de WhatsApp pelo número de botões', () => {
     beforeEach(() => {
@@ -49,5 +52,25 @@ describe('envio de WhatsApp pelo número de botões', () => {
         expect(sent[0].card.text).toBe('Seu comprovante\n\n📄 Documento: https://x.com/comprovante.pdf');
         expect(await sendWhatsAppMedia('11987577050', 'data:image/png;base64,AAAA', 'x')).toBe(false);
         expect(sent).toHaveLength(1);
+    });
+});
+
+describe('resposta pelo número principal (Evolution)', () => {
+    const cfg = { apiUrl: 'http://evo.local/', apiKey: 'k', instanceName: 'Tubarao' };
+    beforeEach(() => { sent.length = 0; posts.length = 0; recorded.length = 0; __resetSendQueue(); process.env.WA_SEND_MIN_GAP_MS = '0'; process.env.WA_SEND_MAX_GAP_MS = '0'; });
+    it('envia pela instância principal e grava na Central', async () => {
+        expect(await sendViaEvolution(cfg, '11961626897', 'olá')).toBe(true);
+        expect(posts).toEqual([expect.objectContaining({ url: 'http://evo.local/message/sendText/Tubarao', body: expect.objectContaining({ number: '5511961626897', text: 'olá' }) })]);
+        expect(recorded[0]).toMatchObject({ to: '5511961626897', origin: 'IA', response: { key: { id: 'e1' } } });
+        expect(sent).toEqual([]);
+    });
+    it('falha não cai no Whaileys nem tenta de novo', async () => {
+        expect(await sendViaEvolution(cfg, '11961626897', 'falha')).toBe(false);
+        expect(posts).toHaveLength(1); expect(sent).toEqual([]); expect(recorded).toEqual([]);
+    });
+    it('rejeita configuração ou número inválido sem enviar', async () => {
+        expect(await sendViaEvolution({ ...cfg, apiKey: '' }, '11961626897', 'x')).toBe(false);
+        expect(await sendViaEvolution(cfg, '123', 'x')).toBe(false);
+        expect(posts).toEqual([]);
     });
 });

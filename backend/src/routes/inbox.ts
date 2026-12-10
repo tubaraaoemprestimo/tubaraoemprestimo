@@ -227,9 +227,11 @@ inboxRouter.post('/conversations/:id/send', async (req, res) => {
         pilotFailure(res,e); return;
     }
     publish('message.created', { conversationId: conv.id, message: pending });
-    // Todo envio sai pelo número de botões (Whaileys). Conversas antigas do número principal (Evolution)
-    // continuam na Central, mas a resposta é enviada pelo número de botões.
-    if (conv.instance === whaileysInstanceKey() || process.env.WA_SEND_VIA_EVOLUTION !== 'true') {
+    // Responde pelo mesmo número em que a pessoa está falando: conversa do número principal com mensagem
+    // recebida nas últimas 24 h sai pela Evolution. Conversas antigas do número principal (o número oficial
+    // migrou para o Whaileys) seguem pelo número de botões. WA_SEND_VIA_EVOLUTION=true força a Evolution.
+    const mainActive = conv.instance !== whaileysInstanceKey() && await prisma.waMessage.count({ where: { conversationId: conv.id, fromMe: false, timestamp: { gte: new Date(Date.now() - 86400000) } } }) > 0;
+    if (conv.instance === whaileysInstanceKey() || (!mainActive && process.env.WA_SEND_VIA_EVOLUTION !== 'true')) {
         if (media) { await fail(pending.id, conv.id, 'O WhatsApp envia só texto.'); res.status(400).json({ error: 'O WhatsApp de atendimento envia só texto. Mande o arquivo por link (ex.: envie pelo app e cole o link).' }); return; }
         try {
             const r = await whaileysSend(conv.phone || conv.remoteJid, { text });

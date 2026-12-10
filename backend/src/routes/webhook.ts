@@ -5,7 +5,7 @@ import { handleWebhookEvent, aiAllowed, recordOutgoing, instanceName, getInboxSe
 import { trustedWebhook } from '../services/inboxBoundary';
 import { requestHuman } from '../services/inboxHandoff';
 import { authenticate, requireAdmin } from '../middleware/auth';
-import { sendWhatsAppMessage } from '../services/whatsapp';
+import { sendWhatsAppMessage, sendViaEvolution } from '../services/whatsapp';
 import { sendPushToRole } from './push';
 import FormData from 'form-data';
 import fs from 'fs';
@@ -481,8 +481,8 @@ async function sendWhatsAppReply(
             console.log(`[Webhook] Conversa ${phone.slice(-4)} em atendimento humano: resposta automática descartada`);
             return false;
         }
-        // Sai pelo número de botões (Whaileys); o envio já grava na Central.
-        return await sendWhatsAppMessage(phone, text, { origin: 'IA' });
+        // A pessoa escreveu no número principal: a resposta sai pelo mesmo número (grava na Central).
+        return await sendViaEvolution(config, phone, text, 'IA');
     } catch (error: any) {
         console.error(`[WhatsApp] Erro ao enviar para ${phone}:`, error?.response?.data?.message || error.message);
         return false;
