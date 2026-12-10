@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Search, Send, Paperclip, Mic, Square, X, ChevronLeft, User, Bot, UserCheck, ArrowRightLeft, CheckCheck, Check, Clock, AlertTriangle, Archive, RotateCcw, PanelRightOpen, PanelRightClose, Zap, Smile, RefreshCw, Wifi, WifiOff, FileText, Play, Download, Link2, Reply, Tag, MousePointerClick } from 'lucide-react';
+import {EvolutionPilot} from './EvolutionPilot';
 import { api } from '../../services/apiClient';
 import { connectInbox } from '../../services/inboxRealtime';
 import { getApiBaseUrl } from '../../services/runtimeConfig';
@@ -272,6 +273,7 @@ function Chat({ conv, allTags, onTagsChanged, msgs, hasMore, onOlder, myId, act,
         <button onClick={togglePanel} aria-label={panel ? 'Fechar ficha' : 'Abrir ficha'} className="hidden lg:flex h-10 w-10 items-center justify-center rounded-lg bg-zinc-900">{panel ? <PanelRightClose size={18} /> : <PanelRightOpen size={18} />}</button>
       </header>
 
+      <EvolutionPilot key={conv.id} id={conv.id} mine={mine} phone={conv.phone}/>
       {/* Ações de atendimento */}
       <div className="flex gap-2 overflow-x-auto border-b border-zinc-800 px-2 py-2 text-sm">
         {conv.mode !== 'HUMAN_ACTIVE' && conv.mode !== 'CLOSED' && <Btn onClick={() => act('assume')} cls="bg-[#D4AF37] text-black"><UserCheck size={16} /> Assumir atendimento</Btn>}

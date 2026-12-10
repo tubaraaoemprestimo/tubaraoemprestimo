@@ -6,6 +6,13 @@ import { authenticate, requireAdmin } from '../middleware/auth';
 import { inboxBus, publish, ingestMessage, normalizeMessage, getInboxSettings, saveInboxSettings, instanceName, health, preview, phoneFromJid, clip } from '../services/inbox';
 import { assume, transfer, release, returnToAI, close, reopen, HandoffConflict } from '../services/inboxHandoff';
 import { whatsappAllowed } from '../services/collectionRules';
+import { configurePilot, connectPilot, guardNormal, readPilot, sendPilot, pilotOverview, recordEvidence, revertAllPilots } from '../services/inboxPilot';
+import { PilotError } from '../services/pilotDto';
+
+function pilotFailure(res: Response,e: unknown) {
+    if (e instanceof PilotError) { res.status(e.status).json({error:e.message}); return; }
+    res.status(503).json({error:'Operação indisponível. Consulte o histórico antes de tentar novamente.'});
+}
 import { whaileysInstanceKey, whaileysEnabled, whaileysSend } from '../services/whaileys';
 
 /**
@@ -45,12 +52,50 @@ function handle(res: Response, e: any) {
 inboxRouter.param('id', async (req, res, next, id) => {
     try {
         const path = req.path.split('/')[1];
-        if (path !== 'messages' && path !== 'conversations') return next();
+        if (path !== 'messages' && path !== 'conversations' && path !== 'pilot') return next();
         const scope = { id, instance: { in: await instances() } };
         const exists = path === 'messages' ? await prisma.waMessage.count({ where: scope }) : await prisma.waConversation.count({ where: scope });
         if (!exists) { res.sendStatus(404); return; }
         next();
     } catch { res.sendStatus(503); }
+});
+
+// Controle pós-teste: matriz de evidências (humanas), conversas com rota Evolution e reversão geral.
+const pilotAudit = (req: Request,action: string,details: object) => prisma.auditLog.create({ data: { userId: req.user!.id, userName: req.user!.name, action, entity: 'WA_PILOT', entityId: 'tubarao-tecnico-v2', details: JSON.stringify(details) } }).catch(() => {});
+inboxRouter.get('/pilot-admin', async (_req,res) => {
+    res.set('Cache-Control','no-store');
+    try { res.json(await pilotOverview()); } catch (e) { pilotFailure(res,e); }
+});
+inboxRouter.post('/pilot-admin/evidence', async (req,res) => {
+    try { const r = await recordEvidence(req.user!.id,req.body); void pilotAudit(req,'WA_PILOT_EVIDENCE',{capability:req.body?.capability,client:req.body?.client,result:req.body?.result}); res.json(r); }
+    catch (e) { pilotFailure(res,e); }
+});
+inboxRouter.post('/pilot-admin/revert-all', async (req,res) => {
+    if (req.body?.confirm !== 'REVERTER') { res.status(400).json({error:'Confirmação ausente'}); return; }
+    try { const r = await revertAllPilots(); void pilotAudit(req,'WA_PILOT_REVERT_ALL',{reverted:r.reverted}); res.json(r); }
+    catch (e) { pilotFailure(res,e); }
+});
+inboxRouter.get('/pilot/:id', async (req,res) => {
+    res.set('Cache-Control','no-store');
+    try { res.json(await readPilot(String(req.params.id))); } catch (e) { pilotFailure(res,e); }
+});
+inboxRouter.put('/pilot/:id', async (req,res) => {
+    try {
+        const r = await configurePilot(String(req.params.id),req.body);
+        void pilotAudit(req,'WA_PILOT_ROUTE',{conversationId:String(req.params.id),provider:r.provider,features:r.features,revision:r.revision});
+        res.json(r);
+    } catch (e) { pilotFailure(res,e); }
+});
+inboxRouter.post('/pilot/:id/connect', async (req,res) => {
+    res.set('Cache-Control','no-store');
+    if (Object.keys(req.body || {}).length || Object.keys(req.query).length) { res.status(400).json({error:'Conexão não aceita parâmetros'}); return; }
+    try { res.json(await connectPilot(String(req.params.id))); } catch (e) { pilotFailure(res,e); }
+});
+inboxRouter.post('/pilot/:id/send', async (req,res) => {
+    try {
+        const r = await sendPilot(String(req.params.id),req.user!.id,req.body);
+        res.status(r.operation.status === 'failed' ? 502 : ['unknown','dispatching','reserved'].includes(r.operation.status) ? 202 : 200).json(r);
+    } catch (e) { pilotFailure(res,e); }
 });
 
 // ───────── Lista de conversas ─────────
@@ -145,6 +190,8 @@ inboxRouter.post('/conversations/:id/read', async (req, res) => {
 inboxRouter.post('/conversations/:id/send', async (req, res) => {
     const clientRequestId = str(req.body?.clientRequestId, 80);
     if (!clientRequestId) { res.status(400).json({ error: 'clientRequestId obrigatório' }); return; }
+    try { await prisma.$transaction(tx => guardNormal(tx,String(req.params.id),clientRequestId)); }
+    catch (e) { pilotFailure(res,e); return; }
     const dup = await prisma.waMessage.findFirst({ where: { instance: { in: await instances() }, clientRequestId, conversationId: String(req.params.id), senderUserId: req.user!.id } });
     if (dup) { res.json({ message: dup, duplicate: true }); return; }
     const conv = await prisma.waConversation.findUnique({ where: { id: String(req.params.id) } });
@@ -167,11 +214,18 @@ inboxRouter.post('/conversations/:id/send', async (req, res) => {
 
     const quoted = str(req.body?.quotedExternalId, 120) || null;
     const type = media ? media.kind : 'text';
-    const pending = await prisma.waMessage.create({
-        data: { conversationId: conv.id, instance: conv.instance, externalId: `local:${clientRequestId}`, fromMe: true, origin: 'HUMANO', senderUserId: req.user!.id, type,
-            text: media ? (text || null) : text, mediaMime: media?.mimetype || null, mediaName: media?.fileName || null, quotedExternalId: quoted,
-            status: 'PENDING', statusRank: 1, clientRequestId, timestamp: new Date() },
-    });
+    let pending: Awaited<ReturnType<typeof prisma.waMessage.create>>;
+    try {
+        pending = await prisma.$transaction(async tx => {
+            await guardNormal(tx,conv.id,clientRequestId);
+            return tx.waMessage.create({ data: { conversationId: conv.id, instance: conv.instance, externalId: `local:${clientRequestId}`, fromMe: true, origin: 'HUMANO', senderUserId: req.user!.id, type,
+                text: media ? (text || null) : text, mediaMime: media?.mimetype || null, mediaName: media?.fileName || null, quotedExternalId: quoted,
+                status: 'PENDING', statusRank: 1, clientRequestId, timestamp: new Date() } });
+        });
+    } catch (e) {
+        if ((e as {code?:string}).code === 'P2002') { res.status(409).json({error:'Chave de envio já utilizada'}); return; }
+        pilotFailure(res,e); return;
+    }
     publish('message.created', { conversationId: conv.id, message: pending });
     // Todo envio sai pelo número de botões (Whaileys). Conversas antigas do número principal (Evolution)
     // continuam na Central, mas a resposta é enviada pelo número de botões.

@@ -5,6 +5,7 @@ import { parseIncoming, verifySignature, whaileysConnect, whaileysEnabled, whail
 import { botSender, handleBotMessage, viaCep, signInfo, signSubmit, SignError } from '../services/waBot';
 import { recordInbound, inboxSender, aiEnabledFor, aiAnswer } from '../services/waBotInbox';
 import { alertFromMessage } from '../services/waAlert';
+import { ownedByPilot } from './pilotEvents';
 
 /**
  * WhatsApp por botões (Whaileys): número separado da Evolution, sem IA.
@@ -23,6 +24,9 @@ whaileysWebhookRouter.post('/', express.raw({ type: '*/*', limit: '45mb' }), asy
     const pn = [jid, body.key.senderPn].find((j: any) => typeof j === 'string' && /^\d{10,15}@s\.whatsapp\.net$/.test(j));
     if (!pn) { res.json({ ignored: true }); return; }
     const phone = pn.split('@')[0];
+    // Conversa técnica com rota Evolution: registra na Central, mas bot e IA ficam quietos.
+    let pilotOwned = false;
+    try { pilotOwned = await ownedByPilot(phone); } catch { res.sendStatus(503); return; }
     try { await prisma.waBotInbound.create({ data: { id, phone } }); }
     catch { res.json({ duplicate: true }); return; }
     res.json({ received: true });
@@ -36,6 +40,7 @@ whaileysWebhookRouter.post('/', express.raw({ type: '*/*', limit: '45mb' }), asy
         const isAdmin = await prisma.waAdminPhone.findUnique({ where: { phone }, select: { active: true } }).catch(() => null);
         if (isAdmin?.active) return handleBotMessage(ev, { phone, messageId: id, media, send: botSender(phone), cep: viaCep });
         const conv = await recordInbound(phone, id, ev, typeof body.pushName === 'string' ? body.pushName.slice(0, 120) : null).catch((e: any) => { console.error('[WaBot] central:', e?.message); return null; });
+        if (pilotOwned) return; // conversa técnica: só registro na Central
         // O aviso é interno: não assume a conversa nem atrasa a resposta do bot.
         void alertFromMessage(ev, phone);
         // Atendente na conversa: bot e IA ficam quietos (a pessoa responde pela Central).

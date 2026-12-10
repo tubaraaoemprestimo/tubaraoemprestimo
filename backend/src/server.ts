@@ -17,6 +17,7 @@ import { settingsRouter } from './routes/settings';
 import { uploadRouter } from './routes/upload';
 import { webhookRouter } from './routes/webhook';
 import { inboxRouter } from './routes/inbox';
+import {pilotHooks,pilotHistory} from './routes/pilotEvents';
 import { whaileysWebhookRouter, whaileysAdminRouter, signRouter } from './routes/whaileys';
 import { campaignsRouter } from './routes/campaigns';
 import { antifraudRouter } from './routes/antifraud';
@@ -91,6 +92,8 @@ app.use(cors({
 app.use('/api/webhooks/stripe', express.raw({ type: 'application/json' }), stripeWebhookRouter);
 // WhatsApp por botões: assinatura HMAC sobre o corpo cru (mesma regra)
 app.use('/api/webhooks/whaileys', whaileysWebhookRouter);
+app.use('/api/webhooks/evolution-pilot', pilotHooks);
+app.use('/api/pilot-events',pilotHistory);
 // Assinatura pelo link do WhatsApp (corpo de até 15 MB: assinatura + foto)
 app.use('/api/sign', signRouter);
 

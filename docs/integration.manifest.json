@@ -1,0 +1,50 @@
+{
+  "schemaVersion": 1,
+  "system": {
+    "slug": "tubarao-emprestimos",
+    "repository": "tubaraaoemprestimo/tubaraoemprestimo",
+    "environment": "production",
+    "backend": "PM2 tubarao-backend (VM tubarao-v2), rotas /api/inbox/pilot*"
+  },
+  "binding": {
+    "tenantMapping": "single-tenant; conversa técnica por wa_conversations.id, selecionada pelo admin",
+    "instanceRef": "tubarao-tecnico-v2",
+    "provider": "evolution",
+    "apiBaseUrl": "env:EVO_PILOT_URL (127.0.0.1:8080 na VM; nunca no frontend)",
+    "credentialEnvName": "EVO_PILOT_TOKEN",
+    "webhookUrl": "https://app-api.tubaraoemprestimo.com.br/api/webhooks/evolution-pilot",
+    "webhookAuthMechanism": "header x-pilot-secret, comparação em tempo constante, mínimo 32 caracteres",
+    "webhookSecretEnvName": "EVO_PILOT_WEBHOOK_SECRET"
+  },
+  "capabilities": {
+    "text": "enabled-per-conversation",
+    "quickReply": "enabled-per-conversation",
+    "list": "enabled-per-conversation",
+    "url": "enabled-per-conversation (sem retorno de clique)",
+    "copy": "enabled-per-conversation (sem retorno de clique)",
+    "call": "enabled-per-conversation (sem retorno de clique)",
+    "mediaHeader": "experimental: PNG/JPEG <= 2 MiB, MP4 <= 8 MiB, somente inline",
+    "carousel": "experimental"
+  },
+  "routing": {
+    "currentProvider": "whaileys (padrão); evolution somente nas conversas técnicas marcadas em wa_pilot_configs",
+    "rolloutMode": "per-conversation-opt-in",
+    "technicalConversationRefs": "wa_pilot_configs (provider='evolution', technical=true)",
+    "revision": "wa_pilot_configs.revision",
+    "persistProviderPerOperation": true,
+    "inboundOwnerPolicy": "telefone da conversa técnica: Evolution grava evento e espelha na Central; webhook Whaileys não aciona bot nem IA",
+    "unknownResultPolicy": "reconcile_without_automatic_resend"
+  },
+  "validation": {
+    "serverRevision": "evolution-custom-src 73cfffb (docs/testes 2284deb)",
+    "imageDigest": "sha256:c9d85b1b76783598752fe20fe114d2fa6ddd5bdcd60c4ca12744147b8a8e88df",
+    "android": "pending (registrar no painel: Central > conversa > Teste técnico Evolution > Controle pós-teste)",
+    "iphone": "pending",
+    "selectionCallback": "pending"
+  },
+  "rollback": {
+    "previousImageDigest": "evoapicloud/evolution-api:v2.3.7 (backup /home/ubuntu/backups/evolution-cutover-20261210-1829-jFc9/)",
+    "previousRouteRef": "provider='whaileys' (botão 'Voltar ao Whaileys' ou 'Reverter todas ao Whaileys')",
+    "runbookPath": "docs/pilot-contract.md"
+  }
+}

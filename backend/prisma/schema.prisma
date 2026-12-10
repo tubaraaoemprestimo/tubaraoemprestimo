@@ -1847,6 +1847,8 @@ model WaConversation {
   createdAt          DateTime    @default(now()) @map("created_at")
   updatedAt          DateTime    @default(now()) @updatedAt @map("updated_at")
   messages           WaMessage[]
+  pilotConfig        WaPilotConfig?
+  pilotOperations    WaPilotOperation[]
 
   @@unique([instance, remoteJid], map: "uq_wa_conv_jid")
   @@index([lastMessageAt(sort: Desc)], map: "idx_wa_conv_last")
@@ -1854,6 +1856,51 @@ model WaConversation {
   @@index([updatedAt], map: "idx_wa_conv_updated")
   @@index([phone], map: "idx_wa_conv_phone")
   @@map("wa_conversations")
+}
+
+// Restrições CHECK e índices parciais do piloto: ver migration SQL.
+model WaPilotConfig {
+  conversationId String @id @map("conversation_id")
+  conversation WaConversation @relation(fields: [conversationId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  provider String
+  technical Boolean
+  instance String
+  features String[] @default([])
+  revision Int @default(1)
+  updatedAt DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
+  @@map("wa_pilot_configs")
+}
+
+model WaPilotOperation {
+  clientRequestId String @id @map("client_request_id")
+  conversationId String @map("conversation_id")
+  conversation WaConversation @relation(fields: [conversationId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  actorId String @map("actor_id")
+  kind String
+  requestHash String @map("request_hash")
+  provider String
+  instance String
+  destination String
+  revision Int
+  status String
+  externalId String? @map("external_id")
+  optionIds String[] @default([]) @map("option_ids")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
+  @@index([conversationId, createdAt(sort: Desc)], map: "wa_pilot_operation_history")
+  @@map("wa_pilot_operations")
+}
+
+model WaPilotEvent {
+  instance String
+  eventKey String @map("event_key")
+  eventType String @map("event_type")
+  externalId String? @map("external_id")
+  payload Json
+  receivedAt DateTime @default(now()) @map("received_at") @db.Timestamptz(6)
+  processedAt DateTime? @map("processed_at") @db.Timestamptz(6)
+  @@id([instance,eventKey])
+  @@map("wa_pilot_events")
 }
 
 model WaMessage {
