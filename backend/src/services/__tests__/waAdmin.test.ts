@@ -109,7 +109,7 @@ describe('Status pelo WhatsApp do admin', () => {
         expect(parseWhen('qualquer coisa', now)).toBeNull();
     });
 
-    it('texto → horário → número → PIN → grava agendamento (não publica antes do PIN)', async () => {
+    it('texto → horário → PIN → grava agendamento no número de botões (não publica antes do PIN)', async () => {
         const NOW = new Date('2026-11-26T15:00:00Z');
         const admin: any = { phone: '5511900001111', userId: 'a1', pinHash: await bcrypt.hash('482915', 4), pinTries: 0, lockedUntil: null, sessionUntil: new Date(NOW.getTime() + 600000), active: true };
         const st: any = { step: 'ADM_MENU', data: {}, options: [] };
@@ -119,12 +119,13 @@ describe('Status pelo WhatsApp do admin', () => {
         await say({ buttonsResponseMessage: { selectedButtonId: 'adm:status' } });
         await say({ conversation: 'Empréstimo na hora, chame no WhatsApp!' });
         await say({ conversation: 'amanhã 9h' });
-        if (st.step === 'ADM_ST_CHANNEL') await say({ buttonsResponseMessage: { selectedButtonId: 'stc:EVOLUTION' } });
+        // Não pergunta mais o número: tudo sai pelo número de botões.
+        expect(st.step).not.toBe('ADM_ST_CHANNEL');
         expect(out[out.length - 1]).toMatch(/Confirmar: \*Agendar status \(texto\)/);
         expect(created).toHaveLength(0);
         await say({ conversation: '482915' });
         expect(created).toHaveLength(1);
-        expect(created[0]).toMatchObject({ mediaType: 'text', content: 'Empréstimo na hora, chame no WhatsApp!', status: 'SCHEDULED', channel: 'EVOLUTION' });
+        expect(created[0]).toMatchObject({ mediaType: 'text', content: 'Empréstimo na hora, chame no WhatsApp!', status: 'SCHEDULED', channel: 'WHAILEYS' });
         expect(created[0].scheduledAt.toISOString()).toBe('2026-11-27T12:00:00.000Z');
     });
 });

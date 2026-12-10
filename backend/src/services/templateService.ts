@@ -105,28 +105,11 @@ export async function getTemplateByTrigger(
  */
 async function sendWhatsApp(phone: string, message: string): Promise<boolean> {
   try {
-    const config = await prisma.whatsappConfig.findFirst();
-
-    if (!config || !config.isConnected || !config.apiUrl || !config.apiKey) {
-      console.log('[TemplateService] WhatsApp não configurado');
-      return false;
-    }
-
-    const url = `${config.apiUrl}/message/sendText/${config.instanceName}`;
-
-    const resp = await axios.post(url, {
-      number: normalizePhone(phone),
-      text: message,
-      options: { delay: 1500, presence: 'composing', linkPreview: false }
-    }, {
-      headers: { apikey: config.apiKey },
-      timeout: 15000
-    });
-    import('./inbox').then(m => m.recordOutgoing({ to: normalizePhone(phone), text: message, origin: 'AUTOMACAO', response: resp.data })).catch(() => {});
-
-    return true;
+    // Número de botões (Whaileys); grava na Central e respeita a fila com intervalo.
+    const { sendWhatsAppMessage } = await import('./whatsapp');
+    return await sendWhatsAppMessage(normalizePhone(phone), message);
   } catch (error) {
-    console.error('[TemplateService] Erro ao enviar WhatsApp:', error);
+    console.error('[TemplateService] Erro ao enviar WhatsApp:', (error as any)?.message);
     return false;
   }
 }

@@ -173,8 +173,10 @@ inboxRouter.post('/conversations/:id/send', async (req, res) => {
             status: 'PENDING', statusRank: 1, clientRequestId, timestamp: new Date() },
     });
     publish('message.created', { conversationId: conv.id, message: pending });
-    if (conv.instance === whaileysInstanceKey()) {
-        if (media) { await fail(pending.id, conv.id, 'O número de botões envia só texto.'); res.status(400).json({ error: 'O número de botões envia só texto. Para enviar arquivo, use o número principal.' }); return; }
+    // Todo envio sai pelo número de botões (Whaileys). Conversas antigas do número principal (Evolution)
+    // continuam na Central, mas a resposta é enviada pelo número de botões.
+    if (conv.instance === whaileysInstanceKey() || process.env.WA_SEND_VIA_EVOLUTION !== 'true') {
+        if (media) { await fail(pending.id, conv.id, 'O WhatsApp envia só texto.'); res.status(400).json({ error: 'O WhatsApp de atendimento envia só texto. Mande o arquivo por link (ex.: envie pelo app e cole o link).' }); return; }
         try {
             const r = await whaileysSend(conv.phone || conv.remoteJid, { text });
             const sent = await prisma.waMessage.update({ where: { id: pending.id }, data: { status: 'SENT', statusRank: 2, externalId: String(r.messageId) } });
@@ -182,7 +184,7 @@ inboxRouter.post('/conversations/:id/send', async (req, res) => {
             await prisma.waBotSession.updateMany({ where: { phone: conv.phone || '', step: 'HUMAN_WAIT' }, data: { step: 'HUMAN_CHAT' } });
             await prisma.waConversation.update({ where: { id: conv.id }, data: { lastMessageAt: sent.timestamp, lastMessagePreview: preview(sent), lastMessageFromMe: true } });
             publish('message.updated', { conversationId: conv.id, message: sent });
-            await prisma.auditLog.create({ data: { userId: req.user!.id, userName: req.user!.name, action: 'WA_MESSAGE_SENT', entity: 'WA_CONVERSATION', entityId: conv.id, details: JSON.stringify({ type: 'text', line: 'buttons' }) } }).catch(() => {});
+            await prisma.auditLog.create({ data: { userId: req.user!.id, userName: req.user!.name, action: 'WA_MESSAGE_SENT', entity: 'WA_CONVERSATION', entityId: conv.id, details: JSON.stringify({ type: 'text', line: 'buttons', fromLegacyLine: conv.instance !== whaileysInstanceKey() }) } }).catch(() => {});
             res.json({ message: sent });
         } catch (err: any) { await fail(pending.id, conv.id, err.message); res.status(502).json({ error: err.message }); }
         return;

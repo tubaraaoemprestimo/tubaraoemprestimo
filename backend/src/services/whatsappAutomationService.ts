@@ -1,41 +1,14 @@
-import axios from 'axios';
 import { createAutomationLog, updateAutomationLog } from './automationLogService';
+import { sendWhatsAppMessage } from './whatsapp';
 
 // ============================================
-// 🔥 EVOLUTION API - WHATSAPP AUTOMATION
+// 🔥 WHATSAPP AUTOMATION (número de botões / Whaileys)
 // ============================================
-
-interface EvolutionConfig {
-  apiUrl: string;
-  apiKey: string;
-  instanceName: string;
-}
-
-interface WhatsAppMessage {
-  number: string; // Formato: 5511999999999 (DDI + DDD + Número)
-  text: string;
-}
 
 interface AutomationResult {
   success: boolean;
   messageId?: string;
   error?: string;
-}
-
-/**
- * 🎯 CONFIGURAÇÃO DA EVOLUTION API
- * Carrega credenciais do .env com segurança
- */
-function getEvolutionConfig(): EvolutionConfig {
-  const apiUrl = process.env.EVOLUTION_API_URL;
-  const apiKey = process.env.EVOLUTION_API_KEY;
-  const instanceName = process.env.EVOLUTION_INSTANCE; // Usando EVOLUTION_INSTANCE (sem _NAME)
-
-  if (!apiUrl || !apiKey || !instanceName) {
-    throw new Error('Evolution API não configurada. Verifique as variáveis de ambiente.');
-  }
-
-  return { apiUrl, apiKey, instanceName };
 }
 
 /**
@@ -86,49 +59,11 @@ async function sendEvolutionMessage(
   phone: string,
   text: string
 ): Promise<AutomationResult> {
-  try {
-    const config = getEvolutionConfig();
-    const formattedPhone = formatPhoneNumber(phone);
-
-    const url = `${config.apiUrl}/message/sendText/${config.instanceName}`;
-
-    const payload: WhatsAppMessage = {
-      number: formattedPhone,
-      text
-    };
-
-    const response = await axios.post(url, payload, {
-      headers: {
-        'Content-Type': 'application/json',
-        'apikey': config.apiKey
-      },
-      timeout: 10000 // 10 segundos
-    });
-
-    console.log('✅ Mensagem WhatsApp enviada:', {
-      phone: formattedPhone,
-      messageId: response.data?.key?.id,
-      timestamp: new Date().toISOString()
-    });
-
-    return {
-      success: true,
-      messageId: response.data?.key?.id
-    };
-
-  } catch (error: any) {
-    console.error('❌ Falha ao disparar automação WhatsApp:', {
-      phone,
-      error: error.message,
-      response: error.response?.data,
-      timestamp: new Date().toISOString()
-    });
-
-    return {
-      success: false,
-      error: error.message
-    };
-  }
+  // Nome mantido por compatibilidade: o envio agora sai pelo número de botões (Whaileys).
+  const formattedPhone = formatPhoneNumber(phone);
+  const ok = await sendWhatsAppMessage(formattedPhone, text).catch(() => false);
+  if (!ok) return { success: false, error: 'Falha ao enviar pelo WhatsApp (número de botões)' };
+  return { success: true };
 }
 
 /**

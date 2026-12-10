@@ -481,14 +481,8 @@ async function sendWhatsAppReply(
             console.log(`[Webhook] Conversa ${phone.slice(-4)} em atendimento humano: resposta automática descartada`);
             return false;
         }
-        const url = `${config.apiUrl}/message/sendText/${config.instanceName}`;
-        const resp = await axios.post(url, {
-            number: phone,
-            text,
-            options: { delay: 1200, presence: 'composing', linkPreview: false }
-        }, { headers: { apikey: config.apiKey }, timeout: 15000 });
-        await recordOutgoing({ to: phone, text, origin: 'IA', response: resp.data });
-        return true;
+        // Sai pelo número de botões (Whaileys); o envio já grava na Central.
+        return await sendWhatsAppMessage(phone, text, { origin: 'IA' });
     } catch (error: any) {
         console.error(`[WhatsApp] Erro ao enviar para ${phone}:`, error?.response?.data?.message || error.message);
         return false;
@@ -923,15 +917,14 @@ webhookRouter.post('/whatsapp', async (req: Request, res: Response) => {
 webhookRouter.post('/send', authenticate, requireAdmin, async (req: Request, res: Response) => {
     try {
         const { phone, message } = req.body;
-        const config = await prisma.whatsappConfig.findFirst();
-
-        if (!config || !config.isConnected) {
-            res.status(400).json({ error: 'WhatsApp desconectado' });
-            return;
-        }
-
-        const sent = await sendWhatsAppReply(config, phone, message);
-        if (sent) {
+        if (!phone || !message) { res.status(400).json({ error: 'Informe telefone e mensagem' }); return; }
+        // Envio do admin pelo número de botões (sem a checagem de modo IA). Entra na mesma fila espaçada;
+        // se a fila estiver longa, responde "na fila" em vez de deixar o navegador esperando.
+        const job = sendWhatsAppMessage(String(phone), String(message));
+        const result = await Promise.race([job, new Promise<'queued'>(r => setTimeout(() => r('queued'), 25000))]);
+        if (result === 'queued') {
+            res.status(202).json({ success: true, queued: true });
+        } else if (result) {
             res.json({ success: true });
         } else {
             res.status(500).json({ error: 'Falha ao enviar mensagem' });

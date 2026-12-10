@@ -2,8 +2,9 @@ import { Router, Request, Response } from 'express';
 import { prisma } from '../services/prisma';
 import { whatsappAllowed } from '../services/collectionRules';
 import { authenticate, requireAdmin } from '../middleware/auth';
-import axios from 'axios';
 import { emailService } from '../services/email';
+import { sendWhatsAppMessage, sendWhatsAppMedia } from '../services/whatsapp';
+import { whaileysEnabled } from '../services/whaileys';
 import webpush from 'web-push';
 
 // Configure Web Push (Singleton)
@@ -31,46 +32,14 @@ function normalizePhone(phone: string): string {
     return number;
 }
 
-/**
- * Envia mensagem WhatsApp via Evolution API
- */
-async function sendWhatsApp(
-    config: { apiUrl: string; apiKey: string; instanceName: string },
-    phone: string, text: string
-): Promise<boolean> {
-    try {
-        const url = `${config.apiUrl}/message/sendText/${config.instanceName}`;
-        await axios.post(url, {
-            number: normalizePhone(phone),
-            text,
-            options: { delay: 1500, presence: 'composing', linkPreview: false }
-        }, { headers: { apikey: config.apiKey }, timeout: 15000 });
-        return true;
-    } catch {
-        return false;
-    }
+/** Envia mensagem pelo número de botões (Whaileys), na fila com intervalo aleatório. */
+async function sendWhatsApp(phone: string, text: string): Promise<boolean> {
+    return sendWhatsAppMessage(normalizePhone(phone), text).catch(() => false);
 }
 
-/**
- * Envia imagem WhatsApp via Evolution API
- */
-async function sendWhatsAppImage(
-    config: { apiUrl: string; apiKey: string; instanceName: string },
-    phone: string, imageUrl: string, caption: string
-): Promise<boolean> {
-    try {
-        const url = `${config.apiUrl}/message/sendMedia/${config.instanceName}`;
-        await axios.post(url, {
-            number: normalizePhone(phone),
-            mediatype: 'image',
-            media: imageUrl,
-            caption,
-            options: { delay: 1500, presence: 'composing' }
-        }, { headers: { apikey: config.apiKey }, timeout: 15000 });
-        return true;
-    } catch {
-        return false;
-    }
+/** Número de botões não envia arquivo: imagem vira legenda + link. */
+async function sendWhatsAppImage(phone: string, imageUrl: string, caption: string): Promise<boolean> {
+    return sendWhatsAppMedia(normalizePhone(phone), imageUrl, caption).catch(() => false);
 }
 
 /**
@@ -162,8 +131,8 @@ campaignsRouter.post('/send', requireAdmin, async (req: Request, res: Response) 
         console.log(`[Campaigns] Disparando ${type}: ${id}`);
 
         // 1. Busca config do WhatsApp
-        const waConfig = await prisma.whatsappConfig.findFirst();
-        const waEnabled = waConfig && waConfig.isConnected && waConfig.apiUrl && waConfig.apiKey;
+        // WhatsApp: número de botões (Whaileys). O intervalo entre envios é controlado pela fila do serviço.
+        const waEnabled = whaileysEnabled();
 
         // 2. Busca clientes ativos com telefone
         const customers = await prisma.customer.findMany({
@@ -256,14 +225,13 @@ campaignsRouter.post('/send', requireAdmin, async (req: Request, res: Response) 
                         let success = false;
                         // Se é cupom com imagem, envia imagem + legenda
                         if (type === 'coupon' && couponData?.imageUrl) {
-                            success = await sendWhatsAppImage(waConfig!, customer.phone, couponData.imageUrl, message);
+                            success = await sendWhatsAppImage(customer.phone, couponData.imageUrl, message);
                         } else {
-                            success = await sendWhatsApp(waConfig!, customer.phone, message);
+                            success = await sendWhatsApp(customer.phone, message);
                         }
                         if (success) sent++; else failed++;
                     } catch { failed++; }
-                    // Delay para evitar rate limiting
-                    await new Promise(r => setTimeout(r, 1500));
+                    // Intervalo aleatório (3–8 s) já aplicado pela fila de envio do WhatsApp.
                 }
 
                 // Email

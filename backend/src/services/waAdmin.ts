@@ -259,9 +259,9 @@ async function statusFlow(c: AdminCtx, ev: BotEvent, sensitive: (m: any, p: stri
         if (at.getTime() < now.getTime() - 60000) return c.say('Esse horário já passou. Escolha outro.');
         if (at.getTime() > now.getTime() + 60 * 86400000) return c.say('Agende até 60 dias à frente.');
         st.data.at = at.toISOString(); st.step = 'ADM_ST_CHANNEL';
-        const { whaileysEnabled } = await import('./whaileys');
-        if (!whaileysEnabled()) { st.data.channel = 'EVOLUTION'; return statusConfirm(c, sensitive); }
-        return c.ask(`Quando: *${id === 'stw:now' ? 'agora' : fmtWhen(at)}*.\nPublicar em qual número?`, [{ id: 'stc:EVOLUTION', title: '📱 Número principal' }, { id: 'stc:WHAILEYS', title: '🤖 Número de botões' }, { id: 'stc:BOTH', title: '📱+🤖 Os dois' }]);
+        // Todo envio sai pelo número de botões (Whaileys): não há mais escolha de número.
+        st.data.channel = 'WHAILEYS';
+        return statusConfirm(c, sensitive);
     }
     if (st.step === 'ADM_ST_CHANNEL' && /^stc:(EVOLUTION|WHAILEYS|BOTH)$/.test(id)) { st.data.channel = id.slice(4); return statusConfirm(c, sensitive); }
     return statusStart(c);

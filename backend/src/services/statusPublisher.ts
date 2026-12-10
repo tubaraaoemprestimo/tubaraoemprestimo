@@ -50,7 +50,8 @@ async function viaWhaileys(item: StatusItem, kind: StatusKind) {
 
 export async function publishStatus(item: StatusItem) {
     const kind = kindOf(item);
-    if (item.channel === 'WHAILEYS') return viaWhaileys(item, kind);
+    // Só o número de botões (Whaileys). Status antigo marcado como "número principal" também sai por ele.
+    if (item.channel === 'WHAILEYS' || process.env.WA_SEND_VIA_EVOLUTION !== 'true') return viaWhaileys(item, kind);
     return viaEvolution(item, kind);
 }
 

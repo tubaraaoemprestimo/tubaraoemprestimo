@@ -534,11 +534,7 @@ const scheduleCounterOfferReminder = () => {
         // WhatsApp de lembrete
         if (offer.phone) {
           try {
-            const config = await prisma.whatsappConfig.findFirst();
-            if (config?.isConnected) {
-              const { normalizePhoneBR } = await import('../services/whatsapp');
-              const number = normalizePhoneBR(offer.phone);
-
+            {
               const waMsg = `⏰ *LEMBRETE: Crédito Aguardando Aceite!*\n\n` +
                 `Olá, ${offer.clientName.split(' ')[0]}!\n\n` +
                 `Seu crédito de *${approvedFormatted}* está aprovado e aguardando seu aceite.\n\n` +
@@ -548,11 +544,7 @@ const scheduleCounterOfferReminder = () => {
                 `Não perca esta oportunidade!\n\n` +
                 `_Tubarão Empréstimos 🦈_`;
 
-              const axios = (await import('axios')).default;
-              await axios.post(`${config.apiUrl}/message/sendText/${config.instanceName}`, {
-                number, text: waMsg,
-                options: { delay: 1200, presence: 'composing', linkPreview: false }
-              }, { headers: { apikey: config.apiKey }, timeout: 15000 }).catch(() => {});
+              await sendWhatsAppMessage(offer.phone, waMsg);
             }
           } catch (e) {
             console.error('[Cron] WhatsApp reminder error:', e);
@@ -615,17 +607,7 @@ const scheduleCounterOfferReminder = () => {
           // Notificar expiração
           if (offer.phone) {
             try {
-              const config = await prisma.whatsappConfig.findFirst();
-              if (config?.isConnected) {
-                const { normalizePhoneBR } = await import('../services/whatsapp');
-                const number = normalizePhoneBR(offer.phone);
-                const axios = (await import('axios')).default;
-                await axios.post(`${config.apiUrl}/message/sendText/${config.instanceName}`, {
-                  number,
-                  text: `⏰ *Proposta Expirada*\n\nOlá, ${offer.clientName.split(' ')[0]}.\n\nSua proposta de crédito expirou pois não foi aceita em 48 horas.\n\nVocê pode fazer uma nova solicitação pelo app:\n🔗 https://www.tubaraoemprestimo.com.br\n\n_Tubarão Empréstimos 🦈_`,
-                  options: { delay: 1200, presence: 'composing', linkPreview: false }
-                }, { headers: { apikey: config.apiKey }, timeout: 15000 }).catch(() => {});
-              }
+              await sendWhatsAppMessage(offer.phone, `⏰ *Proposta Expirada*\n\nOlá, ${offer.clientName.split(' ')[0]}.\n\nSua proposta de crédito expirou pois não foi aceita em 48 horas.\n\nVocê pode fazer uma nova solicitação pelo app:\n🔗 https://www.tubaraoemprestimo.com.br\n\n_Tubarão Empréstimos 🦈_`);
             } catch (e) {}
           }
         }

@@ -1,6 +1,7 @@
 
 import { WhatsappConfig } from '../types';
 import { apiService } from './apiService';
+import { api } from './apiClient';
 import { getApiBaseUrl } from './runtimeConfig';
 
 const cleanUrl = (url: string) => {
@@ -249,63 +250,17 @@ export const whatsappService = {
         }
     },
 
-    // Send Text Message
+    // Send Text Message — pelo backend, que envia pelo número de botões (Whaileys).
+    // O navegador não fala mais com nenhuma API de WhatsApp nem precisa de chave.
     sendMessage: async (phone: string, text: string): Promise<boolean> => {
         if (IS_DEMO) { demoToast(`📱 WhatsApp enviado para ${phone} (Demo)`); return true; }
-        const config = await apiService.getWhatsappConfig();
-        if (!config.apiUrl || !config.apiKey) return false;
-
-        // Validate and clean formatting
-        let number = phone.replace(/\D/g, '');
-        while (number.startsWith('0')) number = number.substring(1);
-
-        // Sanitização Avançada para Operadoras BR
-        if (!number.startsWith('55')) {
-            // Tratamento para números com código de operadora (ex: 1511999999999 - 13 dígitos)
-            if (number.length === 13) {
-                number = number.slice(-11); // Pega apenas DDD + 9 dígitos
-            } else if (number.length === 12) {
-                // Possível fixo com operadora (XX YY ZZZZ-ZZZZ)
-                number = number.slice(-10); // Pega apenas DDD + 8 dígitos
-            }
-
-            // Adiciona DDI Brasil se estiver no formato correto (10 ou 11 dígitos)
-            if (number.length >= 10 && number.length <= 11) {
-                number = '55' + number;
-            }
-        }
-
-        console.log(`[WhatsApp Service] Sending to ${number} via Evolution API...`);
-
+        if (!phone || !text) return false;
         try {
-            const baseUrl = cleanUrl(config.apiUrl);
-            const response = await fetch(`${baseUrl}/message/sendText/${config.instanceName}`, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'apikey': config.apiKey,
-                    'ngrok-skip-browser-warning': 'true'
-                },
-                body: JSON.stringify({
-                    number: number,
-                    text: text,
-                    options: {
-                        delay: 1200,
-                        presence: "composing"
-                    }
-                })
-            });
-
-            if (response.ok) {
-                return true;
-            } else {
-                const errorText = await response.text();
-                // Treat 401/403 as disconnected info potentially?
-                console.error(`[WhatsApp Service] Failed to send to ${number}. Status: ${response.status}. API Error: ${errorText}`);
-                return false;
-            }
+            const { error } = await api.post('/webhook/send', { phone, message: text });
+            if (error) { console.error('[WhatsApp Service] Falha ao enviar:', (error as any)?.error || error); return false; }
+            return true;
         } catch (error) {
-            console.error("[WhatsApp Service] Network/Logic Error:", error);
+            console.error('[WhatsApp Service] Erro de rede:', error);
             return false;
         }
     },

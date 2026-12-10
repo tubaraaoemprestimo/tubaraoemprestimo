@@ -8,23 +8,9 @@ import axios from 'axios';
 
 // ============ Helpers ============
 
+/** Aviso por WhatsApp (número de botões/Whaileys). Nunca lança: falha não interrompe a solicitação. */
 async function sendWhatsAppNotification(phone: string, message: string) {
-    try {
-        const config = await prisma.whatsappConfig.findFirst();
-        if (!config || !config.isConnected) return;
-
-        const { normalizePhoneBR } = await import('../services/whatsapp');
-        const number = normalizePhoneBR(phone);
-        if (number.length < 12) return;
-
-        await axios.post(`${config.apiUrl}/message/sendText/${config.instanceName}`, {
-            number,
-            text: message,
-            options: { delay: 1200, presence: 'composing', linkPreview: false }
-        }, { headers: { apikey: config.apiKey }, timeout: 15000 });
-    } catch (e: any) {
-        console.error('[LoanRequests] WhatsApp notification failed:', e?.response?.data?.message || e.message);
-    }
+    await sendWhatsAppMessage(phone, message).catch(() => false);
 }
 
 function brandedEmailHtml(body: string): string {
