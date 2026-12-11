@@ -1,16 +1,16 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
-process.env.WHAILEYS_INSTANCE = 'tubarao-botoes';
+process.env.EVO_PILOT_INSTANCE = 'tubarao-tecnico-v2';
 const ingested: any[] = [];
 vi.mock('../inbox', () => ({ ingestMessage: vi.fn(async (n: any, o: any) => { ingested.push({ ...n, ...o }); return { conversation: { id: 'C1', mode: 'AI_ACTIVE' } }; }), publish: vi.fn(), preview: (n: any) => n.text }));
 const sent: any[] = [];
-vi.mock('../whaileys', async (orig) => ({ ...(await orig<any>()), whaileysSend: vi.fn(async (to: string, card: any) => { sent.push({ to, ...card }); return { messageId: `M${sent.length}` }; }) }));
+vi.mock('../evoButtons', async (orig) => ({ ...(await orig<any>()), evoButtonsSend: vi.fn(async (to: string, card: any) => { sent.push({ to, ...card }); return { messageId: `M${sent.length}` }; }) }));
 const aiCalls: any[] = [];
 vi.mock('../../routes/webhook', () => ({ aiReply: vi.fn(async (h: any, t: string) => { aiCalls.push({ h, t }); return 'Resposta da IA'; }) }));
 vi.mock('../prisma', () => ({ prisma: {} }));
 
 import { recordInbound, inboxSender, aiEnabledFor, setAi, aiAnswer, queueHuman } from '../waBotInbox';
-import { whaileysInstanceKey } from '../whaileys';
+import { evoButtonsInstanceKey } from '../evoButtons';
 
 function fakeDb() {
     const settings = new Map<string, string>(); const convs = new Map<string, any>([['C1', { id: 'C1', mode: 'AI_ACTIVE', version: 1, phone: '5511988887777', name: 'Ana' }]]);
@@ -35,10 +35,10 @@ describe('Número de botões na Central', () => {
 
     it('mensagem do cliente e resposta do bot entram na Central com a origem certa', async () => {
         await recordInbound('5511988887777', 'ABC1', { kind: 'action', id: 'svc:DEBT' }, 'Ana');
-        expect(ingested[0]).toMatchObject({ instance: whaileysInstanceKey(), fromMe: false, phone: '5511988887777', text: '[botão] svc:DEBT', pushName: 'Ana' });
+        expect(ingested[0]).toMatchObject({ instance: evoButtonsInstanceKey(), fromMe: false, phone: '5511988887777', text: '[botão] svc:DEBT', pushName: 'Ana' });
         await inboxSender('5511988887777', 'AUTOMACAO')({ text: 'Menu', buttons: [{ id: 'a', title: 'A' }] });
         expect(sent[0]).toMatchObject({ to: '5511988887777', text: 'Menu' });
-        expect(ingested[1]).toMatchObject({ instance: 'whaileys:tubarao-botoes', fromMe: true, origin: 'AUTOMACAO', externalId: 'M1' });
+        expect(ingested[1]).toMatchObject({ instance: 'evo:tubarao-tecnico-v2', fromMe: true, origin: 'AUTOMACAO', externalId: 'M1' });
     });
 
     it('IA desligada por padrão; ligada pelo atendente responde com histórico da Central', async () => {

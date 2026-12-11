@@ -1,6 +1,6 @@
 import axios from 'axios';
-import { whaileysEnabled, whaileysSend, whaileysInstanceKey, type Button } from './whaileys';
-import { evoButtonsEnabled, evoButtonsInstanceKey, evoButtonsSend, getButtonsEngine, type ButtonsEngine } from './evoButtons';
+import { type Button } from './waCard';
+import { evoButtonsEnabled, evoButtonsInstanceKey, evoButtonsSend } from './evoButtons';
 
 /**
  * Envio de WhatsApp do sistema: notificações, cobranças, lembretes, avisos a admin e campanhas saem pelo número
@@ -53,14 +53,14 @@ export function __resetSendQueue() { queue = Promise.resolve(); lastSentAt = 0; 
 
 type Origin = 'AUTOMACAO' | 'IA';
 
-async function record(number: string, text: string, messageId: string, origin: Origin, engine: ButtonsEngine = 'whaileys') {
+async function record(number: string, text: string, messageId: string, origin: Origin) {
     // Central WhatsApp: a mensagem automática aparece no histórico da conversa do número de botões ativo.
     const { ingestMessage } = await import('./inbox');
     await ingestMessage({
         externalId: String(messageId), remoteJid: `${number}@s.whatsapp.net`, phone: number, fromMe: true, pushName: null,
         type: 'text', text: text.slice(0, 8000), mediaMime: null, mediaName: null, quotedExternalId: null,
         timestamp: new Date(), source: 'api', statusRaw: 'SENT',
-    }, { instance: engine === 'evolution' ? evoButtonsInstanceKey() : whaileysInstanceKey(), origin });
+    }, { instance: evoButtonsInstanceKey(), origin });
 }
 
 /**
@@ -69,8 +69,8 @@ async function record(number: string, text: string, messageId: string, origin: O
  */
 export async function sendWhatsAppMessage(to: string, message: string, opts: { origin?: Origin; buttons?: Button[] } = {}): Promise<boolean> {
     if (!to || !message) { console.log('[WhatsApp] Telefone ou mensagem vazia, ignorando'); return false; }
-    const engine = await getButtonsEngine();
-    const ready = engine === 'evolution' ? evoButtonsEnabled() : whaileysEnabled();
+    const engine = 'evolution';
+    const ready = evoButtonsEnabled();
     if (!ready) { console.log(`[WhatsApp] Motor de botões (${engine}) não configurado`); return false; }
     const number = normalizePhoneBR(to);
     if (number.length < 12) { console.log(`[WhatsApp] Número inválido após normalizar (final ${String(to).replace(/\D/g, '').slice(-4)})`); return false; }
@@ -78,10 +78,10 @@ export async function sendWhatsAppMessage(to: string, message: string, opts: { o
     try {
         const text = message.slice(0, 4000);
         const buttons = opts.buttons?.slice(0, 3);
-        const send = engine === 'evolution' ? evoButtonsSend : whaileysSend;
+        const send = evoButtonsSend;
         const r = await enqueue(() => send(number, buttons?.length ? { text, buttons } : { text }));
         console.log(`[WhatsApp] ✅ Enviado via ${engine} (final ${number.slice(-4)})`);
-        record(number, text, r.messageId, opts.origin || 'AUTOMACAO', engine).catch((e: any) => console.error('[WhatsApp] falha ao gravar na Central:', e?.message));
+        record(number, text, r.messageId, opts.origin || 'AUTOMACAO').catch((e: any) => console.error('[WhatsApp] falha ao gravar na Central:', e?.message));
         return true;
     } catch (error: any) {
         console.error(`[WhatsApp] ❌ Falha ao enviar via ${engine} (final ${number.slice(-4)}): ${error?.message}`);

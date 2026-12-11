@@ -27,12 +27,12 @@
     "carousel": "experimental"
   },
   "routing": {
-    "currentProvider": "dual-engine: qualquer número conectado (Evolution V2 ou Whaileys) atende o waBot completo; system_settings.wa_buttons_engine define o motor oficial dos disparos",
-    "rolloutMode": "official-selectable-in-settings",
+    "currentProvider": "evolution",
+    "rolloutMode": "evolution-only",
     "technicalConversationRefs": "wa_pilot_configs (provider='evolution', technical=true)",
     "revision": "wa_pilot_configs.revision",
     "persistProviderPerOperation": true,
-    "inboundOwnerPolicy": "telefone da conversa técnica: Evolution grava evento e espelha na Central; webhook Whaileys não aciona bot nem IA",
+    "inboundOwnerPolicy": "Evolution V2: compositor técnico por conversa ou autoatendimento. Webhook antigo desativado (410).",
     "unknownResultPolicy": "reconcile_without_automatic_resend"
   },
   "validation": {
@@ -44,7 +44,7 @@
   },
   "rollback": {
     "previousImageDigest": "evoapicloud/evolution-api:v2.3.7 (backup /home/ubuntu/backups/evolution-cutover-20261210-1829-jFc9/)",
-    "previousRouteRef": "provider='whaileys' (botão 'Voltar ao Whaileys' ou 'Reverter todas ao Whaileys')",
+    "previousRouteRef": "Não há fallback por mensagem. Reversão de implantação exige decisão operacional.",
     "runbookPath": "docs/pilot-contract.md"
   }
 }

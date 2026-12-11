@@ -13,8 +13,7 @@ function pilotFailure(res: Response,e: unknown) {
     if (e instanceof PilotError) { res.status(e.status).json({error:e.message}); return; }
     res.status(503).json({error:'Operação indisponível. Consulte o histórico antes de tentar novamente.'});
 }
-import { whaileysInstanceKey, whaileysEnabled, whaileysSend } from '../services/whaileys';
-import { activeButtonsSend, evoButtonsDownloadMedia, evoButtonsEnabled, evoButtonsInstanceKey, evoButtonsSend, evoButtonsSendMedia, getButtonsEngine, isButtonsInstance } from '../services/evoButtons';
+import { evoButtonsDownloadMedia, evoButtonsEnabled, evoButtonsInstanceKey, evoButtonsSend, evoButtonsSendMedia, isButtonsInstance } from '../services/evoButtons';
 
 /**
  * Central WhatsApp (admin). Toda conversa com a Evolution passa por aqui (a chave nunca vai ao navegador).
@@ -28,7 +27,7 @@ const ALLOWED_MIME = /^(image\/(jpeg|png|webp|gif)|video\/(mp4|3gpp|quicktime)|a
 const actor = (req: Request) => ({ id: req.user!.id, name: req.user!.name });
 /** Instâncias que a Central mostra: número principal (Evolution) + números de botões (Whaileys e/ou Evolution V2). */
 async function instances(): Promise<string[]> {
-    return [await instanceName(), ...(whaileysEnabled() ? [whaileysInstanceKey()] : []), ...(evoButtonsEnabled() ? [evoButtonsInstanceKey()] : [])];
+    return [await instanceName(), 'whaileys:tubarao-botoes', ...(evoButtonsEnabled() ? [evoButtonsInstanceKey()] : [])];
 }
 /** Filtro opcional ?line=main|buttons. */
 async function lineScope(line: unknown): Promise<string[]> {
@@ -198,6 +197,7 @@ inboxRouter.post('/conversations/:id/send', async (req, res) => {
     if (dup) { res.json({ message: dup, duplicate: true }); return; }
     const conv = await prisma.waConversation.findUnique({ where: { id: String(req.params.id) } });
     if (!conv) { res.status(404).json({ error: 'Conversa não encontrada' }); return; }
+    if(conv.instance==='whaileys:tubarao-botoes'){res.status(410).json({error:'Histórico somente leitura. Use a conversa Evolution.'});return;}
     if (conv.mode === 'HUMAN_ACTIVE' && conv.assignedTo && conv.assignedTo !== req.user!.id) { res.status(409).json({ error: 'Outro operador está atendendo esta conversa. Peça a transferência.' }); return; }
     const text = typeof req.body?.text === 'string' ? req.body.text.slice(0, 4000) : '';
     const media = req.body?.media as undefined | { base64: string; mimetype: string; fileName?: string; kind: 'image' | 'video' | 'audio' | 'document' };
@@ -229,27 +229,16 @@ inboxRouter.post('/conversations/:id/send', async (req, res) => {
         pilotFailure(res,e); return;
     }
     publish('message.created', { conversationId: conv.id, message: pending });
-    // Responde pelo mesmo número em que a pessoa está falando:
-    // - Conversa de botões Evolution V2 → sai pela Evolution V2 (texto ou mídia).
-    // - Conversa de botões Whaileys → sai pelo Whaileys (só texto).
-    // - Conversa do número principal com mensagem nas últimas 24 h → sai pela Evolution principal; antigas seguem pelo motor oficial de botões.
-    const evoBtnKey = evoButtonsInstanceKey();
-    const wBtnKey = whaileysInstanceKey();
-    const mainActive = !isButtonsInstance(conv.instance) && await prisma.waMessage.count({ where: { conversationId: conv.id, fromMe: false, timestamp: { gte: new Date(Date.now() - 86400000) } } }) > 0;
-    if (isButtonsInstance(conv.instance) || (!mainActive && process.env.WA_SEND_VIA_EVOLUTION !== 'true')) {
-        const useEvo = conv.instance === evoBtnKey || (conv.instance !== wBtnKey && (await getButtonsEngine()) === 'evolution');
-        if (media && !useEvo) { await fail(pending.id, conv.id, 'O WhatsApp envia só texto.'); res.status(400).json({ error: 'O WhatsApp Whaileys envia só texto. Mande o arquivo por link ou use a linha Evolution V2.' }); return; }
+    if (isButtonsInstance(conv.instance)) {
         try {
             const dest = conv.phone || conv.remoteJid;
-            const r = media
-                ? await evoButtonsSendMedia(dest, media, text, quoted ? { id: quoted, remoteJid: conv.remoteJid } : null)
-                : useEvo ? await evoButtonsSend(dest, { text }) : await whaileysSend(dest, { text });
+            const r = media ? await evoButtonsSendMedia(dest,media,text,quoted ? {id:quoted,remoteJid:conv.remoteJid}:null) : await evoButtonsSend(dest,{text});
             const sent = await prisma.waMessage.update({ where: { id: pending.id }, data: { status: 'SENT', statusRank: 2, externalId: String(r.messageId) } });
             // Atendente respondeu: a sessão do bot deixa de mostrar "aguardando atendente".
             await prisma.waBotSession.updateMany({ where: { phone: conv.phone || '', step: 'HUMAN_WAIT' }, data: { step: 'HUMAN_CHAT' } });
             await prisma.waConversation.update({ where: { id: conv.id }, data: { lastMessageAt: sent.timestamp, lastMessagePreview: preview(sent), lastMessageFromMe: true } });
             publish('message.updated', { conversationId: conv.id, message: sent });
-            await prisma.auditLog.create({ data: { userId: req.user!.id, userName: req.user!.name, action: 'WA_MESSAGE_SENT', entity: 'WA_CONVERSATION', entityId: conv.id, details: JSON.stringify({ type, line: 'buttons', engine: useEvo ? 'evolution' : 'whaileys', fromLegacyLine: !isButtonsInstance(conv.instance) }) } }).catch(() => {});
+            await prisma.auditLog.create({ data: { userId: req.user!.id, userName: req.user!.name, action: 'WA_MESSAGE_SENT', entity: 'WA_CONVERSATION', entityId: conv.id, details: JSON.stringify({ type, line: 'buttons', engine:'evolution', fromLegacyLine: !isButtonsInstance(conv.instance) }) } }).catch(() => {});
             res.json({ message: sent });
         } catch (err: any) { await fail(pending.id, conv.id, err.message); res.status(502).json({ error: err.message }); }
         return;
@@ -305,6 +294,7 @@ async function fail(id: string, conversationId: string, error: string) {
 // ───────── Mídia sob demanda (proxy autenticado; nada de base64 no banco) ─────────
 inboxRouter.get('/messages/:id/media', async (req, res) => {
     const m = await prisma.waMessage.findUnique({ where: { id: String(req.params.id) }, include: { conversation: { select: { remoteJid: true } } } });
+    if(m?.instance==='whaileys:tubarao-botoes'){res.status(410).json({error:'Mídia do provedor desativado'});return;}
     if (!m || !m.mediaMime || m.externalId.startsWith('local:') || m.externalId.startsWith('sys:')) { res.status(404).json({ error: 'Mídia indisponível' }); return; }
     if (m.type === 'view_once') { res.status(403).json({ error: 'Mensagem de visualização única' }); return; }
     try {

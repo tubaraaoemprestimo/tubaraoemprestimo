@@ -1,5 +1,5 @@
 import { isValidCpf } from '../routes/legacyClients';
-import type { Button } from './whaileys';
+import type { Button } from './waCard';
 
 /**
  * Etapas do autoatendimento por botões — espelho do Wizard do app (pages/client/Wizard.tsx).

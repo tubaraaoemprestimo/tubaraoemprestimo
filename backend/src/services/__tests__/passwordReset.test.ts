@@ -11,7 +11,7 @@ vi.mock('../../routes/loanRequests', async (orig) => ({ ...(await orig<any>()), 
 
 import { requestPasswordReset, resetPassword, allowRequest } from '../passwordReset';
 import { handleBotMessage } from '../waBot';
-import { parseIncoming } from '../whaileys';
+import { parseIncoming } from '../waCard';
 
 function fakeDb() {
     const users = new Map<string, any>([['u1', { id: 'u1', email: 'ana@x.com', name: 'Ana', password: bcrypt.hashSync('antiga1', 4), role: 'CLIENT' }]]);

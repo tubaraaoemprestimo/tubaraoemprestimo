@@ -1,4 +1,4 @@
-import { type BotEvent } from './whaileys';
+import { type BotEvent } from './waCard';
 import { activeButtonsSend } from './evoButtons';
 
 const reasons = {

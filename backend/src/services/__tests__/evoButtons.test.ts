@@ -86,13 +86,10 @@ vi.mock('../inbox', () => ({
 }));
 
 import {
-    __resetButtonsEngineCache,
     evoButtonsEnabled,
     evoButtonsInstanceKey,
     evoButtonsSend,
     evoButtonsStatus,
-    getButtonsEngine,
-    setButtonsEngine,
     splitInteractiveBody,
 } from '../evoButtons';
 import { sendWhatsAppMessage, __resetSendQueue } from '../whatsapp';
@@ -121,7 +118,6 @@ describe('Motor de botões Evolution V2 + coexistência com Whaileys', () => {
         sessions.clear();
         settingValue = null;
         convMode = 'AI_ACTIVE';
-        __resetButtonsEngineCache();
         __resetSendQueue();
     });
     afterEach(() => {
@@ -182,15 +178,8 @@ describe('Motor de botões Evolution V2 + coexistência com Whaileys', () => {
     });
 
     it('alterna motor oficial entre Whaileys e Evolution V2 para disparos do sistema e lê status conectado', async () => {
-        expect(await getButtonsEngine()).toBe('whaileys');
-        await sendWhatsAppMessage('11961626897', 'Aviso 1');
-        expect(httpCalls[0].url).toContain('/sessions/tubarao-botoes/send');
-
-        await setButtonsEngine('evolution', { id: 'adm-1', name: 'Jefferson' });
-        expect(await getButtonsEngine()).toBe('evolution');
-        await sendWhatsAppMessage('11961626897', 'Aviso 2', { buttons: [{ id: 'b1', title: 'Ver' }] });
-        expect(httpCalls[1].url).toBe('/message/sendButtons/tubarao-tecnico-v2');
-
+        await sendWhatsAppMessage('11961626897','Aviso',{buttons:[{id:'b1',title:'Ver'}]});
+        expect(httpCalls).toHaveLength(1);expect(httpCalls[0].url).toBe('/message/sendButtons/tubarao-tecnico-v2');
         const st = await evoButtonsStatus();
         expect(st.state).toBe('open');
         expect(st.me?.id).toContain('5271');

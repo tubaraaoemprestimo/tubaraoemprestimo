@@ -1,3 +1,7 @@
+# WhatsApp Evolution V2 — produção
+
+Desde 11/12/2026 somente a Evolution V2 envia e recebe pelo Tubarão. Em Configurações > WhatsApp por botões, conecte o número oficial. Sem conexão não há envio por outro motor. O histórico do provedor anterior permanece com sua origem original. O webhook antigo retorna HTTP 410. O modo `normal` encerra o compositor técnico sem trocar de provedor.
+
 # Piloto técnico da Central WhatsApp
 
 Contrato de integração local. `:id` identifica `wa_conversations.id`, não um número. ADMIN, instalação single tenant. A linha principal não muda. A seleção e as capacidades são por conversa.

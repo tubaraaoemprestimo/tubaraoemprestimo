@@ -4,7 +4,7 @@ import { prisma } from './prisma';
 import { whatsappAllowed } from './collectionRules';
 import { parsePilotSend, PilotError, pilotInstance, Provider, selection, Kind } from './pilotDto';
 import { pilotTransport } from './pilotTransport';
-import { whaileysInstanceKey } from './whaileys';
+
 import { applyAcks, mirrorId } from './pilotInbound';
 import { ingestMessage } from './inbox';
 
@@ -26,8 +26,8 @@ type Stored = Operation & { conversationId: string; actorId: string; requestHash
 const projection = Prisma.sql`client_request_id AS "clientRequestId", kind,status, external_id AS "externalId", created_at AS "createdAt", updated_at AS "updatedAt"`;
 const conflict = (msg: string): never => { throw new PilotError(409,msg); };
 const publicOperation = ({clientRequestId,kind,status,externalId,createdAt,updatedAt}: Operation): Operation => ({clientRequestId,kind,status,externalId,createdAt,updatedAt});
-const fallback = (): Config => ({provider:'whaileys',instance:whaileysInstanceKey(),features:[],revision:0});
-const config = async (db: Tx,id: string): Promise<Config> => (await db.$queryRaw<Config[]>`SELECT provider,instance,features,revision FROM wa_pilot_configs WHERE conversation_id=${id}`)[0] || fallback();
+const fallback = (): Config => ({provider:'normal',instance:pilotInstance,features:[],revision:0});
+const config = async (db: Tx,id: string): Promise<Config> => (await db.$queryRaw<Config[]>`SELECT CASE WHEN provider='evolution' THEN 'evolution' ELSE 'normal' END AS provider,instance,features,revision FROM wa_pilot_configs WHERE conversation_id=${id}`)[0] || fallback();
 const operation = async (db: Tx,key: string) => (await db.$queryRaw<Stored[]>`SELECT ${projection}, conversation_id AS "conversationId",actor_id AS "actorId", request_hash AS "requestHash",instance,revision,destination FROM wa_pilot_operations WHERE client_request_id=${key}`)[0];
 async function lockConversation(db: Tx,id: string) {
     if (!(await db.$queryRaw<unknown[]>`SELECT id FROM wa_conversations WHERE id=${id} FOR UPDATE`).length) throw new PilotError(404,'Conversa não encontrada');
@@ -50,10 +50,11 @@ export async function readPilot(id: string) {
 }
 export async function configurePilot(id: string,input: unknown) {
     const {provider,features} = selection(input);
-    const instance = provider === 'evolution' ? pilotInstance : whaileysInstanceKey();
+    const instance = pilotInstance;
     const opts = provider === 'evolution' ? features : [];
     await prisma.$transaction(async tx => {
         await lockConversation(tx,id);
+        if(provider==='normal'){await tx.$executeRaw`UPDATE wa_pilot_configs SET features='{}', revision=revision+1,provider='whaileys' WHERE conversation_id=${id} AND provider='evolution'`;return;}
         await tx.$executeRaw`INSERT INTO wa_pilot_configs(conversation_id,provider,technical,instance,features) VALUES (${id},${provider},true,${instance},${opts}::text[]) ON CONFLICT(conversation_id) DO UPDATE SET provider=EXCLUDED.provider,instance=EXCLUDED.instance,features=EXCLUDED.features,revision=wa_pilot_configs.revision+1,updated_at=now() WHERE (wa_pilot_configs.provider,wa_pilot_configs.instance,wa_pilot_configs.features) IS DISTINCT FROM (EXCLUDED.provider,EXCLUDED.instance,EXCLUDED.features)`;
     });
     return readPilot(id);
@@ -137,6 +138,6 @@ export async function recordEvidence(actor: string,input: unknown) {
 }
 /** Reversão em massa: só as próximas operações voltam ao Whaileys. Operações já feitas continuam vinculadas à Evolution. */
 export async function revertAllPilots() {
-    const n = await prisma.$executeRaw`UPDATE wa_pilot_configs SET provider='whaileys',instance=${whaileysInstanceKey()},features='{}',revision=revision+1,updated_at=now() WHERE provider='evolution'`;
+    const n = await prisma.$executeRaw`UPDATE wa_pilot_configs SET provider='whaileys',instance=${pilotInstance},features='{}',revision=revision+1,updated_at=now() WHERE provider='evolution'`;
     return {reverted:n,...await pilotOverview()};
 }

@@ -97,7 +97,7 @@ describe.skipIf(!pgModule)('webhook técnico — PostgreSQL efêmero',()=>{
         expect(fake.send).toHaveBeenCalledTimes(1);
     });
     it('contato sem conversa técnica: evento marcado sem conteúdo e sem espelho',async()=>{
-        await configurePilot('c',{provider:'whaileys',technical:true,features:[]});
+        await configurePilot('c',{provider:'normal',technical:true,features:[]});
         expect(await handlePilotEvent(upsert('x1'))).toBe('pending');
         expect((await pg.query("SELECT payload FROM wa_pilot_events")).rows[0].payload).toEqual({});
         expect(fake.ingest).not.toHaveBeenCalled();

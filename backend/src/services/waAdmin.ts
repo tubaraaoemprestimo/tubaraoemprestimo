@@ -2,7 +2,7 @@ import axios from 'axios';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import { prisma } from './prisma';
-import type { BotEvent, Button } from './whaileys';
+import type { BotEvent, Button } from './waCard';
 import type { Ctx } from './waBot';
 
 /**
@@ -260,7 +260,7 @@ async function statusFlow(c: AdminCtx, ev: BotEvent, sensitive: (m: any, p: stri
         if (at.getTime() > now.getTime() + 60 * 86400000) return c.say('Agende até 60 dias à frente.');
         st.data.at = at.toISOString(); st.step = 'ADM_ST_CHANNEL';
         // Todo envio sai pelo número de botões (Whaileys): não há mais escolha de número.
-        st.data.channel = 'WHAILEYS';
+        st.data.channel = 'BUTTONS';
         return statusConfirm(c, sensitive);
     }
     if (st.step === 'ADM_ST_CHANNEL' && /^stc:(EVOLUTION|WHAILEYS|BOTH)$/.test(id)) { st.data.channel = id.slice(4); return statusConfirm(c, sensitive); }
@@ -274,7 +274,7 @@ async function statusWhen(c: AdminCtx) {
 
 async function statusConfirm(c: AdminCtx, sensitive: (m: any, p: string, b: any, l: string, back?: string) => Promise<unknown>) {
     const d = c.st.data, at = new Date(d.at);
-    const where = d.channel === 'BOTH' ? 'nos dois números' : d.channel === 'WHAILEYS' ? 'no número de botões' : 'no número principal';
+    const where = d.channel === 'BOTH' ? 'nos dois números' : d.channel === 'BUTTONS' ? 'no número de botões' : 'no número principal';
     const kind = d.mediaType === 'text' ? 'texto' : d.mediaType.startsWith('video') ? 'vídeo' : 'foto';
     return sensitive('local', 'status-create', d, `Agendar status (${kind}) para ${fmtWhen(at)} ${where}`, 'status');
 }
@@ -283,7 +283,7 @@ async function statusConfirm(c: AdminCtx, sensitive: (m: any, p: string, b: any,
 async function statusLocal(c: AdminCtx, path: string, body: any) {
     if (path === 'status-create') {
         const at = new Date(body.at);
-        const channels = body.channel === 'BOTH' ? ['EVOLUTION', 'WHAILEYS'] : [body.channel];
+        const channels = ['BUTTONS'];
         for (const channel of channels) {
             await c.db.scheduledStatus.create({ data: {
                 title: 'WhatsApp admin', content: body.mediaType === 'text' ? body.content : (body.caption || null), mediaType: body.mediaType, mediaUrl: body.mediaUrl || null,

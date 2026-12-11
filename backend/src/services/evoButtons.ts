@@ -1,15 +1,11 @@
 import axios from 'axios';
-import { prisma } from './prisma';
-import { whaileysEnabled, whaileysInstanceKey, whaileysSend, type Card, type WhaileysStatus } from './whaileys';
+import { type Card, type ButtonsStatus } from './waCard';
 
 /**
  * Motor de WhatsApp por botões via Evolution V2 customizada (sendButtons / sendList / sendText).
  * Usa a instância configurada em EVO_PILOT_URL / EVO_PILOT_INSTANCE / EVO_PILOT_TOKEN / EVO_PILOT_WEBHOOK_SECRET.
- * Convive com o Whaileys: cada número conectado responde na própria conversa, e o painel escolhe qual é o motor oficial
- * para disparos proativos (cobranças, lembretes, avisos e campanhas).
+ * É o único motor do WhatsApp por botões: autoatendimento, Central e disparos (cobranças, lembretes, avisos, campanhas).
  */
-export type ButtonsEngine = 'whaileys' | 'evolution';
-const ENGINE_KEY = 'wa_buttons_engine';
 const MAX_BODY = 980; // Evolution V2 aceita até 1024 caracteres no corpo interativo
 
 export function evoButtonsInstance(env: NodeJS.ProcessEnv = process.env): string {
@@ -30,7 +26,7 @@ export function evoButtonsEnabled(env: NodeJS.ProcessEnv = process.env): boolean
 }
 
 export function isButtonsInstance(instance: string): boolean {
-    return instance === whaileysInstanceKey() || instance === evoButtonsInstanceKey();
+    return instance === evoButtonsInstanceKey();
 }
 
 function client(env: NodeJS.ProcessEnv = process.env) {
@@ -141,11 +137,11 @@ export async function evoButtonsSend(to: string, card: Card, env: NodeJS.Process
     }
 }
 
-export async function evoButtonsStatus(env: NodeJS.ProcessEnv = process.env): Promise<WhaileysStatus> {
+export async function evoButtonsStatus(env: NodeJS.ProcessEnv = process.env): Promise<ButtonsStatus> {
     const { http, inst, rawInst } = client(env);
     const { data } = await http.get(`/instance/connectionState/${inst}`);
     const raw = data?.instance?.state;
-    const state: WhaileysStatus['state'] = raw === 'open' ? 'open' : raw === 'connecting' ? 'connecting' : 'closed';
+    const state: ButtonsStatus['state'] = raw === 'open' ? 'open' : raw === 'connecting' ? 'connecting' : 'closed';
     let owner: string | null = null;
     if (state === 'open') {
         try {
@@ -157,13 +153,11 @@ export async function evoButtonsStatus(env: NodeJS.ProcessEnv = process.env): Pr
     return { state, qr: null, pairingCode: null, me: owner ? { id: String(owner), lid: null } : null };
 }
 
-export async function evoButtonsConnect(phone?: string, env: NodeJS.ProcessEnv = process.env): Promise<WhaileysStatus> {
+export async function evoButtonsConnect(phone?: string, env: NodeJS.ProcessEnv = process.env): Promise<ButtonsStatus> {
     const { http, inst } = client(env);
     const cur = await evoButtonsStatus(env).catch(() => ({ state: 'closed' as const, qr: null, pairingCode: null, me: null }));
     if (cur.state === 'open') return cur;
-    if (phone && cur.state === 'connecting') {
-        await http.delete(`/instance/logout/${inst}`).catch(() => {});
-    }
+    // Um pedido de pareamento nunca encerra uma sessão existente.
     const q = phone ? `?number=${encodeURIComponent(phone)}` : '';
     const { data } = await http.get(`/instance/connect/${inst}${q}`);
     const qr = typeof data?.base64 === 'string' && /^data:image\/png;base64,/.test(data.base64) ? data.base64 : null;
@@ -208,42 +202,5 @@ export async function evoButtonsSendMedia(
     return { messageId: extractId(data) };
 }
 
-// ───────── Seletor de motor oficial (cache curto + persistência em system_settings) ─────────
-let cachedEngine: { value: ButtonsEngine; until: number } | null = null;
-export function __resetButtonsEngineCache() { cachedEngine = null; }
-
-export async function getButtonsEngine(db: any = prisma): Promise<ButtonsEngine> {
-    const now = Date.now();
-    if (cachedEngine && cachedEngine.until > now) return cachedEngine.value;
-    let pref: string | null = null;
-    try { pref = (await db.systemSetting?.findUnique?.({ where: { key: ENGINE_KEY } }))?.value || null; } catch { /* banco indisponível em testes unitários */ }
-    let value: ButtonsEngine = 'whaileys';
-    if (pref === 'evolution' && evoButtonsEnabled()) value = 'evolution';
-    else if (pref === 'whaileys' && whaileysEnabled()) value = 'whaileys';
-    else if (whaileysEnabled()) value = 'whaileys';
-    else if (evoButtonsEnabled()) value = 'evolution';
-    cachedEngine = { value, until: now + 10_000 };
-    return value;
-}
-
-export async function setButtonsEngine(engine: ButtonsEngine, actor: { id: string; name: string }, db: any = prisma): Promise<ButtonsEngine> {
-    if (engine !== 'evolution' && engine !== 'whaileys') throw new Error('Motor inválido');
-    if (engine === 'evolution' && !evoButtonsEnabled()) throw new Error('Evolution V2 não está configurada no servidor');
-    if (engine === 'whaileys' && !whaileysEnabled()) throw new Error('Whaileys não está configurado no servidor');
-    await db.systemSetting.upsert({ where: { key: ENGINE_KEY }, update: { value: engine }, create: { key: ENGINE_KEY, value: engine } });
-    cachedEngine = { value: engine, until: Date.now() + 10_000 };
-    await db.auditLog.create({
-        data: { userId: actor.id, userName: actor.name, action: 'WA_BUTTONS_ENGINE_CHANGED', entity: 'WHATSAPP', entityId: engine, details: `motor_oficial=${engine}` },
-    }).catch(() => {});
-    return engine;
-}
-
-export async function activeButtonsInstanceKey(force?: ButtonsEngine, db: any = prisma): Promise<string> {
-    const eng = force || await getButtonsEngine(db);
-    return eng === 'evolution' ? evoButtonsInstanceKey() : whaileysInstanceKey();
-}
-
-export async function activeButtonsSend(to: string, card: Card, force?: ButtonsEngine, db: any = prisma): Promise<{ messageId: string }> {
-    const eng = force || await getButtonsEngine(db);
-    return eng === 'evolution' ? evoButtonsSend(to, card) : whaileysSend(to, card);
-}
+/** Envio de cartões do sistema (alertas e painel admin pelo WhatsApp). */
+export const activeButtonsSend = (to: string, card: Card) => evoButtonsSend(to, card);

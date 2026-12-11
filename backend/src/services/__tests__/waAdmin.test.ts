@@ -11,7 +11,7 @@ vi.mock('../prisma', () => ({ prisma: {} }));
 
 import bcrypt from 'bcryptjs';
 import { handleAdmin } from '../waAdmin';
-import { parseIncoming } from '../whaileys';
+import { parseIncoming } from '../waCard';
 
 function fakeDb(admin: any) {
     return {
@@ -125,7 +125,7 @@ describe('Status pelo WhatsApp do admin', () => {
         expect(created).toHaveLength(0);
         await say({ conversation: '482915' });
         expect(created).toHaveLength(1);
-        expect(created[0]).toMatchObject({ mediaType: 'text', content: 'Empréstimo na hora, chame no WhatsApp!', status: 'SCHEDULED', channel: 'WHAILEYS' });
+        expect(created[0]).toMatchObject({ mediaType: 'text', content: 'Empréstimo na hora, chame no WhatsApp!', status: 'SCHEDULED', channel: 'BUTTONS' });
         expect(created[0].scheduledAt.toISOString()).toBe('2026-11-27T12:00:00.000Z');
     });
 });

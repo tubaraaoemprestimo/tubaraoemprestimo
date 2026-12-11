@@ -9,8 +9,8 @@ import { ChargeError, getInfinitePayService } from './infinitepay/infinitepaySer
 import { adminFor, handleAdmin } from './waAdmin';
 import { TOPICS, HUMAN_TOPICS, INFO_TEXT, APP_TEXT, pixKey, requestAttendant } from './waHelp';
 import { requestPasswordReset } from './passwordReset';
-import { BotEvent, Button, Card, numbered, whaileysSend } from './whaileys';
-import { activeButtonsSend, evoButtonsSend, type ButtonsEngine } from './evoButtons';
+import { BotEvent, Button, Card, numbered } from './waCard';
+import { evoButtonsSend } from './evoButtons';
 import { Answers, Profile, PROFILES, PROFILE_LABEL, Step, buildPayload, guaranteeOk, isErr, nextStep, summary, CepLookup } from './waBotSteps';
 
 /**
@@ -29,7 +29,7 @@ const MIME: Record<string, RegExp> = { image: /^image\/(jpeg|png|webp|heic|heif)
 
 type Session = { phone: string; userId: string | null; step: string; data: Answers; options: Button[]; verified: boolean; otpHash: string | null; otpTries: number; otpExpires: Date | null; signHash?: string | null; signExpires?: Date | null };
 export type Send = (card: Card) => Promise<unknown>;
-export type Ctx = { phone: string; messageId: string; media?: { mimetype: string; data: string }; send: Send; db?: any; cep?: CepLookup; now?: Date; channel?: ButtonsEngine };
+export type Ctx = { phone: string; messageId: string; media?: { mimetype: string; data: string }; send: Send; db?: any; cep?: CepLookup; now?: Date; channel?: 'evolution' };
 
 const MENU_WORDS = /^(menu|inicio|início|oi|ola|olá|bom dia|boa tarde|boa noite|0|voltar)$/i;
 const CANCEL_WORDS = /^(cancelar|sair|parar)$/i;
@@ -554,8 +554,8 @@ export async function handleBotMessage(ev: BotEvent, ctx: Ctx) {
     }
 }
 
-export const botSender = (phone: string, channel?: ButtonsEngine): Send => (card) =>
-    channel === 'evolution' ? evoButtonsSend(phone, card) : channel === 'whaileys' ? whaileysSend(phone, card) : activeButtonsSend(phone, card);
+export const botSender = (phone: string, channel?: 'evolution'): Send => (card) =>
+    evoButtonsSend(phone, card);
 
 // ───────── Página pública de assinatura (link de uso único) ─────────
 export class SignError extends Error { constructor(public status: number, msg: string) { super(msg); } }
@@ -599,7 +599,7 @@ export async function signSubmit(token: unknown, body: any, meta: { ip: string; 
     const s: Session = { ...row, data: row.data || {}, options: Array.isArray(row.options) ? row.options : [], signHash: null, signExpires: null };
     s.data.signature = { url, photoUrl, lat, lng, accuracy: Number.isFinite(accuracy) ? accuracy : null, at: now.toISOString(), ip: meta.ip.slice(0, 64), ua: meta.ua.slice(0, 200) };
     await db.auditLog.create({ data: { userId: row.userId || 'system', userName: s.data.name || 'WhatsApp', action: 'WA_BOT_SIGNED', entity: 'WA_BOT', entityId: row.phone.slice(-4), details: `lat=${lat.toFixed(5)} lng=${lng.toFixed(5)} ip=${meta.ip.slice(0, 64)}` } }).catch(() => {});
-    const savedChannel: ButtonsEngine | undefined = s.data.__channel === 'evolution' || s.data.__channel === 'whaileys' ? s.data.__channel : undefined;
+    const savedChannel = 'evolution' as const;
     const ctx: Ctx = { phone: row.phone, messageId: `sign:${now.getTime()}`, send: deps.send ? deps.send(row.phone) : botSender(row.phone, savedChannel), db, now, channel: savedChannel };
     await ctx.send({ text: '✅ Assinatura recebida!' }).catch(() => {});
     await advance(ctx, s);

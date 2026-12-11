@@ -20,7 +20,7 @@ vi.mock('../infinitepay/infinitepayService', () => {
 });
 
 import { handleBotMessage, signSubmit, signInfo, signTokenHash } from '../waBot';
-import { parseIncoming } from '../whaileys';
+import { parseIncoming } from '../waCard';
 import { nextStep, parseMoney, parseBirth, buildPayload } from '../waBotSteps';
 import { validateRequestByProfile } from '../../routes/loanRequests';
 

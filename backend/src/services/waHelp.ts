@@ -1,5 +1,5 @@
 import { prisma } from './prisma';
-import type { Button } from './whaileys';
+import type { Button } from './waCard';
 
 /**
  * Assuntos do atendimento por botões, na ordem do que mais se pergunta no WhatsApp

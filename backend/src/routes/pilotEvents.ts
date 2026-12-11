@@ -5,7 +5,7 @@ import { authenticate, requireAdmin } from '../middleware/auth';
 import { handlePilotEvent } from '../services/pilotInbound';
 import { pilotInstance as inst } from '../services/pilotDto';
 import { applyStatusUpdate } from '../services/inbox';
-import { parseIncoming, type BotEvent } from '../services/whaileys';
+import { parseIncoming, type BotEvent } from '../services/waCard';
 import { botSender, handleBotMessage, viaCep } from '../services/waBot';
 import { aiAnswer, aiEnabledFor, inboxSender, recordInbound } from '../services/waBotInbox';
 import { alertFromMessage } from '../services/waAlert';

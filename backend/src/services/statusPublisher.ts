@@ -1,7 +1,6 @@
 import axios from 'axios';
 import { prisma } from './prisma';
-import { whaileysEnabled } from './whaileys';
-import { evoButtonsEnabled, evoButtonsInstance, getButtonsEngine } from './evoButtons';
+import { evoButtonsEnabled, evoButtonsInstance } from './evoButtons';
 
 /**
  * Publicador único de status (stories) — painel e WhatsApp de admin usam o mesmo.
@@ -33,28 +32,19 @@ async function viaEvolution(item: StatusItem, kind: StatusKind) {
 }
 
 /** Público do número de botões: quem já conversou com ele (sessões do autoatendimento). */
-async function whaileysAudience(): Promise<string[]> {
+async function buttonsAudience(): Promise<string[]> {
     const rows = await prisma.waBotSession.findMany({ select: { phone: true }, take: 5000, orderBy: { updatedAt: 'desc' } });
     return rows.map(r => r.phone).filter(p => /^55\d{10,11}$/.test(p));
 }
 
-async function viaWhaileys(item: StatusItem, kind: StatusKind) {
-    if (!whaileysEnabled()) throw new Error('WhatsApp por botões não configurado');
-    const audience = await whaileysAudience();
-    if (!audience.length) throw new Error('Ninguém conversou com o número de botões ainda');
-    const url = item.mediaUrl || item.imageUrl;
-    const body = kind === 'text' ? { type: 'text', text: item.content || item.caption, audience } : { type: kind, url, caption: item.caption || item.content || undefined, audience };
-    const base = String(process.env.WHAILEYS_API_URL).replace(/\/+$/, '');
-    await axios.post(`${base}/sessions/${encodeURIComponent(process.env.WHAILEYS_INSTANCE!)}/status`, body, { headers: { 'x-api-key': process.env.WHAILEYS_TOKEN! }, timeout: 120000 })
-        .catch((e: any) => { throw new Error(e?.response?.data?.error || e.message); });
-}
-
 async function viaEvoButtons(item: StatusItem, kind: StatusKind) {
     if (!evoButtonsEnabled()) throw new Error('Evolution V2 de botões não configurada');
+    const statusJidList=(await buttonsAudience()).map(n=>`${n}@s.whatsapp.net`);
+    if (!statusJidList.length) throw new Error('Sem público para o status');
     const url = item.mediaUrl || item.imageUrl;
     const body = kind === 'text'
-        ? { type: 'text', content: item.content || item.caption || '', backgroundColor: '#000000', font: 1, allContacts: true }
-        : { type: kind, content: url, caption: item.caption || item.content || '', allContacts: true };
+        ? { type: 'text', content: item.content || item.caption || '', backgroundColor: '#000000', font: 1, allContacts: false, statusJidList }
+        : { type: kind, content: url, caption: item.caption || item.content || '', allContacts: false, statusJidList };
     if (kind !== 'text' && !url) throw new Error('Status sem mídia');
     if (!body.content) throw new Error('Status vazio');
     const base = String(process.env.EVO_PILOT_URL).replace(/\/+$/, '');
@@ -66,8 +56,8 @@ async function viaEvoButtons(item: StatusItem, kind: StatusKind) {
 export async function publishStatus(item: StatusItem) {
     const kind = kindOf(item);
     // Motor oficial de botões selecionado no painel (Evolution V2 ou Whaileys).
-    if (item.channel === 'WHAILEYS' || process.env.WA_SEND_VIA_EVOLUTION !== 'true') {
-        return (await getButtonsEngine()) === 'evolution' ? viaEvoButtons(item, kind) : viaWhaileys(item, kind);
+    if (item.channel === 'BUTTONS' || item.channel === 'WHAILEYS' || process.env.WA_SEND_VIA_EVOLUTION !== 'true') {
+        return viaEvoButtons(item, kind);
     }
     return viaEvolution(item, kind);
 }

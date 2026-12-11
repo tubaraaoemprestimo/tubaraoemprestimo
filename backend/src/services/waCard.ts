@@ -1,38 +1,11 @@
-import axios from 'axios';
-import { createHmac, timingSafeEqual } from 'node:crypto';
-
 /**
- * Cliente do motor Whaileys (WhatsApp com botões). Independente da Evolution: número próprio, sem IA.
- * Variáveis só no servidor: WHAILEYS_API_URL, WHAILEYS_INSTANCE, WHAILEYS_TOKEN, WHAILEYS_WEBHOOK_SECRET.
+ * Cartões do WhatsApp por botões (texto, botões e lista) e leitura da resposta do cliente.
+ * Lógica pura: sem rede e sem provedor. O envio fica em evoButtons.ts (Evolution V2).
  */
-export const whaileysEnabled = () => Boolean(process.env.WHAILEYS_API_URL && process.env.WHAILEYS_INSTANCE && process.env.WHAILEYS_TOKEN && process.env.WHAILEYS_WEBHOOK_SECRET);
-
 export type Button = { id: string; title: string };
 export type Row = { id: string; title: string; description?: string };
 export type Card = { text: string; buttons?: Button[]; sections?: { title: string; rows: Row[] }[]; buttonText?: string };
-export type WhaileysStatus = { state: 'open' | 'connecting' | 'closed' | 'disconnected'; qr: string | null; pairingCode: string | null; me: { id: string | null; lid: string | null } | null };
-
-function call<T>(method: 'get' | 'post' | 'delete', path: string, data?: unknown): Promise<T> {
-    const base = String(process.env.WHAILEYS_API_URL).replace(/\/+$/, '');
-    return axios.request<T>({ method, url: `${base}${path}`, data, timeout: 20000, headers: { 'x-api-key': process.env.WHAILEYS_TOKEN!, 'content-type': 'application/json' } })
-        .then(r => r.data)
-        .catch(e => { throw new Error(e?.response?.data?.error || `Whaileys indisponível (${e?.response?.status || e?.code || 'rede'})`); });
-}
-const inst = () => encodeURIComponent(process.env.WHAILEYS_INSTANCE!);
-/** Nome da "instância" das conversas do número de botões na Central (separa do número principal). */
-export const whaileysInstanceKey = () => `whaileys:${process.env.WHAILEYS_INSTANCE || 'botoes'}`;
-export const whaileysStatus = () => call<WhaileysStatus>('get', `/sessions/${inst()}`);
-export const whaileysConnect = (phone?: string) => call<WhaileysStatus>('post', `/sessions/${inst()}/connect`, phone ? { phone } : {});
-export const whaileysLogout = () => call<{ ok: boolean }>('delete', `/sessions/${inst()}`);
-export const whaileysSend = (to: string, card: Card) => call<{ messageId: string }>('post', `/sessions/${inst()}/send`, { to, ...card });
-
-/** HMAC-SHA256 de `${timestamp}.${corpoCru}`, tempo constante, janela de 5 min. */
-export function verifySignature(raw: string, timestamp: unknown, signature: unknown, secret = process.env.WHAILEYS_WEBHOOK_SECRET || '', now = Date.now()) {
-    if (!secret || typeof timestamp !== 'string' || typeof signature !== 'string' || !/^\d{13}$/.test(timestamp) || !/^[0-9a-f]{64}$/.test(signature)) return false;
-    if (Math.abs(now - Number(timestamp)) > 300_000) return false;
-    const expected = createHmac('sha256', secret).update(`${timestamp}.${raw}`).digest();
-    return timingSafeEqual(expected, Buffer.from(signature, 'hex'));
-}
+export type ButtonsStatus = { state: 'open' | 'connecting' | 'closed' | 'disconnected'; qr: string | null; pairingCode: string | null; me: { id: string | null; lid: string | null } | null };
 
 // ───────── Leitura da mensagem recebida (pura) ─────────
 export type BotEvent =

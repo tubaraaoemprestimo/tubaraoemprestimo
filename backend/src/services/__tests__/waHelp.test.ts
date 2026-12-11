@@ -8,7 +8,7 @@ vi.mock('../prisma', () => ({ prisma: {} }));
 vi.mock('../../routes/push', () => ({ sendPushToRole: vi.fn(async () => {}) }));
 
 import { handleBotMessage } from '../waBot';
-import { parseIncoming } from '../whaileys';
+import { parseIncoming } from '../waCard';
 import { inBusinessHours } from '../waHelp';
 
 function fakeDb() {

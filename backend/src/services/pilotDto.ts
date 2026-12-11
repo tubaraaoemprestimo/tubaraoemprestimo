@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 
 export const kinds = ['text','buttons','list','media','carousel'] as const;
 export type Kind = typeof kinds[number];
-export type Provider = 'evolution' | 'whaileys';
+export type Provider = 'evolution' | 'normal';
 export const pilotInstance = 'tubarao-tecnico-v2';
 export class PilotError extends Error {
     constructor(public readonly status: number, message: string) { super(message); }
@@ -23,7 +23,7 @@ function array(v: unknown, max: number): unknown[] {
 }
 export function selection(input: unknown): { provider: Provider; features: Kind[] } {
     const { provider, features, technical } = object(input, ['provider','features','technical']);
-    if (!['evolution','whaileys'].includes(provider) || technical !== true || !Array.isArray(features) || features.length > kinds.length || features.some(f => !kinds.includes(f)) || new Set(features).size !== features.length) invalid('Seleção de piloto inválida');
+    if (!['evolution','normal'].includes(provider) || technical !== true || !Array.isArray(features) || features.length > kinds.length || features.some(f => !kinds.includes(f)) || new Set(features).size !== features.length) invalid('Seleção de piloto inválida');
     return { provider, features: [...features].sort() };
 }
 function inlineMedia(v: unknown, type: unknown) {

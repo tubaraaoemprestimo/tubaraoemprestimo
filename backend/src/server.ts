@@ -18,7 +18,7 @@ import { uploadRouter } from './routes/upload';
 import { webhookRouter } from './routes/webhook';
 import { inboxRouter } from './routes/inbox';
 import {pilotHooks,pilotHistory} from './routes/pilotEvents';
-import { whaileysWebhookRouter, whaileysAdminRouter, signRouter } from './routes/whaileys';
+import { whaileysGone, buttonsAdminRouter, signRouter } from './routes/waButtons';
 import { campaignsRouter } from './routes/campaigns';
 import { antifraudRouter } from './routes/antifraud';
 import { notificationsRouter } from './routes/notifications';
@@ -90,8 +90,9 @@ app.use(cors({
 
 // IMPORTANTE: Webhook do Stripe precisa do raw body ANTES do express.json()
 app.use('/api/webhooks/stripe', express.raw({ type: 'application/json' }), stripeWebhookRouter);
-// WhatsApp por botões: assinatura HMAC sobre o corpo cru (mesma regra)
-app.use('/api/webhooks/whaileys', whaileysWebhookRouter);
+// Motor antigo (Whaileys) desligado em 11/12/2026: o endereço responde 410 e não lê o corpo.
+app.use('/api/webhooks/whaileys', whaileysGone);
+// WhatsApp por botões (Evolution V2): cabeçalho privado conferido antes de ler o corpo.
 app.use('/api/webhooks/evolution-pilot', pilotHooks);
 app.use('/api/pilot-events',pilotHistory);
 // Assinatura pelo link do WhatsApp (corpo de até 15 MB: assinatura + foto)
@@ -139,7 +140,7 @@ app.use('/api/settings', settingsRouter);
 app.use('/api/upload', uploadRouter);
 app.use('/api/webhook', webhookRouter);
 app.use('/api/inbox', inboxRouter);
-app.use('/api/whatsapp-buttons', whaileysAdminRouter);
+app.use('/api/whatsapp-buttons', buttonsAdminRouter);
 app.use('/api/campaigns', campaignsRouter);
 app.use('/api/antifraud', antifraudRouter);
 app.use('/api/notifications', notificationsRouter);

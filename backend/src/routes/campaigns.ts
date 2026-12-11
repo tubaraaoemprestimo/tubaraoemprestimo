@@ -4,7 +4,7 @@ import { whatsappAllowed } from '../services/collectionRules';
 import { authenticate, requireAdmin } from '../middleware/auth';
 import { emailService } from '../services/email';
 import { sendWhatsAppMessage, sendWhatsAppMedia } from '../services/whatsapp';
-import { whaileysEnabled } from '../services/whaileys';
+import { evoButtonsEnabled } from '../services/evoButtons';
 import webpush from 'web-push';
 
 // Configure Web Push (Singleton)
@@ -132,7 +132,7 @@ campaignsRouter.post('/send', requireAdmin, async (req: Request, res: Response) 
 
         // 1. Busca config do WhatsApp
         // WhatsApp: número de botões (Whaileys). O intervalo entre envios é controlado pela fila do serviço.
-        const waEnabled = whaileysEnabled();
+        const waEnabled = evoButtonsEnabled();
 
         // 2. Busca clientes ativos com telefone
         const customers = await prisma.customer.findMany({

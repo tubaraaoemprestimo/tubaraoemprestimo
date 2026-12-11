@@ -42,7 +42,7 @@ describe.skipIf(!pgModule)('Reserva e takeover — PostgreSQL efêmero',()=>{
         expect(fake.send).toHaveBeenCalledTimes(1); expect(r.some(o=>!o.duplicate)).toBe(true);
         expect(await sendPilot('c','admin',msg)).toMatchObject({duplicate:true,operation:{status:'sent'}});
         await expect(sendPilot('c','admin',{...msg,payload:{text:'Outro'}})).rejects.toMatchObject({status:409});
-        await configurePilot('c',{provider:'whaileys',technical:true,features:[]});
+        await configurePilot('c',{provider:'normal',technical:true,features:[]});
         await expect(fake.db.$transaction((tx:any)=>guardNormal(tx,'c','a1'))).rejects.toMatchObject({status:409});
         expect((await readPilot('c')).operations[0]).not.toHaveProperty('destination');
     });
@@ -73,7 +73,7 @@ describe.skipIf(!pgModule)('Reserva e takeover — PostgreSQL efêmero',()=>{
     it('desativar e reativar impede retomada de reserva antiga; persistência de option_ids',async()=>{
         fake.state.mockResolvedValueOnce('close');
         await expect(sendPilot('c','admin',msg)).rejects.toMatchObject({status:409});
-        await configurePilot('c',{provider:'whaileys',technical:true,features:[]});
+        await configurePilot('c',{provider:'normal',technical:true,features:[]});
         await configurePilot('c',{provider:'evolution',technical:true,features:['buttons']});
         await expect(sendPilot('c','admin',msg)).rejects.toMatchObject({status:409});
         await expect(sendPilot('c','admin',{...msg,clientRequestId:'fresh'})).rejects.toMatchObject({status:409});

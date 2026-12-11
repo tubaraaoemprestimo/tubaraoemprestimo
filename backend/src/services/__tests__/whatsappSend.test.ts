@@ -2,10 +2,10 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 // Todo envio do sistema sai pelo número de botões (Whaileys), numa fila com intervalo aleatório.
 const sent: { to: string; card: any; at: number }[] = [];
-vi.mock('../whaileys', () => ({
-    whaileysEnabled: () => process.env.TEST_WHAILEYS !== 'off',
-    whaileysInstanceKey: () => 'whaileys:teste',
-    whaileysSend: vi.fn(async (to: string, card: any) => { sent.push({ to, card, at: Date.now() }); return { messageId: `m${sent.length}` }; }),
+vi.mock('../evoButtons', () => ({
+    evoButtonsEnabled: () => process.env.TEST_EVOLUTION !== 'off',
+    evoButtonsInstanceKey: () => 'evo:teste',
+    evoButtonsSend: vi.fn(async (to: string, card: any) => { sent.push({ to, card, at: Date.now() }); return { messageId: `m${sent.length}` }; }),
 }));
 const recorded: any[] = [];
 const posts: any[] = [];
@@ -18,11 +18,11 @@ describe('envio de WhatsApp pelo número de botões', () => {
     beforeEach(() => {
         sent.length = 0; __resetSendQueue();
         process.env.WA_SEND_MIN_GAP_MS = '40'; process.env.WA_SEND_MAX_GAP_MS = '60';
-        delete process.env.TEST_WHAILEYS;
+        delete process.env.TEST_EVOLUTION;
     });
     afterEach(() => { delete process.env.WA_SEND_MIN_GAP_MS; delete process.env.WA_SEND_MAX_GAP_MS; });
 
-    it('normaliza telefone BR e envia pelo Whaileys', async () => {
+    it('normaliza telefone BR e envia pela Evolution', async () => {
         expect(normalizePhoneBR('(11) 98757-7050')).toBe('5511987577050');
         expect(await sendWhatsAppMessage('(11) 98757-7050', 'oi')).toBe(true);
         expect(sent).toEqual([expect.objectContaining({ to: '5511987577050', card: { text: 'oi' } })]);
@@ -39,10 +39,10 @@ describe('envio de WhatsApp pelo número de botões', () => {
         expect(sent[0].card.buttons).toHaveLength(3);
     });
 
-    it('sem Whaileys configurado ou número inválido: não envia e não lança', async () => {
-        process.env.TEST_WHAILEYS = 'off';
+    it('sem Evolution configurada ou número inválido: não envia e não lança', async () => {
+        process.env.TEST_EVOLUTION = 'off';
         expect(await sendWhatsAppMessage('11987577050', 'oi')).toBe(false);
-        delete process.env.TEST_WHAILEYS;
+        delete process.env.TEST_EVOLUTION;
         expect(await sendWhatsAppMessage('123', 'oi')).toBe(false);
         expect(sent).toHaveLength(0);
     });
