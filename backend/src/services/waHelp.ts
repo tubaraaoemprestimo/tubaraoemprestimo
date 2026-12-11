@@ -49,9 +49,46 @@ export const INFO_TEXT = '🕘 *Atendimento humano*\nSegunda a sexta: 9h às 18h
 
 export const APP_TEXT = `📱 *App Tubarão*\n${APP_URL}\n\n• *Esqueci a senha*: toque em *🔑 Esqueci a senha* aqui embaixo e eu mando o link no seu e-mail (no app: "Esqueci minha senha" na tela de login).\n• *Primeiro acesso*: use o mesmo botão com o e-mail do cadastro para criar a sua senha.\n• Não lembra o e-mail? Toque em *Falar com atendente*.`;
 
+export const OWNER_ALERT_PHONE = '5511915712203';
+
+export async function resolveOwnerAlertPhone(db: any = prisma): Promise<string> {
+    const raw = process.env.WA_OWNER_ALERT_PHONE
+        || process.env.WA_BOT_ALERT_PHONE
+        || (await Promise.resolve(db?.systemSetting?.findUnique?.({ where: { key: 'admin_phone' } })).catch(() => null))?.value
+        || OWNER_ALERT_PHONE;
+    let digits = String(raw || '').replace(/\D/g, '');
+    if (digits.length === 10 || digits.length === 11) digits = `55${digits}`;
+    return /^55\d{10,11}$/.test(digits) ? digits : OWNER_ALERT_PHONE;
+}
+
+export async function notifyOwnerAttendant(
+    p: { phone: string; topic: string; detail?: string | null; name?: string | null },
+    db: any = prisma,
+) {
+    try {
+        const ownerPhone = await resolveOwnerAlertPhone(db);
+        let clientPhone = String(p.phone || '').replace(/\D/g, '');
+        if (clientPhone.length === 10 || clientPhone.length === 11) clientPhone = `55${clientPhone}`;
+        if (!ownerPhone || ownerPhone === clientPhone) return;
+        const { sendWhatsAppMessage } = await import('./whatsapp');
+        const lines = [
+            '👤 *Cliente pediu atendente no WhatsApp*',
+            '',
+            `• Cliente: *${(p.name || 'Cliente WhatsApp').slice(0, 80)}*`,
+            `• WhatsApp: +${clientPhone} (https://wa.me/${clientPhone})`,
+            `• Assunto: *${String(p.topic || 'Atendimento').slice(0, 60)}*`,
+        ];
+        if (p.detail) lines.push(`• Mensagem: _${String(p.detail).slice(0, 350)}_`);
+        lines.push('', `🖥️ Central: ${APP_URL}/#/admin/ai-hub?tab=conversations`);
+        await sendWhatsAppMessage(ownerPhone, lines.join('\n'), { origin: 'AUTOMACAO' });
+    } catch (e: any) {
+        console.error('[WaHelp] falha ao avisar proprietário:', e?.message);
+    }
+}
+
 /**
- * Pedido de atendimento humano: fila + aviso aos admins. Fora do horário avisa quando será respondido.
- * Fica registrado em notificação e auditoria (a equipe vê no painel e recebe push).
+ * Pedido de atendimento humano: fila + aviso aos admins e WhatsApp direto ao proprietário (5511915712203).
+ * Fora do horário avisa quando será respondido.
  */
 export async function requestAttendant(phone: string, topic: string, detail: string | null, who: { userId: string | null; name?: string | null }, db: any = prisma, now = new Date()) {
     const t = topic.slice(0, 40), d = (detail || '').slice(0, 500);
@@ -60,5 +97,7 @@ export async function requestAttendant(phone: string, topic: string, detail: str
     try { const { sendPushToRole } = await import('../routes/push'); await sendPushToRole('ADMIN', `👤 Atendente: ${t}`, `${who.name || 'Cliente'} pediu atendimento pelo WhatsApp`); } catch { /* push não bloqueia */ }
     // Fila humana da Central (o atendente vê e responde pelo painel).
     try { const { queueHuman } = await import('./waBotInbox'); await queueHuman(phone, t, db); } catch { /* central indisponível não bloqueia */ }
+    // Aviso automático no WhatsApp do proprietário (5511915712203).
+    await notifyOwnerAttendant({ phone, topic: t, detail: d, name: who.name }, db);
     return inBusinessHours(now);
 }

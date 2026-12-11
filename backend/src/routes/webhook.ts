@@ -715,11 +715,15 @@ webhookRouter.post('/whatsapp', async (req: Request, res: Response) => {
                     type: 'ALERT'
                 }
             }).catch(() => { });
-            // WhatsApp para admins
+            // WhatsApp para o proprietário (5511915712203) e demais admins com telefone cadastrado
             try {
+                const { notifyOwnerAttendant, resolveOwnerAlertPhone } = await import('../services/waHelp');
+                const ownerPhone = await resolveOwnerAlertPhone();
+                await notifyOwnerAttendant({ phone, topic: 'Transferência para atendente', detail: content.substring(0, 200), name: clientName });
                 const admins = await prisma.user.findMany({ where: { role: 'ADMIN' } });
                 for (const admin of admins) {
-                    if (admin.phone) {
+                    const cleanAdm = String(admin.phone || '').replace(/\D/g, '');
+                    if (admin.phone && cleanAdm && !ownerPhone.endsWith(cleanAdm.slice(-9))) {
                         sendWhatsAppMessage(admin.phone,
                             `🤖 *Transferência Chatbot*\n\nCliente: ${clientName}\nTel: ${phone}\nMsg: "${content.substring(0, 150)}"\n\nResponda diretamente ou acesse o painel.`
                         ).catch(() => { });

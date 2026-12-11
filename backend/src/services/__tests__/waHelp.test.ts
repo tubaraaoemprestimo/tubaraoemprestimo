@@ -1,5 +1,12 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
+const ownerAlerts: { to: string; text: string }[] = [];
+vi.mock('../whatsapp', () => ({
+    sendWhatsAppMessage: vi.fn(async (to: string, text: string) => {
+        ownerAlerts.push({ to, text });
+        return true;
+    }),
+}));
 vi.mock('../../routes/loanRequests', async (orig) => ({ ...(await orig<any>()), submitLoanRequest: vi.fn() }));
 vi.mock('../storageService', () => ({ saveBufferToStorage: vi.fn(async () => 'https://r2.test/comprovante.jpg') }));
 const mails: string[] = [];
@@ -45,7 +52,7 @@ describe('Atendimento por assunto', () => {
         await handleBotMessage(parseIncoming(msg, opts), { phone, messageId: `m${Math.random()}`, media, send: async (c: any) => { out.push(c); }, db, now });
     };
     const last = () => out[out.length - 1]?.text as string;
-    beforeEach(() => { db = fakeDb(); out = []; mails.length = 0; });
+    beforeEach(() => { db = fakeDb(); out = []; mails.length = 0; ownerAlerts.length = 0; delete process.env.WA_BOT_ALERT_PHONE; delete process.env.WA_OWNER_ALERT_PHONE; });
 
     it('menu traz os assuntos mais pedidos e "Falar com atendente"', async () => {
         await say({ conversation: 'oi' });
@@ -61,6 +68,9 @@ describe('Atendimento por assunto', () => {
         await say({ conversation: 'Quero quitar meu contrato este mês' });
         expect(out.some(c => /atendente vai te responder/.test(c.text))).toBe(true);
         expect(db.notes.some((n: any) => /Quitação/.test(n.title) && /quitar meu contrato/.test(n.message))).toBe(true);
+        expect(ownerAlerts).toHaveLength(1);
+        expect(ownerAlerts[0].to).toBe('5511915712203');
+        expect(ownerAlerts[0].text).toMatch(/Cliente pediu atendente[\s\S]*5511988887777[\s\S]*Quitação[\s\S]*quitar meu contrato/);
         // Mensagens seguintes não duplicam o pedido
         await say({ conversation: 'alô?' });
         expect(last()).toMatch(/já está com a equipe/);
