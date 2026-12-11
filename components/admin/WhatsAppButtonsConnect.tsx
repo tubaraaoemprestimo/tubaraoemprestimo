@@ -14,7 +14,12 @@ export const WhatsAppButtonsConnect: React.FC = () => {
   const [busy, setBusy] = useState(false);
 
   const refresh = useCallback(async () => {
-    try { setSt(await apiService.get('/whatsapp-buttons/status')); } catch (e: any) { setSt({ enabled: true, state: 'erro' }); }
+    try {
+      const status: Status = await apiService.get('/whatsapp-buttons/status');
+      setSt(prev => status.state === 'connecting'
+        ? { ...status, qr: status.qr ?? prev?.qr, pairingCode: status.pairingCode ?? prev?.pairingCode }
+        : status);
+    } catch { setSt({ enabled: true, state: 'erro' }); }
   }, []);
   useEffect(() => { refresh(); }, [refresh]);
   // Enquanto aguarda leitura, consulta a cada 15 s (o QR renova sozinho).
@@ -46,7 +51,7 @@ export const WhatsAppButtonsConnect: React.FC = () => {
 
   function renderMain() { return (
     <div className="mt-8 border-t border-zinc-800 pt-8">
-      <h2 className="text-xl font-bold flex items-center gap-2 mb-2"><MousePointerClick size={20} className="text-green-500" /> WhatsApp por botões (autoatendimento)</h2>
+      <h2 className="text-xl font-bold flex items-center gap-2 mb-2"><MousePointerClick size={20} className="text-green-500" /> WhatsApp oficial — Evolution V2</h2>
       <p className="text-zinc-400 text-sm mb-6">Evolution V2 é o único provedor do WhatsApp por botões. Conecte o número oficial para ativar o atendimento e os envios.</p>
       {!st.enabled ? (
         <p className="text-sm text-yellow-400">Ainda não configurado no servidor.</p>

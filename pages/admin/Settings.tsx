@@ -1,12 +1,11 @@
 ﻿import React, { useState, useEffect } from 'react';
-import { Save, Plus, Trash2, Edit2, X, Percent, Zap, Smartphone, QrCode, CheckCircle2, RotateCcw, MessageSquare, Clock, Palette, Upload, Image as ImageIcon, Building2, Settings as SettingsIcon, RefreshCw, AlertCircle, Target, TrendingUp, DollarSign, Users } from 'lucide-react';
+import { Save, Plus, Trash2, Edit2, X, Percent, Zap, QrCode, RotateCcw, MessageSquare, Clock, Palette, Upload, Image as ImageIcon, Building2, Settings as SettingsIcon, AlertCircle, Target, TrendingUp, DollarSign, Users } from 'lucide-react';
 import { Button } from '../../components/Button';
 import { apiService } from '../../services/apiService';
-import { whatsappService } from '../../services/whatsappService';
 import { emailService } from '../../services/emailService';
 import { useBrand } from '../../contexts/BrandContext';
 import { themeService, ThemeColors } from '../../services/themeService';
-import { LoanPackage, SystemSettings, CollectionRule, CollectionRuleType, WhatsappConfig, GoalsSettings } from '../../types';
+import { LoanPackage, SystemSettings, CollectionRule, CollectionRuleType, GoalsSettings } from '../../types';
 import { useToast } from '../../components/Toast';
 import { PIXSettings } from './PIXSettings';
 import { WhatsAppButtonsConnect } from '../../components/admin/WhatsAppButtonsConnect';
@@ -49,14 +48,6 @@ export const Settings: React.FC = () => {
   const [isRuleModalOpen, setIsRuleModalOpen] = useState(false);
   const [currentRule, setCurrentRule] = useState<Partial<CollectionRule>>({});
 
-  // Integration State
-  const [waConfig, setWaConfig] = useState<WhatsappConfig>({ apiUrl: '', apiKey: '', instanceName: '', isConnected: false });
-  const [qrCode, setQrCode] = useState<string | null>(null);
-  const [pairingNumber, setPairingNumber] = useState('');
-  const [pairingCode, setPairingCode] = useState<string | null>(null);
-  const [loadingWa, setLoadingWa] = useState(false);
-  const [waStatus, setWaStatus] = useState<'open' | 'close' | 'connecting' | 'unknown'>('unknown');
-
   // Email Test State
   const [testEmail, setTestEmail] = useState('');
   const [testingEmail, setTestingEmail] = useState(false);
@@ -83,17 +74,15 @@ export const Settings: React.FC = () => {
   }, [brandSettings]);
 
   const loadData = async () => {
-    const [settingsData, packagesData, rulesData, waData, goalsData] = await Promise.all([
+    const [settingsData, packagesData, rulesData, goalsData] = await Promise.all([
       apiService.getSettings(),
       apiService.getPackages(),
       apiService.getCollectionRules(),
-      whatsappService.getConfig(),
       apiService.getGoalsSettings()
     ]);
     setSettings(settingsData);
     setPackages(packagesData);
     setRules(rulesData);
-    setWaConfig(waData);
     setGoals(goalsData);
 
     // Load geofence settings
@@ -109,10 +98,6 @@ export const Settings: React.FC = () => {
       }
     } catch { /* ignore */ }
 
-    // Initial status check if data exists
-    if (waData.apiUrl && waData.apiKey) {
-      checkWaStatus();
-    }
   };
 
   const loadTheme = async () => {
@@ -136,19 +121,6 @@ export const Settings: React.FC = () => {
     setThemeColors(defaultTheme);
     await themeService.saveTheme(defaultTheme);
     addToast('Cores restauradas para o padrão.', 'info');
-  };
-
-  const checkWaStatus = async () => {
-    const status = await whatsappService.checkConnectionState();
-    setWaStatus(status);
-    if (status === 'open') {
-      setWaConfig(prev => ({ ...prev, isConnected: true }));
-      apiService.saveWhatsappConfig({ ...waConfig, isConnected: true });
-      setQrCode(null);
-    } else {
-      setWaConfig(prev => ({ ...prev, isConnected: false }));
-    }
-    return status;
   };
 
   // --- Geofencing Handlers ---
@@ -244,83 +216,6 @@ export const Settings: React.FC = () => {
     if (confirm('Excluir esta regra de automação?')) {
       await apiService.deleteCollectionRule(id);
       loadData();
-    }
-  };
-
-  // --- Integration Handlers ---
-  const handleSaveWaConfig = async () => {
-    setLoadingWa(true);
-    await whatsappService.updateConfig(waConfig);
-    setLoadingWa(false);
-    addToast('Configuração salva! Tente conectar agora.', 'success');
-  };
-
-  // Conexão por código (sem QR): o backend pede o código à Evolution; a chave não passa pelo navegador.
-  const handlePairingCode = async () => {
-    const number = pairingNumber.replace(/\D/g, '');
-    if (!/^55\d{10,11}$/.test(number)) { addToast('Informe o número da empresa com 55 + DDD, ex.: 5511999999999', 'warning'); return; }
-    setLoadingWa(true);
-    setPairingCode(null);
-    try {
-      const r = await apiService.post('/inbox/connect', { number });
-      if (r?.state === 'open') { await checkWaStatus(); addToast('WhatsApp já está conectado.', 'success'); return; }
-      setPairingCode(r?.pairingCode || null);
-      if (!r?.pairingCode) addToast('Não foi possível obter o código. Tente novamente.', 'warning');
-    } catch (e: any) {
-      addToast(e?.message || 'Erro ao gerar código', 'error');
-    } finally {
-      setLoadingWa(false);
-    }
-  };
-
-  const handleConnectWa = async () => {
-    if (!waConfig.apiUrl || !waConfig.apiKey || !waConfig.instanceName) {
-      addToast("Preencha todos os campos da API primeiro.", 'warning');
-      return;
-    }
-
-    // IMPORTANT: Save config first to ensure service uses latest values
-    await whatsappService.updateConfig(waConfig);
-
-    setLoadingWa(true);
-    setQrCode(null);
-    addToast("Verificando instância e configurando webhook...", 'info');
-
-    try {
-      const qr = await whatsappService.getQrCode();
-      if (qr) {
-        setQrCode(qr); // Evolution usually returns full base64 string
-        addToast("QR Code gerado! Escaneie com seu WhatsApp.", 'success');
-      } else {
-        // Se não retornou QR, talvez já esteja conectado
-        const status = await checkWaStatus();
-        if (status === 'open') {
-          addToast("Instância já está conectada e configurada!", 'success');
-        } else {
-          // Could be that the instance exists but is not connected and didn't return QR (e.g. connecting state)
-          addToast("Não foi possível obter o QR Code. Verifique o status.", 'warning');
-        }
-      }
-    } catch (e: any) {
-      console.error(e);
-      addToast(`Erro ao conectar: ${e.message || 'Verifique URL e Chave.'}`, 'error');
-    } finally {
-      setLoadingWa(false);
-    }
-  };
-
-  const handleDisconnectWa = async () => {
-    if (confirm("Deseja realmente desconectar e apagar a sessão?")) {
-      setLoadingWa(true);
-      const success = await whatsappService.disconnect();
-      if (success) {
-        setWaStatus('close');
-        setWaConfig(prev => ({ ...prev, isConnected: false }));
-        addToast('WhatsApp desconectado.', 'info');
-      } else {
-        addToast('Erro ao desconectar ou API indisponível.', 'error');
-      }
-      setLoadingWa(false);
     }
   };
 
@@ -656,126 +551,6 @@ export const Settings: React.FC = () => {
 
   const renderIntegrationTab = () => (
     <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6 animate-in fade-in slide-in-from-bottom-2">
-      <div className="flex flex-col md:flex-row gap-8">
-        <div className="flex-1 space-y-6">
-          <div>
-            <h2 className="text-xl font-bold flex items-center gap-2 mb-2">
-              <Smartphone size={20} className="text-green-500" /> WhatsApp (Evolution API)
-            </h2>
-            <p className="text-zinc-400 text-sm">Insira os dados da sua instância Evolution API v2.</p>
-          </div>
-
-          <div className="space-y-4 bg-black p-6 rounded-xl border border-zinc-800">
-            <div>
-              <label className="text-xs text-zinc-500 uppercase font-bold mb-1 block">API URL Base</label>
-              <input
-                placeholder="https://api.seuservidor.com"
-                value={waConfig.apiUrl}
-                onChange={e => setWaConfig({ ...waConfig, apiUrl: e.target.value })}
-                className={inputStyle}
-              />
-              <p className="text-[10px] text-zinc-600 mt-1">Não inclua /instance no final.</p>
-            </div>
-            <div>
-              <label className="text-xs text-zinc-500 uppercase font-bold mb-1 block">Global API Key</label>
-              <input
-                placeholder="Sua API Key Global"
-                type="password"
-                value={waConfig.apiKey}
-                onChange={e => setWaConfig({ ...waConfig, apiKey: e.target.value })}
-                className={inputStyle}
-              />
-            </div>
-            <div>
-              <label className="text-xs text-zinc-500 uppercase font-bold mb-1 block">Nome da Instância</label>
-              <input
-                placeholder="tubarao"
-                value={waConfig.instanceName}
-                onChange={e => setWaConfig({ ...waConfig, instanceName: e.target.value })}
-                className={inputStyle}
-              />
-            </div>
-            <Button onClick={handleSaveWaConfig} isLoading={loadingWa} variant="secondary" className="w-full">
-              Salvar Configurações
-            </Button>
-          </div>
-        </div>
-
-        <div className="w-full md:w-96 flex flex-col items-center justify-center p-6 bg-black rounded-xl border border-zinc-800">
-
-          {/* Status Badge */}
-          <div className="mb-6 flex items-center gap-2">
-            <div className={`w-3 h-3 rounded-full ${waStatus === 'open' ? 'bg-green-500 animate-pulse' : 'bg-red-500'}`}></div>
-            <span className="text-sm font-mono uppercase text-zinc-400">Status: {waStatus}</span>
-            <button onClick={checkWaStatus} className="ml-2 p-1 hover:bg-zinc-800 rounded-full text-zinc-500" title="Verificar Agora">
-              <RefreshCw size={14} />
-            </button>
-          </div>
-
-          {/* Connection Logic */}
-          {waStatus === 'open' ? (
-            <div className="flex flex-col items-center animate-in zoom-in">
-              <CheckCircle2 size={64} className="text-green-500 mb-4" />
-              <h3 className="text-xl font-bold text-white mb-1">WhatsApp Conectado</h3>
-              <p className="text-zinc-500 text-sm text-center mb-6">A automação está ativa e enviando mensagens.</p>
-
-              <Button onClick={handleDisconnectWa} variant="danger" isLoading={loadingWa} className="w-full">
-                Desconectar Instância
-              </Button>
-            </div>
-          ) : (
-            <div className="flex flex-col items-center w-full">
-              {!qrCode ? (
-                <>
-                  <QrCode size={48} className="text-zinc-600 mb-4 opacity-50" />
-                  <p className="text-zinc-400 text-sm text-center mb-6">Salve as configurações e clique abaixo para gerar o QR Code.</p>
-                  <Button onClick={handleConnectWa} isLoading={loadingWa} className="w-full bg-green-600 hover:bg-green-700 border-none text-white">
-                    Conectar / Gerar QR
-                  </Button>
-                  <div className="w-full mt-6 pt-6 border-t border-zinc-800">
-                    <label htmlFor="wa-pairing-number" className="text-xs text-zinc-500 uppercase font-bold mb-1 block">Ou conectar com código</label>
-                    <input
-                      id="wa-pairing-number"
-                      inputMode="numeric"
-                      autoComplete="off"
-                      placeholder="5511999999999 (número da empresa)"
-                      value={pairingNumber}
-                      onChange={e => setPairingNumber(e.target.value)}
-                      className={inputStyle}
-                    />
-                    <Button onClick={handlePairingCode} isLoading={loadingWa} variant="secondary" className="w-full mt-2">
-                      Gerar código
-                    </Button>
-                    {pairingCode && (
-                      <div className="mt-4 text-center" aria-live="polite">
-                        <p className="font-mono text-3xl tracking-[0.3em] text-white select-all">{pairingCode.length === 8 ? `${pairingCode.slice(0, 4)}-${pairingCode.slice(4)}` : pairingCode}</p>
-                        <p className="text-xs text-zinc-500 mt-2">No celular da empresa: WhatsApp &gt; Dispositivos conectados &gt; Conectar dispositivo &gt; <strong>Conectar com número de telefone</strong> e digite o código. Vale por cerca de 1 minuto.</p>
-                        <Button onClick={checkWaStatus} variant="secondary" className="w-full mt-3">Já digitei o código</Button>
-                      </div>
-                    )}
-                  </div>
-                </>
-              ) : (
-                <div className="flex flex-col items-center animate-in fade-in">
-                  <div className="bg-white p-2 rounded-lg mb-4">
-                    <img src={qrCode} alt="QR Code" className="w-48 h-48 object-contain" />
-                  </div>
-                  <p className="text-xs text-zinc-500 mb-4 text-center max-w-[200px]">Abra o WhatsApp &gt; Aparelhos Conectados &gt; Conectar Aparelho</p>
-                  <div className="flex gap-2 w-full">
-                    <Button onClick={checkWaStatus} variant="secondary" className="flex-1">
-                      Já Escaniei
-                    </Button>
-                    <Button onClick={() => setQrCode(null)} variant="outline" className="flex-1">
-                      Cancelar
-                    </Button>
-                  </div>
-                </div>
-              )}
-            </div>
-          )}
-        </div>
-      </div>
-
       <WhatsAppButtonsConnect />
 
       {/* Seção de Email */}
