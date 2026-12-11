@@ -12,6 +12,21 @@ import { requestPasswordReset } from './passwordReset';
 import { BotEvent, Button, Card, numbered } from './waCard';
 import { evoButtonsSend } from './evoButtons';
 import { Answers, Profile, PROFILES, PROFILE_LABEL, Step, buildPayload, guaranteeOk, isErr, nextStep, summary, CepLookup } from './waBotSteps';
+import {
+    acceptCounterofferFromBot,
+    activateGoldFromBot,
+    checkEmailPhoneEligibility,
+    phonesMatch,
+    portalAccount,
+    portalOffersAndGold,
+    portalReferrals,
+    portalRequests,
+    portalStatementAndDocs,
+    revokeSession,
+    uploadSupplementalFromBot,
+    verifySessionOwner,
+    type VerifiedOwner,
+} from './waClientPortal';
 
 /**
  * Autoatendimento por botões (Whaileys). Sem IA: só máquina de estados.
@@ -60,29 +75,32 @@ async function ask(ctx: Ctx, s: Session, text: string, opts: Button[] = [], list
 
 async function menu(ctx: Ctx, s: Session, greet = true) {
     s.step = 'MENU'; s.data = { phone: s.data.phone };
-    // Ordem pelo que mais se pergunta (análise de 26/11/2026). Todos os serviços continuam em "Nova solicitação".
     const opts: Button[] = [
         { id: 'req:new', title: '📝 Nova solicitação', description: 'Empréstimo, moto, limpa nome, investir' } as Button,
-        { id: 'svc:STATUS', title: '📋 Minhas solicitações', description: 'Ver andamento' } as Button,
+        { id: 'svc:STATUS', title: '📋 Minhas solicitações', description: 'Andamento, aceitar proposta, enviar doc' } as Button,
         { id: 'svc:DEBT', title: '🧮 Quanto devo?', description: 'Juros, atraso, quitação' } as Button,
-        { id: 'svc:LOANS', title: '💳 Pagar com Pix', description: 'Link de pagamento' } as Button,
-        { id: 'pay:receipt', title: '📎 Já paguei', description: 'Enviar comprovante' } as Button,
-        { id: 'help:topics', title: '💬 Outros assuntos', description: 'App, contrato, horário…' } as Button,
+        { id: 'svc:LOANS', title: '💳 Pagar com Pix', description: 'Link Pix/cartão com baixa automática' } as Button,
+        { id: 'pay:receipt', title: '📎 Já paguei', description: 'Enviar comprovante de parcela' } as Button,
+        { id: 'svc:STATEMENT', title: '📊 Extrato e contratos', description: 'Parcelas pagas, recibos e PDFs' } as Button,
+        { id: 'svc:OFFERS', title: '🎁 Ofertas e Nível Ouro', description: 'Pré-aprovado, cupons e parcelar 5x' } as Button,
+        { id: 'svc:REFERRALS', title: '🤝 Indique e Ganhe', description: 'Seu código, pontos e bônus' } as Button,
+        { id: 'svc:ACCOUNT', title: '👤 Minha conta e avisos', description: 'Cadastro, notificações, senha e sair' } as Button,
         { id: 'help:human', title: '👤 Falar com atendente', description: 'Pessoa da equipe' } as Button,
     ];
     await ask(ctx, s, `${greet ? '🦈 Olá! Aqui é a *Tubarão Empréstimos*.\n' : ''}O que você deseja fazer? Toque em uma opção ou responda com o número.`, opts, 'Menu');
 }
 
-// ───────── Identificação (código por e-mail ou conta nova) ─────────
-async function sendOtp(ctx: Ctx, s: Session, db: any, email: string) {
+// ───────── Identificação (número do WhatsApp + e-mail + token de 6 dígitos por e-mail) ─────────
+async function sendOtp(ctx: Ctx, s: Session, _db: any, email: string) {
     const code = String(randomInt(0, 1_000_000)).padStart(6, '0');
-    s.otpHash = hash(`${s.phone}:${code}`); s.otpTries = 0; s.otpExpires = new Date((ctx.now || new Date()).getTime() + OTP_MIN * 60000);
+    s.otpHash = hash(`${s.phone}:${email}:${code}`); s.otpTries = 0; s.otpExpires = new Date((ctx.now || new Date()).getTime() + OTP_MIN * 60000);
     await emailService.send(email, '🔐 Código de acesso pelo WhatsApp — Tubarão Empréstimos',
-        `<div style="font-family:Arial,sans-serif;background:#000;color:#fff;padding:24px;border-radius:12px"><h2 style="color:#D4AF37">Seu código: ${code}</h2><p>Use este código no WhatsApp para continuar sua solicitação. Vale por ${OTP_MIN} minutos.</p><p style="color:#888">Se não foi você, ignore este e-mail.</p></div>`);
+        `<div style="font-family:Arial,sans-serif;background:#000;color:#fff;padding:24px;border-radius:12px"><h2 style="color:#D4AF37">Seu código: ${code}</h2><p>Use este código no WhatsApp (final ${s.phone.slice(-4)}) para acessar sua conta. Vale por ${OTP_MIN} minutos.</p><p style="color:#888">Se não foi você, ignore este e-mail.</p></div>`);
 }
 
 async function identify(ev: BotEvent, ctx: Ctx, s: Session, db: any): Promise<boolean> {
-    if (s.verified && s.userId) return true;
+    const now = ctx.now || new Date();
+    if (await verifySessionOwner(ctx.phone, s, db, now)) return true;
     const text = ev.kind === 'text' ? ev.text.trim() : '';
     const id = ev.kind === 'action' ? ev.id : '';
     if (s.step === 'ID_ASK') {
@@ -92,43 +110,70 @@ async function identify(ev: BotEvent, ctx: Ctx, s: Session, db: any): Promise<bo
     if (s.step === 'ID_EMAIL' || s.step === 'ID_NEW_EMAIL') {
         const email = text.toLowerCase();
         if (!/^[^\s@]{1,64}@[^\s@]{1,190}\.[a-z]{2,}$/.test(email)) { await ask(ctx, s, 'E-mail inválido. Digite novamente.'); return false; }
-        const user = await db.user.findUnique({ where: { email }, select: { id: true, role: true } });
-        if (user && user.role !== 'CLIENT') { await ask(ctx, s, 'Este e-mail não pode ser usado aqui. Use o app ou fale com a equipe.'); return false; }
-        if (s.step === 'ID_NEW_EMAIL' && user) { s.step = 'ID_EMAIL'; }
-        if (s.step === 'ID_EMAIL' && !user) {
+        const elig = await checkEmailPhoneEligibility(ctx.phone, email, db);
+        if (elig.ok === false) {
+            if (elig.reason === 'role') {
+                await ask(ctx, s, 'Este e-mail não pode ser usado aqui. Use o app ou fale com a equipe.');
+                return false;
+            }
+            await db.auditLog?.create?.({
+                data: { userId: 'system', userName: 'WhatsApp', action: 'WA_BOT_PHONE_MISMATCH', entity: 'WA_BOT', entityId: ctx.phone.slice(-4), details: `${elig.reason} ${maskEmail(email)}` },
+            }).catch(() => {});
+            s.step = 'ID_ASK';
+            if (elig.reason === 'phone_bound_other') {
+                await ask(ctx, s, `🔒 Este número de WhatsApp já está vinculado ao cadastro *${elig.maskedHint}*.\nConfirme esse e-mail para receber o token de segurança.`, [{ id: 'id:have', title: '✅ Usar meu e-mail' }, { id: 'help:human', title: '👤 Atendente' }]);
+                return false;
+            }
+            await ask(ctx, s, '🔒 Por segurança, este número de WhatsApp não corresponde ao telefone cadastrado nesse e-mail.\nAcesse pelo WhatsApp do titular da conta ou fale com um atendente.', [{ id: 'id:have', title: '✉️ Outro e-mail' }, { id: 'help:human', title: '👤 Atendente' }]);
+            return false;
+        }
+        const { user, customer } = elig;
+        if (s.step === 'ID_NEW_EMAIL' && (user || customer)) { s.step = 'ID_EMAIL'; }
+        if (s.step === 'ID_EMAIL' && !user && !customer) {
             await ask(ctx, s, 'Não encontrei conta com este e-mail. Quer criar uma agora?', [{ id: 'id:new', title: '🆕 Criar conta' }, { id: 'id:have', title: '✉️ Outro e-mail' }]);
             s.step = 'ID_ASK'; return false;
         }
         s.data.pendingEmail = email;
         await sendOtp(ctx, s, db, email);
         s.step = 'ID_CODE';
-        await ask(ctx, s, `Enviei um *código de 6 dígitos* para ${maskEmail(email)}. Digite o código aqui.\n_Confira também a caixa de spam._`, [{ id: 'id:resend', title: '🔁 Reenviar código' }]);
+        await ask(ctx, s, `Enviei um *código de 6 dígitos* (token) para ${maskEmail(email)}. Digite o código aqui para validar seu número e e-mail.\n_Confira também a caixa de spam._`, [{ id: 'id:resend', title: '🔁 Reenviar código' }]);
         return false;
     }
     if (s.step === 'ID_CODE') {
-        if (id === 'id:resend') { await sendOtp(ctx, s, db, s.data.pendingEmail); await ask(ctx, s, 'Código reenviado. Digite os 6 dígitos.'); return false; }
-        const now = ctx.now || new Date();
-        if (!s.otpHash || !s.otpExpires || s.otpExpires < now || s.otpTries >= 5) {
+        const email = String(s.data.pendingEmail || '').toLowerCase();
+        if (id === 'id:resend' && email) { await sendOtp(ctx, s, db, email); await ask(ctx, s, 'Código reenviado. Digite os 6 dígitos.'); return false; }
+        if (!email || !s.otpHash || !s.otpExpires || s.otpExpires < now || s.otpTries >= 5) {
             s.step = 'ID_ASK'; s.otpHash = null;
             await ask(ctx, s, 'O código expirou ou teve tentativas demais. Vamos de novo:', [{ id: 'id:have', title: '✅ Já tenho conta' }, { id: 'id:new', title: '🆕 Criar conta' }]);
             return false;
         }
-        if (!/^\d{6}$/.test(text) || hash(`${s.phone}:${text}`) !== s.otpHash) { s.otpTries++; await ask(ctx, s, `Código incorreto. Tentativas restantes: ${5 - s.otpTries}.`); return false; }
-        const email = s.data.pendingEmail as string;
-        let user = await db.user.findUnique({ where: { email }, select: { id: true, role: true } });
+        if (!/^\d{6}$/.test(text) || hash(`${s.phone}:${email}:${text}`) !== s.otpHash) { s.otpTries++; await ask(ctx, s, `Código incorreto. Tentativas restantes: ${5 - s.otpTries}.`); return false; }
+        const elig = await checkEmailPhoneEligibility(ctx.phone, email, db);
+        if (elig.ok === false) {
+            s.step = 'ID_ASK'; s.otpHash = null;
+            await ask(ctx, s, '🔒 Não foi possível validar a titularidade deste número com o e-mail informado.', [{ id: 'id:have', title: '✉️ Tentar novamente' }, { id: 'help:human', title: '👤 Atendente' }]);
+            return false;
+        }
+        let user = elig.user;
         if (!user) {
-            // Conta nova verificada pelo e-mail. Senha aleatória: o cliente define a dele em "Esqueci a senha" no app.
             const pwd = await bcrypt.hash(createHash('sha256').update(`${email}:${Date.now()}:${randomInt(1e9)}`).digest('hex'), 12);
-            user = await db.user.create({ data: { email, name: 'Cliente WhatsApp', password: pwd, role: 'CLIENT', phone: s.phone }, select: { id: true, role: true } });
+            user = await db.user.create({ data: { email, name: elig.customer?.name || 'Cliente WhatsApp', password: pwd, role: 'CLIENT', phone: s.phone }, select: { id: true, role: true, phone: true } });
             await db.auditLog.create({ data: { userId: user.id, userName: 'WhatsApp', action: 'WA_BOT_ACCOUNT_CREATED', entity: 'USER', entityId: user.id, details: `telefone ***${s.phone.slice(-4)}` } }).catch(() => {});
+        } else if (!user.phone || !phonesMatch(s.phone, user.phone)) {
+            await db.user.update?.({ where: { id: user.id }, data: { phone: s.phone } })?.catch?.(() => {});
         }
         if (user.role !== 'CLIENT') { s.step = 'ID_ASK'; await ask(ctx, s, 'Este e-mail não pode ser usado aqui.'); return false; }
-        s.userId = user.id; s.verified = true; s.otpHash = null; s.otpTries = 0; s.otpExpires = null; delete s.data.pendingEmail;
+        if (elig.customer && !elig.customer.userId && typeof db.customer?.update === 'function') {
+            await db.customer.update({ where: { id: elig.customer.id }, data: { userId: user.id } }).catch(() => {});
+        }
+        s.userId = user.id; s.verified = true; s.otpHash = null; s.otpTries = 0; s.otpExpires = null;
+        s.data.__verifiedAt = now.toISOString();
+        delete s.data.pendingEmail;
         await db.auditLog.create({ data: { userId: user.id, userName: 'WhatsApp', action: 'WA_BOT_VERIFIED', entity: 'USER', entityId: user.id, details: `telefone ***${s.phone.slice(-4)}` } }).catch(() => {});
         return true;
     }
     s.step = 'ID_ASK';
-    await ask(ctx, s, '🔐 Para sua segurança, preciso confirmar quem é você (uma única vez).', [{ id: 'id:have', title: '✅ Já tenho conta' }, { id: 'id:new', title: '🆕 Criar conta' }]);
+    await ask(ctx, s, '🔐 Para sua segurança, preciso confirmar quem é você (número e e-mail com token).', [{ id: 'id:have', title: '✅ Já tenho conta' }, { id: 'id:new', title: '🆕 Criar conta' }]);
     return false;
 }
 
@@ -297,14 +342,18 @@ async function loansStep(ev: BotEvent, ctx: Ctx, s: Session, db: any) {
     return myLoans(ctx, s, db);
 }
 
-async function myRequests(ctx: Ctx, s: Session, db: any, thenMenu = true) {
-    const rows = await db.loanRequest.findMany({ where: { userId: s.userId }, orderBy: { createdAt: 'desc' }, take: 5, select: { profileType: true, status: true, amount: true, createdAt: true } });
-    const label: Record<string, string> = { PENDING: '⏳ Em análise', WAITING_DOCS: '📎 Aguardando documentos', PENDING_ACCEPTANCE: '✍️ Aguardando seu aceite', APPROVED: '✅ Aprovada', REJECTED: '❌ Não aprovada', CANCELLED: 'Cancelada' };
-    const text = rows.length
-        ? rows.map((r: any) => `• ${PROFILE_LABEL[r.profileType as Profile] || r.profileType} — ${label[r.status] || r.status} (${new Date(r.createdAt).toLocaleDateString('pt-BR')})`).join('\n')
-        : 'Você ainda não tem solicitações.';
-    await ctx.send({ text: `📋 *Suas solicitações*\n\n${text}\n\nDetalhes e contratos: https://www.tubaraoemprestimo.com.br` });
-    if (thenMenu) await menu(ctx, s, false);
+async function myRequests(ctx: Ctx, s: Session, db: any, thenMenu = true, ownerArg?: VerifiedOwner | null) {
+    const owner = ownerArg || await verifySessionOwner(ctx.phone, s, db, ctx.now || new Date());
+    if (!owner) { s.step = 'MENU'; s.data.pendingService = 'STATUS'; await identify( { kind: 'ignored' }, ctx, s, db); return; }
+    await portalRequests(
+        owner,
+        s,
+        db,
+        ctx.send,
+        (t, o, lt) => ask(ctx, s, t, o, lt),
+        PROFILE_LABEL,
+        thenMenu ? () => menu(ctx, s, false) : undefined,
+    );
 }
 
 async function submit(ctx: Ctx, s: Session, db: any) {
@@ -447,7 +496,11 @@ async function helpStep(ev: BotEvent, ctx: Ctx, s: Session, db: any) {
         case 'help:payment': s.step = 'HELP'; return ask(ctx, s, '💸 *Pagamento e Pix* — o que você precisa?', [{ id: 'svc:LOANS', title: '🔗 Link para pagar' }, { id: 'pay:key', title: '🔑 Chave Pix' }, { id: 'pay:receipt', title: '📎 Já paguei (comprovante)' }]);
         case 'help:debt': s.step = 'HELP'; return ask(ctx, s, '🧮 *Dívida e quitação* — escolha:', [{ id: 'svc:DEBT', title: '🧮 Quanto devo / quitar' }, { id: 'hum:Renegociação', title: '🤝 Renegociar / atraso' }]);
         case 'help:request': s.step = 'HELP'; return ask(ctx, s, '📋 *Minha solicitação* — escolha:', [{ id: 'svc:STATUS', title: '🔎 Ver andamento' }, { id: 'req:new', title: '📝 Nova solicitação' }, { id: 'hum:Solicitação', title: '👤 Falar sobre ela' }]);
-        case 'help:contract': await ctx.send({ text: `📄 *Contrato e extrato*\nNo app você vê o contrato, as parcelas pagas e o extrato completo:\n${APP_URL}` }); return ask(ctx, s, 'Precisa de mais alguma coisa?', [{ id: 'help:menu', title: '✅ Voltar ao menu' }, { id: 'hum:Contrato', title: '👤 Falar com atendente' }]);
+        case 'help:contract':
+            s.step = 'MENU'; s.data.pendingService = 'STATEMENT';
+            if (!(await identify(ev, ctx, s, db))) return;
+            delete s.data.pendingService;
+            return portalStatementAndDocs((await verifySessionOwner(ctx.phone, s, db, ctx.now || new Date()))!, s, db, ctx.send, (t, o, lt) => ask(ctx, s, t, o, lt));
         case 'help:dispute': s.step = 'HUMAN_DETAIL'; s.data.topic = 'Cobrança indevida'; return ask(ctx, s, '⚖️ *Cobrança indevida*\nConte o que aconteceu (qual cobrança, data e valor). Se tiver comprovante, um atendente vai pedir na conversa.', [{ id: 'hum:send', title: '➡️ Enviar assim' }]);
         case 'req:new': return newRequestMenu(ctx, s);
         case 'pay:key': {
@@ -502,11 +555,24 @@ export async function handleBotMessage(ev: BotEvent, ctx: Ctx) {
     }
     const s = await load(db, ctx.phone);
     if (!s.data.phone) s.data.phone = ctx.phone.replace(/^55/, '');
+    const now = ctx.now || new Date();
+    let owner = s.verified ? await verifySessionOwner(ctx.phone, s, db, now) : null;
+    const prevVerifiedAt = s.data.__verifiedAt;
     const text = ev.kind === 'text' ? ev.text.trim() : '';
     try {
         if (s.step === 'SUBMITTING') return void (await ctx.send({ text: '⏳ Estou enviando sua solicitação, um instante…' }));
+        if (ev.kind === 'action' && ev.id === 'acct:logout') {
+            const uid = s.userId;
+            revokeSession(s);
+            owner = null;
+            await db.auditLog?.create?.({ data: { userId: uid || 'system', userName: 'WhatsApp', action: 'WA_BOT_LOGOUT', entity: 'WA_BOT', entityId: ctx.phone.slice(-4), details: 'encerrado pelo titular' } }).catch(() => {});
+            await ctx.send({ text: '🔒 *Sessão encerrada com segurança.*\nPara consultar seus dados novamente, será solicitado um novo token no seu e-mail.' });
+            await menu(ctx, s, false);
+            return;
+        }
         if (CANCEL_WORDS.test(text) || (ev.kind === 'action' && ev.id === 'cancel')) { await ctx.send({ text: 'Cancelado. Nada foi enviado.' }); await menu(ctx, s, false); return; }
         if (MENU_WORDS.test(text) && !s.step.startsWith('ID_') && s.step !== 'HUMAN_DETAIL') { await menu(ctx, s); return; }
+        if (/^(ajuda|duvidas|dúvidas)$/i.test(text) && !['FLOW', 'CONFIRM'].includes(s.step) && !s.step.startsWith('ID_')) { await helpMenu(ctx, s); return; }
         // "Quero falar com atendente" digitado em qualquer momento (fora de um formulário em andamento).
         if (/(atendente|falar com (algu[eé]m|uma pessoa|humano)|pessoa real)/i.test(text) && !['FLOW', 'CONFIRM'].includes(s.step) && !s.step.startsWith('HUMAN_')) { await humanStart(ctx, s); return; }
         // "Esqueci minha senha" digitado: vai direto para o envio do link.
@@ -514,24 +580,55 @@ export async function handleBotMessage(ev: BotEvent, ctx: Ctx) {
         const helpId = ev.kind === 'action' ? ev.id : '';
         if (helpId === 'help:topics') { await helpMenu(ctx, s); return; }
         if (helpId === 'req:new' && !s.step.startsWith('ID_')) { await newRequestMenu(ctx, s); return; }
-        // Botão de serviço oferecido pelo atendimento (ex.: "Quanto devo?" na tela de renegociação): segue o serviço.
-        if (s.step === 'HUMAN_TOPIC' && (helpId.startsWith('svc:') || helpId === 'pay:receipt')) { delete s.data.deflected; s.step = 'MENU'; }
-        // Assuntos que não precisam de identificação
-        if (['help:human', 'help:info', 'help:app', 'help:contract', 'help:dispute', 'help:menu', 'help:payment', 'help:debt', 'help:request', 'pay:key', 'pwd:reset', 'pwd:retry'].includes(helpId) || /^hum:/.test(helpId) || s.step.startsWith('HUMAN_') || s.step === 'PWD_EMAIL') return await helpStep(ev, ctx, s, db);
-        // Assuntos que mexem em dados do cliente: pedem identificação (mesmo caminho dos serviços)
-        // Comprovante mexe em parcela do cliente: exige identificação (chave Pix é pública e vai direto).
-        if (helpId === 'pay:receipt' && !s.verified) { s.step = 'MENU'; s.data.pendingService = helpId; }
-        else if (helpId === 'pay:receipt') { s.step = 'HELP'; return await helpStep(ev, ctx, s, db); }
-        if ((s.step === 'HELP' || s.step === 'RECEIPT') && s.verified) return await helpStep(ev, ctx, s, db);
+        // Botão de serviço oferecido pelo atendimento ou pelos portais: segue o serviço autenticado.
+        if (['HUMAN_TOPIC', 'PORTAL_REQ', 'PORTAL_OFFERS', 'PORTAL_ACCOUNT'].includes(s.step) && (helpId.startsWith('svc:') || helpId === 'pay:receipt')) { delete s.data.deflected; s.step = 'MENU'; }
+        // Assuntos públicos que não expõem dados pessoais
+        if (['help:human', 'help:info', 'help:app', 'help:dispute', 'help:menu', 'help:payment', 'help:debt', 'help:request', 'pay:key', 'pwd:reset', 'pwd:retry'].includes(helpId) || /^hum:/.test(helpId) || s.step.startsWith('HUMAN_') || s.step === 'PWD_EMAIL') return await helpStep(ev, ctx, s, db);
+        if (helpId === 'help:contract') return await helpStep(ev, ctx, s, db);
+
+        // Etapas de ação direta do portal do cliente (exigem titular autenticado)
+        if (s.step === 'PORTAL_REQ' && owner) {
+            if (helpId === 'req:accept' && s.data.counterOfferReqId) {
+                return await acceptCounterofferFromBot(owner, s.data.counterOfferReqId, db, ctx.send, () => menu(ctx, s, false));
+            }
+            if (helpId === 'req:supp' && s.data.suppReqId) {
+                s.step = 'PORTAL_SUPP';
+                return await ask(ctx, s, '📎 Envie agora a *foto* ou o *PDF* do documento adicional solicitado pela análise.', [{ id: 'help:menu', title: '⬅️ Voltar ao menu' }]);
+            }
+        }
+        if (s.step === 'PORTAL_SUPP' && owner && s.data.suppReqId) {
+            return await uploadSupplementalFromBot(owner, s.data.suppReqId, ev, ctx.media, db, ctx.send, (t, o, lt) => ask(ctx, s, t, o, lt), () => menu(ctx, s, false));
+        }
+        if (s.step === 'PORTAL_OFFERS' && owner && helpId === 'gold:ask' && s.data.goldLoanId) {
+            s.step = 'PORTAL_GOLD';
+            return await ask(ctx, s, '🟢 *Confirmar ativação do Nível Ouro Tubarão?*\nSuas parcelas em aberto atuais serão substituídas pelo plano fixo de 5 parcelas.', [{ id: 'gold:confirm', title: '✅ Confirmar 5x' }, { id: 'help:menu', title: '❌ Cancelar' }]);
+        }
+        if (s.step === 'PORTAL_GOLD' && owner && helpId === 'gold:confirm' && s.data.goldLoanId) {
+            return await activateGoldFromBot(owner, s.data.goldLoanId, db, ctx.send, () => menu(ctx, s, false));
+        }
+
+        // Comprovante e serviços autenticados: exigem sempre número + e-mail + token válido
+        if (helpId === 'pay:receipt' && !owner) { s.step = 'MENU'; s.data.pendingService = helpId; }
+        else if (helpId === 'pay:receipt' && owner) { s.step = 'HELP'; return await helpStep(ev, ctx, s, db); }
+        if ((s.step === 'HELP' || s.step === 'RECEIPT') && owner) return await helpStep(ev, ctx, s, db);
+        if (['LOANS', 'CONFIRM', 'FLOW', 'RECEIPT', 'PORTAL_REQ', 'PORTAL_SUPP', 'PORTAL_OFFERS', 'PORTAL_GOLD', 'PORTAL_ACCOUNT'].includes(s.step) && !owner) {
+            s.step = 'MENU';
+        }
         if (s.step === 'MENU' || s.step.startsWith('ID_')) {
             const choice = ev.kind === 'action' && ev.id.startsWith('svc:') ? ev.id.slice(4) : ev.kind === 'action' && ev.id === 'pay:receipt' ? ev.id : s.data.pendingService;
             if (!choice) { await menu(ctx, s); return; }
             s.data.pendingService = choice;
             if (!(await identify(ev, ctx, s, db))) return;
+            owner = await verifySessionOwner(ctx.phone, s, db, now);
+            if (!owner) { await menu(ctx, s); return; }
             delete s.data.pendingService;
-            if (choice === 'STATUS') return await myRequests(ctx, s, db);
-            if (choice === 'LOANS') return await myLoans(ctx, s, db);
-            if (choice === 'DEBT') return await myLoans(ctx, s, db);
+            const askFn = (t: string, o?: Button[], lt?: string) => ask(ctx, s, t, o, lt);
+            if (choice === 'STATUS') return await myRequests(ctx, s, db, true, owner);
+            if (choice === 'LOANS' || choice === 'DEBT') return await myLoans(ctx, s, db);
+            if (choice === 'STATEMENT') return await portalStatementAndDocs(owner, s, db, ctx.send, askFn);
+            if (choice === 'OFFERS') return await portalOffersAndGold(owner, s, db, ctx.send, askFn);
+            if (choice === 'REFERRALS') return await portalReferrals(owner, s, db, ctx.send, askFn);
+            if (choice === 'ACCOUNT') return await portalAccount(owner, ctx.phone, s, db, ctx.send, askFn);
             if (choice === 'pay:receipt') { s.step = 'HELP'; return await helpStep({ kind: 'action', id: choice }, ctx, s, db); }
             if (!PROFILES.some(p => p.id === choice)) { await menu(ctx, s); return; }
             s.step = 'FLOW'; s.data = { phone: s.data.phone, profile: choice };
@@ -549,6 +646,7 @@ export async function handleBotMessage(ev: BotEvent, ctx: Ctx) {
         await menu(ctx, s);
     } finally {
         if (ctx.channel) s.data.__channel = ctx.channel;
+        if (s.verified && !s.data.__verifiedAt && prevVerifiedAt) s.data.__verifiedAt = prevVerifiedAt;
         // SUBMITTING é controlado pela trava no banco; não sobrescrever.
         if (s.step !== 'SUBMITTING') await save(db, s).catch((e: any) => console.error('[WaBot] falha ao salvar sessão:', e?.message));
     }

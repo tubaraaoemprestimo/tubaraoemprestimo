@@ -65,12 +65,12 @@ describe('Autoatendimento por botões', () => {
 
     it('menu com botões numerados; texto "1" vale como clique', async () => {
         await say({ conversation: 'oi' });
-        expect(out[0].sections[0].rows.length).toBe(7);
-        expect(last()).toMatch(/1\. 📝 Nova solicitação[\s\S]*3\. 🧮 Quanto devo\?[\s\S]*7\. 👤 Falar com atendente/);
+        expect(out[0].sections[0].rows.length).toBe(10);
+        expect(last()).toMatch(/1\. 📝 Nova solicitação[\s\S]*3\. 🧮 Quanto devo\?[\s\S]*6\. 📊 Extrato e contratos[\s\S]*10\. 👤 Falar com atendente/);
         await say({ conversation: '1' });
         expect(last()).toMatch(/1\. 💼 Empréstimo CLT/);
         await say({ conversation: '1' });
-        expect(last()).toMatch(/confirmar quem é você/);
+        expect(last()).toMatch(/número e e-mail com token/);
     });
 
     it('não segue sem provar o e-mail; código errado conta tentativa; e-mail de admin é recusado', async () => {
