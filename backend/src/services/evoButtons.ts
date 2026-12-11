@@ -132,7 +132,8 @@ export async function evoButtonsSend(to: string, card: Card, env: NodeJS.Process
         const { data } = await http.post(`/message/sendText/${inst}`, { number, text: String(card.text || '').slice(0, 4000) });
         return { messageId: extractId(data) };
     } catch (e: any) {
-        const msg = e?.response?.data?.response?.message?.[0] || e?.response?.data?.message || e?.message || 'rede';
+        const raw = e?.response?.data?.response?.message ?? e?.response?.data?.message ?? e?.message ?? 'rede';
+        const msg = Array.isArray(raw) ? raw[0] : raw;
         throw new Error(`Evolution V2 indisponível (${typeof msg === 'string' ? msg : e?.response?.status || 'erro'})`);
     }
 }

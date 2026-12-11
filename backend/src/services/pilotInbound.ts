@@ -77,7 +77,7 @@ export async function handlePilotEvent(body: any, db: Db = prisma): Promise<Pilo
     const sel = selectionOf(d);
     const content = clip(d.message?.conversation || d.message?.extendedTextMessage?.text, 1500);
     const out = await db.$transaction(async (tx: Db) => {
-        const convs = await tx.$queryRaw`SELECT c.id, c.instance, c.remote_jid AS "remoteJid" FROM wa_pilot_configs p JOIN wa_conversations c ON c.id = p.conversation_id WHERE p.provider = 'evolution' AND p.technical AND p.instance = ${inst} AND c.phone = ${phone} LIMIT 2`;
+        const convs = await tx.$queryRaw`SELECT c.id, c.instance, c.remote_jid AS "remoteJid" FROM wa_pilot_configs p JOIN wa_conversations c ON c.id = p.conversation_id WHERE p.provider = 'evolution' AND p.technical AND p.instance = ${inst} AND c.mode = 'HUMAN_ACTIVE' AND c.phone = ${phone} LIMIT 2`;
         if (convs.length !== 1) {
             // Contato sem conversa técnica única: guarda só a marca do evento, sem conteúdo.
             const n = await tx.$executeRaw`INSERT INTO wa_pilot_events (instance, event_key, event_type, external_id, payload) VALUES (${inst}, ${eventKey(event, id)}, ${event}, ${id}, '{}'::jsonb) ON CONFLICT DO NOTHING`;
