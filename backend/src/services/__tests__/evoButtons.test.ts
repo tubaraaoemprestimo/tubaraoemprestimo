@@ -6,6 +6,8 @@ const botInbound = new Set<string>();
 const sessions = new Map<string, any>();
 let settingValue: string | null = null;
 let convMode = 'AI_ACTIVE';
+let stateResp = 'open';
+let connectResp: any = {};
 
 vi.mock('axios', () => {
     const instance = {
@@ -15,8 +17,9 @@ vi.mock('axios', () => {
         }),
         get: vi.fn(async (url: string) => {
             httpCalls.push({ method: 'GET', url });
-            if (url.includes('/connectionState/')) return { data: { instance: { state: 'open' } } };
+            if (url.includes('/connectionState/')) return { data: { instance: { state: stateResp } } };
             if (url.includes('/fetchInstances')) return { data: [{ name: 'tubarao-tecnico-v2', ownerJid: '5511999995271@s.whatsapp.net' }] };
+            if (url.includes('/connect/')) return { data: connectResp };
             return { data: {} };
         }),
         delete: vi.fn(async (url: string) => {
@@ -86,6 +89,7 @@ vi.mock('../inbox', () => ({
 }));
 
 import {
+    evoButtonsConnect,
     evoButtonsEnabled,
     evoButtonsInstanceKey,
     evoButtonsSend,
@@ -118,6 +122,8 @@ describe('Motor de botões Evolution V2 + coexistência com Whaileys', () => {
         sessions.clear();
         settingValue = null;
         convMode = 'AI_ACTIVE';
+        stateResp = 'open';
+        connectResp = {};
         __resetSendQueue();
     });
     afterEach(() => {
@@ -222,5 +228,23 @@ describe('Motor de botões Evolution V2 + coexistência com Whaileys', () => {
             data: { key: { id: 'MSG-HUM-3', remoteJid: '5511961626897@s.whatsapp.net', fromMe: false }, message: { conversation: 'Oi' } },
         });
         expect(httpCalls).toHaveLength(2);
+    });
+
+    it('gera código e QR juntos a partir de close, rejeita código de outro número em connecting e nunca faz logout', async () => {
+        stateResp = 'close';
+        connectResp = { qrcode: { base64: 'data:image/png;base64,iVBORw0KGgo=', pairingCode: 'A1B2C3D4' } };
+        const first = await evoButtonsConnect('5511987577050');
+        expect(first).toEqual({ state: 'connecting', qr: 'data:image/png;base64,iVBORw0KGgo=', pairingCode: 'A1B2C3D4', me: null });
+
+        stateResp = 'connecting';
+        const mismatched = await evoButtonsConnect('5511999999999');
+        expect(mismatched.qr).toBe('data:image/png;base64,iVBORw0KGgo=');
+        expect(mismatched.pairingCode).toBeNull();
+        expect(httpCalls.some(c => c.method === 'DELETE')).toBe(false);
+
+        stateResp = 'open';
+        const opened = await evoButtonsConnect('5511987577050');
+        expect(opened.state).toBe('open');
+        expect(httpCalls.filter(c => c.url.includes('/connect/'))).toHaveLength(2);
     });
 });

@@ -6,39 +6,55 @@ import { useToast } from '../Toast';
 
 type Status = { enabled: boolean; state?: string; qr?: string | null; pairingCode?: string | null; connected?: string | null };
 
-/** Número do autoatendimento por botões (Evolution V2). Separado da Evolution; QR ou código. */
+/** Número do autoatendimento por botões (Evolution V2). Pareamento por QR ou código. */
 export const WhatsAppButtonsConnect: React.FC = () => {
   const { addToast } = useToast();
   const [st, setSt] = useState<Status | null>(null);
   const [phone, setPhone] = useState('');
   const [busy, setBusy] = useState(false);
 
+  const [attempt, setAttempt] = useState<string | null>(null);
+  const [hint, setHint] = useState('');
   const refresh = useCallback(async () => {
-    try {
-      const status: Status = await apiService.get('/whatsapp-buttons/status');
-      setSt(prev => status.state === 'connecting'
-        ? { ...status, qr: status.qr ?? prev?.qr, pairingCode: status.pairingCode ?? prev?.pairingCode }
-        : status);
+    try { const status: Status = await apiService.get('/whatsapp-buttons/status');
+      setSt(prev => status.state === 'connecting' ? { ...status, qr: prev?.qr, pairingCode: prev?.pairingCode } : status);
+      if(status.state === 'open') { setAttempt(null); setHint(''); }
     } catch { setSt({ enabled: true, state: 'erro' }); }
   }, []);
-  useEffect(() => { refresh(); }, [refresh]);
-  // Enquanto aguarda leitura, consulta a cada 15 s (o QR renova sozinho).
+  useEffect(() => { void refresh(); }, [refresh]);
   useEffect(() => {
-    if (!st?.enabled || st.state === 'open') return;
-    const t = setInterval(refresh, 15000);
-    return () => clearInterval(t);
-  }, [st?.enabled, st?.state, refresh]);
-
+    if (attempt === null) return;
+    let cancelled = false; let timer: ReturnType<typeof setTimeout>; const until = Date.now() + 90000;
+    const poll = async () => {
+      try {
+        const status: Status = await apiService.get('/whatsapp-buttons/status');
+        if (cancelled) return;
+        if(status.state !== 'connecting' || Date.now() >= until) {
+          setSt(status); setAttempt(null); setHint(status.state === 'open' ? '' : 'Tentativa encerrada. Gere novamente para conectar.'); return;
+        }
+        const r = await apiService.post('/whatsapp-buttons/connect', {phone:attempt});
+        if(cancelled) return;
+        setSt({...status,...r});
+        if(r.state === 'open'){ setAttempt(null); setHint('');return; }
+        setHint(!r.pairingCode && r.qr ? 'QR disponível. Se a tentativa começou sem este número, use o QR ou aguarde expirar para gerar o código.' : '');
+      } catch { if(cancelled) return; setHint('Não foi possível atualizar o pareamento. Gere novamente.');setSt(s=>s && ({...s,qr:null,pairingCode:null}));setAttempt(null);return; }
+      if (!cancelled) timer = setTimeout(poll,5000);
+    };
+    timer = setTimeout(poll,3000);
+    return () => { cancelled=true; clearTimeout(timer); };
+  },[attempt]);
   const act = async (path: string, body: any = {}) => {
-    setBusy(true);
-    try { const r = await apiService.post(path, body); setSt(s => ({ ...(s || { enabled: true }), ...r })); if (path.endsWith('disconnect')) await refresh(); }
-    catch (e: any) { addToast(e?.message || 'Falha ao falar com o WhatsApp por botões', 'error'); }
+    setBusy(true); setHint(''); setAttempt(null);
+    try { const r = await apiService.post(path, body);
+      if (path.endsWith('disconnect') || r.state === 'open') { await refresh(); return; }
+      setSt(s => ({ ...(s || { enabled: true }), ...r })); setAttempt(body.phone);
+    } catch { addToast('Não foi possível iniciar o pareamento. Atualize o status e tente novamente.', 'error'); }
     finally { setBusy(false); }
   };
   const genCode = () => {
     const n = phone.replace(/\D/g, '');
-    if (!/^55\d{10,11}$/.test(n)) { addToast('Informe o número com 55 + DDD, ex.: 5511999999999', 'warning'); return; }
-    act('/whatsapp-buttons/connect', { phone: n });
+    if (!/^55\d{10,11}$/.test(n)) { addToast('Informe o número com 55 + DDD.', 'warning'); return; }
+    void act('/whatsapp-buttons/connect', { phone: n });
   };
 
   if (!st) return null;
@@ -73,12 +89,13 @@ export const WhatsAppButtonsConnect: React.FC = () => {
               {st.qr ? (
                 <div className="bg-white p-2 rounded-lg mb-3"><img src={st.qr} alt="QR Code do WhatsApp por botões" className="w-48 h-48 object-contain" /></div>
               ) : <QrCode size={48} className="text-zinc-600 mb-3 opacity-50" />}
-              <Button onClick={() => act('/whatsapp-buttons/connect')} isLoading={busy} className="w-full bg-green-600 hover:bg-green-700 border-none text-white">{st.qr ? 'Gerar novo QR' : 'Conectar / Gerar QR'}</Button>
+
               <div className="w-full mt-6 pt-6 border-t border-zinc-800">
-                <label htmlFor="wab-phone" className="text-xs text-zinc-500 uppercase font-bold mb-1 block">Ou conectar com código</label>
-                <input id="wab-phone" inputMode="numeric" autoComplete="off" placeholder="5511999999999 (número do chip)" value={phone} onChange={e => setPhone(e.target.value)}
+                <label htmlFor="wab-phone" className="text-xs text-zinc-500 uppercase font-bold mb-1 block">Número do WhatsApp para pareamento</label>
+                <input id="wab-phone" inputMode="numeric" autoComplete="off" placeholder="5511999999999 (número do chip)" value={phone} onChange={e => { setPhone(e.target.value); setAttempt(null); setHint(''); setSt(s=>s && ({...s,qr:null,pairingCode:null})); }}
                   className="w-full bg-black border border-zinc-700 rounded-lg p-3 text-white focus:border-[#D4AF37] outline-none" />
-                <Button onClick={genCode} isLoading={busy} variant="secondary" className="w-full mt-2">Gerar código</Button>
+                <Button onClick={genCode} isLoading={busy} className="w-full mt-2 bg-green-600 hover:bg-green-700 border-none text-white">Gerar código e QR Code</Button>
+                <p className="text-xs text-zinc-400 mt-2" role="status">{hint || (attempt ? "Escaneie o QR ou use o código no WhatsApp." : "Informe o número para gerar as duas opções.")}</p>
                 {st.pairingCode && (
                   <div className="mt-4 text-center" aria-live="polite">
                     <p className="font-mono text-3xl tracking-[0.3em] text-white select-all">{st.pairingCode.length === 8 ? `${st.pairingCode.slice(0, 4)}-${st.pairingCode.slice(4)}` : st.pairingCode}</p>

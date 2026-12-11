@@ -153,16 +153,28 @@ export async function evoButtonsStatus(env: NodeJS.ProcessEnv = process.env): Pr
     return { state, qr: null, pairingCode: null, me: owner ? { id: String(owner), lid: null } : null };
 }
 
+// Em connecting, a Evolution devolve o pedido em andamento e ignora um novo número.
+// Não exibir um código de outra tentativa. A sessão WhatsApp nunca é encerrada aqui.
+const pairingPhones = new Map<string, string>();
+const pairingBusy = new Set<string>();
 export async function evoButtonsConnect(phone?: string, env: NodeJS.ProcessEnv = process.env): Promise<ButtonsStatus> {
     const { http, inst } = client(env);
-    const cur = await evoButtonsStatus(env).catch(() => ({ state: 'closed' as const, qr: null, pairingCode: null, me: null }));
-    if (cur.state === 'open') return cur;
-    // Um pedido de pareamento nunca encerra uma sessão existente.
-    const q = phone ? `?number=${encodeURIComponent(phone)}` : '';
-    const { data } = await http.get(`/instance/connect/${inst}${q}`);
-    const qr = typeof data?.base64 === 'string' && /^data:image\/png;base64,/.test(data.base64) ? data.base64 : null;
-    const pairingCode = typeof data?.pairingCode === 'string' && data.pairingCode ? data.pairingCode : null;
-    return { state: data?.instance?.state === 'open' ? 'open' : 'connecting', qr, pairingCode, me: null };
+    if (phone && !/^55\d{10,11}$/.test(phone)) throw new Error('Número inválido');
+    if (pairingBusy.has(inst)) throw new Error('Pareamento em andamento');
+    pairingBusy.add(inst);
+    try {
+        const cur = await evoButtonsStatus(env);
+        if (cur.state === 'open') { pairingPhones.delete(inst); return cur; }
+        if (cur.state === 'closed') { pairingPhones.delete(inst); if (phone) pairingPhones.set(inst,phone); }
+        const q = phone ? `?number=${encodeURIComponent(phone)}` : '';
+        const { data } = await http.get(`/instance/connect/${inst}${q}`);
+        if (!data || data.error) throw new Error('Pareamento indisponível');
+        if (data.instance?.state === 'open') { pairingPhones.delete(inst); return {state:'open',qr:null,pairingCode:null,me:null}; }
+        const pair = data.qrcode || data;
+        const qr = typeof pair.base64 === 'string' && /^data:image\/png;base64,/.test(pair.base64) ? pair.base64 : null;
+        const pairingCode = phone && pairingPhones.get(inst) === phone && typeof pair.pairingCode === 'string' && /^[a-zA-Z0-9]{8}$/.test(pair.pairingCode) ? pair.pairingCode : null;
+        return { state:'connecting', qr, pairingCode, me:null };
+    } finally { pairingBusy.delete(inst); }
 }
 
 export async function evoButtonsLogout(env: NodeJS.ProcessEnv = process.env): Promise<{ ok: boolean }> {

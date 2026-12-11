@@ -9,7 +9,7 @@ buttonsAdminRouter.use(authenticate,requireAdmin);
 buttonsAdminRouter.post('/engine',whaileysGone);
 buttonsAdminRouter.use((req,res,next)=>{if(req.body?.engine && req.body.engine!=='evolution'){whaileysGone(req,res);return;} next();});
 buttonsAdminRouter.get('/status',async (_req,res)=>{res.set('Cache-Control','no-store'); if(!evoButtonsEnabled()){res.json({enabled:false});return;}try {const s=await evoButtonsStatus();res.json({enabled:true,state:s.state,instance:evoButtonsInstance(),connected:s.me?.id?'***'+s.me.id.split('@')[0].split(':')[0].slice(-4):null});} catch {res.status(503).json({error:'Evolution indisponível'});}});
-buttonsAdminRouter.post('/connect',async(req,res)=>{ const phone=req.body?.phone;if(phone!==undefined && (typeof phone!=='string'||!/^55\d{10,11}$/.test(phone))){res.sendStatus(400);return;}try{const s=await evoButtonsConnect(phone);res.set('Cache-Control','no-store').json({state:s.state,qr:s.qr,pairingCode:s.pairingCode});}catch{res.sendStatus(503);}});
+buttonsAdminRouter.post('/connect',async(req,res)=>{ const phone=req.body?.phone;if(typeof phone!=='string'||!/^55\d{10,11}$/.test(phone)){res.status(400).json({error:'Informe o número com 55 + DDD para gerar o código e o QR Code.'});return;}try{const s=await evoButtonsConnect(phone);res.set('Cache-Control','no-store').json({state:s.state,qr:s.qr,pairingCode:s.pairingCode});}catch(e:any){res.status(e?.message==='Pareamento em andamento'?409:503).json({error:'Pareamento indisponível'});}});
 buttonsAdminRouter.post('/disconnect',async(_req,res)=>{try{await evoButtonsLogout();res.json({ok:true});}catch{res.sendStatus(503);}});
 
 /**
