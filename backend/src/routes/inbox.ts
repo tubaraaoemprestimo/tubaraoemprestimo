@@ -13,7 +13,7 @@ function pilotFailure(res: Response,e: unknown) {
     if (e instanceof PilotError) { res.status(e.status).json({error:e.message}); return; }
     res.status(503).json({error:'Operação indisponível. Consulte o histórico antes de tentar novamente.'});
 }
-import { evoButtonsDownloadMedia, evoButtonsEnabled, evoButtonsInstanceKey, evoButtonsSend, evoButtonsSendMedia, isButtonsInstance } from '../services/evoButtons';
+import { evoButtonsConnect, evoButtonsDownloadMedia, evoButtonsEnabled, evoButtonsInstance, evoButtonsInstanceKey, evoButtonsSend, evoButtonsSendMedia, evoButtonsStatus, isButtonsInstance } from '../services/evoButtons';
 
 /**
  * Central WhatsApp (admin). Toda conversa com a Evolution passa por aqui (a chave nunca vai ao navegador).
@@ -197,7 +197,6 @@ inboxRouter.post('/conversations/:id/send', async (req, res) => {
     if (dup) { res.json({ message: dup, duplicate: true }); return; }
     const conv = await prisma.waConversation.findUnique({ where: { id: String(req.params.id) } });
     if (!conv) { res.status(404).json({ error: 'Conversa não encontrada' }); return; }
-    if(conv.instance==='whaileys:tubarao-botoes'){res.status(410).json({error:'Histórico somente leitura. Use a conversa Evolution.'});return;}
     if (conv.mode === 'HUMAN_ACTIVE' && conv.assignedTo && conv.assignedTo !== req.user!.id) { res.status(409).json({ error: 'Outro operador está atendendo esta conversa. Peça a transferência.' }); return; }
     const text = typeof req.body?.text === 'string' ? req.body.text.slice(0, 4000) : '';
     const media = req.body?.media as undefined | { base64: string; mimetype: string; fileName?: string; kind: 'image' | 'video' | 'audio' | 'document' };
@@ -229,7 +228,7 @@ inboxRouter.post('/conversations/:id/send', async (req, res) => {
         pilotFailure(res,e); return;
     }
     publish('message.created', { conversationId: conv.id, message: pending });
-    if (isButtonsInstance(conv.instance)) {
+    if (isButtonsInstance(conv.instance) || process.env.WA_SEND_VIA_EVOLUTION !== 'true') {
         try {
             const dest = conv.phone || conv.remoteJid;
             const r = media ? await evoButtonsSendMedia(dest,media,text,quoted ? {id:quoted,remoteJid:conv.remoteJid}:null) : await evoButtonsSend(dest,{text});
@@ -436,8 +435,16 @@ inboxRouter.get('/dashboard', async (req, res) => {
 
 inboxRouter.get('/health', async (_req, res) => {
     let state = 'unknown';
-    try { const e = await evo(); const r = await axios.get(`${e.base}/instance/connectionState/${e.instance}`, { headers: { apikey: e.key }, timeout: 8000 }); state = r.data?.instance?.state || r.data?.state || 'unknown'; }
-    catch { state = 'unreachable'; }
+    try {
+        if (evoButtonsEnabled()) {
+            const s = await evoButtonsStatus();
+            state = s.state === 'closed' ? 'close' : s.state;
+        } else {
+            const e = await evo();
+            const r = await axios.get(`${e.base}/instance/connectionState/${e.instance}`, { headers: { apikey: e.key }, timeout: 8000 });
+            state = r.data?.instance?.state || r.data?.state || 'unknown';
+        }
+    } catch { state = 'unreachable'; }
     const lastIn = await prisma.waMessage.findFirst({ where: { fromMe: false, imported: false }, orderBy: { timestamp: 'desc' }, select: { timestamp: true } });
     const lastOut = await prisma.waMessage.findFirst({ where: { fromMe: true, imported: false }, orderBy: { timestamp: 'desc' }, select: { timestamp: true } });
     const imp = await prisma.systemSetting.findUnique({ where: { key: 'inbox_import' } }).catch(() => null);
@@ -445,25 +452,15 @@ inboxRouter.get('/health', async (_req, res) => {
 });
 
 /**
- * Conectar o WhatsApp da empresa (QR Code ou código de 8 caracteres), sempre pelo backend.
- * Não mexe em instância já conectada. Não grava nem registra o código (permite vincular um aparelho ao número).
- * ponytail: a Evolution gera código novo a cada renovação do QR (~1 min); se expirar, gera de novo.
+ * Conectar o WhatsApp oficial da empresa (Evolution V2 — QR Code e código de 8 caracteres).
  */
 inboxRouter.post('/connect', async (req, res) => {
     const number = str(req.body?.number, 20).replace(/\D/g, '');
     if (number && !/^55\d{10,11}$/.test(number)) { res.status(400).json({ error: 'Informe o número com 55 + DDD, ex.: 5511999999999' }); return; }
     try {
-        const e = await evo();
-        const cfg = { headers: { apikey: e.key }, timeout: 30000 };
-        const state = (await axios.get(`${e.base}/instance/connectionState/${e.instance}`, cfg)).data?.instance?.state || 'unknown';
-        if (state === 'open') { res.json({ state }); return; }
-        const url = `${e.base}/instance/connect/${e.instance}`;
-        let d = (await axios.get(url, { ...cfg, params: number ? { number } : {} })).data || {};
-        // O código chega logo depois do QR; consulta mais algumas vezes antes de desistir.
-        for (let i = 0; number && !d.pairingCode && i < 6; i++) { await new Promise(r => setTimeout(r, 1500)); d = (await axios.get(url, cfg)).data || {}; }
-        await prisma.auditLog.create({ data: { userId: req.user!.id, userName: req.user!.name, action: number ? 'WHATSAPP_PAIRING_CODE_REQUESTED' : 'WHATSAPP_QR_REQUESTED', entity: 'WHATSAPP', entityId: e.instance, details: `estado=${state}` } }).catch(() => {});
-        if (number && !d.pairingCode) { res.status(409).json({ error: 'A instância já está aguardando QR Code. Aguarde 1 minuto e tente o código de novo.' }); return; }
-        res.json({ state, pairingCode: d.pairingCode || null, qr: d.base64 || null });
+        const s = await evoButtonsConnect(number || undefined);
+        await prisma.auditLog.create({ data: { userId: req.user!.id, userName: req.user!.name, action: number ? 'WHATSAPP_PAIRING_CODE_REQUESTED' : 'WHATSAPP_QR_REQUESTED', entity: 'WHATSAPP', entityId: evoButtonsInstance(), details: `estado=${s.state}` } }).catch(() => {});
+        res.json({ state: s.state, pairingCode: s.pairingCode || null, qr: s.qr || null });
     } catch (err) { handle(res, err); }
 });
 

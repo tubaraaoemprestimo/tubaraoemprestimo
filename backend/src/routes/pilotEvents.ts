@@ -4,7 +4,7 @@ import { prisma } from '../services/prisma';
 import { authenticate, requireAdmin } from '../middleware/auth';
 import { handlePilotEvent } from '../services/pilotInbound';
 import { pilotInstance as inst } from '../services/pilotDto';
-import { applyStatusUpdate } from '../services/inbox';
+import { applyStatusUpdate, health } from '../services/inbox';
 import { parseIncoming, type BotEvent } from '../services/waCard';
 import { botSender, handleBotMessage, viaCep } from '../services/waBot';
 import { aiAnswer, aiEnabledFor, inboxSender, recordInbound } from '../services/waBotInbox';
@@ -66,6 +66,7 @@ pilotHooks.post('/', (req, res, next) => {
 }, express.json({ limit: '15mb' }), async (req, res) => {
     const expected = evoButtonsInstance();
     if (req.body?.instance !== expected || process.env.EVO_PILOT_INSTANCE !== expected) { res.sendStatus(403); return; }
+    health.lastWebhookAt = new Date();
     try {
         const result = await handlePilotEvent(req.body);
         res.sendStatus(204);
