@@ -195,8 +195,13 @@ describe('Motor de botões Evolution V2 + coexistência com Whaileys', () => {
         const payload = {
             event: 'messages.upsert',
             instance: 'tubarao-tecnico-v2',
-            data: { key: { id: 'MSG-OI-1', remoteJid: '5511961626897@s.whatsapp.net', fromMe: false }, pushName: 'Jefferson', message: { conversation: 'Oi' } },
+            data: { messageTimestamp: Math.floor(Date.now()/1000), key: { id: 'MSG-OI-1', remoteJid: '5511961626897@s.whatsapp.net', fromMe: false }, pushName: 'Jefferson', message: { conversation: 'Oi' } },
         };
+        for(const stamp of [undefined, Math.floor(Date.now()/1000)-70448, Math.floor(Date.now()/1000)+86400]) {
+            await dispatchEvoButtonsInbound({...payload,data:{...payload.data,messageTimestamp:stamp}});
+        }
+        expect(httpCalls).toHaveLength(0);
+        expect(ingested).toHaveLength(0);
         await dispatchEvoButtonsInbound(payload);
         // Menu principal tem 7 opções → sai como lista SINGLE_SELECT pela Evolution V2
         expect(httpCalls).toHaveLength(1);
@@ -212,7 +217,7 @@ describe('Motor de botões Evolution V2 + coexistência com Whaileys', () => {
             event: 'messages.upsert',
             instance: 'tubarao-tecnico-v2',
             data: {
-                key: { id: 'MSG-CLICK-2', remoteJid: '5511961626897@s.whatsapp.net', fromMe: false },
+                messageTimestamp: Math.floor(Date.now()/1000), key: { id: 'MSG-CLICK-2', remoteJid: '5511961626897@s.whatsapp.net', fromMe: false },
                 message: {},
                 interaction: { selectedId: 'help:topics', displayText: 'Outros assuntos' },
             },
@@ -225,7 +230,7 @@ describe('Motor de botões Evolution V2 + coexistência com Whaileys', () => {
         await dispatchEvoButtonsInbound({
             event: 'messages.upsert',
             instance: 'tubarao-tecnico-v2',
-            data: { key: { id: 'MSG-HUM-3', remoteJid: '5511961626897@s.whatsapp.net', fromMe: false }, message: { conversation: 'Oi' } },
+            data: { messageTimestamp: Math.floor(Date.now()/1000), key: { id: 'MSG-HUM-3', remoteJid: '5511961626897@s.whatsapp.net', fromMe: false }, message: { conversation: 'Oi' } },
         });
         expect(httpCalls).toHaveLength(2);
     });

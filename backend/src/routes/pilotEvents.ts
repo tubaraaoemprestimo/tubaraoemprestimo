@@ -29,6 +29,12 @@ export async function ownedByPilot(phone: string) {
 
 export async function dispatchEvoButtonsInbound(body: any) {
     const d = body?.data || {}, k = d.key || {};
+    // Usar o horário original do WhatsApp, nunca a data de entrega do webhook.
+    // A fila reconectada também pode trazer confirmações financeiras e comandos de admin.
+    const stamp = d.messageTimestamp;
+    const seconds = typeof stamp === 'number' ? stamp : typeof stamp === 'string' && /^\d{10}$/.test(stamp) ? Number(stamp) : NaN;
+    const age = Date.now() - seconds * 1000;
+    if (!Number.isSafeInteger(seconds) || age < -60_000 || age > 600_000 || seconds < Number(process.env.WA_RX_NOT_BEFORE || 0)) return;
     const id = typeof k.id === 'string' ? k.id.slice(0, 110) : '';
     if (!id || !/^[A-Za-z0-9._:-]{4,110}$/.test(id) || k.fromMe !== false) return;
     const pn = [k.remoteJid, k.remoteJidAlt, k.senderPn].find((j: any) => typeof j === 'string' && /^\d{10,15}@s\.whatsapp\.net$/.test(j));
