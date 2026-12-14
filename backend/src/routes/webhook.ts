@@ -961,7 +961,9 @@ export async function aiReply(history: { role: string; content: string }[], user
     if (provider !== 'groq' && chatConfig.groqApiKey) chain.push({ name: 'groq', key: chatConfig.groqApiKey });
     if (provider !== 'gemini' && chatConfig.geminiApiKey) chain.push({ name: 'gemini', key: chatConfig.geminiApiKey });
     for (const fb of chain) {
-        try { return await call(fb.name, fb.key); } catch (e: any) { console.error(`[WaBot IA] ${fb.name} falhou:`, e?.message); }
+        // WhatsApp usa *negrito*; Markdown (**x**, ## título) apareceria cru para o cliente.
+        try { return (await call(fb.name, fb.key)).replace(/\*\*(.+?)\*\*/g, '*$1*').replace(/^#{1,6}\s+/gm, ''); }
+        catch (e: any) { console.error(`[WaBot IA] ${fb.name} falhou:`, e?.message); }
     }
     return null;
 }
