@@ -34,7 +34,9 @@ export async function dispatchEvoButtonsInbound(body: any) {
     const stamp = d.messageTimestamp;
     const seconds = typeof stamp === 'number' ? stamp : typeof stamp === 'string' && /^\d{10}$/.test(stamp) ? Number(stamp) : NaN;
     const age = Date.now() - seconds * 1000;
-    if (!Number.isSafeInteger(seconds) || age < -60_000 || age > 600_000 || seconds < Number(process.env.WA_RX_NOT_BEFORE || 0)) return;
+    if (!Number.isSafeInteger(seconds) || age < -60_000) return;
+    // Mensagem entregue com atraso (fila da reconexão): aparece na Central para a equipe, mas não aciona robô, IA nem aviso.
+    const late = age > 600_000 || seconds < Number(process.env.WA_RX_NOT_BEFORE || 0);
     const id = typeof k.id === 'string' ? k.id.slice(0, 110) : '';
     if (!id || !/^[A-Za-z0-9._:-]{4,110}$/.test(id) || k.fromMe !== false) return;
     const pn = [k.remoteJid, k.remoteJidAlt, k.senderPn].find((j: any) => typeof j === 'string' && /^\d{10,15}@s\.whatsapp\.net$/.test(j));
@@ -43,14 +45,18 @@ export async function dispatchEvoButtonsInbound(body: any) {
     try { await prisma.waBotInbound.create({ data: { id: `evo:${id}`, phone } }); }
     catch { return; }
 
-    const session = await prisma.waBotSession.findUnique({ where: { phone }, select: { options: true } }).catch(() => null);
+    const session = late ? null : await prisma.waBotSession.findUnique({ where: { phone }, select: { options: true } }).catch(() => null);
     const opts = Array.isArray(session?.options) ? (session!.options as any) : [];
     const selectedId = typeof d.interaction?.selectedId === 'string' ? d.interaction.selectedId.trim() : '';
     const ev: BotEvent = selectedId ? { kind: 'action', id: selectedId.slice(0, 120) } : parseIncoming(d.message, opts);
     if (ev.kind === 'ignored') return;
 
-    const media = ev.kind === 'media' ? await evoButtonsDownloadMedia(k, ev.media === 'video') : undefined;
     const isAdmin = await prisma.waAdminPhone.findUnique({ where: { phone }, select: { active: true } }).catch(() => null);
+    if (late) {
+        if (!isAdmin?.active) await recordInbound(phone, id, ev, typeof d.pushName === 'string' ? d.pushName.slice(0, 120) : null, 'evolution', new Date(seconds * 1000)).catch((e: any) => console.error('[EvoBot] central (atrasada):', e?.message));
+        return;
+    }
+    const media = ev.kind === 'media' ? await evoButtonsDownloadMedia(k, ev.media === 'video') : undefined;
     if (isAdmin?.active) {
         await handleBotMessage(ev, { phone, messageId: id, media, send: botSender(phone, 'evolution'), cep: viaCep, channel: 'evolution' });
         return;

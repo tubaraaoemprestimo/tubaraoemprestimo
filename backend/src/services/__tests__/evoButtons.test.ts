@@ -200,8 +200,12 @@ describe('Motor de botões Evolution V2 + coexistência com Whaileys', () => {
         for(const stamp of [undefined, Math.floor(Date.now()/1000)-70448, Math.floor(Date.now()/1000)+86400]) {
             await dispatchEvoButtonsInbound({...payload,data:{...payload.data,messageTimestamp:stamp}});
         }
+        // Sem horário ou no futuro: descartada. Atrasada (fila da reconexão): só registro na Central, com o horário original, sem robô.
         expect(httpCalls).toHaveLength(0);
-        expect(ingested).toHaveLength(0);
+        expect(ingested).toHaveLength(1);
+        expect(ingested[0].msg.fromMe).toBe(false);
+        expect(Date.now() - new Date(ingested[0].msg.timestamp).getTime()).toBeGreaterThan(70_000_000);
+        ingested.length = 0; botInbound.clear();
         await dispatchEvoButtonsInbound(payload);
         // Menu principal tem 7 opções → sai como lista SINGLE_SELECT pela Evolution V2
         expect(httpCalls).toHaveLength(1);

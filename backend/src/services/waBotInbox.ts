@@ -23,12 +23,12 @@ function textOf(ev: BotEvent): string | null {
 }
 
 /** Grava a mensagem recebida. Devolve a conversa (para decidir quem responde). */
-export async function recordInbound(phone: string, messageId: string, ev: BotEvent, pushName: string | null, engine: 'evolution' = 'evolution') {
+export async function recordInbound(phone: string, messageId: string, ev: BotEvent, pushName: string | null, engine: 'evolution' = 'evolution', at: Date = new Date()) {
     const type = ev.kind === 'media' ? ev.media : 'text';
     const r = await ingestMessage({
         externalId: messageId, remoteJid: `${phone}@s.whatsapp.net`, phone, fromMe: false, pushName, type,
         text: textOf(ev), mediaMime: ev.kind === 'media' ? ev.mimetype || null : null, mediaName: null, quotedExternalId: null,
-        timestamp: new Date(), source: 'evolution-buttons', statusRaw: 'DELIVERED',
+        timestamp: at, source: 'evolution-buttons', statusRaw: 'DELIVERED',
     }, { instance: evoButtonsInstanceKey() });
     return r.conversation;
 }
