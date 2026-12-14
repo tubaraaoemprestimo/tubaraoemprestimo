@@ -257,7 +257,7 @@ async function callZaiAPI(
     messages.push({ role: 'user', content: userMessage });
 
     const response = await axios.post('https://api.groq.com/openai/v1/chat/completions', {
-        model: 'llama-3.1-70b-versatile',
+        model: process.env.AI_GROQ_MODEL || 'openai/gpt-oss-120b',
         messages,
         temperature: 0.7,
         max_tokens: 1024
@@ -348,7 +348,7 @@ async function callAnthropicAPI(
     messages.push({ role: 'user', content: userMessage });
 
     const response = await axios.post('https://api.anthropic.com/v1/messages', {
-        model: 'claude-sonnet-4-20250514',
+        model: process.env.AI_ANTHROPIC_MODEL || 'claude-sonnet-5-5',
         max_tokens: 1024,
         system: systemPrompt || undefined,
         messages
@@ -395,7 +395,7 @@ async function callGroqAPI(
     messages.push({ role: 'user', content: userMessage });
 
     const response = await axios.post('https://api.groq.com/openai/v1/chat/completions', {
-        model: 'llama-3.3-70b-versatile',
+        model: process.env.AI_GROQ_MODEL || 'openai/gpt-oss-120b',
         messages,
         temperature: 0.7,
         max_tokens: 1024

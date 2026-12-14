@@ -174,7 +174,7 @@ async function callOpenAICompatibleAPI(
 
 // Configuração dos providers OpenAI-compatíveis
 const PROVIDER_CONFIG: Record<string, { url: string; model: string }> = {
-    groq: { url: 'https://api.groq.com/openai/v1', model: 'llama-3.3-70b-versatile' },
+    groq: { url: 'https://api.groq.com/openai/v1', model: process.env.AI_GROQ_MODEL || 'openai/gpt-oss-120b' },
     openai: { url: 'https://api.openai.com/v1', model: 'gpt-4o-mini' },
     openrouter: { url: 'https://openrouter.ai/api/v1', model: 'meta-llama/llama-3.1-70b-instruct' },
     nvidia: { url: 'https://integrate.api.nvidia.com/v1', model: 'meta/llama-3.1-70b-instruct' },
@@ -198,7 +198,7 @@ async function callAnthropicAPI(
     messages.push({ role: 'user', content: userMessage });
 
     const response = await axios.post('https://api.anthropic.com/v1/messages', {
-        model: 'claude-sonnet-4-20250514',
+        model: process.env.AI_ANTHROPIC_MODEL || 'claude-sonnet-5-5',
         max_tokens: 1024,
         system: systemPrompt || undefined,
         messages
@@ -320,7 +320,7 @@ async function processImageWithClaude(
                          mimetype.includes('webp') ? 'image/webp' : 'image/jpeg';
 
         const response = await axios.post('https://api.anthropic.com/v1/messages', {
-            model: 'claude-sonnet-4-20250514',
+            model: process.env.AI_ANTHROPIC_MODEL || 'claude-sonnet-5-5',
             max_tokens: 1024,
             messages: [{
                 role: 'user',

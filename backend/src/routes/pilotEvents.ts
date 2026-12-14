@@ -63,7 +63,7 @@ export async function dispatchEvoButtonsInbound(body: any) {
     }
     const pushName = typeof d.pushName === 'string' ? d.pushName.slice(0, 120) : null;
     const conv = await recordInbound(phone, id, ev, pushName, 'evolution').catch((e: any) => { console.error('[EvoBot] central:', e?.message); return null; });
-    void alertFromMessage(ev, phone);
+    void alertFromMessage(ev, phone, undefined, undefined, { pushName });
     if (conv && (conv.mode === 'HUMAN_ACTIVE' || conv.mode === 'WAITING_HUMAN')) return;
     if (conv && conv.mode === 'AI_ACTIVE' && ev.kind === 'text' && await aiEnabledFor(conv.id)) {
         if (await aiAnswer(conv.id, phone, ev.text, prisma, 'evolution')) return;
