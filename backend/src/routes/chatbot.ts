@@ -361,7 +361,7 @@ async function callAnthropicAPI(
         timeout: 30000
     });
 
-    const content = response.data?.content?.[0]?.text;
+    const content = response.data?.content?.find?.((b: any) => b?.type === 'text')?.text;
     if (!content) {
         throw new Error('Resposta vazia do Anthropic');
     }

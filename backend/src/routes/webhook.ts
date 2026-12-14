@@ -211,7 +211,7 @@ async function callAnthropicAPI(
         timeout: 30000
     });
 
-    const content = response.data?.content?.[0]?.text;
+    const content = response.data?.content?.find?.((b: any) => b?.type === 'text')?.text;
     if (!content) throw new Error('Resposta vazia do Anthropic');
     return content;
 }
@@ -348,7 +348,7 @@ async function processImageWithClaude(
             timeout: 30000
         });
 
-        return response.data?.content?.[0]?.text || 'Não foi possível processar a imagem.';
+        return response.data?.content?.find?.((b: any) => b?.type === 'text')?.text || 'Não foi possível processar a imagem.';
     } catch (error: any) {
         console.error('[Claude Vision] Erro:', error.message);
         return 'Erro ao processar imagem.';
