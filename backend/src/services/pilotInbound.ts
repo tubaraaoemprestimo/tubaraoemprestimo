@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { prisma } from './prisma';
 import { ingestMessage } from './inbox';
 import { pilotInstance as inst } from './pilotDto';
+import { directChatPhone } from './waInboundGuard';
 
 /**
  * Eventos da instância técnica Evolution (tubarao-tecnico-v2).
@@ -11,7 +12,6 @@ type Db = any;
 const rank: Record<string, number> = { sent: 1, delivered: 2, read: 3 };
 const waStatus: Record<string, [string, number]> = { delivered: ['DELIVERED', 3], read: ['READ', 4] };
 const clip = (v: unknown, n: number) => (typeof v === 'string' ? v.slice(0, n) : '');
-const phoneOf = (j: unknown) => (typeof j === 'string' && /^\d{8,15}@s\.whatsapp\.net$/.test(j) ? j.split('@')[0] : null);
 const eventKey = (...parts: unknown[]) => createHash('sha256').update(JSON.stringify([inst, ...parts])).digest('hex');
 export const mirrorId = (externalId: string) => `evo-pilot:${externalId}`;
 
@@ -72,7 +72,7 @@ export async function handlePilotEvent(body: any, db: Db = prisma): Promise<Pilo
         });
     }
     if (event !== 'messages.upsert') return 'ignored';
-    const id = clip(k.id, 160), phone = phoneOf(k.remoteJid) || phoneOf(k.remoteJidAlt) || phoneOf(k.senderPn);
+    const id = clip(k.id, 160), phone = directChatPhone(k); // só chat individual (nunca status, grupo ou canal)
     if (!id || k.fromMe !== false || !phone) return 'ignored';
     const sel = selectionOf(d);
     const content = clip(d.message?.conversation || d.message?.extendedTextMessage?.text, 1500);

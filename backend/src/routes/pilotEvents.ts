@@ -10,6 +10,7 @@ import { botSender, handleBotMessage, viaCep } from '../services/waBot';
 import { aiAnswer, aiEnabledFor, inboxSender, recordInbound } from '../services/waBotInbox';
 import { alertFromMessage } from '../services/waAlert';
 import { evoButtonsDownloadMedia, evoButtonsInstance, evoButtonsInstanceKey } from '../services/evoButtons';
+import { directChatPhone, inboundVerdict, markReplied } from '../services/waInboundGuard';
 
 /**
  * Webhook da instância Evolution V2 de botões (tubarao-tecnico-v2).
@@ -39,9 +40,9 @@ export async function dispatchEvoButtonsInbound(body: any) {
     const late = age > 600_000 || seconds < Number(process.env.WA_RX_NOT_BEFORE || 0);
     const id = typeof k.id === 'string' ? k.id.slice(0, 110) : '';
     if (!id || !/^[A-Za-z0-9._:-]{4,110}$/.test(id) || k.fromMe !== false) return;
-    const pn = [k.remoteJid, k.remoteJidAlt, k.senderPn].find((j: any) => typeof j === 'string' && /^\d{10,15}@s\.whatsapp\.net$/.test(j));
-    if (!pn) return;
-    const phone = pn.split('@')[0];
+    // Só conversa individual. Status (status@broadcast traz remoteJidAlt do autor!), grupo, canal e lista: nunca.
+    const phone = directChatPhone(k);
+    if (!phone) return;
     try { await prisma.waBotInbound.create({ data: { id: `evo:${id}`, phone } }); }
     catch { return; }
 
@@ -63,12 +64,17 @@ export async function dispatchEvoButtonsInbound(body: any) {
     }
     const pushName = typeof d.pushName === 'string' ? d.pushName.slice(0, 120) : null;
     const conv = await recordInbound(phone, id, ev, pushName, 'evolution').catch((e: any) => { console.error('[EvoBot] central:', e?.message); return null; });
+    // Outro robô/IA, eco ou rajada: fica na Central, sem resposta automática e sem aviso.
+    const verdict = await inboundVerdict(phone, d.message, ev.kind, ev.kind === 'text' ? ev.text : '');
+    if (verdict !== 'reply') return;
     void alertFromMessage(ev, phone, undefined, undefined, { pushName });
     if (conv && (conv.mode === 'HUMAN_ACTIVE' || conv.mode === 'WAITING_HUMAN')) return;
+    markReplied(phone);
     if (conv && conv.mode === 'AI_ACTIVE' && ev.kind === 'text' && await aiEnabledFor(conv.id)) {
         if (await aiAnswer(conv.id, phone, ev.text, prisma, 'evolution')) return;
     }
     await handleBotMessage(ev, { phone, messageId: id, media, send: inboxSender(phone, 'AUTOMACAO', 'evolution'), cep: viaCep, channel: 'evolution' });
+    markReplied(phone);
 }
 
 export const pilotHooks = Router();

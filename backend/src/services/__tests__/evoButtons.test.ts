@@ -98,6 +98,7 @@ import {
 } from '../evoButtons';
 import { sendWhatsAppMessage, __resetSendQueue } from '../whatsapp';
 import { dispatchEvoButtonsInbound } from '../../routes/pilotEvents';
+import { __resetInboundGuard } from '../waInboundGuard';
 
 const VALID_ENV = {
     EVO_PILOT_URL: 'http://127.0.0.1:8080',
@@ -125,6 +126,7 @@ describe('Motor de botões Evolution V2 + coexistência com Whaileys', () => {
         stateResp = 'open';
         connectResp = {};
         __resetSendQueue();
+        __resetInboundGuard();
     });
     afterEach(() => {
         process.env = { ...prevEnv };
@@ -237,6 +239,23 @@ describe('Motor de botões Evolution V2 + coexistência com Whaileys', () => {
             data: { messageTimestamp: Math.floor(Date.now()/1000), key: { id: 'MSG-HUM-3', remoteJid: '5511961626897@s.whatsapp.net', fromMe: false }, message: { conversation: 'Oi' } },
         });
         expect(httpCalls).toHaveLength(2);
+    });
+
+    it('nunca responde Status, grupo ou outro robô: só quem chamou no privado', async () => {
+        const now = Math.floor(Date.now() / 1000), base = { event: 'messages.upsert', instance: 'tubarao-tecnico-v2' };
+        // Status de contato (caso real 16/12): remoteJid status@broadcast + remoteJidAlt do autor
+        await dispatchEvoButtonsInbound({ ...base, data: { messageTimestamp: now, key: { id: 'ST-1', remoteJid: 'status@broadcast', remoteJidAlt: '5511977770001@s.whatsapp.net', participant: '1@lid', fromMe: false }, message: { conversation: 'Amanhã vou atrás' } } });
+        // Grupo com senderPn
+        await dispatchEvoButtonsInbound({ ...base, data: { messageTimestamp: now, key: { id: 'GR-1', remoteJid: '1203630@g.us', participant: '1@lid', senderPn: '5511977770002@s.whatsapp.net', fromMe: false }, message: { conversation: 'Oi pessoal' } } });
+        expect(httpCalls).toHaveLength(0);
+        expect(ingested).toHaveLength(0);
+        // Outro robô no privado: registra na Central, não responde
+        await dispatchEvoButtonsInbound({ ...base, data: { messageTimestamp: now, key: { id: 'BOT-1', remoteJid: '5511977770003@s.whatsapp.net', fromMe: false }, message: { conversation: 'Olá! Sou o assistente virtual da Loja. Digite o número da opção:' } } });
+        expect(httpCalls).toHaveLength(0);
+        expect(ingested).toHaveLength(1);
+        // Álbum de 3 fotos no privado: um menu só
+        for (const i of [1, 2, 3]) await dispatchEvoButtonsInbound({ ...base, data: { messageTimestamp: now, key: { id: `ALB-${i}`, remoteJid: '5511977770004@s.whatsapp.net', fromMe: false }, message: { imageMessage: { mimetype: 'image/jpeg' } } } });
+        expect(httpCalls.filter(c => c.data?.number === '5511977770004').length).toBe(1);
     });
 
     it('gera código e QR juntos a partir de close, rejeita código de outro número em connecting e nunca faz logout', async () => {
