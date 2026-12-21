@@ -211,8 +211,15 @@ async function storeMedia(ctx: Ctx, s: Session, st: Extract<Step, { kind: 'file'
     const target = st.multi ? `${st.key}Buf` : st.key;
     const list = Array.isArray(s.data[target]) ? s.data[target] : [];
     if (list.length >= MAX_FILES) return `Limite de ${MAX_FILES} arquivos aqui. Toque em *Pronto*.`;
-    const url = await saveBufferToStorage(buf, mime, `solicitacoes/${s.userId}`, `whatsapp-${st.key}`);
-    s.data[target] = [...list, url];
+    if (!s.verified || !s.userId) return 'Confirme sua identidade antes de enviar arquivos.';
+    try {
+        const url = await saveBufferToStorage(buf, mime, `solicitacoes/${s.userId}`, `whatsapp-${st.key}`);
+        if (!url) throw new Error('URL ausente');
+        s.data[target] = [...list, url];
+    } catch {
+        console.error('[WaBot] falha ao salvar anexo no armazenamento');
+        return 'Não consegui salvar o arquivo. A etapa continua aberta. Tente novamente ou fale com um atendente.';
+    }
     return null;
 }
 
@@ -556,8 +563,11 @@ export async function handleBotMessage(ev: BotEvent, ctx: Ctx) {
     const s = await load(db, ctx.phone);
     if (!s.data.phone) s.data.phone = ctx.phone.replace(/^55/, '');
     const now = ctx.now || new Date();
+    const draftOwner = s.step === 'FLOW' ? s.userId : null;
+    if (draftOwner && !s.data.__verifiedAt) revokeSession(s);
     let owner = s.verified ? await verifySessionOwner(ctx.phone, s, db, now) : null;
-    const prevVerifiedAt = s.data.__verifiedAt;
+    let prevVerifiedAt = s.data.__verifiedAt;
+    let fileSaveHandled = false;
     const text = ev.kind === 'text' ? ev.text.trim() : '';
     try {
         if (s.step === 'SUBMITTING') return void (await ctx.send({ text: '⏳ Estou enviando sua solicitação, um instante…' }));
@@ -573,6 +583,15 @@ export async function handleBotMessage(ev: BotEvent, ctx: Ctx) {
         if (CANCEL_WORDS.test(text) || (ev.kind === 'action' && ev.id === 'cancel')) { await ctx.send({ text: 'Cancelado. Nada foi enviado.' }); await menu(ctx, s, false); return; }
         if (MENU_WORDS.test(text) && !s.step.startsWith('ID_') && s.step !== 'HUMAN_DETAIL') { await menu(ctx, s); return; }
         if (/^(ajuda|duvidas|dúvidas)$/i.test(text) && !['FLOW', 'CONFIRM'].includes(s.step) && !s.step.startsWith('ID_')) { await helpMenu(ctx, s); return; }
+        if (draftOwner && !owner && s.data.profile) {
+            // Sessão antiga/expirada: manter respostas, mas nunca transferi-las a outro titular.
+            s.data.__resumeOwner = draftOwner;
+            s.data.pendingService = s.data.profile;
+            s.signHash = null; s.signExpires = null;
+            s.step = 'ID_ASK';
+            await ask(ctx, s, '🔒 Para continuar seu cadastro, confirme novamente o e-mail e o código. Depois reenvie o arquivo solicitado.', [{ id: 'id:have', title: 'Confirmar e-mail' }]);
+            return;
+        }
         // "Quero falar com atendente" digitado em qualquer momento (fora de um formulário em andamento).
         if (/(atendente|falar com (algu[eé]m|uma pessoa|humano)|pessoa real)/i.test(text) && !['FLOW', 'CONFIRM'].includes(s.step) && !s.step.startsWith('HUMAN_')) { await humanStart(ctx, s); return; }
         // "Esqueci minha senha" digitado: vai direto para o envio do link.
@@ -621,7 +640,17 @@ export async function handleBotMessage(ev: BotEvent, ctx: Ctx) {
             if (!(await identify(ev, ctx, s, db))) return;
             owner = await verifySessionOwner(ctx.phone, s, db, now);
             if (!owner) { await menu(ctx, s); return; }
+            prevVerifiedAt = s.data.__verifiedAt;
             delete s.data.pendingService;
+            if (s.data.__resumeOwner) {
+                if (s.data.__resumeOwner !== owner.user.id || s.data.profile !== choice) {
+                    await menu(ctx, s, false);
+                    return;
+                }
+                delete s.data.__resumeOwner;
+                s.step = 'FLOW';
+                return await advance(ctx, s);
+            }
             const askFn = (t: string, o?: Button[], lt?: string) => ask(ctx, s, t, o, lt);
             if (choice === 'STATUS') return await myRequests(ctx, s, db, true, owner);
             if (choice === 'LOANS' || choice === 'DEBT') return await myLoans(ctx, s, db);
@@ -641,6 +670,22 @@ export async function handleBotMessage(ev: BotEvent, ctx: Ctx) {
             return await advance(ctx, s);
         }
         if (s.step === 'FLOW') {
+            const st = nextStep(s.data.profile, s.data);
+            if (st?.kind === 'file' && (ev.kind === 'media' || helpId === 'done')) {
+                // Não confirmar o envio nem pedir o próximo documento antes de gravar o vínculo.
+                const cards: Card[] = [];
+                const draft = { ...s, data: { ...s.data } };
+                await answer(ev, { ...ctx, send: async card => { cards.push(card); } }, draft);
+                if (ctx.channel) draft.data.__channel = ctx.channel;
+                fileSaveHandled = true;
+                try { await save(db, draft); }
+                catch {
+                    console.error('[WaBot] falha ao vincular anexo ao rascunho');
+                    return await ctx.send({ text: 'Não consegui confirmar se foi possível salvar o anexo no cadastro. Fale com um atendente antes de reenviar.' });
+                }
+                for (const card of cards) await ctx.send(card);
+                return;
+            }
             return await answer(ev, ctx, s);
         }
         await menu(ctx, s);
@@ -648,7 +693,7 @@ export async function handleBotMessage(ev: BotEvent, ctx: Ctx) {
         if (ctx.channel) s.data.__channel = ctx.channel;
         if (s.verified && !s.data.__verifiedAt && prevVerifiedAt) s.data.__verifiedAt = prevVerifiedAt;
         // SUBMITTING é controlado pela trava no banco; não sobrescrever.
-        if (s.step !== 'SUBMITTING') await save(db, s).catch((e: any) => console.error('[WaBot] falha ao salvar sessão:', e?.message));
+        if (s.step !== 'SUBMITTING' && !fileSaveHandled) await save(db, s).catch((e: any) => console.error('[WaBot] falha ao salvar sessão:', e?.message));
     }
 }
 

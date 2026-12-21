@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { createHash } from 'node:crypto';
 import { type Card, type ButtonsStatus } from './waCard';
 
 /**
@@ -184,17 +185,63 @@ export async function evoButtonsLogout(env: NodeJS.ProcessEnv = process.env): Pr
     return { ok: true };
 }
 
-export async function evoButtonsDownloadMedia(key: any, convertToMp4 = false, env: NodeJS.ProcessEnv = process.env): Promise<{ mimetype: string; data: string } | undefined> {
+const MAX_DOWNLOAD = 30 * 1024 * 1024;
+
+// No webhook os bytes podem vir como base64, Uint8Array serializado ou Buffer JSON.
+function mediaBytes(value: any): Buffer | undefined {
+    if (typeof value === 'string') return Buffer.from(value, 'base64');
+    if (!value || typeof value !== 'object') return undefined;
+    const bytes = value.type === 'Buffer' ? value.data : Object.values(value);
+    if (Array.isArray(bytes) && bytes.length === 32 && bytes.every(n => Number.isInteger(n) && n >= 0 && n <= 255)) return Buffer.from(bytes);
+}
+
+export async function evoButtonsDownloadMedia(key: any, convertToMp4 = false, env: NodeJS.ProcessEnv = process.env, raw?: any): Promise<{ mimetype: string; data: string } | undefined> {
     if (!key?.id) return undefined;
     try {
-        const { http, inst } = client(env);
-        const { data } = await http.post(`/chat/getBase64FromMediaMessage/${inst}`, { message: { key }, convertToMp4 }, { timeout: 45000 });
-        const b64 = data?.base64 || data?.media?.data;
-        const mimetype = String(data?.mimetype || data?.media?.mimetype || 'application/octet-stream');
-        if (typeof b64 !== 'string' || !b64) return undefined;
-        return { mimetype, data: b64 };
+        const m = raw?.ephemeralMessage?.message ?? raw?.viewOnceMessage?.message ?? raw?.viewOnceMessageV2?.message ?? raw?.documentWithCaptionMessage?.message ?? raw;
+        const kind = ['imageMessage', 'documentMessage', 'videoMessage', 'audioMessage'].find(k => m?.[k]);
+        const media = kind && m[kind];
+        if (raw && !media) return undefined;
+        const length = Number(media?.fileLength);
+        if (length > MAX_DOWNLOAD) return undefined;
+        let b64 = raw?.base64 || m?.base64 || media?.base64;
+        let mime = media?.mimetype;
+        if (!b64) {
+            const { http, inst } = client(env);
+            // A Evolution não persiste as mensagens: só a chave resulta em HTTP 400.
+            // Não reenviar cabeçalhos, mensagens citadas, segredos do webhook nem miniaturas.
+            const message: any = { key };
+            if (kind) {
+                const bytes = mediaBytes(media.mediaKey);
+                if (bytes?.length !== 32) return undefined;
+                const directPath = typeof media.directPath === 'string' && /^\/(?!\/)/.test(media.directPath) ? media.directPath : undefined;
+                const url = typeof media.url === 'string' && media.url.startsWith('https://mmg.whatsapp.net/') ? media.url : undefined;
+                if (!url && !directPath) return undefined;
+                message.message = { [kind]: { mimetype: mime, mediaKey: Array.from(bytes), directPath, url, fileLength: media.fileLength } };
+            }
+            const { data } = await http.post(`/chat/getBase64FromMediaMessage/${inst}`, { message, convertToMp4 }, { timeout: 45000, maxContentLength: MAX_DOWNLOAD * 4 / 3 + 1024 * 1024 });
+            b64 = data?.base64 || data?.media?.data;
+            mime = data?.mimetype || data?.media?.mimetype || mime;
+        }
+        if (typeof b64 !== 'string') return undefined;
+        const encoded = b64.replace(/^data:[^,]+;base64,/i, '').replace(/\s/g, '');
+        if (!encoded || encoded.length > MAX_DOWNLOAD * 4 / 3 || /[^A-Za-z0-9+/=]/.test(encoded)) return undefined;
+        const buf = Buffer.from(encoded, 'base64');
+        if (!buf.length || buf.toString('base64').replace(/=+$/, '') !== encoded.replace(/=+$/, '')) return undefined;
+        if (length > 0 && buf.length !== length) return undefined;
+        if (media?.fileSha256 && !createHash('sha256').update(buf).digest().equals(mediaBytes(media.fileSha256) ?? Buffer.alloc(0))) return undefined;
+        const mimetype = String(mime || 'application/octet-stream').split(';')[0].trim().toLowerCase().replace(/^image\/jpg$/, 'image/jpeg');
+        if (kind === 'imageMessage' || mimetype.startsWith('image/')) {
+            const valid = mimetype === 'image/jpeg' ? buf.subarray(0,3).equals(Buffer.from([255,216,255]))
+                : mimetype === 'image/png' ? buf.subarray(0,8).equals(Buffer.from('89504e470d0a1a0a','hex'))
+                : mimetype === 'image/webp' ? buf.toString('ascii',0,4) === 'RIFF' && buf.toString('ascii',8,12) === 'WEBP'
+                : /^image\/(heic|heif)$/.test(mimetype) && buf.toString('ascii',4,8) === 'ftyp';
+            if (!valid) return undefined;
+        }
+        if (mimetype === 'application/pdf' && buf.toString('ascii',0,5) !== '%PDF-') return undefined;
+        return { mimetype, data: encoded };
     } catch (e: any) {
-        console.error('[EvoButtons] falha ao baixar mídia:', e?.response?.status || e?.message);
+        console.error('[EvoButtons] falha ao baixar mídia:', e?.response?.status || e?.code || 'indisponível');
         return undefined;
     }
 }

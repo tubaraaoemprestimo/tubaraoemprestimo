@@ -11,6 +11,7 @@ import { aiAnswer, aiEnabledFor, inboxSender, recordInbound } from '../services/
 import { alertFromMessage } from '../services/waAlert';
 import { evoButtonsDownloadMedia, evoButtonsInstance, evoButtonsInstanceKey } from '../services/evoButtons';
 import { directChatPhone, inboundVerdict, markReplied } from '../services/waInboundGuard';
+import { nextStep } from '../services/waBotSteps';
 
 /**
  * Webhook da instância Evolution V2 de botões (tubarao-tecnico-v2).
@@ -28,8 +29,23 @@ export async function ownedByPilot(phone: string) {
     return r.length > 0;
 }
 
+// Um processo PM2: ordenar por remetente antes de qualquer consulta assíncrona.
+// A próxima mensagem (inclusive «Pronto») precisa ler o rascunho após o upload anterior.
+const pendingByPhone = new Map<string, Promise<void>>();
 export async function dispatchEvoButtonsInbound(body: any) {
     const d = body?.data || {}, k = d.key || {};
+    if (body?.event !== 'messages.upsert' || body.instance !== evoButtonsInstance() || k.fromMe !== false) return;
+    const phone = directChatPhone(k);
+    if (!phone) return;
+    const previous = pendingByPhone.get(phone) ?? Promise.resolve();
+    const current = previous.catch(() => {}).then(() => processInbound(d, phone));
+    pendingByPhone.set(phone, current);
+    try { await current; }
+    finally { if (pendingByPhone.get(phone) === current) pendingByPhone.delete(phone); }
+}
+
+async function processInbound(d: any, phone: string) {
+    const k = d.key;
     // Usar o horário original do WhatsApp, nunca a data de entrega do webhook.
     // A fila reconectada também pode trazer confirmações financeiras e comandos de admin.
     const stamp = d.messageTimestamp;
@@ -40,13 +56,10 @@ export async function dispatchEvoButtonsInbound(body: any) {
     const late = age > 600_000 || seconds < Number(process.env.WA_RX_NOT_BEFORE || 0);
     const id = typeof k.id === 'string' ? k.id.slice(0, 110) : '';
     if (!id || !/^[A-Za-z0-9._:-]{4,110}$/.test(id) || k.fromMe !== false) return;
-    // Só conversa individual. Status (status@broadcast traz remoteJidAlt do autor!), grupo, canal e lista: nunca.
-    const phone = directChatPhone(k);
-    if (!phone) return;
     try { await prisma.waBotInbound.create({ data: { id: `evo:${id}`, phone } }); }
     catch { return; }
 
-    const session = late ? null : await prisma.waBotSession.findUnique({ where: { phone }, select: { options: true } }).catch(() => null);
+    const session = late ? null : await prisma.waBotSession.findUnique({ where: { phone }, select: { options: true, step: true, verified: true, data: true } });
     const opts = Array.isArray(session?.options) ? (session!.options as any) : [];
     const selectedId = typeof d.interaction?.selectedId === 'string' ? d.interaction.selectedId.trim() : '';
     const ev: BotEvent = selectedId ? { kind: 'action', id: selectedId.slice(0, 120) } : parseIncoming(d.message, opts);
@@ -57,15 +70,21 @@ export async function dispatchEvoButtonsInbound(body: any) {
         if (!isAdmin?.active) await recordInbound(phone, id, ev, typeof d.pushName === 'string' ? d.pushName.slice(0, 120) : null, 'evolution', new Date(seconds * 1000)).catch((e: any) => console.error('[EvoBot] central (atrasada):', e?.message));
         return;
     }
-    const media = ev.kind === 'media' ? await evoButtonsDownloadMedia(k, ev.media === 'video') : undefined;
+    const download = () => ev.kind === 'media' ? evoButtonsDownloadMedia(k, false, process.env, d.message) : undefined;
     if (isAdmin?.active) {
+        const media = await download();
         await handleBotMessage(ev, { phone, messageId: id, media, send: botSender(phone, 'evolution'), cep: viaCep, channel: 'evolution' });
         return;
     }
     const pushName = typeof d.pushName === 'string' ? d.pushName.slice(0, 120) : null;
     const conv = await recordInbound(phone, id, ev, pushName, 'evolution').catch((e: any) => { console.error('[EvoBot] central:', e?.message); return null; });
     // Outro robô/IA, eco ou rajada: fica na Central, sem resposta automática e sem aviso.
-    const verdict = await inboundVerdict(phone, d.message, ev.kind, ev.kind === 'text' ? ev.text : '');
+    const form = session?.data as any;
+    const requestedUpload = ev.kind === 'media' && session?.verified === true && (
+        session.step === 'PORTAL_SUPP' || session.step === 'RECEIPT' ||
+        (session.step === 'FLOW' && !!form?.profile && nextStep(form.profile, form)?.kind === 'file')
+    );
+    const verdict = await inboundVerdict(phone, d.message, ev.kind, ev.kind === 'text' ? ev.text : '', Date.now(), prisma, requestedUpload);
     if (verdict !== 'reply') return;
     void alertFromMessage(ev, phone, undefined, undefined, { pushName });
     if (conv && (conv.mode === 'HUMAN_ACTIVE' || conv.mode === 'WAITING_HUMAN')) return;
@@ -73,6 +92,7 @@ export async function dispatchEvoButtonsInbound(body: any) {
     if (conv && conv.mode === 'AI_ACTIVE' && ev.kind === 'text' && await aiEnabledFor(conv.id)) {
         if (await aiAnswer(conv.id, phone, ev.text, prisma, 'evolution')) return;
     }
+    const media = requestedUpload ? await download() : undefined;
     await handleBotMessage(ev, { phone, messageId: id, media, send: inboxSender(phone, 'AUTOMACAO', 'evolution'), cep: viaCep, channel: 'evolution' });
     markReplied(phone);
 }

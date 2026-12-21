@@ -1,6 +1,13 @@
 import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest';
 
 const httpCalls: { method: string; url: string; data?: any }[] = [];
+import { stepsFor, buildPayload } from '../waBotSteps';
+import { submitLoanRequest, validateRequestByProfile } from '../../routes/loanRequests';
+import { createHash } from 'node:crypto';
+vi.mock('../email', () => ({ emailService: { send: vi.fn(async () => true) } }));
+import { prisma } from '../prisma';
+import { saveBufferToStorage } from '../storageService';
+vi.mock('../storageService', () => ({ saveBufferToStorage: vi.fn(async (b: Buffer, _mime: string, folder: string, name: string) => `https://r2.test/${folder}/${name}-${b[3]}`) }));
 const ingested: any[] = [];
 const botInbound = new Set<string>();
 const sessions = new Map<string, any>();
@@ -13,6 +20,12 @@ vi.mock('axios', () => {
     const instance = {
         post: vi.fn(async (url: string, data: any) => {
             httpCalls.push({ method: 'POST', url, data });
+            if (url.includes('getBase64FromMediaMessage')) {
+                const image = data.message.message?.imageMessage;
+                if (!image?.mediaKey || !image.directPath) throw { response: { status: 400 } };
+                const bytes = Buffer.from([255,216,255,Number(data.message.key.id.slice(-1)),255,217]);
+                return { data: { mimetype: 'image/jpeg', base64: bytes.toString('base64') } };
+            }
             return { data: { key: { id: `evo-msg-${httpCalls.length}` } } };
         }),
         get: vi.fn(async (url: string) => {
@@ -74,6 +87,10 @@ vi.mock('../prisma', () => ({
                 return cur;
             }),
         },
+        user: { findUnique: vi.fn(async () => ({ id: 'test-user', role: 'CLIENT', phone: '5511900001234' })), findMany: vi.fn(async () => []) },
+        customer: { findFirst: vi.fn(async () => ({id:'client-1',userId:'test-user'})), update: vi.fn(async () => ({})) },
+        notification: { create: vi.fn(async () => ({})) },
+        loanRequest: { findFirst: vi.fn(async () => null), create: vi.fn(async ({data}: any) => ({id:'request-1', ...data})) },
         waAdminPhone: { findUnique: vi.fn(async () => null) },
     },
 }));
@@ -256,6 +273,93 @@ describe('Motor de botões Evolution V2 + coexistência com Whaileys', () => {
         // Álbum de 3 fotos no privado: um menu só
         for (const i of [1, 2, 3]) await dispatchEvoButtonsInbound({ ...base, data: { messageTimestamp: now, key: { id: `ALB-${i}`, remoteJid: '5511977770004@s.whatsapp.net', fromMe: false }, message: { imageMessage: { mimetype: 'image/jpeg' } } } });
         expect(httpCalls.filter(c => c.data?.number === '5511977770004').length).toBe(1);
+    });
+
+    const phone = '5511900001234';
+    function draft(until = 'selfie') {
+        vi.mocked(saveBufferToStorage).mockClear();
+        const data: any = { profile: 'CLT', phone, __verifiedAt: new Date().toISOString() };
+        for (const step of stepsFor('CLT', data)) {
+            if (step.key === until) break;
+            data[step.key] = step.kind === 'file' ? ['https://r2.test/anterior'] : 'teste';
+        }
+        sessions.set(phone, { phone, userId: 'test-user', verified: true, step: 'FLOW', data, options: [] });
+    }
+    function photo(n: number, message: any = { imageMessage: { mimetype: 'image/jpeg', mediaKey: Buffer.alloc(32,1).toString('base64'), directPath: '/fake' } }) {
+        return dispatchEvoButtonsInbound({ event:'messages.upsert', instance: VALID_ENV.EVO_PILOT_INSTANCE, data: {
+            key:{ id:`foto-${n}`, remoteJid:`${phone}@s.whatsapp.net`, fromMe:false }, messageTimestamp:Math.floor(Date.now()/1000), message,
+        } });
+    }
+    it('usa a mensagem do webhook sem histórico; guarda selfie, frente e verso em ordem e ignora repetição', async () => {
+        draft();
+        await Promise.all([photo(1),photo(2),photo(3),photo(3)]);
+        const data = sessions.get(phone).data;
+        const payload = buildPayload('CLT', data, {email:'a@example.test',acceptedAt:'now',messageId:'end'});
+        expect(saveBufferToStorage).toHaveBeenCalledTimes(3);
+        expect(payload).toMatchObject({selfieUrl:['https://r2.test/solicitacoes/test-user/whatsapp-selfie-1'],idCardUrl:['https://r2.test/solicitacoes/test-user/whatsapp-idFront-2'],idCardBackUrl:['https://r2.test/solicitacoes/test-user/whatsapp-idBack-3']});
+        expect(JSON.stringify(data)).not.toContain('mediaKey');
+    });
+    it('leva os links das três fotos ao registro do titular e recusa campos obrigatórios vazios', async () => {
+        draft();
+        await photo(1); await photo(2); await photo(3);
+        const data = sessions.get(phone).data;
+        for (const k of ['proofAddress','proofIncome','workCard','videoSelfie','videoHouse']) data[k]=['https://r2.test/'+k];
+        data.signature={url:'https://r2.test/assinatura'};
+        const body = buildPayload('CLT',data,{email:'a@example.test',acceptedAt:'now',messageId:'end'});
+        const result = await submitLoanRequest(body,{id:'test-user',email:'a@example.test',name:'Teste'});
+        expect(result.status).toBe(201);
+        expect(prisma.loanRequest.create).toHaveBeenCalledWith({data:expect.objectContaining({userId:'test-user',customerId:'client-1',selfieUrl:data.selfie[0],idCardUrl:data.idFront[0],idCardBackUrl:data.idBack[0]})});
+        expect(validateRequestByProfile({...body,selfieUrl:[]})).toMatch(/Selfie/);
+        expect(validateRequestByProfile({...body,idCardUrl:[' ']})).toMatch(/frente/);
+        expect(validateRequestByProfile({...body,idCardBackUrl:'[]'})).toMatch(/verso/);
+    });
+    it('valida hash do conteúdo e aceita mediaKey serializado como objeto numérico', async () => {
+        draft();
+        const image = { mimetype:'image/jpeg', mediaKey:{...new Uint8Array(32)},directPath:'/fake',fileLength:'6', fileSha256:{...createHash('sha256').update(Buffer.from([255,216,255,1,255,217])).digest()} };
+        await photo(1,{imageMessage:image});
+        await photo(2,{imageMessage:image});
+        expect(saveBufferToStorage).toHaveBeenCalledTimes(1);
+        expect(sessions.get(phone).data.idFront).toBeUndefined();
+    });
+    it('guarda álbum inteiro antes de Pronto, sem silenciar por eco', async () => {
+        draft('housePhotos');
+        await Promise.all([photo(1),photo(2),photo(3),photo(4),photo(5,{buttonsResponseMessage:{selectedButtonId:'done'}})]);
+        expect(sessions.get(phone).data.housePhotos).toEqual([1,2,3,4].map(i=>`https://r2.test/solicitacoes/test-user/whatsapp-housePhotos-${i}`));
+    });
+    it('aceita base64 inline e não baixa novamente nem persiste a foto bruta', async () => {
+        draft();
+        const base64='data:image/jpeg;base64,'+Buffer.from([255,216,255,7,255,217]).toString('base64');
+        await photo(7,{imageMessage:{mimetype:'image/jpeg'},base64});
+        expect(httpCalls.some(c=>c.url.includes('getBase64'))).toBe(false);
+        expect(sessions.get(phone).data.selfie).toEqual(['https://r2.test/solicitacoes/test-user/whatsapp-selfie-7']);
+        expect(JSON.stringify(ingested)).not.toContain(base64);
+    });
+    it('exige novo token para retomar um rascunho sem data de validação e não associa a foto antes da confirmação', async () => {
+        draft();
+        delete sessions.get(phone).data.__verifiedAt;
+        await photo(1);
+        expect(saveBufferToStorage).not.toHaveBeenCalled();
+        expect(sessions.get(phone).step).toBe('ID_ASK');
+        expect(sessions.get(phone).data.profile).toBe('CLT');
+    });
+    it('não avança ao falhar a gravação do objeto ou do rascunho', async () => {
+        draft();
+        vi.mocked(saveBufferToStorage).mockRejectedValueOnce(new Error('R2'));
+        await photo(1);
+        expect(sessions.get(phone).data.selfie).toBeUndefined();
+        expect(ingested.at(-1).msg.text).toMatch(/salvar/i);
+        vi.mocked(prisma.waBotSession.update).mockRejectedValueOnce(new Error('db'));
+        await photo(2);
+        expect(sessions.get(phone).data.selfie).toBeUndefined();
+        expect(ingested.at(-1).msg.text).toMatch(/salvar/i);
+    });
+    it('não salva conteúdo inválido nem processa mídia de atendimento humano', async () => {
+        draft();
+        await photo(1,{imageMessage:{mimetype:'image/jpeg'},base64:Buffer.from('html').toString('base64')});
+        expect(saveBufferToStorage).not.toHaveBeenCalled();
+        convMode = 'HUMAN_ACTIVE';
+        await photo(2);
+        expect(httpCalls.filter(c=>c.url.includes('getBase64'))).toHaveLength(0);
     });
 
     it('gera código e QR juntos a partir de close, rejeita código de outro número em connecting e nunca faz logout', async () => {

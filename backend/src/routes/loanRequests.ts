@@ -88,6 +88,12 @@ function normalizeDocField(value: any): string | null {
     return String(value);
 }
 
+// Arrays vazios são truthy em JS, mas viram null ao gravar no banco.
+function hasDocument(value: unknown): boolean {
+    const present = (entry: unknown) => typeof entry === 'string' && !!entry.trim() && !/^\[\s*\]$/.test(entry.trim());
+    return Array.isArray(value) ? value.length > 0 && value.every(present) : present(value);
+}
+
 // ── Validação estrita por profileType ──────────────────────────────────────
 export function validateRequestByProfile(data: any): string | null {
     const profile = data.profileType as string | undefined;
@@ -112,22 +118,22 @@ export function validateRequestByProfile(data: any): string | null {
     // Documentos básicos obrigatórios para TODOS os perfis de empréstimo
     if (['CLT', 'AUTONOMO', 'MOTO', 'GARANTIA'].includes(profile || '')) {
         // Selfie obrigatória
-        if (!data.selfieUrl && !data.selfie) {
+        if (!hasDocument(data.selfieUrl || data.selfie)) {
             return 'Selfie obrigatória.';
         }
 
         // RG frente obrigatório
-        if (!data.idCardUrl && !data.idCardFront) {
+        if (!hasDocument(data.idCardUrl || data.idCardFront)) {
             return 'RG frente obrigatório.';
         }
 
         // RG verso obrigatório
-        if (!data.idCardBackUrl && !data.idCardBack) {
+        if (!hasDocument(data.idCardBackUrl || data.idCardBack)) {
             return 'RG verso obrigatório.';
         }
 
         // Comprovante de endereço obrigatório
-        if (!data.proofOfAddressUrl && !data.proofAddress) {
+        if (!hasDocument(data.proofOfAddressUrl || data.proofAddress)) {
             return 'Comprovante de endereço obrigatório.';
         }
 
@@ -137,21 +143,21 @@ export function validateRequestByProfile(data: any): string | null {
         }
 
         // Vídeo selfie obrigatório (não obrigatório para MOTO — wizard MOTO não tem step de vídeo)
-        if (profile !== 'MOTO' && !data.videoSelfieUrl && !data.videoSelfie) {
+        if (profile !== 'MOTO' && !hasDocument(data.videoSelfieUrl || data.videoSelfie)) {
             return 'Vídeo de aceite (videoSelfie) obrigatório.';
         }
     }
 
     // AUTONOMO e CLT e GARANTIA precisam do vídeo da residência/estabelecimento
     if (['CLT', 'AUTONOMO', 'GARANTIA'].includes(profile || '')) {
-        if (!data.videoHouseUrl && !data.videoHouse) {
+        if (!hasDocument(data.videoHouseUrl || data.videoHouse)) {
             return 'Vídeo da residência/estabelecimento (videoHouse) obrigatório.';
         }
     }
 
     // CLT precisa de carteira de trabalho
     if (profile === 'CLT') {
-        if (!data.workCardUrl && !data.workCard) {
+        if (!hasDocument(data.workCardUrl || data.workCard)) {
             return 'Carteira de trabalho obrigatória para CLT.';
         }
     }

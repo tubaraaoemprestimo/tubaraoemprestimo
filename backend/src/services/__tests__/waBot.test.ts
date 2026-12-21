@@ -85,6 +85,7 @@ describe('Autoatendimento por botões', () => {
         expect(db.sessions.get(phone).verified).toBe(false);
         await say({ conversation: code() });
         expect(db.sessions.get(phone).verified).toBe(true);
+        expect(db.sessions.get(phone).data.__verifiedAt).toBe(NOW.toISOString());
         expect(last()).toMatch(/Aceito/);
     });
 
@@ -118,6 +119,18 @@ describe('Autoatendimento por botões', () => {
         expect(JSON.parse(submitted[0].supplementalDescription).signature).toMatchObject({ latitude: -23.5, longitude: -46.6, ip: '1.2.3.4' });
         expect(validateRequestByProfile(submitted[0])).toBeNull();
         expect(out.filter(c => /Solicitação enviada/.test(c.text))).toHaveLength(1);
+    });
+
+    it('retoma um cadastro antigo na mesma etapa somente após o token do titular original', async () => {
+        await say({ conversation: 'oi' });
+        Object.assign(db.sessions.get(phone), { step:'FLOW', verified:true, userId:'u1', data:{phone,profile:'CLT',returning:'nao',amount:1500} });
+        await say({ imageMessage: { mimetype:'image/jpeg' } });
+        expect(db.sessions.get(phone).step).toBe('ID_ASK');
+        await say({ buttonsResponseMessage: { selectedButtonId:'id:have' } });
+        await say({ conversation:'cli@x.com' }); await say({ conversation:code() });
+        expect(db.sessions.get(phone).data).toMatchObject({amount:1500, __verifiedAt:NOW.toISOString()});
+        expect(db.sessions.get(phone).step).toBe('FLOW');
+        expect(last()).toMatch(/3 meses/);
     });
 
     it('CLT com menos de 3 meses encerra sem gravar nada', async () => {

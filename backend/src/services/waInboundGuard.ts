@@ -81,11 +81,13 @@ export async function mute(phone: string, reason: string, now = Date.now(), db: 
  *  - 'skip'   → só registra (rajada: álbum/várias mídias logo após a resposta);
  *  - 'muted'  → silenciado (outro robô/IA ou eco).
  */
-export async function inboundVerdict(phone: string, message: unknown, kind: string, text: string, now = Date.now(), db: any = prisma): Promise<'reply' | 'skip' | 'muted'> {
+export async function inboundVerdict(phone: string, message: unknown, kind: string, text: string, now = Date.now(), db: any = prisma, requestedUpload = false): Promise<'reply' | 'skip' | 'muted'> {
     if (await isMuted(phone, now, db)) return 'muted';
     if (kind !== 'action') {
         const sig = automatedSignal(message);
         if (sig) { await mute(phone, sig, now, db); return 'muted'; }
+        // Fotos pedidas pelo formulário não são eco, mesmo quando chegam em álbum.
+        if (requestedUpload && kind === 'media') { fastEchoes.delete(phone); return 'reply'; }
         // Eco: respostas instantâneas repetidas depois da nossa = máquina conversando com máquina.
         const last = lastReply.get(phone) ?? 0;
         const echoes = last && now - last < ECHO_MS ? (fastEchoes.get(phone) ?? 0) + 1 : 0;
