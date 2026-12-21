@@ -5,6 +5,17 @@ import { getPhonePaymentService, isPhoneOrder } from '../services/phoneFinancing
 
 // Rotas do cliente (autenticadas): criar cobrança e acompanhar status.
 export const paymentsRouter = Router();
+// Link compartilhável assinado, sem dados do cliente e sem gerar uma segunda cobrança.
+paymentsRouter.get('/infinitepay/open/:id/:signature', async (req, res) => {
+    res.set({ 'Cache-Control': 'private, no-store', 'Referrer-Policy': 'no-referrer', 'X-Robots-Tag': 'noindex' });
+    try {
+        const url = await getInfinitePayService().resolveCheckout(String(req.params.id), String(req.params.signature));
+        if (url) return void res.redirect(302, url);
+        res.status(410).type('text/plain').send('Link indisponível ou desatualizado. Se já pagou, não pague novamente. Consulte seus contratos no aplicativo ou fale com a equipe.');
+    } catch {
+        res.status(503).type('text/plain').send('Não foi possível verificar o pagamento. Consulte a equipe antes de pagar.');
+    }
+});
 paymentsRouter.use(authenticate);
 
 const HTTP_BY_CODE: Record<ChargeError['code'], number> = {

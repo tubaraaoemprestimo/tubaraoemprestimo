@@ -121,7 +121,8 @@ export async function collectionGate(installment: any, trigger: string, db: any 
     else if (trigger.startsWith('INSTALLMENT_DUE_') && await inHumanService(loan.customer, db)) reason = 'EM_ATENDIMENTO_HUMANO';
     else if (await db.dispute?.count?.({ where: { loanId: loan.id, status: { in: OPEN_DISPUTE }, OR: [{ installmentId: null }, { installmentId: fresh.id }] } })) reason = 'CONTESTACAO_ABERTA';
     else if (fresh.status === 'AWAITING_CONFIRMATION'
-        || await db.paymentReceipt.count({ where: { installmentId: installment.id, status: 'PENDING' } })) reason = 'PAGAMENTO_EM_CONFERENCIA';
+        || await db.paymentReceipt.count({ where: { installmentId: installment.id, status: 'PENDING' } })
+        || await db.paymentCharge?.findFirst({ where: { loanId: loan.id, installmentId: fresh.id, status: { in: ['CONFIRMING', 'NEEDS_REVIEW'] } }, select: { id: true } })) reason = 'PAGAMENTO_EM_CONFERENCIA';
     else if (await db.collectionDispatch.count({ where: { installmentId: installment.id, triggerEvent: trigger, dueDate: installment.dueDate, status: 'SENT' } })) reason = 'JA_ENVIADO';
     if (reason) console.log(`[CollectionRules] ${trigger} cobrança ${String(installment?.id).slice(0, 8)} não enviada: ${reason}`);
     return reason;

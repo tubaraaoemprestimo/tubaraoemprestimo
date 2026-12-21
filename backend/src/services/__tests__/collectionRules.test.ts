@@ -35,6 +35,8 @@ describe('régua — regras configuráveis', () => {
         expect(await collectionGate(inst({ messagesSuspended: true }), 'T', db())).toBe('COMUNICACAO_SUSPENSA');
         expect(await collectionGate(inst({}, 'AWAITING_CONFIRMATION'), 'T', db())).toBe('PAGAMENTO_EM_CONFERENCIA');
         expect(await collectionGate(inst({}), 'T', db(1))).toBe('PAGAMENTO_EM_CONFERENCIA');
+        const review = { ...db(), paymentCharge: { findFirst: async ({where}: any) => where.installmentId === 'i1' && where.status.in.includes('NEEDS_REVIEW') ? {id:'c1'} : null } };
+        expect(await collectionGate(inst({}), 'T', review)).toBe('PAGAMENTO_EM_CONFERENCIA');
         expect(await collectionGate(inst({}), 'T', db(0, 1))).toBe('JA_ENVIADO');
     });
 });

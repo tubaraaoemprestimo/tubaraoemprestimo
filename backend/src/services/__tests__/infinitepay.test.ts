@@ -18,7 +18,7 @@ function makeDb() {
         receipts: [] as any[],
         audits: [] as any[],
         customers: [{ id: 'cust-1', userId: 'user-1', name: 'Maria Silva', email: 'maria@x.com', phone: '(11) 98888-7777' }],
-        loans: [{ id: 'loan-1', customerId: 'cust-1', installments: [{ id: 'inst-1', status: 'OPEN', dueDate: new Date() }] }],
+        loans: [{ id: 'loan-1', status: 'ACTIVE', customerId: 'cust-1', customer: { id: 'cust-1' }, installments: [{ id: 'inst-1', status: 'OPEN', dueDate: new Date() }] }],
         installments: new Map<string, any>([['inst-1', { id: 'inst-1', status: 'OPEN' }]]),
         seq: 0,
     };
@@ -126,6 +126,7 @@ function setup(overrides: { amount?: number; paid?: boolean; checkAmount?: numbe
         prisma,
         client,
         config: CONFIG,
+        checkoutSecret: 's'.repeat(40),
         computeQuote: async () => ({
             paymentAmount: overrides.amount ?? 485,
             paymentDescription: 'Pagamento de Juros Mensal (30% sobre R$ 1.616,67)',
@@ -207,6 +208,54 @@ describe('criação da cobrança', () => {
         expect(t.calls.links[0].customer.phone_number).toBeUndefined();
     });
 
+    it('link antigo de R$ 600 não abre com cotação de R$ 920; preserva o pagamento sem baixar ou cobrar de novo', async () => {
+        const quote = { amount: 600 };
+        const t = setup(quote);
+        const { id, checkoutUrl } = await t.service.createCharge('user-1', 'loan-1', 'interest_only');
+        t.advance(9 * 86400000);
+        quote.amount = 920;
+        expect(await t.service.resolveCheckout(id, checkoutUrl!.split('/').pop()!)).toBeNull();
+        t.setCheck({ paid:true, amount:60000, paid_amount:60000, capture_method:'pix' });
+        const event = webhook(id,{amount:60000, paid_amount:60000});
+        expect(await t.service.processWebhook(event)).toBe('NEEDS_REVIEW');
+        expect(t.db.charges.get(id)).toMatchObject({status:'NEEDS_REVIEW', paidAmountCents:60000});
+        expect(t.db.charges.get(id).errorMessage).toContain('320,00');
+        expect(await t.service.processWebhook(event)).toBe('DUPLICATE');
+        expect(t.calls.applied).toHaveLength(0);
+        expect(t.db.receipts).toHaveLength(0);
+        await expect(t.service.createCharge('user-1','loan-1','full')).rejects.toMatchObject({code:'IN_PROGRESS'});
+        expect(t.calls.links).toHaveLength(1);
+    });
+    it('recusa preço alterado mesmo dentro do prazo e na reconciliação sem webhook', async () => {
+        const quote = { amount:485 };
+        const t = setup(quote);
+        const {id, checkoutUrl} = await t.service.createCharge('user-1','loan-1','full');
+        quote.amount = 505;
+        expect(await t.service.resolveCheckout(id, checkoutUrl!.split('/').pop()!)).toBeNull();
+        expect((await t.service.getChargeStatus('user-1',false,id)).status).toBe('NEEDS_REVIEW');
+        expect(t.calls.applied).toHaveLength(0);
+    });
+    it('não redireciona para URL de terceiro, link vencido ou contrato de outro titular', async () => {
+        const t = setup();
+        const {id, checkoutUrl} = await t.service.createCharge('user-1','loan-1','interest_only');
+        const row = t.db.charges.get(id), url = row.checkoutUrl;
+        row.checkoutUrl = 'https://checkout.infinitepay.io.outro.test/x';
+        expect(await t.service.resolveCheckout(id, checkoutUrl!.split('/').pop()!)).toBeNull();
+        row.checkoutUrl = url;
+        t.db.loans[0].customerId = 'outro';
+        expect(await t.service.resolveCheckout(id, checkoutUrl!.split('/').pop()!)).toBeNull();
+        t.db.loans[0].customerId = 'cust-1';
+        t.advance(25*3600000);
+        expect(await t.service.resolveCheckout(id, checkoutUrl!.split('/').pop()!)).toBeNull();
+    });
+    it('Pix com recebimento menor que o preço confirmado não quita', async () => {
+        const t = setup();
+        const {id, checkoutUrl} = await t.service.createCharge('user-1','loan-1','interest_only');
+        t.setCheck({paid:true, amount:48500, paid_amount:45000, capture_method:'pix'});
+        expect(await t.service.processWebhook(webhook(id))).toBe('NEEDS_REVIEW');
+        expect(t.calls.applied).toHaveLength(0);
+    });
+
     it('vários cliques reaproveitam o mesmo link', async () => {
         const t = setup();
         const a = await t.service.createCharge('user-1', 'loan-1', 'interest_only');
@@ -236,7 +285,9 @@ describe('criação da cobrança', () => {
     it('régua de cobrança (cron): gera o link com o cliente já carregado', async () => {
         const t = setup({ amount: 485 });
         const charge = await t.service.createChargeForCustomer(t.db.customers[0], 'loan-1', 'interest_only');
-        expect(charge.checkoutUrl).toMatch(/^https:\/\/checkout\.infinitepay\.io\//);
+        expect(charge.checkoutUrl).toMatch(/^https:\/\/api\.example\.com\/api\/payments\/infinitepay\/open\//);
+        expect(await t.service.resolveCheckout(charge.id, 'x'.repeat(43))).toBeNull();
+        expect(await t.service.resolveCheckout(charge.id, charge.checkoutUrl!.split('/').pop()!)).toBe(`https://checkout.infinitepay.io/pay/${charge.id}`);
         expect(t.calls.links[0].amountCents).toBe(48500);
     });
 

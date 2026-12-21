@@ -1,3 +1,4 @@
+import { createHmac, timingSafeEqual } from 'node:crypto';
 import {
     createInfinitePayClient,
     getInfinitePayConfig,
@@ -108,6 +109,7 @@ export interface InfinitePayDeps {
     applyApprovedPayment: (receipt: any, opts: { isDischarge?: boolean; isInterestOnly?: boolean }) => Promise<'OK' | 'INSTALLMENT_NOT_FOUND'>;
     notifyAdmins: (title: string, body: string) => Promise<void>;
     now: () => Date;
+    checkoutSecret: string;
 }
 
 function defaultDeps(): InfinitePayDeps {
@@ -126,6 +128,7 @@ function defaultDeps(): InfinitePayDeps {
         applyApprovedPayment,
         notifyAdmins: (title, body) => sendPushToRole('ADMIN', title, body).catch(() => {}),
         now: () => new Date(),
+        checkoutSecret: process.env.INFINITEPAY_LINK_SECRET || process.env.JWT_SECRET || '',
     };
 }
 
@@ -147,13 +150,35 @@ export function createInfinitePayService(deps: InfinitePayDeps) {
             })
             .catch(() => {});
 
+    // O link compartilhado nunca é o checkout permanente da adquirente. A assinatura
+    // autoriza somente abrir a cobrança original, sem consultar outros dados do cliente.
+    const signLink = (id: string) => createHmac('sha256', deps.checkoutSecret).update(`infinitepay:open:v1:${id}`).digest('base64url');
+    const canIssue = () => isInfinitePayConfigured(config) && deps.checkoutSecret.length >= 32 && /^https:\/\//i.test(config.webhookUrl);
+    const guardedUrl = (id: string) => new URL(`/api/payments/infinitepay/open/${encodeURIComponent(id)}/${signLink(id)}`, config.webhookUrl).href;
+    const underReview = (loanId: string, installmentId: string) => prisma.paymentCharge.findFirst({
+        where: { loanId, installmentId, status: { in: [CHARGE_STATUS.CONFIRMING, CHARGE_STATUS.NEEDS_REVIEW] } },
+    });
+
+    async function currentAmount(charge: any): Promise<number | null> {
+        if (!charge.installmentId || !['FULL','INTEREST_ONLY'].includes(charge.chargeType)) return null;
+        const loan = await prisma.loan.findUnique({
+            where: { id: charge.loanId },
+            include: { customer: true, installments: true, loanRequest: { select: { profileType: true } } },
+        });
+        if (!loan || loan.customerId !== charge.customerId || loan.customer?.id !== charge.customerId ||
+            !['ACTIVE','APPROVED','DEFAULT','PAUSED'].includes(loan.status)) return null;
+        const quote = await deps.computeQuote(loan, loan.customer, charge.chargeType === 'FULL' ? 'full' : 'interest_only');
+        if (quote.targetInstallment?.id !== charge.installmentId || !(quote.paymentAmount > 0)) return null;
+        return Math.max(100, reaisToCents(quote.paymentAmount));
+    }
+
     const publicView = (charge: any) => ({
         id: charge.id,
         status: charge.status,
         chargeType: charge.chargeType,
         description: charge.description,
         amount: charge.amountCents / 100,
-        checkoutUrl: [CHARGE_STATUS.LINK_CREATED].includes(charge.status) ? charge.checkoutUrl : null,
+        checkoutUrl: charge.status === CHARGE_STATUS.LINK_CREATED && charge.checkoutUrl && canIssue() ? guardedUrl(charge.id) : null,
         paymentMethod: charge.paymentMethod,
         receiptUrl: charge.receiptUrl,
         paidAt: charge.paidAt,
@@ -221,6 +246,19 @@ export function createInfinitePayService(deps: InfinitePayDeps) {
             // Aplicar de novo duplicaria juros/baixa — o dinheiro precisa de estorno ou realocação.
             if (installment.status === 'PAID') return await markReview('parcela já estava quitada (possível pagamento em duplicidade)');
 
+            // Mesmo um link expirado ou substituído pode ser pago no provedor. Registrar
+            // o recebimento, mas não rolar juros nem quitar uma parcela com valor divergente.
+            const expected = await currentAmount(charge);
+            if (expected === null) return await markReview('contrato, titular ou parcela atual não corresponde à cobrança');
+            const received = info.paidAmountCents ?? 0;
+            if (!Number.isSafeInteger(received) || received <= 0) return await markReview('valor recebido inválido');
+            // O acréscimo do cartão parcelado não amortiza o contrato.
+            if (expected !== charge.amountCents || received < charge.amountCents) {
+                const difference = expected - Math.min(received, charge.amountCents);
+                await audit('payment_quote_changed', charge.id, { source, expected, received, original: charge.amountCents, difference });
+                return await markReview(`Cotação ou valor recebido divergente. Diferença a conferir: R$ ${(difference / 100).toFixed(2).replace('.', ',')}. Não cobrar novamente antes de conciliar.`);
+            }
+
             const receipt = await prisma.paymentReceipt.create({
                 data: {
                     installmentId: charge.installmentId,
@@ -260,7 +298,19 @@ export function createInfinitePayService(deps: InfinitePayDeps) {
     }
 
     return {
-        isEnabled: () => isInfinitePayConfigured(config),
+        isEnabled: canIssue,
+
+        async resolveCheckout(id: string, signature: string): Promise<string | null> {
+            if (!canIssue() || !/^[A-Za-z0-9-]{1,80}$/.test(id) || !/^[\w-]{43}$/.test(signature) ||
+                !timingSafeEqual(Buffer.from(signLink(id)), Buffer.from(signature))) return null;
+            const charge = await prisma.paymentCharge.findUnique({ where: { id } });
+            if (!charge || charge.provider !== 'INFINITEPAY' || charge.status !== CHARGE_STATUS.LINK_CREATED || !charge.checkoutUrl ||
+                !(new Date(charge.expiresAt).getTime() > deps.now().getTime())) return null;
+            const url = new URL(charge.checkoutUrl);
+            if (url.origin !== 'https://checkout.infinitepay.io' || url.username || url.password) return null;
+            if (await underReview(charge.loanId, charge.installmentId)) return null;
+            return await currentAmount(charge) === charge.amountCents ? url.href : null;
+        },
 
         /** Cria (ou reaproveita) a cobrança e devolve a URL do checkout. */
         async createCharge(userId: string, loanId: string, type: ChargeType) {
@@ -275,7 +325,7 @@ export function createInfinitePayService(deps: InfinitePayDeps) {
          * recalculado pelo servidor, link reaproveitado se nada mudou.
          */
         async createChargeForCustomer(customer: any, loanId: string, type: ChargeType) {
-            if (!isInfinitePayConfigured(config)) {
+            if (!canIssue()) {
                 throw new ChargeError('Pagamento online indisponível no momento', 'NOT_CONFIGURED');
             }
 
@@ -300,10 +350,8 @@ export function createInfinitePayService(deps: InfinitePayDeps) {
             const chargeType = type === 'full' ? 'FULL' : 'INTEREST_ONLY';
             const now = deps.now();
 
-            const inFlight = await prisma.paymentCharge.findFirst({
-                where: { loanId, status: CHARGE_STATUS.CONFIRMING },
-            });
-            if (inFlight) throw new ChargeError('Já existe um pagamento sendo confirmado para este contrato', 'IN_PROGRESS');
+            const inFlight = await prisma.paymentCharge.findFirst({ where: { loanId, status: CHARGE_STATUS.CONFIRMING } });
+            if (inFlight || await underReview(loanId, target.id)) throw new ChargeError('Pagamento em conferência. Não pague novamente; fale com a equipe.', 'IN_PROGRESS');
 
             // Reaproveita o link se nada mudou (mesmo tipo, parcela e valor) e
             // ainda está no prazo — múltiplos cliques não geram vários links.
@@ -316,7 +364,7 @@ export function createInfinitePayService(deps: InfinitePayDeps) {
                     c.amountCents === amountCents &&
                     c.installmentId === target.id &&
                     c.checkoutUrl &&
-                    (!c.expiresAt || new Date(c.expiresAt).getTime() > now.getTime())
+                    c.expiresAt && new Date(c.expiresAt).getTime() > now.getTime()
             );
             if (reusable) {
                 await audit('checkout_reused', reusable.id, { amountCents });
@@ -448,7 +496,7 @@ export function createInfinitePayService(deps: InfinitePayDeps) {
                     receiptUrl: body.receipt_url,
                     captureMethod: check.capture_method || body.capture_method,
                     installments: check.installments ?? body.installments,
-                    paidAmountCents: check.paid_amount ?? body.paid_amount,
+                    paidAmountCents: check.paid_amount ?? check.amount,
                     payload: body,
                 },
                 'webhook'
@@ -493,7 +541,7 @@ export function createInfinitePayService(deps: InfinitePayDeps) {
                                 invoiceSlug: hints.slug,
                                 captureMethod: check.capture_method,
                                 installments: check.installments,
-                                paidAmountCents: check.paid_amount,
+                                paidAmountCents: check.paid_amount ?? check.amount,
                             },
                             'payment_check'
                         );
@@ -509,10 +557,11 @@ export function createInfinitePayService(deps: InfinitePayDeps) {
                 charge.expiresAt &&
                 new Date(charge.expiresAt).getTime() < now.getTime()
             ) {
-                charge = await prisma.paymentCharge.update({
-                    where: { id: charge.id },
+                await prisma.paymentCharge.updateMany({
+                    where: { id: charge.id, status: CHARGE_STATUS.LINK_CREATED },
                     data: { status: CHARGE_STATUS.EXPIRED },
                 });
+                charge = await prisma.paymentCharge.findUnique({ where: { id: charge.id } });
             }
 
             return publicView(charge);
