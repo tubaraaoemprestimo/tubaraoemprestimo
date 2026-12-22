@@ -241,15 +241,15 @@ export function createInfinitePayService(deps: InfinitePayDeps) {
             const installment = charge.installmentId
                 ? await prisma.installment.findUnique({ where: { id: charge.installmentId } })
                 : null;
-            if (!installment) return await markReview('parcela da cobrança não encontrada');
+            if (!installment) return await markReview('recorrência da cobrança não encontrada');
             // Ex.: admin já aprovou um comprovante manual para a mesma parcela.
             // Aplicar de novo duplicaria juros/baixa — o dinheiro precisa de estorno ou realocação.
-            if (installment.status === 'PAID') return await markReview('parcela já estava quitada (possível pagamento em duplicidade)');
+            if (installment.status === 'PAID') return await markReview('recorrência já estava quitada (possível pagamento em duplicidade)');
 
             // Mesmo um link expirado ou substituído pode ser pago no provedor. Registrar
             // o recebimento, mas não rolar juros nem quitar uma parcela com valor divergente.
             const expected = await currentAmount(charge);
-            if (expected === null) return await markReview('contrato, titular ou parcela atual não corresponde à cobrança');
+            if (expected === null) return await markReview('contrato, titular ou recorrência atual não corresponde à cobrança');
             const received = info.paidAmountCents ?? 0;
             if (!Number.isSafeInteger(received) || received <= 0) return await markReview('valor recebido inválido');
             // O acréscimo do cartão parcelado não amortiza o contrato.
@@ -273,7 +273,7 @@ export function createInfinitePayService(deps: InfinitePayDeps) {
             });
 
             const result = await deps.applyApprovedPayment(receipt, { isDischarge: charge.chargeType === 'FULL' });
-            if (result !== 'OK') return await markReview('parcela não encontrada ao aplicar a baixa');
+            if (result !== 'OK') return await markReview('recorrência não encontrada ao aplicar a baixa');
 
             await prisma.paymentCharge.update({
                 where: { id: charge.id },

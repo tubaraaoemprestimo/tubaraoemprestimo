@@ -1,3 +1,4 @@
+import { recurrenceCount } from '../utils/recurrence';
 // 🔔 Notification Service - Sistema de Notificações 100% Real
 // Tubarão Empréstimos - API REST
 
@@ -268,7 +269,7 @@ export const notificationService = {
     notifyPaymentDue: async (clientEmail: string, dueDate: string, amount: number) => {
         return notificationService.create({
             type: 'warning',
-            title: '⚠️ Parcela Vencendo',
+            title: '⚠️ Recorrência Vencendo',
             message: `Sua fatura de R$ ${amount.toLocaleString()} vence em ${dueDate}. Evite juros.`,
             customerEmail: clientEmail,
             link: '/client/statement',
@@ -280,7 +281,7 @@ export const notificationService = {
         return notificationService.create({
             type: 'info',
             title: '🎁 Nova Oferta de Parcelamento',
-            message: `Você tem uma oferta especial de R$ ${amount.toLocaleString()} em ${installments}x!`,
+            message: `Você tem uma oferta especial de R$ ${amount.toLocaleString()} em ${recurrenceCount(installments)}!`,
             customerEmail: clientEmail,
             link: '/client/dashboard',
             forRole: 'CLIENT'

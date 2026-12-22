@@ -1,3 +1,4 @@
+import { recurrenceCount } from '../../utils/recurrence';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ChevronLeft, Smartphone, CheckCircle2, Upload, FileCheck2, Info, Loader2, HelpCircle } from 'lucide-react';
@@ -205,19 +206,19 @@ export const PhoneFinancingWizard: React.FC = () => {
                         <div className="space-y-4">
                             <div className={`${cardCls} space-y-2`}>
                                 <Smartphone size={32} className="text-[#D4AF37]" aria-hidden="true" />
-                                <h2 className="text-xl font-bold text-white">Seu celular novo, em parcelas</h2>
-                                <p className="text-sm text-zinc-300">Escolha um aparelho, simule a entrada e as parcelas e envie sua proposta para análise.</p>
+                                <h2 className="text-xl font-bold text-white">Seu celular novo, em recorrências</h2>
+                                <p className="text-sm text-zinc-300">Escolha um aparelho, simule a entrada e as recorrências e envie sua proposta para análise.</p>
                             </div>
                             <div className={cardCls}>
                                 <h3 className="font-semibold text-white mb-2">Condições</h3>
-                                <Row label="Parcelas" value={offer.maxInstallments ? `até ${offer.maxInstallments}x` : '—'} />
+                                <Row label="Recorrências" value={offer.maxInstallments ? `até ${recurrenceCount(offer.maxInstallments)}` : '—'} />
                                 <Row label="Entrada mínima" value={formatBps(offer.minDownPaymentBps)} />
                                 <Row label="Juros ao mês" value={formatBps(offer.monthlyInterestBps)} />
                                 {offer.commercialTerms && <p className="text-xs text-zinc-400 mt-3 whitespace-pre-line">{offer.commercialTerms}</p>}
                             </div>
                             <p className="flex gap-2 text-xs text-zinc-400">
                                 <Info size={14} className="shrink-0 mt-0.5" aria-hidden="true" />
-                                Financiamento próprio em parcelas, diferente de parcelamento no cartão de crédito. Toda proposta passa por análise.
+                                Financiamento próprio em recorrências, diferente de parcelamento no cartão de crédito. Toda proposta passa por análise.
                             </p>
                             <Button variant="gold" className="w-full" onClick={() => setStep(1)}>Começar</Button>
                         </div>
@@ -282,9 +283,9 @@ export const PhoneFinancingWizard: React.FC = () => {
                         aria-invalid={!!(downInput && downError)} aria-describedby={downInput && downError ? 'down-error' : undefined}
                         onChange={e => setDownInput(e.target.value)} />
                 </Field>
-                <Field id="inst" label="Número de parcelas">
+                <Field id="inst" label="Número de recorrências">
                     <select id="inst" className={inputCls} value={installments} onChange={e => setInstallments(Number(e.target.value))}>
-                        {Array.from({ length: maxInst }, (_, i) => i + 1).map(n => <option key={n} value={n}>{n}x</option>)}
+                        {Array.from({ length: maxInst }, (_, i) => i + 1).map(n => <option key={n} value={n}>{recurrenceCount(n)}</option>)}
                     </select>
                 </Field>
                 <ErrorBox message={simError} />
@@ -294,11 +295,11 @@ export const PhoneFinancingWizard: React.FC = () => {
                         <Row label="Preço à vista" value={formatCents(simulation.cashPriceCents)} />
                         <Row label="Entrada" value={formatCents(simulation.downPaymentCents)} />
                         <Row label="Valor financiado" value={formatCents(simulation.financedCents)} />
-                        <Row label="Parcela" value={`${simulation.schedule.length || installments}x de ${formatCents(simulation.installmentCents)}`} strong />
+                        <Row label="Pagamento" value={`${recurrenceCount(simulation.schedule.length || installments)} de ${formatCents(simulation.installmentCents)}`} strong />
                         <Row label="Juros ao mês" value={formatBps(simulation.monthlyInterestBps)} />
-                        <Row label="Total (entrada + parcelas)" value={formatCents(simulation.totalCents)} />
+                        <Row label="Total (entrada + recorrências)" value={formatCents(simulation.totalCents)} />
                         {simulation.schedule[0] && <Row label="1º vencimento previsto" value={formatDate(simulation.schedule[0].dueDate)} />}
-                        <p className="text-xs text-zinc-400 mt-3">Simulação sujeita a análise. Financiamento próprio em parcelas, diferente de parcelamento no cartão de crédito.</p>
+                        <p className="text-xs text-zinc-400 mt-3">Simulação sujeita a análise. Financiamento próprio em recorrências, diferente de parcelamento no cartão de crédito.</p>
                     </div>
                 )}
                 <Button variant="gold" className="w-full" disabled={!simulation} onClick={() => setStep(3)}>Continuar</Button>
@@ -347,7 +348,7 @@ export const PhoneFinancingWizard: React.FC = () => {
                     {simulation && <>
                         <Row label="Preço à vista" value={formatCents(simulation.cashPriceCents)} />
                         <Row label="Entrada" value={formatCents(simulation.downPaymentCents)} />
-                        <Row label="Parcelas" value={`${installments}x de ${formatCents(simulation.installmentCents)}`} strong />
+                        <Row label="Pagamento" value={`${recurrenceCount(installments)} de ${formatCents(simulation.installmentCents)}`} strong />
                         <Row label="Total" value={formatCents(simulation.totalCents)} />
                     </>}
                     <Row label="Renda mensal" value={formatCents(parseReaisToCents(incomeInput))} />

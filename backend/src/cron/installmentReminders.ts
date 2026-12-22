@@ -1,3 +1,4 @@
+import { recurrenceCount } from '../services/recurrence';
 import { CronJob } from 'cron';
 import { prisma } from '../services/prisma';
 import { emailService } from '../services/email';
@@ -79,7 +80,7 @@ export const scheduleInstallmentReminders = () => {
           const html = brandedHtml(`
             <h2 style="color:#FFD700;">⏰ Lembrete de Pagamento</h2>
             <p>Olá, <strong>${c.name}</strong>!</p>
-            <p>Sua parcela de <strong style="color:#D4AF37;">${amtFmt}</strong> vence em <strong>${brDate(inst.dueDate)}</strong> (3 dias).</p>
+            <p>Sua recorrência de <strong style="color:#D4AF37;">${amtFmt}</strong> vence em <strong>${brDate(inst.dueDate)}</strong> (3 dias).</p>
             ${pixKey ? `<div style="background:#111;border:1px solid #333;border-radius:8px;padding:15px;margin:15px 0;">
               <p style="margin:5px 0;color:#ccc;"><strong style="color:#D4AF37;">Chave PIX:</strong> ${pixKey}</p>
               ${inst.pixCode ? `<p style="margin:5px 0;color:#ccc;word-break:break-all;"><strong style="color:#D4AF37;">PIX Copia e Cola:</strong> ${inst.pixCode}</p>` : ''}
@@ -88,25 +89,25 @@ export const scheduleInstallmentReminders = () => {
               <a href="https://www.tubaraoemprestimo.com.br" style="background:#D4AF37;color:#000;padding:12px 30px;border-radius:8px;text-decoration:none;font-weight:bold;">Acessar App</a>
             </div>
           `);
-          emailService.send(c.email, `⏰ Parcela vence em 3 dias — ${amtFmt}`, html).catch(err => console.error('[Cron] Email 3d failed:', err.message));
+          emailService.send(c.email, `⏰ Recorrência vence em 3 dias — ${amtFmt}`, html).catch(err => console.error('[Cron] Email 3d failed:', err.message));
         }
 
         if (c.phone) {
           sendWhatsAppMessage(c.phone,
-            `⏰ *Lembrete de Pagamento*\n\nOlá, ${c.name.split(' ')[0]}!\n\nSua parcela de *${amtFmt}* vence em *${brDate(inst.dueDate)}* (3 dias).${pixInfo}\n\nAcesse o app para mais detalhes.\n\n_Tubarão Empréstimos 🦈_`
+            `⏰ *Lembrete de Pagamento*\n\nOlá, ${c.name.split(' ')[0]}!\n\nSua recorrência de *${amtFmt}* vence em *${brDate(inst.dueDate)}* (3 dias).${pixInfo}\n\nAcesse o app para mais detalhes.\n\n_Tubarão Empréstimos 🦈_`
           ).catch(err => console.error('[Cron] WA 3d failed:', err));
         }
 
         if (c.userId) {
-          sendPushToUser(c.userId, '⏰ Parcela vence em 3 dias', `Sua parcela de ${amtFmt} vence em ${brDate(inst.dueDate)}`).catch(() => { });
+          sendPushToUser(c.userId, '⏰ Recorrência vence em 3 dias', `Sua recorrência de ${amtFmt} vence em ${brDate(inst.dueDate)}`).catch(() => { });
         }
 
         await prisma.notification.create({
           data: {
             customerId: c.id,
             customerEmail: c.email,
-            title: '⏰ Parcela vence em 3 dias',
-            message: `Sua parcela de ${amtFmt} vence em ${brDate(inst.dueDate)}.`,
+            title: '⏰ Recorrência vence em 3 dias',
+            message: `Sua recorrência de ${amtFmt} vence em ${brDate(inst.dueDate)}.`,
             type: 'WARNING'
           }
         }).catch(() => { });
@@ -122,9 +123,9 @@ export const scheduleInstallmentReminders = () => {
 
         if (c.email) {
           const html = brandedHtml(`
-            <h2 style="color:#FF6B6B;">⚠️ Parcela Vence HOJE!</h2>
+            <h2 style="color:#FF6B6B;">⚠️ Recorrência Vence HOJE!</h2>
             <p>Olá, <strong>${c.name}</strong>!</p>
-            <p>Sua parcela de <strong style="color:#FF6B6B;">${amtFmt}</strong> vence <strong>HOJE</strong>.</p>
+            <p>Sua recorrência de <strong style="color:#FF6B6B;">${amtFmt}</strong> vence <strong>HOJE</strong>.</p>
             ${pixKey ? `<div style="background:#111;border:1px solid #333;border-radius:8px;padding:15px;margin:15px 0;">
               <p style="margin:5px 0;color:#ccc;"><strong style="color:#D4AF37;">Chave PIX:</strong> ${pixKey}</p>
               ${inst.pixCode ? `<p style="margin:5px 0;color:#ccc;word-break:break-all;"><strong style="color:#D4AF37;">PIX Copia e Cola:</strong> ${inst.pixCode}</p>` : ''}
@@ -134,25 +135,25 @@ export const scheduleInstallmentReminders = () => {
               <a href="https://www.tubaraoemprestimo.com.br" style="background:#D4AF37;color:#000;padding:12px 30px;border-radius:8px;text-decoration:none;font-weight:bold;">Pagar Agora</a>
             </div>
           `);
-          emailService.send(c.email, `⚠️ Parcela vence HOJE — ${amtFmt}`, html).catch(err => console.error('[Cron] Email today failed:', err.message));
+          emailService.send(c.email, `⚠️ Recorrência vence HOJE — ${amtFmt}`, html).catch(err => console.error('[Cron] Email today failed:', err.message));
         }
 
         if (c.phone) {
           sendWhatsAppMessage(c.phone,
-            `⚠️ *PARCELA VENCE HOJE!*\n\nOlá, ${c.name.split(' ')[0]}!\n\nSua parcela de *${amtFmt}* vence *HOJE*.${pixInfo}\n\nEvite juros e multas pagando em dia.\n\nAcesse o app para mais detalhes.\n\n_Tubarão Empréstimos 🦈_`
+            `⚠️ *RECORRÊNCIA VENCE HOJE!*\n\nOlá, ${c.name.split(' ')[0]}!\n\nSua recorrência de *${amtFmt}* vence *HOJE*.${pixInfo}\n\nEvite juros e multas pagando em dia.\n\nAcesse o app para mais detalhes.\n\n_Tubarão Empréstimos 🦈_`
           ).catch(err => console.error('[Cron] WA today failed:', err));
         }
 
         if (c.userId) {
-          sendPushToUser(c.userId, '⚠️ Parcela vence HOJE', `Sua parcela de ${amtFmt} vence hoje!`).catch(() => { });
+          sendPushToUser(c.userId, '⚠️ Recorrência vence HOJE', `Sua recorrência de ${amtFmt} vence hoje!`).catch(() => { });
         }
 
         await prisma.notification.create({
           data: {
             customerId: c.id,
             customerEmail: c.email,
-            title: '⚠️ Parcela vence HOJE',
-            message: `Sua parcela de ${amtFmt} vence hoje. Evite juros!`,
+            title: '⚠️ Recorrência vence HOJE',
+            message: `Sua recorrência de ${amtFmt} vence hoje. Evite juros!`,
             type: 'WARNING'
           }
         }).catch(() => { });
@@ -271,14 +272,14 @@ export const scheduleLatePaymentDetection = () => {
       // Notificação admin
       await prisma.notification.create({
         data: {
-          title: `🚨 ${totalOverdue} parcela(s) em atraso`,
+          title: `🚨 ${recurrenceCount(totalOverdue)} em atraso`,
           message: `Total em atraso: R$ ${totalAmount.toFixed(2)}. Verifique o painel de cobranças.`,
           type: 'ALERT'
         }
       }).catch(() => { });
 
       // Push para admins
-      sendPushToRole('ADMIN', `🚨 ${totalOverdue} parcela(s) em atraso`, `Total: R$ ${totalAmount.toFixed(2)}`).catch(() => { });
+      sendPushToRole('ADMIN', `🚨 ${recurrenceCount(totalOverdue)} em atraso`, `Total: R$ ${totalAmount.toFixed(2)}`).catch(() => { });
 
       // WhatsApp para admins
       try {
@@ -286,7 +287,7 @@ export const scheduleLatePaymentDetection = () => {
         for (const admin of admins) {
           if (admin.phone) {
             sendWhatsAppMessage(admin.phone,
-              `🚨 *Resumo de Atrasos*\n\n${totalOverdue} parcela(s) em atraso\nTotal: R$ ${totalAmount.toFixed(2)}\n\nAcesse o painel para detalhes.`
+              `🚨 *Resumo de Atrasos*\n\n${recurrenceCount(totalOverdue)} em atraso\nTotal: R$ ${totalAmount.toFixed(2)}\n\nAcesse o painel para detalhes.`
             ).catch(() => { });
           }
         }
@@ -488,7 +489,7 @@ const scheduleCommissionCancellation = () => {
             where: { id: commission.id },
             data: {
               status: 'CANCELLED',
-              cancelReason: `Inadimplência: ${criticallyLateInstallments.length} parcela(s) atrasada(s) 30+ dias`
+              cancelReason: `Inadimplência: ${criticallyLateInstallments.length} recorrência(s) atrasada(s) 30+ dias`
             }
           });
 

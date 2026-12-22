@@ -51,7 +51,7 @@ export function plistGet(xml: string, key: string): string | number | boolean | 
 export type MdmRequestType = keyof typeof ALLOWED_COMMANDS;
 
 // Propósitos aceitos. Termos de cobrança são recusados (ver isForbiddenPurpose).
-export const FORBIDDEN_PURPOSE = /(inadimpl|atras|cobran|d[ií]vida|parcela|pagamento|pagar|quita|bloqueio por|devendo)/i;
+export const FORBIDDEN_PURPOSE = /(inadimpl|atras|cobran|d[ií]vida|recorr[eê]ncia|parcela|pagamento|pagar|quita|bloqueio por|devendo)/i;
 export function isForbiddenPurpose(purpose: string) {
     return FORBIDDEN_PURPOSE.test(purpose);
 }

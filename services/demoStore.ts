@@ -30,6 +30,13 @@ export interface DemoLoanRequest {
   adminNotes?: string;
   pixReceiptUrl?: string;
   supplementalDocRequest?: string;
+  supplementalRequestedAt?: string;
+  supplementalUploadedAt?: string;
+  supplementalPrompt?: string;
+  supplementalDocUrl?: string;
+  supplementalReviewStatus?: 'PENDING' | 'APPROVED' | 'REJECTED';
+  supplementalReviewReason?: string;
+  supplementalReviewedAt?: string;
   // Dados do formulário (Wizard)
   address?: string;
   city?: string;

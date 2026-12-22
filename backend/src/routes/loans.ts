@@ -474,7 +474,7 @@ loansRouter.put('/:loanId/admin-edit', requireAdmin, async (req: Request, res: R
         if (adminNotes !== undefined) data.adminNotes = adminNotes;
         if (dailyInstallmentAmount !== undefined && dailyInstallmentAmount !== '') {
             const v = parseFloat(dailyInstallmentAmount);
-            if (!Number.isFinite(v) || v < 0) { res.status(400).json({ error: 'Valor da parcela inválido' }); return; }
+            if (!Number.isFinite(v) || v < 0) { res.status(400).json({ error: 'Valor da recorrência inválido' }); return; }
             data.dailyInstallmentAmount = v;
         }
         if (nextPaymentDate) {
@@ -765,7 +765,7 @@ loansRouter.post('/:loanId/settle-all', requireAdmin, async (req: Request, res: 
             await tx.transaction.create({
                 data: {
                     type: 'IN',
-                    description: `Quitação total — ${loan.customer?.name || String(loanId).substring(0, 8)} (${pendingInstallments.length} parcelas)`,
+                    description: `Quitação total — ${loan.customer?.name || String(loanId).substring(0, 8)} (${pendingInstallments.length} recorrências)`,
                     amount: totalPaid,
                     category: 'PAYMENT',
                     date: now
@@ -872,7 +872,7 @@ loansRouter.put('/:loanId/installments/:installmentId/proof', requireAdmin, asyn
             await prisma.transaction.create({
                 data: {
                     type: 'IN',
-                    description: `Pagamento parcela - ${loan.id.substring(0, 8)}`,
+                    description: `Pagamento da recorrência - ${loan.id.substring(0, 8)}`,
                     amount: installment.amount,
                     category: 'PAYMENT',
                     date: new Date()
@@ -1219,8 +1219,8 @@ loansRouter.post('/:loanId/nivel-ouro', authenticate, async (req: Request, res: 
         );
         if (overdueInstallments.length > 0) {
             res.status(400).json({
-                error: 'Parcelas em atraso',
-                message: 'Você possui parcelas em atraso. Regularize sua situação para acessar o Nível Ouro Tubarão.'
+                error: 'Recorrências em atraso',
+                message: 'Você possui recorrências em atraso. Regularize sua situação para acessar o Nível Ouro Tubarão.'
             });
             return;
         }
@@ -1339,14 +1339,14 @@ Total: R$ ${totalAmount.toFixed(2)}`,
                 </div>
                 <div style="background: #111; padding: 20px; border-radius: 8px; margin-bottom: 20px;">
                     <p style="color: #D4AF37; font-weight: bold; margin-bottom: 15px;">Seu Novo Plano:</p>
-                    <p style="color: #aaa; margin: 5px 0;">Parcelas: <strong style="color: #fff;">5x de R$ ${newInstallmentValue.toFixed(2)}</strong></p>
+                    <p style="color: #aaa; margin: 5px 0;">Recorrências: <strong style="color: #fff;">5x de R$ ${newInstallmentValue.toFixed(2)}</strong></p>
                     <p style="color: #aaa; margin: 5px 0;">Total: <strong style="color: #fff;">R$ ${totalAmount.toFixed(2)}</strong></p>
-                    <p style="color: #aaa; margin: 5px 0;">Primeira parcela: <strong style="color: #fff;">${newInstallments[0].dueDate.toLocaleDateString('pt-BR')}</strong></p>
+                    <p style="color: #aaa; margin: 5px 0;">Primeira recorrência: <strong style="color: #fff;">${newInstallments[0].dueDate.toLocaleDateString('pt-BR')}</strong></p>
                 </div>
                 <div style="background: #1a1a00; border: 1px solid #D4AF37; border-radius: 8px; padding: 15px;">
                     <p style="color: #D4AF37; font-weight: bold; margin-bottom: 10px;">✨ Benefícios do Nível Ouro:</p>
                     <ul style="color: #fff; margin: 0; padding-left: 20px;">
-                        <li>Apenas 5 parcelas para quitar</li>
+                        <li>Apenas 5 recorrências para quitar</li>
                         <li>Condições especiais de pagamento</li>
                         <li>Reconhecimento pela sua disciplina</li>
                     </ul>
@@ -1459,7 +1459,7 @@ loansRouter.get('/:loanId/nivel-ouro/eligibility', authenticate, async (req: Req
         let reason = '';
         if (alreadyUsed) reason = 'Nível Ouro já foi utilizado neste contrato';
         else if (!isActive) reason = 'Contrato não está ativo';
-        else if (hasOverdue) reason = 'Existem parcelas em atraso';
+        else if (hasOverdue) reason = 'Existem recorrências em atraso';
         else if (!has12Payments) reason = `Você tem ${paidCount} pagamentos. Precisa de 12 pagamentos consecutivos`;
         else if (!allOnTime) reason = 'Os 12 pagamentos precisam ter sido feitos em dia';
 

@@ -54,7 +54,7 @@ export const SERVICE_TERMS = {
         color: 'yellow',
         conditions: [
             'Entrada obrigatória: R$ 2.000,00 (não reembolsável)',
-            'Parcelamento: 36 parcelas mensais de R$ 611,00',
+            'Parcelamento: 36 recorrências mensais de R$ 611,00',
             'Seguro obrigatório: R$ 150,00/mês',
             'Valor mensal total: R$ 761,00',
             'Moto permanece em nome da empresa até quitação',
@@ -68,7 +68,7 @@ export const SERVICE_TERMS = {
             'Selfie com Documento',
             'Comprovante de Renda',
         ],
-        checkboxText: `Declaro que li e compreendi todas as condições do financiamento próprio de motocicleta, incluindo a entrada de R$ 2.000,00, as 36 parcelas mensais de R$ 611,00, o seguro obrigatório de R$ 150,00 mensais, e estou ciente das penalidades, da possibilidade de busca e apreensão e da transferência do veículo somente após a quitação total.`,
+        checkboxText: `Declaro que li e compreendi todas as condições do financiamento próprio de motocicleta, incluindo a entrada de R$ 2.000,00, as 36 recorrências mensais de R$ 611,00, o seguro obrigatório de R$ 150,00 mensais, e estou ciente das penalidades, da possibilidade de busca e apreensão e da transferência do veículo somente após a quitação total.`,
     },
 
     GARANTIA: {

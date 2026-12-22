@@ -68,7 +68,7 @@ export const NotificationCenter: React.FC = () => {
 
         // Prioridade 2: Outras notificações
         if (text.includes('solicita')) return '/admin/requests';
-        if (text.includes('parcela') || text.includes('atraso') || text.includes('venc')) return '/admin/finance-hub';
+        if (text.includes('parcela') || text.includes('recorrência') || text.includes('atraso') || text.includes('venc')) return '/admin/finance-hub';
         if (text.includes('acesso') || text.includes('biometr') || text.includes('antifraude') || text.includes('risco')) return '/admin/security-hub';
 
         return '/admin';

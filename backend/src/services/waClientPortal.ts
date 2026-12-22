@@ -1,3 +1,5 @@
+import { recurrenceCount, recurrenceText } from './recurrence';
+import { supplementalUpload } from './supplementalReview';
 import { randomBytes } from 'node:crypto';
 import { saveBufferToStorage } from './storageService';
 import { APP_URL } from './waHelp';
@@ -192,9 +194,12 @@ export async function portalRequests(
         const title = profileLabels[r.profileType] || r.profileType || 'Solicitação';
         const st = label[r.status] || r.status;
         const val = r.approvedAmount ? `${brl(r.approvedAmount)} (solicitado ${brl(r.amount)})` : r.amount ? brl(r.amount) : '';
-        const inst = r.installments ? ` · ${r.installments}x` : '';
-        const extra = r.status === 'WAITING_DOCS' && r.supplementalDescription
-            ? `\n   📌 Pedido da análise: _${String(r.supplementalDescription).slice(0, 180)}_`
+        const inst = r.installments ? ` · ${recurrenceCount(r.installments)}` : '';
+        const prompt = r.supplementalPrompt || r.supplementalDescription;
+        const extra = r.status === 'WAITING_DOCS' && r.supplementalReviewStatus === 'REJECTED'
+            ? '\n   Documentos reprovados. Consulte o motivo e reenvie pelo aplicativo.'
+            : r.status === 'WAITING_DOCS' && prompt && !/^\s*[\[{]/.test(prompt)
+            ? `\n   📌 Pedido da análise: _${String(prompt).slice(0, 180)}_`
             : r.status === 'PENDING_ACCEPTANCE' && r.approvedAmount
                 ? `\n   💰 Proposta liberada: *${brl(r.approvedAmount)}*${inst} — toque abaixo para aceitar`
                 : '';
@@ -308,7 +313,7 @@ export async function acceptCounterofferFromBot(owner: VerifiedOwner, requestId:
         data: { userId: owner.user.id, userName: owner.user.name, action: 'WA_BOT_COUNTEROFFER_ACCEPTED', entity: 'LOAN_REQUEST', entityId: request.id, details: `valor=${approvedAmount}` },
     }).catch(() => {});
 
-    await send({ text: `🎉 *Proposta aceita com sucesso!*\n\nValor aprovado: *${brl(approvedAmount)}* (${installmentsCount}x).\nSeu contrato foi ativado e nossa equipe dará sequência à liberação.` });
+    await send({ text: `🎉 *Proposta aceita com sucesso!*\n\nValor aprovado: *${brl(approvedAmount)}* (${recurrenceCount(installmentsCount)}).\nSeu contrato foi ativado e nossa equipe dará sequência à liberação.` });
     return menuFn();
 }
 
@@ -336,10 +341,11 @@ export async function uploadSupplementalFromBot(
         return menuFn();
     }
     const url = await saveBufferToStorage(Buffer.from(media.data, 'base64'), mime, `solicitacoes/${owner.user.id}`, 'whatsapp-suplementar');
-    await db.loanRequest.update({
-        where: { id: reqRow.id },
-        data: { supplementalDocUrl: url, supplementalUploadedAt: new Date(), status: 'PENDING' },
+    const saved = await db.loanRequest.updateMany({
+        where: { id: reqRow.id, userId: owner.user.id, status: 'WAITING_DOCS', updatedAt: reqRow.updatedAt },
+        data: supplementalUpload(url),
     });
+    if (saved.count !== 1) return send({text:'O pedido mudou. Consulte Minhas solicitações antes de reenviar.'});
     await db.notification?.create?.({
         data: { title: '📄 Documento Adicional Recebido', message: `${reqRow.clientName || owner.user.name} enviou o documento solicitado via WhatsApp.`, type: 'DOCS_UPLOADED', requestId: reqRow.id },
     }).catch(() => {});
@@ -465,7 +471,7 @@ export async function portalOffersAndGold(owner: VerifiedOwner, s: any, db: any,
             const monthlyInterest = parseFloat(rateRow?.value || '300');
             const newInst = monthlyInterest + Number(goldLoan.amount) / 5;
             s.data.goldLoanId = goldLoan.id;
-            blocks.push(`🟢 *Nível Ouro Tubarão liberado!*\nVocê completou 12 pagamentos em dia e pode quitar seu contrato de ${brl(goldLoan.amount)} em *5 parcelas fixas de ${brl(newInst)}*.`);
+            blocks.push(`🟢 *Nível Ouro Tubarão liberado!*\nVocê completou 12 pagamentos em dia e pode quitar seu contrato de ${brl(goldLoan.amount)} em *5 recorrências fixas de ${brl(newInst)}*.`);
             actions.unshift({ id: 'gold:ask', title: '🟢 Ativar Nível Ouro' });
         } else if (activeLoans.length) {
             const paidCount = (activeLoans[0].installments || []).filter((i: any) => i.status === 'PAID').length;
@@ -522,7 +528,7 @@ export async function activateGoldFromBot(owner: VerifiedOwner, loanId: string, 
         data: { userId: owner.user.id, userName: owner.user.name, action: 'WA_BOT_NIVEL_OURO_ACTIVATED', entity: 'LOAN', entityId: loan.id, details: `5x ${newInstallmentValue}` },
     }).catch(() => {});
 
-    await send({ text: `🟢 *Nível Ouro Tubarão ativado!*\n\nNovo plano do contrato: *5 parcelas de ${brl(newInstallmentValue)}* (total ${brl(totalAmount)}).\nVocê já pode acompanhar e pagar pelo menu *Quanto devo?* ou *Pagar com Pix*.` });
+    await send({ text: `🟢 *Nível Ouro Tubarão ativado!*\n\nNovo plano do contrato: *5 recorrências de ${brl(newInstallmentValue)}* (total ${brl(totalAmount)}).\nVocê já pode acompanhar e pagar pelo menu *Quanto devo?* ou *Pagar com Pix*.` });
     return menuFn();
 }
 
@@ -594,7 +600,7 @@ export async function portalAccount(owner: VerifiedOwner, waPhone: string, s: an
     ];
 
     if (notifs.length) {
-        lines.push('', '🔔 *Últimos avisos da sua conta:*', ...notifs.map((n: any) => `• (${dt(n.created_at || n.createdAt || new Date())}) *${n.title}*: ${String(n.message || '').slice(0, 140)}`));
+        lines.push('', '🔔 *Últimos avisos da sua conta:*', ...notifs.map((n: any) => `• (${dt(n.created_at || n.createdAt || new Date())}) *${recurrenceText(n.title)}*: ${recurrenceText(String(n.message || '')).slice(0, 140)}`));
     } else {
         lines.push('', '🔔 Nenhum aviso pendente na sua conta.');
     }

@@ -286,7 +286,7 @@ export const PermissionGate: React.FC<PermissionGateProps> = ({ children, requir
         : (step === 'location' ? 'Permita a localização' : 'Permita as notificações');
     const why = step === 'location'
         ? 'Para proteger sua conta contra fraudes, confirmamos de onde vem o acesso. Para continuar é necessário permitir.'
-        : 'Avisamos por aqui sobre aprovação, vencimento e pagamento das parcelas. Para continuar é necessário permitir.';
+        : 'Avisamos por aqui sobre aprovação, vencimento e pagamento das recorrências. Para continuar é necessário permitir.';
     const ask = step === 'location' ? askLocation : askNotification;
     const label = step === 'location' ? 'localização' : 'notificações';
 

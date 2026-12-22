@@ -69,7 +69,7 @@ export async function runPhoneCollection(deps: CollectionDeps) {
         } catch { skipped++; continue; }
         const customer = await prisma.customer.findUnique({ where: { id: inst.sale.customerId } });
         const text = messageFor(stage, {
-            name: customer?.name || '', label: inst.kind === 'DOWN_PAYMENT' ? 'entrada' : `parcela ${inst.number}`,
+            name: customer?.name || '', label: inst.kind === 'DOWN_PAYMENT' ? 'entrada' : `recorrência ${inst.number}`,
             amount: ((inst.amountCents - inst.paidCents) / 100).toFixed(2).replace('.', ','),
             due: new Date(inst.dueDate).toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' }),
             link: `${deps.appUrl.replace(/\/$/, '')}/#/client/financiamento-celulares`,
@@ -80,7 +80,7 @@ export async function runPhoneCollection(deps: CollectionDeps) {
             await prisma.phoneSale.update({ where: { id: inst.saleId }, data: { status: 'in_collection' } });
         }
         if (stage === 'HUMAN_HANDOFF') {
-            await deps.notifyAdmins('📱 Celular: cobrança para atendimento humano', `${customer?.name || 'Cliente'} — ${inst.kind === 'DOWN_PAYMENT' ? 'entrada' : `parcela ${inst.number}`} em atraso.`);
+            await deps.notifyAdmins('📱 Celular: cobrança para atendimento humano', `${customer?.name || 'Cliente'} — ${inst.kind === 'DOWN_PAYMENT' ? 'entrada' : `recorrência ${inst.number}`} em atraso.`);
         }
         if (ok) sent++;
     }

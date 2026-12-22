@@ -1,3 +1,4 @@
+import { recurrenceCount } from '../../utils/recurrence';
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Calculator, ShieldCheck, Zap, ArrowRight, DollarSign } from 'lucide-react';
@@ -97,7 +98,7 @@ export const Home: React.FC = () => {
 
                 <div>
                   <label className="block text-[#D4AF37] mb-2 font-semibold">Em quantas vezes?</label>
-                  <div className="text-4xl font-bold mb-4">{installments}x</div>
+                  <div className="text-4xl font-bold mb-4">{recurrenceCount(installments)}</div>
                   <input 
                     type="range" 
                     min="3" 

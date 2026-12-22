@@ -1,4 +1,5 @@
-﻿
+﻿import { recurrenceCount } from '../../utils/recurrence';
+
 
 import React, { useState, useEffect, useRef } from 'react';
 import ReactDOM from 'react-dom';
@@ -470,7 +471,7 @@ export const Customers: React.FC = () => {
         const msg = `Olá ${selectedCustomer.name.split(' ')[0]}! 🦈\n\n` +
           `Temos uma oferta especial para você:\n\n` +
           `💰 *Valor:* R$ ${installmentOffer.amount.toLocaleString('pt-BR')}\n` +
-          `📅 *Parcelas:* ${installmentOffer.installments}x de R$ ${installmentOffer.installmentValue.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}\n` +
+          `📅 *Pagamento:* ${recurrenceCount(installmentOffer.installments)} de R$ ${installmentOffer.installmentValue.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}\n` +
           `📊 *Taxa:* ${installmentOffer.interestRate}% a.m.\n` +
           `💵 *Total:* R$ ${installmentOffer.totalAmount.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}\n` +
           `⏰ *Válido até:* ${expiresDate}\n\n` +
@@ -481,7 +482,7 @@ export const Customers: React.FC = () => {
 
       setSending(false);
       setInstallmentOfferOpen(false);
-      addToast(isEditingOffer ? 'Oferta atualizada!' : `Oferta de ${installmentOffer.installments}x R$ ${installmentOffer.installmentValue.toFixed(2)} enviada para ${selectedCustomer.name}!`, 'success');
+      addToast(isEditingOffer ? 'Oferta atualizada!' : `Oferta de ${recurrenceCount(installmentOffer.installments)} de R$ ${installmentOffer.installmentValue.toFixed(2)} enviada para ${selectedCustomer.name}!`, 'success');
       loadCustomers();
     } catch (error) {
       setSending(false);
@@ -1244,7 +1245,7 @@ export const Customers: React.FC = () => {
 
               {/* Parcelas */}
               <div>
-                <label className="text-xs text-zinc-500 uppercase font-bold mb-1 block">Parcelas</label>
+                <label className="text-xs text-zinc-500 uppercase font-bold mb-1 block">Recorrências</label>
                 <div className="grid grid-cols-4 gap-1.5">
                   {[2, 3, 4, 6, 8, 10, 12, 24].map((num) => (
                     <button
@@ -1303,9 +1304,9 @@ export const Customers: React.FC = () => {
                     <p className="text-white font-bold">R$ {installmentOffer.totalAmount.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>
                   </div>
                   <div>
-                    <p className="text-zinc-500 text-xs">Parcela</p>
+                    <p className="text-zinc-500 text-xs">Recorrência</p>
                     <p className="text-emerald-400 font-bold">
-                      {installmentOffer.installments}x R$ {installmentOffer.installmentValue.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+                      {recurrenceCount(installmentOffer.installments)} de R$ {installmentOffer.installmentValue.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
                     </p>
                   </div>
                 </div>
@@ -2099,7 +2100,7 @@ const HistoryModal: React.FC<{ customer: any; loading: boolean; onClose: () => v
                             if (mode === 'PARCELAS') {
                               const paid = countAmortizingPaid(loan.installments);
                               const total = loan.totalInstallments || loan.installmentsCount || loan.installments?.length;
-                              return <Field label="Parcelas" value={`${paid}/${total ?? '—'} pagas`} />;
+                              return <Field label="Recorrências" value={`${paid}/${total ?? '—'} pagas`} />;
                             }
                             if (mode === 'SALDO_JUROS') {
                               return <Field label="Juros do mês" value={INTEREST_STATE_LABEL[getInterestState(loan.installments)]} />;
@@ -2111,11 +2112,11 @@ const HistoryModal: React.FC<{ customer: any; loading: boolean; onClose: () => v
                         </div>
                         {loan.installments && loan.installments.length > 0 && (
                           <div>
-                            <p className="text-zinc-500 text-xs mb-2">Parcelas</p>
+                            <p className="text-zinc-500 text-xs mb-2">Recorrências</p>
                             <div className="space-y-1 max-h-48 overflow-y-auto">
                               {loan.installments.map((inst: any, idx: number) => (
                                 <div key={idx} className="flex items-center justify-between bg-black rounded-lg p-2 text-xs">
-                                  <span className="text-zinc-400">Parc. {inst.installmentNumber || idx + 1} — {fmtDate(inst.dueDate)}</span>
+                                  <span className="text-zinc-400">Recorrência {inst.installmentNumber || idx + 1} — {fmtDate(inst.dueDate)}</span>
                                   <span className="text-white">{fmt(inst.amount)}</span>
                                   <span className={`px-2 py-0.5 rounded font-bold ${inst.status === 'PAID' ? 'bg-green-900/50 text-green-400' : inst.status === 'CANCELLED' ? 'bg-zinc-700 text-zinc-400' : 'bg-yellow-900/50 text-yellow-400'}`}>{inst.status}</span>
                                 </div>
@@ -2146,7 +2147,7 @@ const HistoryModal: React.FC<{ customer: any; loading: boolean; onClose: () => v
                         <div className="grid grid-cols-2 md:grid-cols-3 gap-2 text-sm">
                           <Field label="Valor Solicitado" value={fmt(req.amount)} />
                           <Field label="Valor Aprovado" value={req.approvedAmount ? fmt(req.approvedAmount) : null} />
-                          <Field label="Parcelas" value={req.installments} />
+                          <Field label="Recorrências" value={req.installments} />
                           <Field label="Tipo de Perfil" value={req.profileType} />
                           <Field label="Vencimento Preferido" value={req.preferredDueDay ? `Dia ${req.preferredDueDay}` : null} />
                           <Field label="Renda Mensal" value={req.monthlyIncome ? fmt(req.monthlyIncome) : null} />

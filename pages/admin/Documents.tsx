@@ -1,4 +1,5 @@
-﻿// 📄 Document Generator - Contratos, Recibos e Declarações com Assinatura Digital
+﻿import { recurrenceCount } from '../../utils/recurrence';
+// 📄 Document Generator - Contratos, Recibos e Declarações com Assinatura Digital
 import React, { useState, useEffect, useRef } from 'react';
 import {
     FileText, Download, Printer, Eye, Receipt as ReceiptIcon, Award, FileCheck,
@@ -448,7 +449,7 @@ export const DocumentsPage: React.FC = () => {
                             </p>
                             <div className="flex flex-wrap gap-1 mb-4">
                                 {template.variables.slice(0, 5).map(v => (
-                                    <span key={v} className="text-[10px] bg-zinc-800 text-zinc-500 px-2 py-0.5 rounded font-mono">{v}</span>
+                                    <span key={v} className="text-[10px] bg-zinc-800 text-zinc-500 px-2 py-0.5 rounded font-mono">{v === '{parcelas}' ? '{recorrencias}' : v}</span>
                                 ))}
                                 {template.variables.length > 5 && (
                                     <span className="text-[10px] text-zinc-500">+{template.variables.length - 5}</span>
@@ -665,7 +666,7 @@ export const DocumentsPage: React.FC = () => {
                                             return customer;
                                         }).map(l => (
                                             <option key={l.id} value={l.id}>
-                                                R$ {l.amount.toLocaleString()} - {l.installments.length}x
+                                                R$ {l.amount.toLocaleString()} - {recurrenceCount(l.installments.length)}
                                             </option>
                                         ))}
                                     </select>
@@ -797,7 +798,7 @@ export const DocumentsPage: React.FC = () => {
                             <div className="bg-blue-900/20 border border-blue-500/30 rounded-xl p-4">
                                 <h4 className="text-blue-400 font-bold text-sm mb-2">💡 Variáveis Disponíveis</h4>
                                 <div className="flex flex-wrap gap-2">
-                                    {['{nome}', '{cpf}', '{endereco}', '{telefone}', '{valor}', '{parcelas}', '{taxa}', '{data}', '{vencimento}'].map(v => (
+                                    {['{nome}', '{cpf}', '{endereco}', '{telefone}', '{valor}', '{recorrencias}', '{taxa}', '{data}', '{vencimento}'].map(v => (
                                         <code key={v} className="text-xs bg-blue-900/30 text-blue-300 px-2 py-1 rounded">{v}</code>
                                     ))}
                                 </div>

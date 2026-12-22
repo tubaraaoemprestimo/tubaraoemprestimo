@@ -25,12 +25,12 @@ pixRouter.post('/generate/:installmentId', async (req: Request, res: Response) =
         });
 
         if (!installment) {
-            res.status(404).json({ error: 'Parcela não encontrada' });
+            res.status(404).json({ error: 'Recorrência não encontrada' });
             return;
         }
 
         if (installment.status !== 'OPEN') {
-            res.status(400).json({ error: 'Parcela não está mais pendente' });
+            res.status(400).json({ error: 'Recorrência não está mais pendente' });
             return;
         }
 

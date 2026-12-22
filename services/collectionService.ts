@@ -32,7 +32,7 @@ export const DEFAULT_TEMPLATES = {
         daysOffset: -3,
         template: `Olá {nome}! 🦈
 
-Lembrete: Sua parcela de *R$ {valor}* vence em *{data_vencimento}*.
+Lembrete: Sua recorrência de *R$ {valor}* vence em *{data_vencimento}*.
 
 Para sua comodidade, o Pix já está disponível no app. Evite juros e multas!
 
@@ -43,7 +43,7 @@ Tubarão Empréstimos - Crédito Rápido e Seguro 💰`
         daysOffset: -1,
         template: `Olá {nome}! ⚠️
 
-Sua parcela de *R$ {valor}* vence *amanhã* ({data_vencimento}).
+Sua recorrência de *R$ {valor}* vence *amanhã* ({data_vencimento}).
 
 Acesse seu app para pagar via Pix e evitar encargos.
 
@@ -54,7 +54,7 @@ Tubarão Empréstimos 🦈`
         daysOffset: 0,
         template: `Olá {nome}! 📅
 
-Hoje é o dia! Sua parcela de *R$ {valor}* vence hoje.
+Hoje é o dia! Sua recorrência de *R$ {valor}* vence hoje.
 
 Pague agora pelo app e mantenha seu score em dia! ✅
 
@@ -65,7 +65,7 @@ Tubarão Empréstimos 🦈`
         daysOffset: 1,
         template: `Olá {nome},
 
-Sua parcela de *R$ {valor}* venceu ontem e ainda não identificamos o pagamento.
+Sua recorrência de *R$ {valor}* venceu ontem e ainda não identificamos o pagamento.
 
 Evite juros e multas! Regularize pelo app agora.
 
@@ -76,7 +76,7 @@ Tubarão Empréstimos 🦈`
         daysOffset: 3,
         template: `{nome}, tudo bem?
 
-Identificamos que sua parcela de *R$ {valor}* está em atraso há 3 dias.
+Identificamos que sua recorrência de *R$ {valor}* está em atraso há 3 dias.
 
 Entre em contato conosco para negociar e evitar maiores encargos.
 
@@ -89,7 +89,7 @@ Tubarão Empréstimos 🦈`
         daysOffset: 7,
         template: `⚠️ ATENÇÃO {nome}
 
-Sua parcela de *R$ {valor}* está em atraso há 7 dias.
+Sua recorrência de *R$ {valor}* está em atraso há 7 dias.
 
 Precisamos regularizar sua situação. Entre em contato URGENTE para negociar.
 

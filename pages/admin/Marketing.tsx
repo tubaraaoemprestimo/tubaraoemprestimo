@@ -441,7 +441,7 @@ export const Marketing: React.FC = () => {
                                             {camp.active ? 'Ativa' : 'Inativa'}
                                         </span>
                                         <span className="px-2 py-1 rounded text-[10px] font-bold uppercase bg-black/80 text-white border border-zinc-700">
-                                            {camp.frequency === 'ONCE' ? '1x' : camp.frequency === 'DAILY' ? 'Diário' : 'Sempre'}
+                                            {camp.frequency === 'ONCE' ? 'Uma vez' : camp.frequency === 'DAILY' ? 'Diário' : 'Sempre'}
                                         </span>
                                     </div>
                                 </div>

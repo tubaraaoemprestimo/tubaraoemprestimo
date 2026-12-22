@@ -1,3 +1,4 @@
+import { recurrenceCount } from '../utils/recurrence';
 
 import React, { useState, useEffect } from 'react';
 import { DollarSign, Clock, AlertTriangle, CheckCircle, RefreshCw, Send } from 'lucide-react';
@@ -64,8 +65,8 @@ export const TodayFinancialDashboard: React.FC = () => {
     if (!phone) { addToast('Cliente sem telefone cadastrado', 'warning'); return; }
     setSendingTo(phone);
     const msg = type === 'due'
-      ? `Olá ${name.split(' ')[0]}! 🦈 Lembrete: sua parcela de *${fmt(amount)}* vence hoje. Evite multas e juros.\n\nSe já pagou, desconsidere esta mensagem. ✅`
-      : `Olá ${name.split(' ')[0]}! 🦈 Identificamos que sua parcela de *${fmt(amount)}* está em atraso há *${daysOverdue} dias*.\n\nEntre em contato para evitar encargos adicionais. 📞`;
+      ? `Olá ${name.split(' ')[0]}! 🦈 Lembrete: sua recorrência de *${fmt(amount)}* vence hoje. Evite multas e juros.\n\nSe já pagou, desconsidere esta mensagem. ✅`
+      : `Olá ${name.split(' ')[0]}! 🦈 Identificamos que sua recorrência de *${fmt(amount)}* está em atraso há *${daysOverdue} dias*.\n\nEntre em contato para evitar encargos adicionais. 📞`;
 
     const ok = await whatsappService.sendMessage(phone, msg);
     setSendingTo(null);
@@ -110,7 +111,7 @@ export const TodayFinancialDashboard: React.FC = () => {
             <p className="text-xs text-yellow-400 font-bold uppercase">Cobrança Hoje</p>
           </div>
           <p className="text-2xl font-bold text-white">{fmt(summary.totalDueToday)}</p>
-          <p className="text-xs text-zinc-500 mt-1">{summary.installmentsDueCount} parcela(s)</p>
+          <p className="text-xs text-zinc-500 mt-1">{recurrenceCount(summary.installmentsDueCount)}</p>
         </div>
 
         <div className="bg-blue-900/20 border border-blue-700/40 rounded-xl p-4">
@@ -145,7 +146,7 @@ export const TodayFinancialDashboard: React.FC = () => {
       {summary.installmentsDueToday.length > 0 && (
         <div>
           <h3 className="text-sm font-bold text-yellow-400 mb-3 flex items-center gap-2">
-            <Clock size={14} /> Parcelas Vencendo Hoje
+            <Clock size={14} /> Recorrências Vencendo Hoje
           </h3>
           <div className="space-y-2">
             {summary.installmentsDueToday.map(inst => (

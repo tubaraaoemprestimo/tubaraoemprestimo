@@ -81,14 +81,14 @@ collectionsRouter.post('/dispatch', async (req: Request, res: Response) => {
 
             if (type === 'due_soon') {
                 title = '⏰ Lembrete de Pagamento';
-                message = `Sua parcela de ${formattedAmount} vence em ${dueDate} (3 dias).`;
-                subject = `⏰ Parcela vence em 3 dias — ${formattedAmount}`;
-                waMessage = `⏰ *Lembrete de Pagamento*\n\nOlá, ${customer.name.split(' ')[0]}!\n\nSua parcela de *${formattedAmount}* vence em *${dueDate}* (3 dias).${pixKey ? `\n\n📱 *Chave PIX:* ${pixKey}` : ''}\n\nAcesse o app para mais detalhes.\n\n_Tubarão Empréstimos 🦈_`;
+                message = `Sua recorrência de ${formattedAmount} vence em ${dueDate} (3 dias).`;
+                subject = `⏰ Recorrência vence em 3 dias — ${formattedAmount}`;
+                waMessage = `⏰ *Lembrete de Pagamento*\n\nOlá, ${customer.name.split(' ')[0]}!\n\nSua recorrência de *${formattedAmount}* vence em *${dueDate}* (3 dias).${pixKey ? `\n\n📱 *Chave PIX:* ${pixKey}` : ''}\n\nAcesse o app para mais detalhes.\n\n_Tubarão Empréstimos 🦈_`;
 
                 htmlContent = `
                     <h2 style="color:#FFD700;">⏰ Lembrete de Pagamento</h2>
                     <p>Olá, <strong>${customer.name}</strong>!</p>
-                    <p>Sua parcela de <strong style="color:#D4AF37;">${formattedAmount}</strong> vence em <strong>${dueDate}</strong> (3 dias).</p>
+                    <p>Sua recorrência de <strong style="color:#D4AF37;">${formattedAmount}</strong> vence em <strong>${dueDate}</strong> (3 dias).</p>
                     ${pixKey ? `<div style="background:#111;border:1px solid #333;border-radius:8px;padding:15px;margin:15px 0;">
                       <p style="margin:5px 0;color:#ccc;"><strong style="color:#D4AF37;">Chave PIX:</strong> ${pixKey}</p>
                     </div>` : ''}
@@ -97,15 +97,15 @@ collectionsRouter.post('/dispatch', async (req: Request, res: Response) => {
                     </div>
                 `;
             } else if (type === 'due_today') {
-                title = '⚠️ Parcela Vence HOJE!';
-                message = `Sua parcela de ${formattedAmount} vence HOJE.`;
-                subject = `⚠️ Parcela vence HOJE — ${formattedAmount}`;
-                waMessage = `⚠️ *PARCELA VENCE HOJE!*\n\nOlá, ${customer.name.split(' ')[0]}!\n\nSua parcela de *${formattedAmount}* vence *HOJE*.${pixKey ? `\n\n📱 *Chave PIX:* ${pixKey}` : ''}\n\nEvite juros e multas pagando em dia.\n\nAcesse o app para mais detalhes.\n\n_Tubarão Empréstimos 🦈_`;
+                title = '⚠️ Recorrência Vence HOJE!';
+                message = `Sua recorrência de ${formattedAmount} vence HOJE.`;
+                subject = `⚠️ Recorrência vence HOJE — ${formattedAmount}`;
+                waMessage = `⚠️ *RECORRÊNCIA VENCE HOJE!*\n\nOlá, ${customer.name.split(' ')[0]}!\n\nSua recorrência de *${formattedAmount}* vence *HOJE*.${pixKey ? `\n\n📱 *Chave PIX:* ${pixKey}` : ''}\n\nEvite juros e multas pagando em dia.\n\nAcesse o app para mais detalhes.\n\n_Tubarão Empréstimos 🦈_`;
 
                 htmlContent = `
-                    <h2 style="color:#FF6B6B;">⚠️ Parcela Vence HOJE!</h2>
+                    <h2 style="color:#FF6B6B;">⚠️ Recorrência Vence HOJE!</h2>
                     <p>Olá, <strong>${customer.name}</strong>!</p>
-                    <p>Sua parcela de <strong style="color:#FF6B6B;">${formattedAmount}</strong> vence <strong>HOJE</strong>.</p>
+                    <p>Sua recorrência de <strong style="color:#FF6B6B;">${formattedAmount}</strong> vence <strong>HOJE</strong>.</p>
                     ${pixKey ? `<div style="background:#111;border:1px solid #333;border-radius:8px;padding:15px;margin:15px 0;">
                       <p style="margin:5px 0;color:#ccc;"><strong style="color:#D4AF37;">Chave PIX:</strong> ${pixKey}</p>
                     </div>` : ''}
@@ -116,15 +116,15 @@ collectionsRouter.post('/dispatch', async (req: Request, res: Response) => {
                 `;
             } else { // overdue
                 const daysOverdue = Math.floor((Date.now() - new Date(installment.dueDate).getTime()) / (1000 * 60 * 60 * 24));
-                title = `🚨 Parcela ATRASADA — ${daysOverdue} dias`;
-                message = `Sua parcela de ${formattedAmount} venceu em ${dueDate} e está com ${daysOverdue} dia(s) de atraso.`;
-                subject = `🚨 Parcela ATRASADA (${daysOverdue} dias) — ${formattedAmount}`;
-                waMessage = `🚨 *PARCELA ATRASADA*\n\nOlá, ${customer.name.split(' ')[0]}!\n\nSua parcela de *${formattedAmount}* venceu em *${dueDate}* (${daysOverdue} dia${daysOverdue > 1 ? 's' : ''} de atraso).${pixKey ? `\n\n📱 *Chave PIX:* ${pixKey}` : ''}\n\n⚠️ Juros e multas estão sendo aplicados.\n\nRegularize pelo app ou entre em contato.\n\n_Tubarão Empréstimos 🦈_`;
+                title = `🚨 Recorrência ATRASADA — ${daysOverdue} dias`;
+                message = `Sua recorrência de ${formattedAmount} venceu em ${dueDate} e está com ${daysOverdue} dia(s) de atraso.`;
+                subject = `🚨 Recorrência ATRASADA (${daysOverdue} dias) — ${formattedAmount}`;
+                waMessage = `🚨 *RECORRÊNCIA ATRASADA*\n\nOlá, ${customer.name.split(' ')[0]}!\n\nSua recorrência de *${formattedAmount}* venceu em *${dueDate}* (${daysOverdue} dia${daysOverdue > 1 ? 's' : ''} de atraso).${pixKey ? `\n\n📱 *Chave PIX:* ${pixKey}` : ''}\n\n⚠️ Juros e multas estão sendo aplicados.\n\nRegularize pelo app ou entre em contato.\n\n_Tubarão Empréstimos 🦈_`;
 
                 htmlContent = `
-                    <h2 style="color:#FF0000;">🚨 Parcela ATRASADA — ${daysOverdue} dias</h2>
+                    <h2 style="color:#FF0000;">🚨 Recorrência ATRASADA — ${daysOverdue} dias</h2>
                     <p>Olá, <strong>${customer.name}</strong>!</p>
-                    <p>Sua parcela de <strong style="color:#FF0000;">${formattedAmount}</strong> venceu em <strong>${dueDate}</strong> e está com <strong>${daysOverdue} dia${daysOverdue > 1 ? 's' : ''} de atraso</strong>.</p>
+                    <p>Sua recorrência de <strong style="color:#FF0000;">${formattedAmount}</strong> venceu em <strong>${dueDate}</strong> e está com <strong>${daysOverdue} dia${daysOverdue > 1 ? 's' : ''} de atraso</strong>.</p>
                     <p style="color:#FF0000;"><strong>⚠️ Juros e multas estão sendo aplicados diariamente.</strong></p>
                     ${pixKey ? `<div style="background:#111;border:1px solid #333;border-radius:8px;padding:15px;margin:15px 0;">
                       <p style="margin:5px 0;color:#ccc;"><strong style="color:#D4AF37;">Chave PIX:</strong> ${pixKey}</p>

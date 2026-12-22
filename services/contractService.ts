@@ -82,7 +82,7 @@ const getDefaultTemplates = (): ContractTemplateExtended[] => [
         name: 'Contrato de Empréstimo Padrão',
         type: 'LOAN',
         content: '',
-        variables: ['{nome}', '{cpf}', '{endereco}', '{valor}', '{parcelas}', '{taxa}', '{vencimento}', '{data}'],
+        variables: ['{nome}', '{cpf}', '{endereco}', '{valor}', '{recorrencias}', '{taxa}', '{vencimento}', '{data}'],
         isDefault: true,
         requiresSignature: true,
         validityDays: 365,
@@ -100,15 +100,15 @@ const getDefaultTemplates = (): ContractTemplateExtended[] => [
             },
             {
                 title: 'CONDIÇÕES DE PAGAMENTO',
-                content: `O valor do empréstimo será pago em **{parcelas} parcelas** mensais e consecutivas de **R$ {valor_parcela}** cada, com vencimento todo dia **{dia_vencimento}** de cada mês, iniciando em **{primeiro_vencimento}**.
+                content: `O valor do empréstimo será pago em **{recorrencias} recorrências** mensais e consecutivas de **R$ {valor_parcela}** cada, com vencimento todo dia **{dia_vencimento}** de cada mês, iniciando em **{primeiro_vencimento}**.
 
 A taxa de juros aplicada é de **{taxa}% ao mês**, conforme acordado entre as partes.`
             },
             {
                 title: 'MORA E INADIMPLÊNCIA',
-                content: `Em caso de atraso no pagamento de qualquer parcela, incidirá multa de **2% (dois por cento)** sobre o valor da parcela em atraso, acrescida de juros de mora de **1% ao mês**, calculados pro rata die.
+                content: `Em caso de atraso no pagamento de qualquer recorrência, incidirá multa de **2% (dois por cento)** sobre o valor da recorrência em atraso, acrescida de juros de mora de **1% ao mês**, calculados pro rata die.
 
-A falta de pagamento de **3 (três) parcelas consecutivas** caracteriza inadimplência, podendo o CREDOR considerar vencidas antecipadamente todas as demais parcelas e tomar as medidas legais cabíveis para cobrança do débito.`
+A falta de pagamento de **3 (três) recorrências consecutivas** caracteriza inadimplência, podendo o CREDOR considerar vencidas antecipadamente todas as demais recorrências e tomar as medidas legais cabíveis para cobrança do débito.`
             },
             {
                 title: 'DISPOSIÇÕES GERAIS',
@@ -137,7 +137,7 @@ E por estarem assim justos e contratados, firmam o presente instrumento em 2 (du
             },
             {
                 title: 'NOVAS CONDIÇÕES',
-                content: `O novo saldo devedor será pago em **{novas_parcelas} parcelas** mensais de **R$ {valor_nova_parcela}** cada.`
+                content: `O novo saldo devedor será pago em **{novas_parcelas} recorrências** mensais de **R$ {valor_nova_parcela}** cada.`
             }
         ]
     }
@@ -200,6 +200,7 @@ export const contractService = {
             '{valor}': loan.amount.toLocaleString('pt-BR', { minimumFractionDigits: 2 }),
             '{valor_extenso}': numberToWords(loan.amount),
             '{parcelas}': loan.installments.length.toString(),
+            '{recorrencias}': loan.installments.length.toString(),
             '{valor_parcela}': (loan.amount / loan.installments.length).toLocaleString('pt-BR', { minimumFractionDigits: 2 }),
             '{taxa}': loan.interestRate?.toString() || '5',
             '{dia_vencimento}': new Date(loan.installments[0]?.dueDate || new Date()).getDate().toString(),
@@ -217,6 +218,7 @@ export const contractService = {
             Object.entries(variables).forEach(([key, value]) => {
                 content = content.replace(new RegExp(key.replace(/[{}]/g, '\\$&'), 'g'), value);
             });
+            content = content.replace(/\b1 recorrências mensais e consecutivas\b/g, '1 recorrência mensal').replace(/\b1 recorrências\*\* mensais e consecutivas\b/g, '1 recorrência** mensal').replace(/\b1 recorrências\*\* mensais\b/g, '1 recorrência** mensal');
             return `## ${section.title}\n\n${content}`;
         }).join('\n\n---\n\n');
 

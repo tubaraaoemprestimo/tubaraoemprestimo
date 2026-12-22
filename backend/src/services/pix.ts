@@ -207,7 +207,7 @@ export async function generateInstallmentPixData(
         amount: amount,
         txid,
         description: installmentNumber
-            ? `Pagamento parcela ${installmentNumber} - Tubarão Empréstimos`
+            ? `Pagamento recorrência ${installmentNumber} - Tubarão Empréstimos`
             : `Pagamento - Tubarão Empréstimos`
     };
 

@@ -163,7 +163,7 @@ export const reportService = {
       { key: 'cpf', label: 'CPF' },
       { key: 'phone', label: 'Telefone' },
       { key: 'amountFormatted', label: 'Valor' },
-      { key: 'installments', label: 'Parcelas' },
+      { key: 'installments', label: 'Recorrências' },
       { key: 'statusLabel', label: 'Status' },
       { key: 'dateFormatted', label: 'Data' }
     ];
@@ -261,7 +261,7 @@ export const reportService = {
       { key: 'id', label: 'ID' },
       { key: 'amountFormatted', label: 'Valor Original' },
       { key: 'remainingFormatted', label: 'Saldo Devedor' },
-      { key: 'installmentsCount', label: 'Parcelas' },
+      { key: 'installmentsCount', label: 'Recorrências' },
       { key: 'paidInstallments', label: 'Pagas / Saldo' },
       { key: 'statusLabel', label: 'Status' },
       { key: 'startDateFormatted', label: 'Início' }
@@ -360,11 +360,11 @@ export const reportService = {
     const totalPaid = filtered.filter(i => i.status === 'PAID').reduce((a, i) => a + i.amount, 0);
 
     const report: ReportData = {
-      title: 'Relatório de Parcelas',
+      title: 'Relatório de Recorrências',
       generatedAt: now,
       data: filtered,
       summary: {
-        'Total Parcelas': filtered.length,
+        'Total Recorrências': filtered.length,
         'A Vencer': formatCurrency(totalOpen),
         'Em Atraso': formatCurrency(totalLate),
         'Pagas': formatCurrency(totalPaid)
@@ -425,7 +425,7 @@ export const reportService = {
       generatedAt: now,
       data: lateInstallments,
       summary: {
-        'Parcelas Atrasadas': lateInstallments.length,
+        'Recorrências Atrasadas': lateInstallments.length,
         'Valor Total Atraso': formatCurrency(totalLate),
         'Média Dias Atraso': `${avgDaysLate} dias`
       }

@@ -328,8 +328,8 @@ function ServiceFields({ kind, c, set }: { kind: string; c: any; set: (k: string
       <F label="IMEI/série (se tiver)" k="deviceIdentifier" c={c} set={set} /><F label="Data da venda original" k="originalDate" c={c} set={set} type="date" />
       <F label="Valor do aparelho" k="originalPrice" c={c} set={set} type="money" /><F label="Entrada paga" k="downPayment" c={c} set={set} type="money" />
       <F label="Valor financiado" k="financedAmount" c={c} set={set} type="money" /><F label="Juros ao mês (%) do contrato" k="interestRate" c={c} set={set} type="money" />
-      <F label="Parcelas no contrato original" k="originalInstallments" c={c} set={set} type="int" /><F label="Parcelas já pagas" k="paidInstallments" c={c} set={set} type="int" />
-      <F label="Parcelas restantes" k="remainingInstallments" c={c} set={set} type="int" /><F label="Valor de cada parcela" k="installmentAmount" c={c} set={set} type="money" />
+      <F label="Recorrências no contrato original" k="originalInstallments" c={c} set={set} type="int" /><F label="Recorrências já pagas" k="paidInstallments" c={c} set={set} type="int" />
+      <F label="Recorrências restantes" k="remainingInstallments" c={c} set={set} type="int" /><F label="Valor de cada recorrência" k="installmentAmount" c={c} set={set} type="money" />
       <F label="Saldo em aberto (0 = quitado)" k="balance" c={c} set={set} type="money" hint={hint} /><F label="Próximo vencimento" k="nextDueDate" c={c} set={set} type="date" />
       {freq}<F label="Data da posição (saldo conferido em)" k="positionDate" c={c} set={set} type="date" />
       <label className="text-sm">Situação<select className={input} value={c.status || ''} onChange={e => set('status', e.target.value)}><option value="">Ativo / pendente</option><option value="PAID">Quitado</option><option value="CANCELLED">Cancelado</option></select></label>
@@ -340,9 +340,9 @@ function ServiceFields({ kind, c, set }: { kind: string; c: any; set: (k: string
     <div className="grid gap-3 md:grid-cols-2">
       <F label="Valor contratado *" k="amount" c={c} set={set} type="money" /><F label="Saldo em aberto * (0 = quitado)" k="balance" c={c} set={set} type="money" />
       <F label="Já pago (informativo)" k="paidAmount" c={c} set={set} type="money" /><F label="Juros ao mês (%) contratado" k="interestRate" c={c} set={set} type="money" />
-      <F label={rollover ? 'Juros do mês (valor)' : 'Valor de cada parcela'} k="installmentAmount" c={c} set={set} type="money" />
-      {!rollover && <F label="Parcelas restantes" k="remainingInstallments" c={c} set={set} type="int" hint={hint} />}
-      <F label={rollover ? 'Vencimento dos juros' : 'Vencimento da próxima parcela'} k="nextDueDate" c={c} set={set} type="date" />
+      <F label={rollover ? 'Juros do mês (valor)' : 'Valor de cada recorrência'} k="installmentAmount" c={c} set={set} type="money" />
+      {!rollover && <F label="Recorrências restantes" k="remainingInstallments" c={c} set={set} type="int" hint={hint} />}
+      <F label={rollover ? 'Vencimento dos juros' : 'Vencimento da próxima recorrência'} k="nextDueDate" c={c} set={set} type="date" />
       {freq}<F label="Data do contrato original" k="originalDate" c={c} set={set} type="date" />
       {common}
     </div>);
@@ -368,7 +368,7 @@ function OpenDisputeModal({ loanId, name, onClose }: { loanId: string; name: str
   return (
     <Modal title={`Abrir contestação — ${name}`} onClose={() => onClose(false)}>
       <form onSubmit={submit} className="space-y-3">
-        <label className="block text-sm">Motivo *<select required className={input} value={reason} onChange={e => setReason(e.target.value)}><option value="">Selecione…</option>{['Valor cobrado diverge', 'Pagamento não reconhecido', 'Parcela já paga', 'Contrato não reconhecido', 'Outro'].map(r => <option key={r}>{r}</option>)}</select></label>
+        <label className="block text-sm">Motivo *<select required className={input} value={reason} onChange={e => setReason(e.target.value)}><option value="">Selecione…</option>{['Valor cobrado diverge', 'Pagamento não reconhecido', 'Recorrência já paga', 'Contrato não reconhecido', 'Outro'].map(r => <option key={r}>{r}</option>)}</select></label>
         <label className="block text-sm">Descrição<textarea className={input} rows={3} value={description} onChange={e => setDescription(e.target.value)} /></label>
         <label className="block text-sm">Links de documentos (https://…, separados por espaço)<input className={input} value={docs} onChange={e => setDocs(e.target.value)} /></label>
         <p className="text-xs text-zinc-400">Enquanto aberta, os lembretes e cobranças deste contrato ficam suspensos. O saldo não muda.</p>

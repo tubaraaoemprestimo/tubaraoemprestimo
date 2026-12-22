@@ -31,7 +31,7 @@ export function DisputeButton({ loanId }: { loanId: string }) {
           <form onSubmit={submit} onClick={e => e.stopPropagation()} className="w-full space-y-3 rounded-t-2xl bg-zinc-950 p-4 sm:max-w-md sm:rounded-2xl">
             <div className="flex items-center justify-between"><h3 className="font-bold">Pedir conferência</h3><button type="button" aria-label="Fechar" onClick={() => setOpen(false)} className="p-2"><X /></button></div>
             {msg ? <p role="status" className="text-sm text-green-300">{msg}</p> : <>
-              <label className="block text-sm">O que está diferente?<textarea required minLength={10} maxLength={2000} rows={4} value={description} onChange={e => setDescription(e.target.value)} className="mt-1 w-full rounded-lg border border-zinc-700 bg-zinc-900 p-3 text-base" placeholder="Ex.: já paguei a parcela de 10/12 pelo Pix" /></label>
+              <label className="block text-sm">O que está diferente?<textarea required minLength={10} maxLength={2000} rows={4} value={description} onChange={e => setDescription(e.target.value)} className="mt-1 w-full rounded-lg border border-zinc-700 bg-zinc-900 p-3 text-base" placeholder="Ex.: já paguei a recorrência de 10/12 pelo Pix" /></label>
               <button className="w-full min-h-[48px] rounded-lg bg-[#D4AF37] font-bold text-black">Enviar pedido</button>
             </>}
           </form>

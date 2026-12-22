@@ -104,6 +104,21 @@ function normalizeEmail(email: string): string {
     return email.trim().toLowerCase();
 }
 
+function supplementalInfo(req: any) {
+    if (!req.supplementalRequestedAt) return req.supplementalInfo || null;
+    const current = req.supplementalUploadedAt && Date.parse(req.supplementalUploadedAt) >= Date.parse(req.supplementalRequestedAt);
+    const legacy = String(req.supplementalDescription || '');
+    return {
+        description: req.supplementalPrompt || (/^\s*[\[{]/.test(legacy) ? '' : legacy),
+        docUrl: current ? req.supplementalDocUrl : null,
+        requestedAt: req.supplementalRequestedAt,
+        uploadedAt: current ? req.supplementalUploadedAt : null,
+        reviewStatus: req.supplementalReviewStatus || (current ? 'PENDING' : null),
+        reason: req.supplementalReviewReason,
+        reviewedAt: req.supplementalReviewedAt,
+    };
+}
+
 // ============= API SERVICE =============
 
 export const apiService = {
@@ -354,16 +369,7 @@ export const apiService = {
             companyWorkSince: req.companyWorkSince,
             companyIncome: req.companyIncome,
             companyPaymentDay: req.companyPaymentDay,
-            // Montar supplementalInfo que o admin usa para exibir docs solicitados/enviados
-            // Só existe se admin solicitou doc (supplementalRequestedAt é setado pelo endpoint /supplemental)
-            supplementalInfo: req.supplementalRequestedAt
-                ? {
-                    description: req.supplementalDescription || '',
-                    docUrl: req.supplementalDocUrl || null,
-                    requestedAt: req.supplementalRequestedAt || null,
-                    uploadedAt: req.supplementalUploadedAt || null,
-                }
-                : (req.supplementalInfo || null),
+            supplementalInfo: supplementalInfo(req),
         }));
     },
 
@@ -567,6 +573,12 @@ export const apiService = {
         return data;
     },
 
+    async reviewSupplementalDoc(id: string, decision: 'APPROVED' | 'REJECTED', reason: string, uploadedAt: string) {
+        const { data, error } = await api.put(`/loan-requests/${id}/supplemental-review`, { decision, reason, uploadedAt });
+        if (error) throw new Error(error.error || 'Não foi possível analisar os documentos. Atualize a solicitação.');
+        return data;
+    },
+
     async requestSupplementalDoc(id: string, description: string) {
         const { data, error } = await api.put(`/loan-requests/${id}/supplemental`, { description });
         if (error) throw new Error(error.error || 'Erro ao solicitar documento');
@@ -598,9 +610,8 @@ export const apiService = {
         for (const base64 of base64Array) {
             if (base64.startsWith('data:')) {
                 const { data: uploadResult } = await api.uploadBase64(base64, `supp_doc_${Date.now()}`);
-                if (uploadResult?.url) {
-                    uploadedUrls.push(uploadResult.url);
-                }
+                if (!uploadResult?.url) throw new Error('Falha no envio de um dos arquivos. O lote não foi confirmado.');
+                uploadedUrls.push(uploadResult.url);
             } else {
                 uploadedUrls.push(base64); // already a URL
             }
@@ -735,7 +746,7 @@ export const apiService = {
     async getClientPendingRequest() {
         const { data, error } = await api.get('/loan-requests/pending');
         if (error) return null;
-        return data as any;
+        return data ? { ...data, supplementalInfo: supplementalInfo(data) } : null;
     },
 
     async getClientLatestRequest() {

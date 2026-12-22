@@ -423,7 +423,7 @@ export const Contracts: React.FC = () => {
         amount
       });
       const msgMap = {
-        INTEREST_ONLY: 'Juros aprovado — principal mantido, próxima parcela de juros gerada.',
+        INTEREST_ONLY: 'Juros aprovado — principal mantido, próxima recorrência de juros gerada.',
         AMORTIZATION: 'Amortização aprovada — principal abatido.',
         DISCHARGE: 'Quitação total aprovada — contrato encerrado.'
       };
@@ -593,7 +593,7 @@ export const Contracts: React.FC = () => {
   // P1: Handler para Baixa Manual (marca parcela como PAID diretamente)
   const handleManualMarkPaid = async (inst: ContractInstallment) => {
     if (!selected) return;
-    if (!window.confirm(`Confirmar baixa manual da parcela ${fmt(inst.amount)}?`)) return;
+    if (!window.confirm(`Confirmar baixa manual da recorrência ${fmt(inst.amount)}?`)) return;
     
     setProcessingBaixa(prev => new Set(prev).add(inst.id));
     try {
@@ -603,7 +603,7 @@ export const Contracts: React.FC = () => {
         paymentMethod: 'MANUAL',
         notes: 'Baixa manual pelo admin'
       });
-      addToast('Parcela marcada como paga!', 'success');
+      addToast('Recorrência marcada como paga!', 'success');
       const updated = await apiService.getAdminLoanDetails(selected.id);
       setSelected(updated);
       setStatusFilter(updated.status === 'COMPLETED' || updated.status === 'PAID' ? updated.status : 'ACTIVE');
@@ -624,7 +624,7 @@ export const Contracts: React.FC = () => {
     if (!selected) return;
     const pending = (selected.installments || []).filter(i => i.status === 'OPEN' || i.status === 'LATE' || i.status === 'AWAITING_CONFIRMATION');
     if (pending.length === 0) {
-      addToast('Não há parcelas pendentes para quitar', 'info');
+      addToast('Não há recorrências pendentes para quitar', 'info');
       return;
     }
     
@@ -779,7 +779,7 @@ export const Contracts: React.FC = () => {
                     <p className="font-bold text-white text-sm">{proof.customer?.name || '—'}</p>
                     <p className="text-xs text-zinc-500">{proof.customer?.cpf} · {proof.customer?.phone}</p>
                     <p className="text-xs text-zinc-400 mt-1">
-                      Parcela de <span className="text-amber-400 font-bold">{fmt(proof.amount)}</span>
+                      Recorrência de <span className="text-amber-400 font-bold">{fmt(proof.amount)}</span>
                       · Vence {fmtDate(proof.dueDate)}
                       · Enviado {fmtDate(proof.submittedAt)}
                     </p>
@@ -850,7 +850,7 @@ export const Contracts: React.FC = () => {
                     </div>
                     {displayMode === 'PARCELAS' ? (
                       <div>
-                        <p className="text-xs text-zinc-500">Parcelas</p>
+                        <p className="text-xs text-zinc-500">Recorrências</p>
                         <p className="font-bold text-white">{paid}/{total} <span className="text-xs text-zinc-500">pagas</span></p>
                       </div>
                     ) : displayMode === 'SALDO_JUROS' ? (
@@ -1007,7 +1007,7 @@ export const Contracts: React.FC = () => {
                   <p className="font-bold">{FREQ_LABELS[selected.paymentFrequency] || selected.paymentFrequency}</p>
                 </div>
                 <div className="bg-zinc-900 p-3 rounded-lg">
-                  <p className="text-xs text-zinc-500">Valor da Parcela</p>
+                  <p className="text-xs text-zinc-500">Valor da Recorrência</p>
                   <p className="font-bold">{selected.dailyInstallmentAmount ? fmt(selected.dailyInstallmentAmount) : '—'}</p>
                 </div>
                 <div className="bg-zinc-900 p-3 rounded-lg">
@@ -1129,7 +1129,7 @@ export const Contracts: React.FC = () => {
                     const mode = getDisplayMode(getProfileType(selected));
                     const total = totalCount(selected);
                     if (mode === 'PARCELAS') {
-                      return <>Parcelas ({paidCount(selected)}/{total} pagas)</>;
+                      return <>Recorrências ({paidCount(selected)}/{total} pagas)</>;
                     }
                     if (mode === 'SALDO_JUROS') {
                       const state = interestState(selected);
@@ -1250,7 +1250,7 @@ export const Contracts: React.FC = () => {
               {/* Aviso - tipo de pagamento */}
               <div className="bg-blue-900/20 border border-blue-700/40 rounded-lg p-3 text-xs text-blue-300">
                 <strong>Como aprovar?</strong><br />
-                • <span className="text-yellow-300 font-bold">Juros do Mês</span>: CLT/Garantia. Não abate do capital. Gera nova parcela de juros para o próximo mês.<br />
+                • <span className="text-yellow-300 font-bold">Juros do Mês</span>: CLT/Garantia. Não abate do capital. Gera nova recorrência de juros para o próximo mês.<br />
                 • <span className="text-green-300 font-bold">Amortização</span>: Comércio/Diário. Abate o valor pago do principal.<br />
                 • <span className="text-[#D4AF37] font-bold">Quitação Total</span>: Encerra o contrato (remainingAmount = 0).
               </div>
@@ -1331,7 +1331,7 @@ export const Contracts: React.FC = () => {
             </div>
             <div className="p-5 space-y-4">
               <div>
-                <label className="block text-sm font-bold mb-1">Valor da Parcela/Diária (R$)</label>
+                <label className="block text-sm font-bold mb-1">Valor da Recorrência/Diária (R$)</label>
                 <input
                   type="number"
                   value={editData.dailyInstallmentAmount}
@@ -1386,7 +1386,7 @@ export const Contracts: React.FC = () => {
                 <p className="text-xs text-zinc-500">Cliente</p>
                 <p className="font-bold text-white">{proofPreview.customer?.name || '—'}</p>
                 <p className="text-sm text-zinc-400">{proofPreview.customer?.cpf} · {proofPreview.customer?.phone}</p>
-                <p className="text-sm text-amber-400 font-bold mt-1">Parcela de {fmt(proofPreview.amount)} — Vence {fmtDate(proofPreview.dueDate)}</p>
+                <p className="text-sm text-amber-400 font-bold mt-1">Recorrência de {fmt(proofPreview.amount)} — Vence {fmtDate(proofPreview.dueDate)}</p>
               </div>
 
               {/* Preview da imagem */}
@@ -1548,7 +1548,7 @@ export const Contracts: React.FC = () => {
               <div className="bg-zinc-900 p-3 rounded-lg">
                 <p className="text-xs text-zinc-500">Cliente</p>
                 <p className="font-bold">{selected.customer?.name}</p>
-                <p className="text-sm text-[#D4AF37]">Parcela de {fmt(installmentTotal(selectedInstallment))} · Vence {fmtDate(selectedInstallment.dueDate)}</p>
+                <p className="text-sm text-[#D4AF37]">Recorrência de {fmt(installmentTotal(selectedInstallment))} · Vence {fmtDate(selectedInstallment.dueDate)}</p>
               </div>
 
               <div>

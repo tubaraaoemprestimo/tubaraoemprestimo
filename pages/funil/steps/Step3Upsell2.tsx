@@ -7,7 +7,7 @@ const VIDEO_URL = 'https://pub-8123cae3d0f14991b1fd5e456c4f9e24.r2.dev/videos/03
 const CHECKOUT_URL = 'https://link.infinitepay.io/tubaraoemprestimo/VC1DLUEtSQ-7NUsdS72g5-3997,00';
 
 const INCLUSO = [
-  { icon: <Video size={22} />, text: '12 semanas de mentoria ao vivo (1x por semana)' },
+  { icon: <Video size={22} />, text: '12 semanas de mentoria ao vivo (uma vez por semana)' },
   { icon: <MessageSquare size={22} />, text: 'Grupo exclusivo no WhatsApp com suporte diário' },
   { icon: <Trophy size={22} />, text: 'Acompanhamento individual do seu negócio' },
   { icon: <CheckCircle2 size={22} />, text: 'Acesso a todas as planilhas e materiais avançados' },

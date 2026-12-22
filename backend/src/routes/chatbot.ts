@@ -1,3 +1,4 @@
+import { recurrenceText } from '../services/recurrence';
 import { Router, Request, Response } from 'express';
 import { prisma } from '../services/prisma';
 import { authenticate, requireAdmin } from '../middleware/auth';
@@ -740,8 +741,8 @@ INSTRUÇÕES IMPORTANTES SOBRE MODALIDADES DE RENDA:
 - NUNCA recuse ou desanime o cliente por causa do tipo de renda. Todos são bem-vindos!
 
 INFORMAÇÕES SOBRE O SISTEMA DE INDICAÇÃO:
-- "Indique e Ganhe": Clientes podem indicar amigos usando seu código de indicação. Quando o indicado toma um empréstimo e paga 3 parcelas, o indicador ganha pontos que podem ser trocados por descontos.
-- "Parceiro Tubarão": Para quem quer ganhar comissões por trazer clientes regularmente. Parceiros recebem comissões fixas por cada empréstimo aprovado, liberadas conforme o pagamento das parcelas (40% na 1ª, 30% na 2ª, 30% na 3ª).
+- "Indique e Ganhe": Clientes podem indicar amigos usando seu código de indicação. Quando o indicado toma um empréstimo e paga 3 recorrências, o indicador ganha pontos que podem ser trocados por descontos.
+- "Parceiro Tubarão": Para quem quer ganhar comissões por trazer clientes regularmente. Parceiros recebem comissões fixas por cada empréstimo aprovado, liberadas conforme o pagamento das recorrências (40% na 1ª, 30% na 2ª, 30% na 3ª).
 - Valores de comissão: Empréstimo até 3k = R$120, 5k+ = R$150, 10k+ = R$180, Moto = R$250, Limpa Nome = R$50.
 - Bônus mensal: 5+ contratos com <10% inadimplência = R$500 (Silver), 10+ contratos com <5% inadimplência = R$1000 (Gold).`;
 
@@ -800,7 +801,7 @@ INFORMAÇÕES SOBRE O SISTEMA DE INDICAÇÃO:
         let lastError: any = null;
         for (const fb of fallbackChain) {
             try {
-                aiResponse = await callProviderByName(fb, getKeyForProvider(fb));
+                aiResponse = recurrenceText(await callProviderByName(fb, getKeyForProvider(fb)));
                 usedProvider = fb;
                 if (fb !== mainProvider) console.log(`[Chatbot] ⚠️ Fallback: ${mainProvider} falhou, usando ${fb}`);
                 lastError = null;

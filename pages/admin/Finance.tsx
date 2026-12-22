@@ -33,7 +33,7 @@ export const FinancePage: React.FC = () => {
     };
 
     const handleRunCollections = async () => {
-        if (!confirm('Disparar cobranças automáticas para todas as parcelas vencidas e a vencer (regras configuradas)?\nIsso enviará WhatsApp, Email e Push.')) return;
+        if (!confirm('Disparar cobranças automáticas para todas as recorrências vencidas e a vencer (regras configuradas)?\nIsso enviará WhatsApp, Email e Push.')) return;
 
         setRunningCollections(true);
         try {

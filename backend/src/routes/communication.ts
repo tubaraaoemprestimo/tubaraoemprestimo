@@ -1,3 +1,4 @@
+import { displayTemplate } from '../services/recurrence';
 import { Router, Request, Response } from 'express';
 import { prisma } from '../services/prisma';
 import { authenticate, requireAdmin } from '../middleware/auth';
@@ -22,7 +23,7 @@ communicationRouter.get('/templates', async (req: Request, res: Response) => {
             where,
             orderBy: { createdAt: 'desc' }
         });
-        res.json(templates);
+        res.json(templates.map(displayTemplate));
     } catch (error) {
         console.error('[Communication] Erro ao buscar templates:', error);
         res.status(500).json({ error: 'Erro ao buscar templates' });
@@ -45,7 +46,7 @@ communicationRouter.post('/templates', async (req: Request, res: Response) => {
                 isActive: isActive !== false
             }
         });
-        res.status(201).json(template);
+        res.status(201).json(displayTemplate(template));
     } catch (error) {
         console.error('[Communication] Erro ao criar template:', error);
         res.status(500).json({ error: 'Erro ao criar template' });
@@ -61,7 +62,7 @@ communicationRouter.put('/templates/:id', async (req: Request, res: Response) =>
             where: { id },
             data: { name, category, triggerEvent, channel, subject, content, variables, isActive }
         });
-        res.json(template);
+        res.json(displayTemplate(template));
     } catch (error) {
         console.error('[Communication] Erro ao atualizar template:', error);
         res.status(500).json({ error: 'Erro ao atualizar template' });

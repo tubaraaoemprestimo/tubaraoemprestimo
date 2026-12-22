@@ -1,3 +1,4 @@
+import { recurrenceCount } from '../services/recurrence';
 import { Router, Request, Response } from 'express';
 import { prisma } from '../services/prisma';
 import { authenticate, requireAdmin } from '../middleware/auth';
@@ -5,6 +6,10 @@ import { emailService } from '../services/email';
 import { sendWhatsAppMessage, sendWhatsAppImage } from '../services/whatsapp';
 import { sendPushToUser, sendPushToRole } from './push';
 import axios from 'axios';
+import { canApproveDocuments, documentsCleared, DocumentError, readUpload, reviewSupplemental, supplementalUpload } from '../services/supplementalReview';
+
+const escapeHtml = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+const reviewConflict = 'Confira os documentos adicionais e o estado da solicitação antes de aprovar.';
 
 // ============ Helpers ============
 
@@ -460,7 +465,7 @@ export async function submitLoanRequest(data: any, user: Submitter): Promise<{ s
         const valorDisplay = isMoto
             ? `<p style="margin: 5px 0;"><strong style="color: #D4AF37;">Produto:</strong> Honda Pop 110i 2026</p>
                <p style="margin: 5px 0;"><strong style="color: #D4AF37;">Entrada:</strong> R$ 2.000,00</p>
-               <p style="margin: 5px 0;"><strong style="color: #D4AF37;">Parcelas:</strong> 36x R$ 611,00 + Seguro R$ 150,00/mês</p>`
+               <p style="margin: 5px 0;"><strong style="color: #D4AF37;">Recorrências:</strong> 36x R$ 611,00 + Seguro R$ 150,00/mês</p>`
             : isLimpaNome
                 ? `<p style="margin: 5px 0;"><strong style="color: #D4AF37;">Serviço:</strong> Limpa Nome</p>`
                 : isInvestidor
@@ -579,7 +584,7 @@ loanRequestsRouter.put('/:id/approve', requireAdmin, async (req: Request, res: R
     try {
         const id = req.params.id as string;
         const request = await prisma.loanRequest.update({
-            where: { id },
+            where: { id, ...documentsCleared },
             data: { status: 'APPROVED' }
         });
 
@@ -681,7 +686,7 @@ loanRequestsRouter.put('/:id/approve', requireAdmin, async (req: Request, res: R
                             installmentsReleased: 0,
                             releasedPercent: 0,
                             status: 'PENDING',
-                            notes: `Comissão ${profileType} - Valor: R$ ${commissionAmount.toFixed(2)} (aguardando pagamento de parcelas)`
+                            notes: `Comissão ${profileType} - Valor: R$ ${commissionAmount.toFixed(2)} (aguardando pagamento de recorrências)`
                         }
                     });
 
@@ -703,7 +708,7 @@ loanRequestsRouter.put('/:id/approve', requireAdmin, async (req: Request, res: R
                                     <p style="margin: 5px 0;"><strong style="color: #D4AF37;">Cliente:</strong> ${request.clientName}</p>
                                     <p style="margin: 5px 0;"><strong style="color: #D4AF37;">Tipo:</strong> ${profileType}</p>
                                     <p style="margin: 5px 0;"><strong style="color: #D4AF37;">Valor da Comissão Total:</strong> R$ ${commissionAmount.toFixed(2)}</p>
-                                    <p style="margin: 5px 0; color: #aaa;">A liberação acontece em 3 etapas: 40% (1ª parcela), 30% (2ª parcela), 30% (3ª parcela).</p>
+                                    <p style="margin: 5px 0; color: #aaa;">A liberação acontece em 3 etapas: 40% (1ª recorrência), 30% (2ª recorrência), 30% (3ª recorrência).</p>
                                 </div>
                                 <p>Acesse o painel de parceiros para mais detalhes sobre suas comissões.</p>
                             `);
@@ -717,7 +722,7 @@ loanRequestsRouter.put('/:id/approve', requireAdmin, async (req: Request, res: R
                                 `O empréstimo de *${request.clientName}* foi aprovado.\n\n` +
                                 `📊 *Tipo:* ${profileType}\n` +
                                 `📊 *Comissão Total:* R$ ${commissionAmount.toFixed(2)}\n` +
-                                `📊 *Liberação:* 40% na 1ª parcela, 30% na 2ª, 30% na 3ª\n\n` +
+                                `📊 *Liberação:* 40% na 1ª recorrência, 30% na 2ª, 30% na 3ª\n\n` +
                                 `Acesse o painel de parceiros para mais detalhes.\n\n` +
                                 `_Tubarão Parceiros 🦈_`;
                             sendWhatsAppNotification(partner.phone, commissionMsg);
@@ -728,7 +733,7 @@ loanRequestsRouter.put('/:id/approve', requireAdmin, async (req: Request, res: R
                             data: {
                                 customerEmail: partner.email,
                                 title: '💰 Nova Comissão Gerada!',
-                                message: `Empréstimo de ${request.clientName} aprovado. Comissão de R$ ${commissionAmount.toFixed(2)} gerada (liberação por parcela).`,
+                                message: `Empréstimo de ${request.clientName} aprovado. Comissão de R$ ${commissionAmount.toFixed(2)} gerada (liberação por recorrência).`,
                                 type: 'SUCCESS'
                             }
                         }).catch(() => { });
@@ -834,7 +839,7 @@ loanRequestsRouter.put('/:id/approve', requireAdmin, async (req: Request, res: R
                 emailContent += `
                 <div style="background: #111; border: 1px solid #333; border-radius: 8px; padding: 15px; margin: 15px 0;">
                     <p style="margin: 5px 0; color: #ccc;"><strong style="color: #D4AF37;">Chave PIX para pagamentos:</strong> ${pixSetting.value}</p>
-                    <p style="margin: 5px 0; color: #aaa; font-size: 12px;">Use esta chave para realizar pagamentos de suas parcelas</p>
+                    <p style="margin: 5px 0; color: #aaa; font-size: 12px;">Use esta chave para realizar pagamentos de suas recorrências</p>
                 </div>`;
             }
 
@@ -859,7 +864,7 @@ loanRequestsRouter.put('/:id/approve', requireAdmin, async (req: Request, res: R
             // Incluir chave PIX se estiver configurada
             if (pixSetting?.value) {
                 waMsg += `📱 *Chave PIX:* ${pixSetting.value}\n` +
-                    `Use esta chave para pagar suas parcelas.\n\n`;
+                    `Use esta chave para pagar suas recorrências.\n\n`;
             }
 
             waMsg += `Acesse o app para mais detalhes:\nhttps://www.tubaraoemprestimo.com.br\n\n` +
@@ -888,6 +893,7 @@ loanRequestsRouter.put('/:id/approve', requireAdmin, async (req: Request, res: R
 
         res.json({ success: true });
     } catch (error: any) {
+        if ((error as any)?.code === 'P2025') return res.status(409).json({ error: reviewConflict });
         console.error('[LoanRequests] Approve error:', error);
         res.status(500).json({ error: 'Erro ao aprovar' });
     }
@@ -972,7 +978,7 @@ loanRequestsRouter.post('/:id/activate-contract', requireAdmin, async (req: Requ
             return res.status(400).json({ error: 'Valor principal inválido' });
         }
         if (!totalInstallments || totalInstallments <= 0) {
-            return res.status(400).json({ error: 'Número de parcelas inválido' });
+            return res.status(400).json({ error: 'Número de recorrências inválido' });
         }
         if (!pixReceiptUrl) {
             return res.status(400).json({ error: 'Comprovante de PIX obrigatório' });
@@ -1294,6 +1300,8 @@ loanRequestsRouter.put('/:id/approve-with-counteroffer', requireAdmin, async (re
             return res.status(404).json({ error: 'Solicitação não encontrada' });
         }
 
+        if (!canApproveDocuments(originalRequest)) return res.status(409).json({ error: reviewConflict });
+
         // Salvar valor original se ainda não foi salvo
         const requestedAmount = originalRequest.requestedAmount || originalRequest.amount;
 
@@ -1326,7 +1334,7 @@ loanRequestsRouter.put('/:id/approve-with-counteroffer', requireAdmin, async (re
 
 
         const request = await prisma.loanRequest.update({
-            where: { id },
+            where: { id, ...documentsCleared },
             data: updateData
         });
 
@@ -1381,7 +1389,7 @@ loanRequestsRouter.put('/:id/approve-with-counteroffer', requireAdmin, async (re
                     `Olá, ${request.clientName.split(' ')[0]}!\n\n` +
                     `Seu pedido foi analisado e temos uma ótima notícia:\n\n` +
                     `💰 *Valor Liberado:* ${approvedFormatted}\n` +
-                    `📊 *Parcelas:* ${request.installments}x\n\n` +
+                    `📊 *Pagamento:* ${recurrenceCount(request.installments)}\n\n` +
                     `✅ Crédito disponível para saque\n` +
                     `✅ Sem consulta ao SPC/Serasa\n` +
                     `✅ Aprovação em minutos\n\n` +
@@ -1404,7 +1412,7 @@ loanRequestsRouter.put('/:id/approve-with-counteroffer', requireAdmin, async (re
                     <div style="background: linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 100%); border: 2px solid #4CAF50; border-radius: 12px; padding: 20px; margin: 20px 0;">
                         <p style="margin: 15px 0 8px 0; color: #4CAF50; font-weight: bold;">💰 Valor Aprovado:</p>
                         <p style="margin: 8px 0; font-size: 32px; font-weight: bold; color: #4CAF50;">${approvedFormatted}</p>
-                        <p style="margin: 8px 0; color: #aaa;">Parcelas: ${request.installments}x</p>
+                        <p style="margin: 8px 0; color: #aaa;">Pagamento: ${recurrenceCount(request.installments)}</p>
                     </div>
 
                     <p>Aguarde o contato da nossa equipe para finalizar o processo e liberar o crédito!</p>
@@ -1417,7 +1425,7 @@ loanRequestsRouter.put('/:id/approve-with-counteroffer', requireAdmin, async (re
                     `Olá, ${request.clientName.split(' ')[0]}!\n\n` +
                     `Seu pedido foi aprovado:\n\n` +
                     `💰 *Valor:* ${approvedFormatted}\n` +
-                    `📊 *Parcelas:* ${request.installments}x\n\n` +
+                    `📊 *Pagamento:* ${recurrenceCount(request.installments)}\n\n` +
                     `Aguarde o contato da nossa equipe para finalizar!\n\n` +
                     `_Tubarão Empréstimos 🦈_`;
 
@@ -1449,6 +1457,7 @@ loanRequestsRouter.put('/:id/approve-with-counteroffer', requireAdmin, async (re
 
         res.json({ success: true, request });
     } catch (error: any) {
+        if ((error as any)?.code === 'P2025') return res.status(409).json({ error: reviewConflict });
         console.error('[LoanRequests] Approve with counteroffer error:', error);
         res.status(500).json({ error: 'Erro ao aprovar com contraproposta' });
     }
@@ -1672,13 +1681,13 @@ loanRequestsRouter.put('/:id/accept-counteroffer', async (req: Request, res: Res
                 <div style="background: linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 100%); border: 2px solid #4CAF50; border-radius: 12px; padding: 20px; margin: 20px 0; text-align: center;">
                     <p style="margin: 0; color: #4CAF50; font-size: 16px;">💰 Valor Liberado</p>
                     <p style="margin: 10px 0; font-size: 36px; font-weight: bold; color: #4CAF50;">${approvedFormatted}</p>
-                    <p style="margin: 0; color: #aaa; font-size: 14px;">Em ${updatedRequest.installments}x parcelas</p>
+                    <p style="margin: 0; color: #aaa; font-size: 14px;">Em ${recurrenceCount(updatedRequest.installments)}</p>
                 </div>
 
                 <div style="background: #1a1a1a; border-left: 4px solid #D4AF37; padding: 15px; margin: 20px 0;">
                     <p style="margin: 0 0 10px 0; color: #D4AF37; font-weight: bold;">📋 Próximos Passos:</p>
                     <p style="margin: 5px 0;">✅ Seu crédito está sendo transferido</p>
-                    <p style="margin: 5px 0;">✅ Você receberá os boletos/PIX das parcelas</p>
+                    <p style="margin: 5px 0;">✅ Você receberá os boletos/PIX das recorrências</p>
                     <p style="margin: 5px 0;">✅ Acompanhe tudo pelo app</p>
                 </div>
 
@@ -1697,7 +1706,7 @@ loanRequestsRouter.put('/:id/accept-counteroffer', async (req: Request, res: Res
                 `Parabéns, ${updatedRequest.clientName.split(' ')[0]}!\n\n` +
                 `Seu contrato foi aceito com sucesso!\n\n` +
                 `💰 *Valor:* ${approvedFormatted}\n` +
-                `📊 *Parcelas:* ${updatedRequest.installments}x\n\n` +
+                `📊 *Pagamento:* ${recurrenceCount(updatedRequest.installments)}\n\n` +
                 `📋 *Próximos Passos:*\n` +
                 `✅ Seu crédito está sendo transferido\n` +
                 `✅ Você receberá os boletos/PIX\n` +
@@ -1835,13 +1844,19 @@ loanRequestsRouter.put('/:id/values', requireAdmin, async (req: Request, res: Re
 // PUT /api/loan-requests/:id/supplemental — Solicitar doc suplementar
 loanRequestsRouter.put('/:id/supplemental', requireAdmin, async (req: Request, res: Response) => {
     try {
-        const { description } = req.body;
+        const description = typeof req.body?.description === 'string' ? req.body.description.trim() : '';
+        if (!description || description.length > 1000) return res.status(400).json({error:'Descreva os documentos em até 1.000 caracteres.'});
         const loanRequest = await prisma.loanRequest.update({
-            where: { id: req.params.id as string },
+            where: { id: req.params.id as string, status: 'PENDING', OR: [
+                { supplementalDocUrl: null }, { supplementalDocUrl: '[]' }, { supplementalDocUrl: '' },
+                { supplementalReviewStatus: 'APPROVED' }, { supplementalUploadedAt: null },
+            ] },
             data: {
                 status: 'WAITING_DOCS',
-                supplementalDescription: description,
-                supplementalRequestedAt: new Date()
+                // supplementalDescription pode guardar fotos da casa e dados do cadastro em JSON.
+                supplementalPrompt: description, supplementalRequestedAt: new Date(),
+                supplementalDocUrl: null, supplementalUploadedAt: null, supplementalReviewStatus: null,
+                supplementalReviewReason: null, supplementalReviewedBy: null, supplementalReviewedAt: null,
             }
         });
 
@@ -1849,11 +1864,11 @@ loanRequestsRouter.put('/:id/supplemental', requireAdmin, async (req: Request, r
         if (loanRequest.email) {
             const html = brandedEmailHtml(`
                 <h2 style="color: #FFD700;">📄 Documentos Solicitados</h2>
-                <p>Olá, <strong>${loanRequest.clientName}</strong>!</p>
+                <p>Olá, <strong>${escapeHtml(loanRequest.clientName || 'Cliente')}</strong>!</p>
                 <p>Precisamos de documentos adicionais para dar andamento à sua solicitação:</p>
                 <div style="background:#111;border:1px solid #333;border-radius:8px;padding:15px;margin:15px 0;">
                     <p style="color:#D4AF37;font-weight:bold;">Documentos necessários:</p>
-                    <p style="color:#ccc;">${description || 'Acesse o app para ver os detalhes.'}</p>
+                    <p style="color:#ccc;">${escapeHtml(description)}</p>
                 </div>
                 <p style="color: #aaa;">Envie os documentos o mais breve possível para agilizar a análise.</p>
                 <div style="text-align: center; margin: 20px 0;">
@@ -1887,14 +1902,30 @@ loanRequestsRouter.put('/:id/supplemental', requireAdmin, async (req: Request, r
 
         res.json({ success: true });
     } catch (error) {
-        res.status(500).json({ error: 'Erro' });
+        if ((error as any)?.code === 'P2025') return res.status(409).json({error:'Atualize a solicitação e confira se há documentos aguardando análise.'});
+        res.status(500).json({ error: 'Erro ao solicitar documentos' });
+    }
+});
+
+loanRequestsRouter.put('/:id/supplemental-review', requireAdmin, async (req: Request, res: Response) => {
+    try {
+        const result = await reviewSupplemental(prisma, req.user!, String(req.params.id), req.body || {});
+        // Não enviar documentos, motivos privados ou URLs de arquivos em canais externos.
+        if (result.userId) void sendPushToUser(result.userId, result.title, result.message).catch(() => {});
+        if (result.email) void emailService.send(result.email, result.title, brandedEmailHtml(
+            `<h2>${result.title}</h2><p>${result.message}</p><p><a href="https://www.tubaraoemprestimo.com.br">Abrir aplicativo</a></p>`
+        )).catch(() => {});
+        res.json({ success:true, reviewedAt:result.reviewedAt });
+    } catch (error) {
+        if (error instanceof DocumentError) return res.status(error.status).json({error:error.message});
+        res.status(500).json({error:'Não foi possível concluir a análise dos documentos.'});
     }
 });
 
 // PUT /api/loan-requests/:id/supplemental-upload — Upload doc suplementar
 loanRequestsRouter.put('/:id/supplemental-upload', async (req: Request, res: Response) => {
     try {
-        const { docUrl, addressProofUrl, instagramHandle } = req.body;
+        const { docUrl } = req.body;
         const id = req.params.id as string;
 
         // Buscar solicitação para validar e notificar
@@ -1911,20 +1942,15 @@ loanRequestsRouter.put('/:id/supplemental-upload', async (req: Request, res: Res
             return res.status(403).json({ error: 'Não autorizado' });
         }
 
-        // Atualizar documentos e voltar status para PENDING
+        if (loanRequest.status !== 'WAITING_DOCS' || !loanRequest.userId) return res.status(409).json({error:'Não há envio pendente para esta solicitação.'});
+        const url = readUpload(docUrl, loanRequest.userId);
         const updated = await prisma.loanRequest.update({
-            where: { id },
-            data: {
-                supplementalDocUrl: docUrl || loanRequest.supplementalDocUrl,
-                addressProofUrl: addressProofUrl || loanRequest.addressProofUrl,
-                instagramHandle: instagramHandle || loanRequest.instagramHandle,
-                supplementalUploadedAt: new Date(),
-                status: 'PENDING' // Volta para análise do admin
-            }
+            where: { id, userId: loanRequest.userId, status:'WAITING_DOCS', supplementalRequestedAt: loanRequest.supplementalRequestedAt, updatedAt: loanRequest.updatedAt },
+            data: supplementalUpload(url)
         });
 
         // Notificar admin — Push + InApp
-        await sendPushToRole('ADMIN', '📄 Documentos Adicionais Enviados', `${loanRequest.clientName} enviou os documentos solicitados`);
+        await sendPushToRole('ADMIN', '📄 Documentos Adicionais Enviados', `${loanRequest.clientName} enviou os documentos solicitados`).catch(() => {});
 
         await prisma.notification.create({
             data: {
@@ -1936,7 +1962,7 @@ loanRequestsRouter.put('/:id/supplemental-upload', async (req: Request, res: Res
                 isRead: false,
                 requestId: id
             }
-        });
+        }).catch(() => {});
 
         // Email + WhatsApp para admin (se configurado)
         try {
@@ -1958,7 +1984,8 @@ loanRequestsRouter.put('/:id/supplemental-upload', async (req: Request, res: Res
 
         res.json({ success: true, request: updated });
     } catch (error) {
-        console.error('Erro ao enviar documentos adicionais:', error);
+        if (error instanceof DocumentError) return res.status(error.status).json({error:error.message});
+        if ((error as any)?.code === 'P2025') return res.status(409).json({error:'O pedido mudou. Atualize a página antes de reenviar.'});
         res.status(500).json({ error: 'Erro ao enviar documentos' });
     }
 });

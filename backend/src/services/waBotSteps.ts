@@ -186,7 +186,7 @@ export function stepsFor(p: Profile, a: Answers): Step[] {
         { kind: 'choice', key: 'paymentDays', text: 'Em quantas *diárias* você quer pagar?', options: [{ id: '20', title: '20 diárias' }, { id: '30', title: '30 diárias' }] },
         accept('commerceTerms', 'Declaro que tenho comércio em funcionamento e que o pagamento será em diárias, de segunda a sábado.'),
     );
-    if (p === 'MOTO') s.push({ kind: 'info', key: 'product', text: '🏍️ *Honda Pop 110i 2026* — 0 km\n\n• Entrada: R$ 2.000,00\n• 36x R$ 611,00 + seguro R$ 150,00/mês\n• Cor conforme estoque\n• Transferência após a 36ª parcela' });
+    if (p === 'MOTO') s.push({ kind: 'info', key: 'product', text: '🏍️ *Honda Pop 110i 2026* — 0 km\n\n• Entrada: R$ 2.000,00\n• 36x R$ 611,00 + seguro R$ 150,00/mês\n• Cor conforme estoque\n• Transferência após a 36ª recorrência' });
     s.push(accept('terms', TERMS));
     s.push(...personal(p, a));
     if (p === 'LIMPA_NOME') return [...s, signature];

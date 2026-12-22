@@ -237,7 +237,7 @@ export const PaymentsPage: React.FC = () => {
                                                     payment.payment_type === 'TOTAL' ? 'bg-green-900/30 text-green-400' :
                                                         'bg-red-900/30 text-red-400'
                                                 }`}>
-                                                {payment.payment_type}
+                                                {payment.payment_type === 'PARCELA' ? 'RECORRÊNCIA' : payment.payment_type}
                                             </span>
                                         </td>
                                         <td className="p-4 font-bold text-green-400">
@@ -336,7 +336,7 @@ export const PaymentsPage: React.FC = () => {
                             {/* Tipo de Pagamento */}
                             <div>
                                 <label className="block text-sm font-bold text-zinc-400 mb-1">Tipo de Pagamento *</label>
-                                <div className="grid grid-cols-4 gap-2">
+                                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                                     {(['JUROS', 'PARCELA', 'TOTAL', 'MULTA'] as const).map(type => (
                                         <button
                                             key={type}
@@ -346,7 +346,7 @@ export const PaymentsPage: React.FC = () => {
                                                 : 'bg-zinc-800 text-zinc-400 hover:bg-zinc-700'
                                                 }`}
                                         >
-                                            {type}
+                                            {type === 'PARCELA' ? 'RECORRÊNCIA' : type}
                                         </button>
                                     ))}
                                 </div>

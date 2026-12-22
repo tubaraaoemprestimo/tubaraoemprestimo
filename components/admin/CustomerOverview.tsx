@@ -91,7 +91,7 @@ export const CustomerOverview: React.FC<{ customerId: string; renderDoc?: (url: 
       {s.installmentsOverdue > 0 && (
         <div role="alert" className="flex items-start gap-2 rounded-lg border border-red-700/50 bg-red-900/20 p-3 text-sm text-red-300">
           <AlertTriangle size={16} className="mt-0.5 flex-shrink-0" />
-          <span>{s.installmentsOverdue} parcela(s) vencida(s) somando {brl(s.overdueAmount)}{s.maxDaysOverdue ? ` · até ${s.maxDaysOverdue} dia(s) de atraso` : ''}.</span>
+          <span>{s.installmentsOverdue} recorrência(s) vencida(s) somando {brl(s.overdueAmount)}{s.maxDaysOverdue ? ` · até ${s.maxDaysOverdue} dia(s) de atraso` : ''}.</span>
         </div>
       )}
 
@@ -100,16 +100,16 @@ export const CustomerOverview: React.FC<{ customerId: string; renderDoc?: (url: 
         <Stat label={s.paidWithoutValue ? `Total pago registrado (${s.paidWithoutValue} baixa(s) sem valor)` : 'Total pago'} value={brl(s.totalPaid)} tone="green" />
         <Stat label="Saldo devedor (contratos ativos)" value={brl(s.outstanding)} tone="gold" />
         <Stat label="Contratos ativos / total" value={`${s.loansActive} / ${s.loansTotal}`} />
-        <Stat label="Parcelas pagas" value={s.installmentsPaid} />
-        <Stat label="Parcelas em aberto" value={s.installmentsOpen} />
-        <Stat label="Parcelas vencidas" value={s.installmentsOverdue} tone={s.installmentsOverdue ? 'red' : undefined} />
+        <Stat label="Recorrências pagas" value={s.installmentsPaid} />
+        <Stat label="Recorrências em aberto" value={s.installmentsOpen} />
+        <Stat label="Recorrências vencidas" value={s.installmentsOverdue} tone={s.installmentsOverdue ? 'red' : undefined} />
         <Stat label="Último pagamento" value={dt(s.lastPayment)} />
       </div>
 
       <div className="flex flex-wrap gap-2 text-sm">
         <span className="inline-flex items-center gap-1.5 rounded-lg bg-black px-3 py-2 text-zinc-300">
           <CalendarClock size={14} className="text-[#D4AF37]" />
-          Próxima parcela: {s.nextDue ? <strong className="text-white">{dt(s.nextDue.date)} · {brl(s.nextDue.amount)}</strong> : <span className="text-zinc-500">nenhuma em aberto</span>}
+          Próxima recorrência: {s.nextDue ? <strong className="text-white">{dt(s.nextDue.date)} · {brl(s.nextDue.amount)}</strong> : <span className="text-zinc-500">nenhuma em aberto</span>}
         </span>
         <span className="rounded-lg bg-black px-3 py-2 text-zinc-300">Solicitações: <strong className="text-white">{s.requestsTotal}</strong></span>
         {s.receiptsPending > 0 && <span className="rounded-lg bg-yellow-900/30 px-3 py-2 text-yellow-300">{s.receiptsPending} comprovante(s) aguardando conferência</span>}

@@ -50,7 +50,7 @@ async function main() {
         await prisma.campaign.create({
             data: {
                 title: 'Oferta de Boas Vindas',
-                description: 'Faça seu primeiro empréstimo com taxa ZERO na primeira parcela!',
+                description: 'Faça seu primeiro empréstimo com taxa ZERO na primeira recorrência!',
                 startDate: new Date(),
                 endDate: new Date('2026-12-31'),
                 priority: 10,

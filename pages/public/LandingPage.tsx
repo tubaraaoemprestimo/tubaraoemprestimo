@@ -329,7 +329,7 @@ export const LandingPage: React.FC = () => {
                                     </div>
                                     <div className="p-4 space-y-3">
                                         <div className="bg-zinc-900 p-4 rounded-xl border border-zinc-800">
-                                            <p className="text-zinc-400 text-xs mb-1">Próxima Parcela</p>
+                                            <p className="text-zinc-400 text-xs mb-1">Próxima Recorrência</p>
                                             <div className="flex justify-between items-center">
                                                 <p className="text-white font-bold">R$ 450,00</p>
                                                 <span className="text-xs bg-yellow-500/20 text-yellow-500 px-2 py-1 rounded">Vence Hoje</span>
@@ -339,7 +339,7 @@ export const LandingPage: React.FC = () => {
                                             <div className="w-10 h-10 rounded-full bg-green-500/20 flex items-center justify-center text-green-500"><CheckCircle2 size={18} /></div>
                                             <div>
                                                 <p className="text-white text-sm font-bold">Empréstimo Ativo</p>
-                                                <p className="text-zinc-500 text-xs">3/12 parcelas pagas</p>
+                                                <p className="text-zinc-500 text-xs">3/12 recorrências pagas</p>
                                             </div>
                                         </div>
                                         <div className="h-32 bg-zinc-900/50 rounded-xl border border-zinc-900 flex items-center justify-center text-zinc-700">

@@ -1,3 +1,4 @@
+import { recurrenceCount } from '../../utils/recurrence';
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { RefreshCw, AlertTriangle, ExternalLink, Search, X, Upload, Loader2 } from 'lucide-react';
@@ -154,7 +155,7 @@ const ApplicationsTab: React.FC = () => {
                         <Row label="Telefone" value={sel.customer.phone || '—'} />
                         <Row label="Aparelho" value={applicationSku(sel)} />
                         <Row label="Entrada pretendida" value={sel.requestedDownPaymentCents != null ? formatCents(sel.requestedDownPaymentCents) : '—'} />
-                        <Row label="Parcelas pretendidas" value={sel.requestedInstallments ? `${sel.requestedInstallments}x` : '—'} />
+                        <Row label="Recorrências pretendidas" value={sel.requestedInstallments ? `${recurrenceCount(sel.requestedInstallments)}` : '—'} />
                         {sel.monthlyIncomeCents != null && <Row label="Renda mensal" value={formatCents(sel.monthlyIncomeCents)} />}
                         {sel.occupation && <Row label="Ocupação" value={sel.occupation} />}
                         {sel.notes && <p className="text-sm text-zinc-300 mt-2 whitespace-pre-line">{sel.notes}</p>}
@@ -430,7 +431,7 @@ const SaleCreateForm: React.FC<{ onDone: () => void }> = ({ onDone }) => {
                 <option value="">Selecione</option>{units.map(u => <option key={u.id} value={u.id}>{unitTitle(u)} ({INVENTORY_LABELS[u.commercialStatus] || u.commercialStatus})</option>)}
             </select></Field>
             <Field id="v-down" label="Entrada (R$)"><input id="v-down" inputMode="decimal" className={inputCls} value={f.down} onChange={set('down')} /></Field>
-            <Field id="v-inst" label="Parcelas"><input id="v-inst" type="number" min={1} className={inputCls} value={f.installments} onChange={set('installments')} /></Field>
+            <Field id="v-inst" label="Recorrências"><input id="v-inst" type="number" min={1} className={inputCls} value={f.installments} onChange={set('installments')} /></Field>
             <Field id="v-due" label="1º vencimento"><input id="v-due" type="date" className={inputCls} value={f.firstDueDate} onChange={set('firstDueDate')} /></Field>
             <div className="sm:col-span-2 lg:col-span-5"><ErrorBox message={err || apps.error} /></div>
             <Button type="submit" size="sm" variant="gold" isLoading={busy === 'sale'} className="sm:col-span-2 lg:col-span-5 sm:justify-self-start">Criar venda</Button>
@@ -480,7 +481,7 @@ const SaleDetail: React.FC<{ id: string; onClose: () => void }> = ({ id, onClose
             </div>
 
             <div>
-                <h3 className="text-sm font-semibold text-zinc-300 mb-2">Parcelas</h3>
+                <h3 className="text-sm font-semibold text-zinc-300 mb-2">Recorrências</h3>
                 <div className="overflow-x-auto"><table className="w-full text-sm">
                     <thead className="text-left text-zinc-400"><tr><th className="py-1 pr-3">Nº</th><th className="pr-3">Vencimento</th><th className="pr-3">Valor</th><th className="pr-3">Pago</th><th>Status</th></tr></thead>
                     <tbody>{(sale.installments ?? []).map(i => (
@@ -518,7 +519,7 @@ const SaleDetail: React.FC<{ id: string; onClose: () => void }> = ({ id, onClose
             }}>
                 <h3 className="text-sm font-semibold text-zinc-300">Baixa manual</h3>
                 <div className="grid sm:grid-cols-2 gap-2">
-                    <Field id="m-inst" label="Parcela"><select id="m-inst" className={inputCls} value={manual.installmentId} onChange={e => setManual({ ...manual, installmentId: e.target.value })}>
+                    <Field id="m-inst" label="Recorrência"><select id="m-inst" className={inputCls} value={manual.installmentId} onChange={e => setManual({ ...manual, installmentId: e.target.value })}>
                         <option value="">Selecione</option>{(sale.installments ?? []).filter(i => i.status.toLowerCase() !== 'paid').map(i => <option key={i.id} value={i.id}>{i.number}ª · {formatDate(i.dueDate)} · {formatCents(i.amountCents - i.paidCents)}</option>)}
                     </select></Field>
                     <Field id="m-amount" label="Valor (R$)"><input id="m-amount" inputMode="decimal" className={inputCls} value={manual.amount} onChange={e => setManual({ ...manual, amount: e.target.value })} /></Field>
@@ -680,7 +681,7 @@ const CollectionTab: React.FC = () => {
             </form>
 
             <section className={`${cardCls} space-y-3`}>
-                <H2>Pausar cobrança de parcela</H2>
+                <H2>Pausar cobrança de recorrência</H2>
                 <Field id="c-sale" label="Venda">
                     <select id="c-sale" className={inputCls} value={saleId} onChange={e => setSaleId(e.target.value)}>
                         <option value="">Selecione</option>{(sales.data ?? []).map(s => <option key={s.id} value={s.id}>{s.customer?.name || s.id} · {s.device?.model}</option>)}
@@ -727,13 +728,13 @@ const SettingsTab: React.FC = () => {
         e.preventDefault();
         const monthlyInterestBps = toBps(f.monthlyInterestPct), minDownPaymentBps = toBps(f.minDownPct), maxInstallments = toInt(f.maxInstallments);
         if (Number.isNaN(maxInstallments) || (maxInstallments != null && maxInstallments < 1) || (minDownPaymentBps != null && minDownPaymentBps > 10000)) {
-            setErr('Valores inválidos. Parcelas: inteiro ≥ 1. Entrada mínima: até 100%.'); return;
+            setErr('Valores inválidos. Recorrências: inteiro ≥ 1. Entrada mínima: até 100%.'); return;
         }
         setErr(null);
         const ok = await exec('settings', () => svc.admin.updateSettings({
             offerEnabled: f.offerEnabled, commercialTerms: f.commercialTerms.trim() || null, monthlyInterestBps, maxInstallments, minDownPaymentBps,
         }), 'Configurações salvas.', {
-            OFFER_NOT_READY: 'Oferta não pode ser ligada: preencha juros, parcelas máximas e entrada mínima, e aguarde a aprovação do modelo jurídico.',
+            OFFER_NOT_READY: 'Oferta não pode ser ligada: preencha juros, recorrências máximas e entrada mínima, e aguarde a aprovação do modelo jurídico.',
         });
         if (ok) reload(); else setF(x => ({ ...x, offerEnabled: !!data.offerEnabled }));
     };
@@ -753,7 +754,7 @@ const SettingsTab: React.FC = () => {
                 <H2>Condições comerciais</H2>
                 <div className="grid sm:grid-cols-3 gap-3">
                     <Field id="st-int" label="Juros ao mês (%)" hint={`Atual: ${formatBps(data.monthlyInterestBps)}`}><input id="st-int" inputMode="decimal" className={inputCls} value={f.monthlyInterestPct} onChange={e => setF({ ...f, monthlyInterestPct: e.target.value })} /></Field>
-                    <Field id="st-max" label="Parcelas máximas"><input id="st-max" type="number" min={1} className={inputCls} value={f.maxInstallments} onChange={e => setF({ ...f, maxInstallments: e.target.value })} /></Field>
+                    <Field id="st-max" label="Recorrências máximas"><input id="st-max" type="number" min={1} className={inputCls} value={f.maxInstallments} onChange={e => setF({ ...f, maxInstallments: e.target.value })} /></Field>
                     <Field id="st-down" label="Entrada mínima (%)" hint={`Atual: ${formatBps(data.minDownPaymentBps)}`}><input id="st-down" inputMode="decimal" className={inputCls} value={f.minDownPct} onChange={e => setF({ ...f, minDownPct: e.target.value })} /></Field>
                 </div>
                 <Field id="st-terms" label="Texto de condições exibido ao cliente">

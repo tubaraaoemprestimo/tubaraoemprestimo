@@ -94,8 +94,8 @@ export function createPhonePaymentService(deps: PhonePaymentDeps) {
                 const result = allocatePayment(installments, payment.amountCents, payment.installmentId);
                 if (result.allocations.length === 0 || result.unallocatedCents > 0) {
                     throw Object.assign(new Error(result.allocations.length === 0
-                        ? 'parcela já quitada ou cancelada (possível pagamento em duplicidade)'
-                        : 'valor pago maior que o saldo da parcela'), { review: true });
+                        ? 'recorrência já quitada ou cancelada (possível pagamento em duplicidade)'
+                        : 'valor pago maior que o saldo da recorrência'), { review: true });
                 }
                 for (const a of result.allocations) {
                     await tx.phoneSaleInstallment.update({
@@ -127,14 +127,14 @@ export function createPhonePaymentService(deps: PhonePaymentDeps) {
         async createCharge(customerId: string, installmentId: string) {
             if (!isInfinitePayConfigured(config)) throw new PhonePaymentError('Pagamento online indisponível no momento', 'NOT_CONFIGURED');
             const inst = await prisma.phoneSaleInstallment.findUnique({ where: { id: installmentId }, include: { sale: true } });
-            if (!inst || inst.sale.customerId !== customerId) throw new PhonePaymentError('Parcela não encontrada', 'NOT_FOUND');
-            if (['PAID', 'CANCELLED'].includes(inst.status) || inst.sale.status === 'cancelled') throw new PhonePaymentError('Esta parcela não está em aberto', 'NOTHING_DUE');
+            if (!inst || inst.sale.customerId !== customerId) throw new PhonePaymentError('Recorrência não encontrada', 'NOT_FOUND');
+            if (['PAID', 'CANCELLED'].includes(inst.status) || inst.sale.status === 'cancelled') throw new PhonePaymentError('Esta recorrência não está em aberto', 'NOTHING_DUE');
             const amountCents = inst.amountCents - inst.paidCents;
             if (amountCents < 100) throw new PhonePaymentError('Valor abaixo do mínimo da InfinitePay (R$ 1,00). Fale com o atendimento.', 'NOTHING_DUE');
 
             const now = deps.now();
             if (await prisma.phoneSalePayment.findFirst({ where: { installmentId, status: 'CONFIRMING' } })) {
-                throw new PhonePaymentError('Já existe um pagamento sendo confirmado para esta parcela', 'IN_PROGRESS');
+                throw new PhonePaymentError('Já existe um pagamento sendo confirmado para esta recorrência', 'IN_PROGRESS');
             }
             const open = await prisma.phoneSalePayment.findMany({ where: { installmentId, provider: 'INFINITEPAY', status: 'PAYMENT_LINK_CREATED' }, orderBy: { createdAt: 'desc' } });
             const reusable = open.find((p: any) => p.amountCents === amountCents && p.checkoutUrl && (!p.expiresAt || new Date(p.expiresAt) > now));
@@ -150,7 +150,7 @@ export function createPhonePaymentService(deps: PhonePaymentDeps) {
             const orderNsu = `${PHONE_ORDER_PREFIX}${created.id}`;
             await prisma.phoneSalePayment.update({ where: { id: created.id }, data: { orderNsu } });
             await audit('charge_created', created.id, { amountCents });
-            const label = inst.kind === 'DOWN_PAYMENT' ? 'Entrada' : `Parcela ${inst.number}`;
+            const label = inst.kind === 'DOWN_PAYMENT' ? 'Entrada' : `Recorrência ${inst.number}`;
             try {
                 const { url } = await client.createCheckoutLink({
                     orderNsu, amountCents,
@@ -235,7 +235,7 @@ export function createPhonePaymentService(deps: PhonePaymentDeps) {
             if (!Number.isInteger(input.amountCents) || input.amountCents <= 0) throw new PhonePaymentError('Valor inválido', 'NOTHING_DUE');
             if (!input.receiptUrl) throw new PhonePaymentError('Comprovante obrigatório', 'NOTHING_DUE');
             const inst = await prisma.phoneSaleInstallment.findUnique({ where: { id: input.installmentId } });
-            if (!inst || inst.saleId !== input.saleId) throw new PhonePaymentError('Parcela não encontrada', 'NOT_FOUND');
+            if (!inst || inst.saleId !== input.saleId) throw new PhonePaymentError('Recorrência não encontrada', 'NOT_FOUND');
             const needsSecond = input.amountCents >= input.secondApprovalCents;
             const payment = await prisma.phoneSalePayment.create({
                 data: {

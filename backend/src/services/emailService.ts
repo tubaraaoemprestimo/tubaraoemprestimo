@@ -1,3 +1,4 @@
+import { recurrenceCount } from './recurrence';
 import { Resend } from 'resend';
 
 const resend = new Resend(process.env.RESEND_API_KEY);
@@ -409,7 +410,7 @@ export async function sendContractEmail({ email, name, contractHTML, loanAmount,
             <div style="background-color:#1a1a1a;border:1px solid #333;border-radius:10px;padding:20px;margin:0 0 30px 0;text-align:center;">
                 <p style="margin:0 0 6px 0;color:#999;font-size:13px;">Valor do Empréstimo</p>
                 <p style="margin:0;color:#D4AF37;font-size:28px;font-weight:bold;">${formatBRL(loanAmount)}</p>
-                <p style="margin:8px 0 0 0;color:#aaa;font-size:13px;">Parcelado em <strong style="color:#fff;">${installments}x</strong></p>
+                <p style="margin:8px 0 0 0;color:#aaa;font-size:13px;">Pagamento em <strong style="color:#fff;">${recurrenceCount(installments)}</strong></p>
             </div>
 
             <div style="background-color:#0f1a0f;border:1px solid #2a4a2a;border-radius:10px;padding:20px 24px;margin:0 0 28px 0;">

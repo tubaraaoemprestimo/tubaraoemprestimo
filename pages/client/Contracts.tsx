@@ -225,7 +225,7 @@ export const Contracts: React.FC = () => {
                                     const paid = countAmortizingPaid(selectedLoan.installments as any);
                                     return (
                                        <div className="bg-zinc-950 p-4 rounded-2xl border border-zinc-900">
-                                          <p className="text-zinc-500 text-xs mb-1">Parcelas pagas</p>
+                                          <p className="text-zinc-500 text-xs mb-1">Recorrências pagas</p>
                                           <p className="text-xl font-bold text-white">{paid}/{selectedLoan.installmentsCount}</p>
                                        </div>
                                     );

@@ -184,7 +184,7 @@ const SEED_REQUESTS: DemoLoanRequest[] = [
     activatedAt: subDays(15),
     createdAt: subDays(20),
     updatedAt: subDays(15),
-    adminNotes: 'Contrato ativo. 2 parcelas pagas, 8 restantes.',
+    adminNotes: 'Contrato ativo. 2 recorrências pagas, 8 restantes.',
   },
 
   // ── REJECTED ───────────────────────────────────────────────────────────────

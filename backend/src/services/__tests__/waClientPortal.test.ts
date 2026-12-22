@@ -201,7 +201,7 @@ describe('Segurança (número + e-mail + token) e Portal Completo do Cliente no 
         await sendFrom(ANA_PHONE, { conversation: latestOtp() });
 
         expect(allText()).toContain('Ana Silva');
-        expect(allText()).toContain('Parcela confirmada');
+        expect(allText()).toContain('Recorrência confirmada');
         expect(allText()).not.toContain('Beto');
 
         // Encerrar sessão pelo botão

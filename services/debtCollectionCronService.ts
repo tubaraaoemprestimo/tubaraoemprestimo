@@ -59,8 +59,8 @@ async function sendInAppNotification(inst: OverdueInstallment, daysOverdue: numb
   try {
     await api.post('/notifications', {
       customer_id: inst.customer_id,
-      title: `⚠️ Parcela em atraso — ${daysOverdue} dia${daysOverdue > 1 ? 's' : ''}`,
-      message: `Sua parcela de R$ ${inst.amount.toFixed(2)} está em atraso há ${daysOverdue} dia${daysOverdue > 1 ? 's' : ''}. Multa acumulada: R$ ${fineTotal.toFixed(2)}. Regularize agora pelo app!`,
+      title: `⚠️ Recorrência em atraso — ${daysOverdue} dia${daysOverdue > 1 ? 's' : ''}`,
+      message: `Sua recorrência de R$ ${inst.amount.toFixed(2)} está em atraso há ${daysOverdue} dia${daysOverdue > 1 ? 's' : ''}. Multa acumulada: R$ ${fineTotal.toFixed(2)}. Regularize agora pelo app!`,
       type: daysOverdue >= 7 ? 'ALERT' : 'WARNING',
     });
   } catch (e) {
@@ -74,7 +74,7 @@ async function sendPushNotification(inst: OverdueInstallment, daysOverdue: numbe
   try {
     await api.post('/push/send', {
       customer_id: inst.customer_id,
-      title: `🦈 Parcela vencida há ${daysOverdue} dia${daysOverdue > 1 ? 's' : ''}`,
+      title: `🦈 Recorrência vencida há ${daysOverdue} dia${daysOverdue > 1 ? 's' : ''}`,
       body:  `Multa: R$ ${fineTotal.toFixed(2)}. Pague agora e evite mais encargos!`,
       data:  { screen: '/client/loans', loanId: inst.loan_id },
     });
@@ -90,13 +90,13 @@ function buildWhatsAppMessage(inst: OverdueInstallment, daysOverdue: number, fin
   const dueFormatted = new Date(inst.due_date).toLocaleDateString('pt-BR');
 
   if (daysOverdue === 1) {
-    return `Olá ${firstName}! ⚠️\n\nSua parcela de *R$ ${inst.amount.toFixed(2)}* (venc. ${dueFormatted}) venceu ontem e ainda não foi paga.\n\nJá incide multa de *R$ ${fineTotal.toFixed(2)}*. Pague agora pelo app e evite mais encargos!\n\n🦈 Tubarão Empréstimos`;
+    return `Olá ${firstName}! ⚠️\n\nSua recorrência de *R$ ${inst.amount.toFixed(2)}* (venc. ${dueFormatted}) venceu ontem e ainda não foi paga.\n\nJá incide multa de *R$ ${fineTotal.toFixed(2)}*. Pague agora pelo app e evite mais encargos!\n\n🦈 Tubarão Empréstimos`;
   }
   if (daysOverdue <= 3) {
-    return `${firstName}, atenção! 🚨\n\nSua parcela de *R$ ${inst.amount.toFixed(2)}* está em atraso há *${daysOverdue} dias*.\n\nMulta acumulada: *R$ ${fineTotal.toFixed(2)}*\n\nRegularize pelo app ou responda esta mensagem para negociar.\n\n🦈 Tubarão Empréstimos`;
+    return `${firstName}, atenção! 🚨\n\nSua recorrência de *R$ ${inst.amount.toFixed(2)}* está em atraso há *${daysOverdue} dias*.\n\nMulta acumulada: *R$ ${fineTotal.toFixed(2)}*\n\nRegularize pelo app ou responda esta mensagem para negociar.\n\n🦈 Tubarão Empréstimos`;
   }
   if (daysOverdue <= 7) {
-    return `⚠️ ATENÇÃO ${firstName.toUpperCase()}\n\nSua parcela de *R$ ${inst.amount.toFixed(2)}* está em atraso há *${daysOverdue} dias*.\n\nMulta acumulada: *R$ ${fineTotal.toFixed(2)}*\n\n❌ O não pagamento pode resultar em:\n- Negativação nos órgãos de proteção\n- Bloqueio de novos empréstimos\n\nEntre em contato URGENTE!\n\n🦈 Tubarão Empréstimos`;
+    return `⚠️ ATENÇÃO ${firstName.toUpperCase()}\n\nSua recorrência de *R$ ${inst.amount.toFixed(2)}* está em atraso há *${daysOverdue} dias*.\n\nMulta acumulada: *R$ ${fineTotal.toFixed(2)}*\n\n❌ O não pagamento pode resultar em:\n- Negativação nos órgãos de proteção\n- Bloqueio de novos empréstimos\n\nEntre em contato URGENTE!\n\n🦈 Tubarão Empréstimos`;
   }
   // 8+ dias
   return `🚨 ÚLTIMO AVISO — ${firstName.toUpperCase()}\n\nSua dívida de *R$ ${inst.amount.toFixed(2)}* está em atraso há *${daysOverdue} dias*.\nTotal com multa: *R$ ${(inst.amount + fineTotal).toFixed(2)}*\n\n⚠️ AÇÃO NECESSÁRIA HOJE para evitar negativação.\n\nResponda esta mensagem ou acesse o app agora.\n\n🦈 Tubarão Empréstimos`;
@@ -219,7 +219,7 @@ async function runCollectionCron(): Promise<void> {
     notificationService.create({
       type: 'success',
       title: '✅ Régua de Cobrança Executada',
-      message: `${overdueList.length} parcela(s) processada(s). Notificações enviadas.`,
+      message: `${overdueList.length} recorrência(s) processada(s). Notificações enviadas.`,
     });
 
     console.log('[CRON] ✅ Régua de cobrança concluída.');

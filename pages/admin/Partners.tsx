@@ -406,21 +406,21 @@ export const Partners: React.FC = () => {
                                                 {/* Release Progress */}
                                                 <div className="grid grid-cols-3 gap-2 mb-3">
                                                     <div className={`p-2 rounded-lg text-center border ${commission.release1At ? 'bg-green-900/20 border-green-700/30' : 'bg-zinc-900 border-zinc-700/30'}`}>
-                                                        <p className="text-[10px] text-zinc-400">1ª Parcela (40%)</p>
+                                                        <p className="text-[10px] text-zinc-400">1ª Recorrência (40%)</p>
                                                         <p className={`text-sm font-bold ${commission.release1At ? 'text-green-400' : 'text-zinc-500'}`}>
                                                             R$ {(commission.release1Amount || (commission.totalCommission * 0.4)).toFixed(0)}
                                                         </p>
                                                         {commission.release1At && <p className="text-[9px] text-green-600">✓ {new Date(commission.release1At).toLocaleDateString('pt-BR')}</p>}
                                                     </div>
                                                     <div className={`p-2 rounded-lg text-center border ${commission.release2At ? 'bg-green-900/20 border-green-700/30' : 'bg-zinc-900 border-zinc-700/30'}`}>
-                                                        <p className="text-[10px] text-zinc-400">2ª Parcela (30%)</p>
+                                                        <p className="text-[10px] text-zinc-400">2ª Recorrência (30%)</p>
                                                         <p className={`text-sm font-bold ${commission.release2At ? 'text-green-400' : 'text-zinc-500'}`}>
                                                             R$ {(commission.release2Amount || (commission.totalCommission * 0.3)).toFixed(0)}
                                                         </p>
                                                         {commission.release2At && <p className="text-[9px] text-green-600">✓ {new Date(commission.release2At).toLocaleDateString('pt-BR')}</p>}
                                                     </div>
                                                     <div className={`p-2 rounded-lg text-center border ${commission.release3At ? 'bg-green-900/20 border-green-700/30' : 'bg-zinc-900 border-zinc-700/30'}`}>
-                                                        <p className="text-[10px] text-zinc-400">3ª Parcela (30%)</p>
+                                                        <p className="text-[10px] text-zinc-400">3ª Recorrência (30%)</p>
                                                         <p className={`text-sm font-bold ${commission.release3At ? 'text-green-400' : 'text-zinc-500'}`}>
                                                             R$ {(commission.release3Amount || (commission.totalCommission * 0.3)).toFixed(0)}
                                                         </p>

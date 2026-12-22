@@ -631,8 +631,8 @@ function extractVariables(content: string): string[] {
 function getDefaultTemplates(): MessageTemplate[] {
     return [
         { id: '1', name: 'Boas-vindas', category: 'WELCOME', content: 'Olá {nome}! Bem-vindo ao Tubarão Empréstimos. Seu cadastro foi realizado com sucesso!', variables: ['{nome}'], isActive: true, createdAt: new Date().toISOString() },
-        { id: '2', name: 'Lembrete de Vencimento', category: 'REMINDER', content: 'Olá {nome}! Sua parcela de R$ {valor} vence em {vencimento}. Não esqueça de pagar!', variables: ['{nome}', '{valor}', '{vencimento}'], isActive: true, createdAt: new Date().toISOString() },
-        { id: '3', name: 'Cobrança', category: 'COLLECTION', content: 'Olá {nome}! Identificamos uma parcela em atraso de R$ {valor}. Entre em contato para regularizar.', variables: ['{nome}', '{valor}'], isActive: true, createdAt: new Date().toISOString() },
+        { id: '2', name: 'Lembrete de Vencimento', category: 'REMINDER', content: 'Olá {nome}! Sua recorrência de R$ {valor} vence em {vencimento}. Não esqueça de pagar!', variables: ['{nome}', '{valor}', '{vencimento}'], isActive: true, createdAt: new Date().toISOString() },
+        { id: '3', name: 'Cobrança', category: 'COLLECTION', content: 'Olá {nome}! Identificamos uma recorrência em atraso de R$ {valor}. Entre em contato para regularizar.', variables: ['{nome}', '{valor}'], isActive: true, createdAt: new Date().toISOString() },
         { id: '4', name: 'Aprovação', category: 'APPROVAL', content: 'Parabéns {nome}! Seu empréstimo de R$ {valor} foi APROVADO! O valor será liberado em breve.', variables: ['{nome}', '{valor}'], isActive: true, createdAt: new Date().toISOString() },
         { id: '5', name: 'Pagamento Confirmado', category: 'PAYMENT', content: 'Olá {nome}! Confirmamos o recebimento de R$ {valor}. Obrigado pela pontualidade!', variables: ['{nome}', '{valor}'], isActive: true, createdAt: new Date().toISOString() }
     ];
@@ -867,7 +867,7 @@ export const calendarService = {
                     events.push({
                         id: inst.id,
                         type: 'INSTALLMENT',
-                        title: `Parcela - ${customer?.name || 'Cliente'}`,
+                        title: `Recorrência - ${customer?.name || 'Cliente'}`,
                         date: inst.dueDate,
                         customerId: customer?.id,
                         customerName: customer?.name,
@@ -901,7 +901,7 @@ export const calendarService = {
                     events.push({
                         id: inst.id,
                         type: 'INSTALLMENT',
-                        title: `Parcela Atrasada - ${customer?.name || 'Cliente'}`,
+                        title: `Recorrência Atrasada - ${customer?.name || 'Cliente'}`,
                         date: inst.dueDate,
                         customerId: customer?.id,
                         customerName: customer?.name,

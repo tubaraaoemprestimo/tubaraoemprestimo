@@ -42,15 +42,15 @@ export const ReportsPanel: React.FC = () => {
         {
             id: 'loans',
             title: 'Empréstimos Ativos',
-            description: 'Visão geral de todos os empréstimos com saldo devedor e parcelas.',
+            description: 'Visão geral de todos os empréstimos com saldo devedor e recorrências.',
             icon: DollarSign,
             color: 'from-[#D4AF37] to-yellow-700',
             exportFn: reportService.exportLoans
         },
         {
             id: 'installments',
-            title: 'Parcelas / Vencimentos',
-            description: 'Controle de parcelas com filtros por status (abertas, pagas, atrasadas).',
+            title: 'Recorrências / Vencimentos',
+            description: 'Controle de recorrências com filtros por status (abertas, pagas, atrasadas).',
             icon: Calendar,
             color: 'from-purple-600 to-purple-800',
             exportFn: (format) => reportService.exportInstallments(format, installmentFilter)
@@ -58,7 +58,7 @@ export const ReportsPanel: React.FC = () => {
         {
             id: 'default',
             title: 'Inadimplência',
-            description: 'Relatório detalhado de parcelas em atraso com dias de atraso.',
+            description: 'Relatório detalhado de recorrências em atraso com dias de atraso.',
             icon: AlertTriangle,
             color: 'from-red-600 to-red-800',
             exportFn: reportService.exportDefaultReport
@@ -129,7 +129,7 @@ export const ReportsPanel: React.FC = () => {
                                             onChange={(e) => setInstallmentFilter(e.target.value as any)}
                                             className="w-full bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-[#D4AF37]"
                                         >
-                                            <option value="all">Todas as Parcelas</option>
+                                            <option value="all">Todas as Recorrências</option>
                                             <option value="open">Apenas Abertas</option>
                                             <option value="late">Apenas Atrasadas</option>
                                             <option value="paid">Apenas Pagas</option>

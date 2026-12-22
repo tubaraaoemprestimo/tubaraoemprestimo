@@ -181,7 +181,7 @@ export function generateContractHTML(params: {
                 <span class="big">${formatBRL(loan.amount || loan.principalAmount)}</span>
             </div>
             <div class="row"><span class="label">Taxa de Juros</span><span class="value">${loan.interestRate || loanRequest?.monthlyRate || '—'}% a.m.</span></div>
-            <div class="row"><span class="label">Número de Parcelas</span><span class="value">${loan.totalInstallments || loan.installmentsCount}</span></div>
+            <div class="row"><span class="label">Número de Recorrências</span><span class="value">${loan.totalInstallments || loan.installmentsCount}</span></div>
             <div class="row"><span class="label">Frequência de Pagamento</span><span class="value">${loan.paymentFrequency === 'DAILY' ? 'Diária' : loan.paymentFrequency === 'WEEKLY' ? 'Semanal' : 'Mensal'}</span></div>
             <div class="row"><span class="label">Data do 1º Pagamento</span><span class="value">${formatDate(loan.firstPaymentDate || loan.nextPaymentDate)}</span></div>
             <div class="row"><span class="label">Saldo Devedor Inicial</span><span class="value">${formatBRL(loan.remainingAmount || loan.amount)}</span></div>
@@ -201,7 +201,7 @@ export function generateContractHTML(params: {
         <div class="section">
             <div class="section-title">Cláusulas e Condições</div>
             <div class="clauses">
-                <p>1. O DEVEDOR se compromete a pagar as parcelas nas datas acordadas, conforme as condições estabelecidas neste contrato.</p>
+                <p>1. O DEVEDOR se compromete a pagar as recorrências nas datas acordadas, conforme as condições estabelecidas neste contrato.</p>
                 <p>2. Em caso de atraso, serão cobrados juros de mora e multa conforme tabela vigente da empresa.</p>
                 <p>3. O pagamento deve ser realizado exclusivamente pela chave PIX indicada neste contrato.</p>
                 <p>4. Após cada pagamento, o DEVEDOR deve enviar o comprovante pelo aplicativo para confirmação.</p>
@@ -278,8 +278,8 @@ export function generateReceiptHTML(params: {
                 <span class="big">${formatBRL(Number(receipt.amount || installment.amount))}</span>
             </div>
             <div class="row"><span class="label">Data do Pagamento</span><span class="value">${formatDate(receipt.reviewedAt || now)}</span></div>
-            <div class="row"><span class="label">Parcela</span><span class="value">${installNum} / ${totalInstallments}</span></div>
-            <div class="row"><span class="label">Vencimento da Parcela</span><span class="value">${formatDate(installment.dueDate)}</span></div>
+            <div class="row"><span class="label">Recorrência</span><span class="value">${installNum} / ${totalInstallments}</span></div>
+            <div class="row"><span class="label">Vencimento da Recorrência</span><span class="value">${formatDate(installment.dueDate)}</span></div>
             <div class="row"><span class="label">Referente ao Contrato</span><span class="value">Nº ${docId(loan.id)}</span></div>
         </div>
 

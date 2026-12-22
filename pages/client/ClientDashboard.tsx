@@ -1,3 +1,4 @@
+import { recurrenceCount } from '../../utils/recurrence';
 
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -274,7 +275,8 @@ if (user) {
   };
 
   const handleDocUploadSubmit = async () => {
-    if (selectedDocFiles.length === 0 || !pendingRequest) return;
+    if (selectedDocFiles.length === 0 || !pendingRequest || uploadingDoc) return;
+    if (selectedDocFiles.length > 20) return addToast('Selecione no máximo 20 arquivos.', 'error');
     setUploadingDoc(true);
     try {
       // Convert all files to base64 and upload
@@ -404,16 +406,19 @@ if (user) {
           </div>
         )}
 
-        {pendingRequest && pendingRequest.status === LoanStatus.WAITING_DOCS && (
-          <div className="mx-4 mb-3 bg-blue-900/20 border border-blue-500/40 rounded-xl p-3.5 flex items-center justify-between gap-3">
-            <div className="flex items-center gap-2 text-blue-400">
-              <AlertTriangle size={16} />
-              <span className="text-sm font-bold">Documento pendente</span>
-            </div>
-            <button onClick={() => setIsUploadModalOpen(true)} className="text-xs font-bold bg-blue-600 text-white px-3 py-1.5 rounded-lg shrink-0">
-              Enviar
-            </button>
-          </div>
+        {pendingRequest && (pendingRequest.status === LoanStatus.WAITING_DOCS ||
+          (pendingRequest.status === LoanStatus.PENDING && pendingRequest.supplementalInfo?.uploadedAt)) && (
+          <section role="status" className="mx-4 mb-3 rounded-xl border border-blue-500/40 bg-blue-900/20 p-4 text-sm text-zinc-200">
+            <h3 className="font-bold text-white">{pendingRequest.supplementalInfo?.reviewStatus === 'REJECTED' ? 'Documentos reprovados — reenvio necessário'
+              : pendingRequest.status === LoanStatus.WAITING_DOCS ? 'Documento pendente'
+              : pendingRequest.supplementalInfo?.reviewStatus === 'APPROVED' ? 'Documentos aprovados. Sua solicitação continua em análise.'
+              : 'Documentos enviados para conferência'}</h3>
+            {pendingRequest.supplementalInfo?.description && <p className="mt-2 break-words">Solicitado: {pendingRequest.supplementalInfo.description}</p>}
+            {pendingRequest.supplementalInfo?.reason && <p className="mt-2 whitespace-pre-wrap break-words">{pendingRequest.supplementalInfo.reviewStatus === 'REJECTED' ? 'Motivo' : 'Observação'}: {pendingRequest.supplementalInfo.reason}</p>}
+            {pendingRequest.status === LoanStatus.WAITING_DOCS && <button onClick={() => setIsUploadModalOpen(true)} className="mt-3 rounded-lg bg-blue-600 px-4 py-2 font-bold text-white">
+              {pendingRequest.supplementalInfo?.reviewStatus === 'REJECTED' ? 'Reenviar documentos' : 'Enviar documentos'}
+            </button>}
+          </section>
         )}
 
         {/* Card de Contraproposta Aguardando Aceite */}
@@ -442,7 +447,7 @@ if (user) {
               </div>
               <div className="mt-2 pt-2 border-t border-zinc-800">
                 <div className="flex items-center justify-between text-xs text-zinc-500">
-                  <span>Parcelas</span>
+                  <span>Recorrências</span>
                   {/* ✅ BUG 2 FIX: Renderização condicional baseada em installmentType */}
                   {pendingRequest.installmentType === 'DAILY' ? (
                     <span className="font-bold text-white">
@@ -450,7 +455,7 @@ if (user) {
                     </span>
                   ) : (
                     <span className="font-bold text-white">
-                      {pendingRequest.installments}x de R$ {((pendingRequest.approvedAmount || pendingRequest.amount) / pendingRequest.installments).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+                      {recurrenceCount(pendingRequest.installments)} de R$ {((pendingRequest.approvedAmount || pendingRequest.amount) / pendingRequest.installments).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
                     </span>
                   )}
                 </div>
@@ -751,6 +756,7 @@ if (user) {
               </div>
             )}
 
+            {pendingRequest?.supplementalInfo?.reason && <p className="mb-4 whitespace-pre-wrap break-words text-sm text-red-300">Motivo: {pendingRequest.supplementalInfo.reason}</p>}
             {/* Drop zone / file selector */}
             <div className="relative mb-4">
               <input

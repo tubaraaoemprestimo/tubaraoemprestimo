@@ -49,7 +49,7 @@ export const calculateLateInterest = (
             totalInterest: 0,
             totalAmount: originalAmount,
             breakdown: [
-                { label: 'Valor da Parcela', value: originalAmount }
+                { label: 'Valor da Recorrência', value: originalAmount }
             ]
         };
     }

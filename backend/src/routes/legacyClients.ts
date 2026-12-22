@@ -89,10 +89,10 @@ legacyClientsRouter.get('/services', async (_req, res) => {
     const RULE: Record<string, { kind: string; note: string }> = {
         CLT: { kind: 'ROLLOVER', note: 'Juros mensal; o principal só é cobrado na quitação.' },
         GARANTIA: { kind: 'ROLLOVER', note: 'Juros mensal; o principal só é cobrado na quitação.' },
-        AUTONOMO: { kind: 'INSTALLMENTS', note: 'Comércio/autônomo: diárias ou parcelas que abatem o saldo.' },
-        MOTO: { kind: 'INSTALLMENTS', note: 'Parcelas fixas até quitar.' },
-        LIMPA_NOME: { kind: 'INSTALLMENTS', note: 'Serviço: parcelas do valor combinado, sem juros de mora.' },
-        FINANCIAMENTO_CELULAR: { kind: 'DEVICE', note: 'Aparelho já vendido: marca, modelo, entrada, parcelas pagas e restantes. Sem venda nova nem baixa de estoque.' },
+        AUTONOMO: { kind: 'INSTALLMENTS', note: 'Comércio/autônomo: diárias ou recorrências que abatem o saldo.' },
+        MOTO: { kind: 'INSTALLMENTS', note: 'Recorrências fixas até quitar.' },
+        LIMPA_NOME: { kind: 'INSTALLMENTS', note: 'Serviço: recorrências do valor combinado, sem juros de mora.' },
+        FINANCIAMENTO_CELULAR: { kind: 'DEVICE', note: 'Aparelho já vendido: marca, modelo, entrada, recorrências pagas e restantes. Sem venda nova nem baixa de estoque.' },
     };
     const services = rows.map(r => ({ code: r.code, label: r.label, active: r.active, ...(RULE[r.code] || { kind: 'INSTALLMENTS', note: '' }) }));
     // Investidor não é serviço do catálogo (é o programa de investimento): opção própria, fora da cobrança.
@@ -219,11 +219,11 @@ legacyClientsRouter.post('/:customerId/contracts', async (req, res) => {
     // Demais: parcelas restantes que somam o saldo informado — nada inventado além do que o admin digitou.
     const rollover = ['CLT', 'GARANTIA', 'GARANTIA_VEICULO'].includes(service.code);
     const count = rollover || settled ? (settled ? 0 : 1) : Math.trunc(Number(req.body?.remainingInstallments || 1));
-    if (!rollover && !settled && (!Number.isInteger(count) || count < 1 || count > 360)) { res.status(400).json({ error: 'Parcelas restantes: de 1 a 360' }); return; }
+    if (!rollover && !settled && (!Number.isInteger(count) || count < 1 || count > 360)) { res.status(400).json({ error: 'Recorrências restantes: de 1 a 360' }); return; }
     if (!rollover && !settled && Math.abs(count * installmentAmount! - balance) > 0.01 * count) {
-        res.status(400).json({ error: `Parcelas restantes × valor (${(count * installmentAmount!).toFixed(2)}) precisam somar o saldo (${balance.toFixed(2)})`, code: 'SCHEDULE_MISMATCH' }); return;
+        res.status(400).json({ error: `Recorrências restantes × valor (${(count * installmentAmount!).toFixed(2)}) precisam somar o saldo (${balance.toFixed(2)})`, code: 'SCHEDULE_MISMATCH' }); return;
     }
-    if (!rollover && !settled && count === 1 && installmentAmount! < balance) { res.status(400).json({ error: 'Com 1 parcela restante, o valor da parcela deve ser o saldo' }); return; }
+    if (!rollover && !settled && count === 1 && installmentAmount! < balance) { res.status(400).json({ error: 'Com 1 recorrência restante, o valor da recorrência deve ser o saldo' }); return; }
     const dueDates = scheduleDates(nextDue!, count, frequency);
 
     if (reference) {

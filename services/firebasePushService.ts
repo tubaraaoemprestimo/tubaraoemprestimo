@@ -309,8 +309,8 @@ export const firebasePushService = {
         const date = new Date(dueDate).toLocaleDateString('pt-BR');
         await firebasePushService.sendPush({
             to: clientEmail,
-            title: '⚠️ Parcela Vencendo',
-            body: `Sua parcela de R$ ${amount.toLocaleString('pt-BR')} vence em ${date}`,
+            title: '⚠️ Recorrência Vencendo',
+            body: `Sua recorrência de R$ ${amount.toLocaleString('pt-BR')} vence em ${date}`,
             link: '/client/contracts'
         });
     },
@@ -321,8 +321,8 @@ export const firebasePushService = {
     notifyInstallmentOverdue: async (clientEmail: string, amount: number, daysLate: number): Promise<void> => {
         await firebasePushService.sendPush({
             to: clientEmail,
-            title: '🚨 Parcela em Atraso',
-            body: `Você tem uma parcela de R$ ${amount.toLocaleString('pt-BR')} atrasada há ${daysLate} dias`,
+            title: '🚨 Recorrência em Atraso',
+            body: `Você tem uma recorrência de R$ ${amount.toLocaleString('pt-BR')} atrasada há ${daysLate} dias`,
             link: '/client/contracts'
         });
     },

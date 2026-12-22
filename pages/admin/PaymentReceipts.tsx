@@ -90,7 +90,7 @@ export const PaymentReceipts: React.FC = () => {
                 );
             } catch { /* notification optional */ }
 
-            addToast(isDischarge ? 'Contrato quitado com sucesso!' : 'Pagamento aprovado! Parcela baixada.', 'success');
+            addToast(isDischarge ? 'Contrato quitado com sucesso!' : 'Pagamento aprovado! Recorrência baixada.', 'success');
             setSelectedReceipt(null);
             setIsDischarge(false);
             setApprovalAmount('');

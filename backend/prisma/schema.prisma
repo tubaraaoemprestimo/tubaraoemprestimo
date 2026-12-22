@@ -310,6 +310,11 @@ model LoanRequest {
   supplementalDocUrl         String?             @map("supplemental_doc_url")
   supplementalRequestedAt    DateTime?           @map("supplemental_requested_at")
   supplementalUploadedAt     DateTime?           @map("supplemental_uploaded_at")
+  supplementalPrompt         String?             @map("supplemental_prompt")
+  supplementalReviewStatus   String?             @map("supplemental_review_status")
+  supplementalReviewReason   String?             @map("supplemental_review_reason")
+  supplementalReviewedBy     String?             @map("supplemental_reviewed_by")
+  supplementalReviewedAt     DateTime?           @map("supplemental_reviewed_at")
   latitude                   Float?
   longitude                  Float?
   accuracy                   Float?

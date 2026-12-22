@@ -650,10 +650,10 @@ export const AIChatbot: React.FC = () => {
 
                         <div className="grid grid-cols-3 gap-2">
                             <button
-                                onClick={() => setTestMessage('Qual é o valor da minha parcela?')}
+                                onClick={() => setTestMessage('Qual é o valor da minha recorrência?')}
                                 className="p-2 bg-zinc-800 hover:bg-zinc-700 rounded-lg text-sm text-zinc-300 transition-colors"
                             >
-                                💰 Valor da parcela
+                                💰 Valor da recorrência
                             </button>
                             <button
                                 onClick={() => setTestMessage('Quero negociar minha dívida')}

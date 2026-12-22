@@ -1945,7 +1945,7 @@ export const Wizard: React.FC = () => {
                   >
                     <Smartphone size={36} className="text-sky-400" />
                     <span className="font-bold text-lg">Financiamento de Celulares <span className="text-[10px] align-middle bg-[#D4AF37] text-black px-1.5 py-0.5 rounded-full">NOVIDADE</span></span>
-                    <p className="text-xs text-zinc-500">Compre seu celular em parcelas, com análise da Tubarão</p>
+                    <p className="text-xs text-zinc-500">Compre seu celular em recorrências, com análise da Tubarão</p>
                   </button>
                 )}
               </div>

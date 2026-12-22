@@ -1,3 +1,4 @@
+import { recurrenceCount } from '../utils/recurrence';
 // Contract PDF Service - gera PDF real do contrato assinado e faz upload via API backend
 import { api } from './apiClient';
 import { SERVICE_TERMS } from '../constants/serviceTerms';
@@ -439,13 +440,13 @@ export function generateGenericContractHTML(
         ${formData.profileType === 'MOTO' ? `
         <div class="data-item"><span class="label">Produto</span><br><span class="value">Honda Pop 110i 2026</span></div>
         <div class="data-item"><span class="label">Entrada</span><br><span class="value">R$ 2.000,00</span></div>
-        <div class="data-item"><span class="label">Parcelas</span><br><span class="value">36x de R$ 611,00</span></div>
+        <div class="data-item"><span class="label">Recorrências</span><br><span class="value">36x de R$ 611,00</span></div>
         <div class="data-item"><span class="label">Seguro Mensal</span><br><span class="value">R$ 150,00/mês</span></div>
         <div class="data-item"><span class="label">Mensal Total</span><br><span class="value">R$ 761,00</span></div>
         <div class="data-item"><span class="label">Valor Total</span><br><span class="value">R$ ${formData.totalAmount.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</span></div>
         ` : `
         <div class="data-item"><span class="label">Valor Solicitado</span><br><span class="value">R$ ${formData.amount.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</span></div>
-        ${formData.installments > 1 ? `<div class="data-item"><span class="label">Parcelas</span><br><span class="value">${formData.installments}x de R$ ${formData.installmentValue.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</span></div>` : ''}
+        ${formData.installments > 1 ? `<div class="data-item"><span class="label">Recorrências</span><br><span class="value">${recurrenceCount(formData.installments)} de R$ ${formData.installmentValue.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</span></div>` : ''}
         <div class="data-item"><span class="label">Taxa de Juros</span><br><span class="value">${formData.interestRate}% ao mês</span></div>
         <div class="data-item"><span class="label">Valor Total</span><br><span class="value">R$ ${formData.totalAmount.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</span></div>
         `}

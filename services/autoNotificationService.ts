@@ -269,7 +269,7 @@ export const autoNotificationService = {
 
             if (pixKey) {
                 message += `📱 *Chave PIX:* ${pixKey}\n` +
-                    `Use esta chave para pagar suas parcelas.\n\n`;
+                    `Use esta chave para pagar suas recorrências.\n\n`;
             }
 
             message += `📱 *Acesse o App para assinar:*\n${APP_LINK}\n\n` +
@@ -379,15 +379,15 @@ export const autoNotificationService = {
 
         await autoNotificationService.createNotification(
             customerEmail,
-            'Parcela Vencendo',
-            `Sua parcela de R$ ${formattedAmount} vence em ${date}. Evite juros! Chave PIX: ${pixKey || 'não configurada'}`,
+            'Recorrência Vencendo',
+            `Sua recorrência de R$ ${formattedAmount} vence em ${date}. Evite juros! Chave PIX: ${pixKey || 'não configurada'}`,
             'WARNING',
             '/client/contracts'
         );
 
         await autoNotificationService.createAdminNotification(
-            '📅 Parcela vencendo (cliente)',
-            `${customer.name} possui parcela de R$ ${formattedAmount} vencendo em ${date}.`,
+            '📅 Recorrência vencendo (cliente)',
+            `${customer.name} possui recorrência de R$ ${formattedAmount} vencendo em ${date}.`,
             'WARNING',
             '/admin/finance-hub'
         );
@@ -396,7 +396,7 @@ export const autoNotificationService = {
         if (customer.phone) {
             let message = `📅 *LEMBRETE DE VENCIMENTO*\n\n` +
                 `Olá ${customer.name.split(' ')[0]}!\n\n` +
-                `Sua parcela de *R$ ${formattedAmount}* vence em *${date}*.\n\n` +
+                `Sua recorrência de *R$ ${formattedAmount}* vence em *${date}*.\n\n` +
                 `💡 Pague em dia e evite juros!\n\n`;
 
             if (pixKey) {
@@ -421,8 +421,8 @@ export const autoNotificationService = {
 
         await autoNotificationService.createNotification(
             customerEmail,
-            '⚠️ Parcela Vence Hoje!',
-            `Sua parcela de R$ ${formattedAmount} vence HOJE. Pague agora para evitar multa. Chave PIX: ${pixKey || 'não configurada'}`,
+            '⚠️ Recorrência Vence Hoje!',
+            `Sua recorrência de R$ ${formattedAmount} vence HOJE. Pague agora para evitar multa. Chave PIX: ${pixKey || 'não configurada'}`,
             'ALERT',
             '/client/contracts'
         );
@@ -431,7 +431,7 @@ export const autoNotificationService = {
         if (customer.phone) {
             let message = `🔔 *VENCIMENTO HOJE!*\n\n` +
                 `Olá ${customer.name.split(' ')[0]}!\n\n` +
-                `Sua parcela de *R$ ${formattedAmount}* vence *HOJE*.\n\n` +
+                `Sua recorrência de *R$ ${formattedAmount}* vence *HOJE*.\n\n` +
                 `⚡ Pague agora e evite cobranças adicionais!\n\n`;
 
             if (pixKey) {
@@ -456,24 +456,24 @@ export const autoNotificationService = {
 
         await autoNotificationService.createNotification(
             customerEmail,
-            '🚨 Parcela em Atraso',
-            `Você possui uma parcela de R$ ${formattedAmount} em atraso há ${daysLate} dia(s). Regularize para evitar juros adicionais. Chave PIX: ${pixKey || 'não configurada'}`,
+            '🚨 Recorrência em Atraso',
+            `Você possui uma recorrência de R$ ${formattedAmount} em atraso há ${daysLate} dia(s). Regularize para evitar juros adicionais. Chave PIX: ${pixKey || 'não configurada'}`,
             'ALERT',
             '/client/contracts'
         );
 
         await autoNotificationService.createAdminNotification(
-            '🚨 Parcela em atraso',
-            `${customer.name} está com parcela de R$ ${formattedAmount} em atraso há ${daysLate} dia(s).`,
+            '🚨 Recorrência em atraso',
+            `${customer.name} está com recorrência de R$ ${formattedAmount} em atraso há ${daysLate} dia(s).`,
             'ALERT',
             '/admin/finance-hub'
         );
 
         // 📱 Enviar WhatsApp
         if (customer.phone) {
-            let message = `⚠️ *PARCELA EM ATRASO*\n\n` +
+            let message = `⚠️ *RECORRÊNCIA EM ATRASO*\n\n` +
                 `Olá ${customer.name.split(' ')[0]}!\n\n` +
-                `Sua parcela de *R$ ${formattedAmount}* está em atraso há *${daysLate} dia(s)*.\n\n` +
+                `Sua recorrência de *R$ ${formattedAmount}* está em atraso há *${daysLate} dia(s)*.\n\n` +
                 `💡 Regularize o quanto antes para evitar juros adicionais.\n\n`;
 
             if (pixKey) {

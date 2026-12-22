@@ -46,8 +46,8 @@ async function seedTemplates() {
             category: 'due_soon',
             triggerEvent: 'INSTALLMENT_DUE_SOON',
             channel: 'email',
-            subject: '⏰ Parcela vence em 3 dias — {valor}',
-            content: 'Olá, {nome}!\n\nSua parcela de {valor} vence em 3 dias ({data_vencimento}).\n\nEvite juros e multas pagando em dia.\n\nChave PIX: {pix_key}\n\nTubarão Empréstimos 🦈',
+            subject: '⏰ Recorrência vence em 3 dias — {valor}',
+            content: 'Olá, {nome}!\n\nSua recorrência de {valor} vence em 3 dias ({data_vencimento}).\n\nEvite juros e multas pagando em dia.\n\nChave PIX: {pix_key}\n\nTubarão Empréstimos 🦈',
             variables: ['nome', 'valor', 'data_vencimento', 'pix_key'],
             isActive: true
         },
@@ -57,7 +57,7 @@ async function seedTemplates() {
             triggerEvent: 'INSTALLMENT_DUE_SOON',
             channel: 'whatsapp',
             subject: null,
-            content: '⏰ *LEMBRETE DE VENCIMENTO*\n\nOlá, {nome}!\n\nSua parcela de *{valor}* vence em *{data_vencimento}* (3 dias).\n\nEvite juros e multas pagando em dia.\n\nChave PIX: {pix_key}\n\n_Acesse o app: https://www.tubaraoemprestimo.com.br_\n\n_Tubarão Empréstimos 🦈_',
+            content: '⏰ *LEMBRETE DE VENCIMENTO*\n\nOlá, {nome}!\n\nSua recorrência de *{valor}* vence em *{data_vencimento}* (3 dias).\n\nEvite juros e multas pagando em dia.\n\nChave PIX: {pix_key}\n\n_Acesse o app: https://www.tubaraoemprestimo.com.br_\n\n_Tubarão Empréstimos 🦈_',
             variables: ['nome', 'valor', 'data_vencimento', 'pix_key'],
             isActive: true
         },
@@ -66,8 +66,8 @@ async function seedTemplates() {
             category: 'due_today',
             triggerEvent: 'INSTALLMENT_DUE_TODAY',
             channel: 'email',
-            subject: '⚠️ Parcela vence HOJE — {valor}',
-            content: 'Olá, {nome}!\n\nSua parcela de {valor} vence HOJE ({data_vencimento}).\n\nEvite juros e multas pagando em dia.\n\nChave PIX: {pix_key}\n\nTubarão Empréstimos 🦈',
+            subject: '⚠️ Recorrência vence HOJE — {valor}',
+            content: 'Olá, {nome}!\n\nSua recorrência de {valor} vence HOJE ({data_vencimento}).\n\nEvite juros e multas pagando em dia.\n\nChave PIX: {pix_key}\n\nTubarão Empréstimos 🦈',
             variables: ['nome', 'valor', 'data_vencimento', 'pix_key'],
             isActive: true
         },
@@ -77,27 +77,27 @@ async function seedTemplates() {
             triggerEvent: 'INSTALLMENT_DUE_TODAY',
             channel: 'whatsapp',
             subject: null,
-            content: '⚠️ *PARCELA VENCE HOJE!*\n\nOlá, {nome}!\n\nSua parcela de *{valor}* vence *HOJE* ({data_vencimento}).\n\nEvite juros e multas pagando em dia.\n\nChave PIX: {pix_key}\n\n_Acesse o app: https://www.tubaraoemprestimo.com.br_\n\n_Tubarão Empréstimos 🦈_',
+            content: '⚠️ *RECORRÊNCIA VENCE HOJE!*\n\nOlá, {nome}!\n\nSua recorrência de *{valor}* vence *HOJE* ({data_vencimento}).\n\nEvite juros e multas pagando em dia.\n\nChave PIX: {pix_key}\n\n_Acesse o app: https://www.tubaraoemprestimo.com.br_\n\n_Tubarão Empréstimos 🦈_',
             variables: ['nome', 'valor', 'data_vencimento', 'pix_key'],
             isActive: true
         },
         {
-            name: 'Atraso de Parcela - Email',
+            name: 'Atraso de Recorrência - Email',
             category: 'overdue',
             triggerEvent: 'INSTALLMENT_OVERDUE',
             channel: 'email',
-            subject: '🚨 Parcela ATRASADA ({dias_atraso} dias) — {valor}',
-            content: 'Olá, {nome}!\n\nSua parcela de {valor} venceu em {data_vencimento} e está com {dias_atraso} dia(s) de atraso.\n\nJuros e multas estão sendo aplicados diariamente.\n\nChave PIX: {pix_key}\n\nTubarão Empréstimos 🦈',
+            subject: '🚨 Recorrência ATRASADA ({dias_atraso} dias) — {valor}',
+            content: 'Olá, {nome}!\n\nSua recorrência de {valor} venceu em {data_vencimento} e está com {dias_atraso} dia(s) de atraso.\n\nJuros e multas estão sendo aplicados diariamente.\n\nChave PIX: {pix_key}\n\nTubarão Empréstimos 🦈',
             variables: ['nome', 'valor', 'data_vencimento', 'dias_atraso', 'pix_key'],
             isActive: true
         },
         {
-            name: 'Atraso de Parcela - WhatsApp',
+            name: 'Atraso de Recorrência - WhatsApp',
             category: 'overdue',
             triggerEvent: 'INSTALLMENT_OVERDUE',
             channel: 'whatsapp',
             subject: null,
-            content: '🚨 *PARCELA EM ATRASO*\n\nOlá, {nome}!\n\nSua parcela de *{valor}* venceu em *{data_vencimento}* e está com *{dias_atraso}* dia(s) de atraso.\n\n⚠️ Juros e multas estão sendo aplicados diariamente.\n\nChave PIX: {pix_key}\n\n_Acesse o app: https://www.tubaraoemprestimo.com.br_\n\n_Tubarão Empréstimos 🦈_',
+            content: '🚨 *RECORRÊNCIA EM ATRASO*\n\nOlá, {nome}!\n\nSua recorrência de *{valor}* venceu em *{data_vencimento}* e está com *{dias_atraso}* dia(s) de atraso.\n\n⚠️ Juros e multas estão sendo aplicados diariamente.\n\nChave PIX: {pix_key}\n\n_Acesse o app: https://www.tubaraoemprestimo.com.br_\n\n_Tubarão Empréstimos 🦈_',
             variables: ['nome', 'valor', 'data_vencimento', 'dias_atraso', 'pix_key'],
             isActive: true
         }

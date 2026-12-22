@@ -1,4 +1,5 @@
-﻿// 📅 Agenda de Recebimentos - Calendário visual com parcelas
+﻿import { recurrenceCount } from '../../utils/recurrence';
+// 📅 Agenda de Recebimentos - Calendário visual com recorrências
 import React, { useState, useEffect } from 'react';
 import { Calendar, ChevronLeft, ChevronRight, DollarSign, AlertTriangle, CheckCircle, Clock, User, Filter } from 'lucide-react';
 import { apiService } from '../../services/apiService';
@@ -88,7 +89,7 @@ export const AgendaPage: React.FC = () => {
                         <span className="text-zinc-400">A Vencer</span>
                     </div>
                     <p className="text-2xl font-bold text-white">R$ {totalPending.toLocaleString()}</p>
-                    <p className="text-sm text-zinc-500">{events.filter(e => e.status === 'PENDING').length} parcelas</p>
+                    <p className="text-sm text-zinc-500">{recurrenceCount(events.filter(e => e.status === 'PENDING').length)}</p>
                 </div>
                 <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-6">
                     <div className="flex items-center gap-3 mb-2">
@@ -96,7 +97,7 @@ export const AgendaPage: React.FC = () => {
                         <span className="text-zinc-400">Em Atraso</span>
                     </div>
                     <p className="text-2xl font-bold text-red-400">R$ {totalOverdue.toLocaleString()}</p>
-                    <p className="text-sm text-zinc-500">{events.filter(e => e.status === 'OVERDUE').length} parcelas</p>
+                    <p className="text-sm text-zinc-500">{recurrenceCount(events.filter(e => e.status === 'OVERDUE').length)}</p>
                 </div>
                 <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-6">
                     <div className="flex items-center gap-3 mb-2">
@@ -104,7 +105,7 @@ export const AgendaPage: React.FC = () => {
                         <span className="text-zinc-400">Recebido</span>
                     </div>
                     <p className="text-2xl font-bold text-green-400">R$ {totalPaid.toLocaleString()}</p>
-                    <p className="text-sm text-zinc-500">{events.filter(e => e.status === 'PAID').length} parcelas</p>
+                    <p className="text-sm text-zinc-500">{recurrenceCount(events.filter(e => e.status === 'PAID').length)}</p>
                 </div>
             </div>
 

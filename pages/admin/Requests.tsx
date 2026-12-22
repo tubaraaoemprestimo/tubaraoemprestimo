@@ -1,4 +1,5 @@
-﻿
+﻿import { recurrenceCount } from '../../utils/recurrence';
+
 
 
 import React, { useState, useEffect } from 'react';
@@ -6,6 +7,7 @@ import { useNavigate } from 'react-router-dom';
 import { api } from '../../services/apiClient';
 import { Check, X, Eye, Maximize, Layers, Download, Filter, Video, Users, Phone, FileWarning, Send, AlertTriangle, MapPin, FileText, ExternalLink, Trash, Pause, Play, Bell, MessageSquare, CheckSquare, Square, Megaphone } from 'lucide-react';
 import { Button } from '../../components/Button';
+import { SupplementalReview } from '../../components/admin/SupplementalReview';
 import { apiService } from '../../services/apiService';
 import { emailService } from '../../services/emailService';
 import { LoanRequest, LoanStatus } from '../../types';
@@ -337,7 +339,7 @@ export const Requests: React.FC = () => {
 
         const normalizedInstallments = approvedInstallments ? parseInt(approvedInstallments, 10) : undefined;
         if (normalizedInstallments !== undefined && (!Number.isFinite(normalizedInstallments) || normalizedInstallments <= 0)) {
-            addToast('Número de parcelas inválido', 'error');
+            addToast('Número de recorrências inválido', 'error');
             return;
         }
 
@@ -442,7 +444,7 @@ export const Requests: React.FC = () => {
             return;
         }
         if (!contractData.totalInstallments || parseInt(contractData.totalInstallments) <= 0) {
-            addToast('Número de parcelas inválido', 'error');
+            addToast('Número de recorrências inválido', 'error');
             return;
         }
         if (!contractData.firstPaymentDate) {
@@ -527,27 +529,20 @@ export const Requests: React.FC = () => {
     };
 
     const handleRequestDoc = async () => {
-        if (!selectedRequest || !docRequestDesc) return;
-
+        if (!selectedRequest || !docRequestDesc.trim() || processing) return;
         setProcessing(selectedRequest.id);
-        await apiService.requestSupplementalDoc(selectedRequest.id, docRequestDesc);
-
-        // Enviar email solicitando documentos
-        emailService.notifyWaitingDocs({
-            clientName: selectedRequest.clientName,
-            clientEmail: selectedRequest.email,
-            amount: selectedRequest.amount,
-            installments: selectedRequest.installments,
-            message: docRequestDesc,
-        }).catch(() => { });
-
-        setProcessing(null);
-        setIsDocRequestOpen(false);
-        setDocRequestDesc('');
-        setSelectedRequest(null);
-        loadRequests();
-        setFilterStatusTab('PENDING_ANALYSIS'); // Permanecer em Em Análise (docs pendentes)
-        addToast("Solicitação de documento enviada ao cliente.", 'success');
+        try {
+            // As notificações já são emitidas pelo backend.
+            await apiService.requestSupplementalDoc(selectedRequest.id, docRequestDesc.trim());
+            setIsDocRequestOpen(false);
+            setDocRequestDesc('');
+            setSelectedRequest(null);
+            void loadRequests();
+            setFilterStatusTab('PENDING_ANALYSIS');
+            addToast('Solicitação de documento enviada ao cliente.', 'success');
+        } catch (err) {
+            addToast(err instanceof Error ? err.message : 'Erro ao solicitar documentos.', 'error');
+        } finally { setProcessing(null); }
     };
 
     const handleSendAccess = async () => {
@@ -612,7 +607,7 @@ export const Requests: React.FC = () => {
     };
 
     const handleExportCSV = () => {
-        const headers = ["ID", "Cliente", "CPF", "Valor", "Parcelas", "Status", "Data"];
+        const headers = ["ID", "Cliente", "CPF", "Valor", "Recorrências", "Status", "Data"];
         const rows = filteredRequests.map(r => [
             r.id,
             r.clientName,
@@ -906,7 +901,8 @@ export const Requests: React.FC = () => {
                                                             req.status === 'RETURNING_PENDING' ? 'bg-emerald-900/30 text-emerald-400 border border-emerald-700' :
                                                                 'bg-yellow-900/30 text-yellow-400'
                                                 }`}>
-                                                {req.status === LoanStatus.WAITING_DOCS ? 'AGUARDANDO DOC' :
+                                                {req.status === LoanStatus.WAITING_DOCS ? (req.supplementalInfo?.reviewStatus === 'REJECTED' ? 'AGUARDANDO REENVIO' : 'AGUARDANDO DOC') :
+                                                    req.status === 'PENDING' && req.supplementalInfo?.reviewStatus === 'PENDING' ? 'ANALISAR DOCS' :
                                                     req.status === LoanStatus.PENDING_ACCEPTANCE ? '⏳ AGUARDANDO ACEITE' :
                                                         req.status === 'RETURNING_PENDING' ? '🔄 CLIENTE ANTIGO' : req.status}
                                             </span>
@@ -994,7 +990,8 @@ export const Requests: React.FC = () => {
                                                 req.status === 'RETURNING_PENDING' ? 'bg-emerald-900/30 text-emerald-400 border border-emerald-700' :
                                                     'bg-yellow-900/30 text-yellow-400'
                                     }`}>
-                                    {req.status === LoanStatus.WAITING_DOCS ? 'AGUARDANDO DOC' :
+                                    {req.status === LoanStatus.WAITING_DOCS ? (req.supplementalInfo?.reviewStatus === 'REJECTED' ? 'AGUARDANDO REENVIO' : 'AGUARDANDO DOC') :
+                                                    req.status === 'PENDING' && req.supplementalInfo?.reviewStatus === 'PENDING' ? 'ANALISAR DOCS' :
                                         req.status === LoanStatus.PENDING_ACCEPTANCE ? '⏳ ACEITE' :
                                             req.status === 'RETURNING_PENDING' ? '🔄 ANTIGO' : req.status}
                                 </span>
@@ -1144,7 +1141,7 @@ export const Requests: React.FC = () => {
                                     <>
                                         <InfoBox label="Produto" value="Pop 110i 2026" highlight />
                                         <InfoBox label="Entrada" value="R$ 2.000,00" />
-                                        <InfoBox label="Parcelas" value="36x R$ 611,00" />
+                                        <InfoBox label="Recorrências" value="36x R$ 611,00" />
                                         <InfoBox label="Mensal Total" value="R$ 761,00 (+ seguro)" />
                                     </>
                                 ) : (
@@ -1204,7 +1201,7 @@ export const Requests: React.FC = () => {
 
                                         {isEditing && (
                                             <div className="p-4 rounded-xl border bg-zinc-800 border-[#D4AF37]">
-                                                <p className="text-xs text-[#D4AF37] mb-1 uppercase tracking-wide">Parcelas (opcional)</p>
+                                                <p className="text-xs text-[#D4AF37] mb-1 uppercase tracking-wide">Recorrências (opcional)</p>
                                                 <input
                                                     type="text"
                                                     inputMode="numeric"
@@ -1363,6 +1360,7 @@ export const Requests: React.FC = () => {
                                         } catch {
                                             suppUrls = [selectedRequest.supplementalInfo.docUrl!];
                                         }
+                                        suppUrls = suppUrls.filter(u => typeof u === 'string' && /^https?:\/\//i.test(u));
                                         const videoUrls = suppUrls.filter(u => /\.(mp4|mov|avi|webm|mkv)(\?|$)/i.test(u));
                                         const docUrls = suppUrls.filter(u => !/\.(mp4|mov|avi|webm|mkv)(\?|$)/i.test(u));
                                         return (
@@ -1377,7 +1375,7 @@ export const Requests: React.FC = () => {
                                                                 key={i}
                                                                 title={`Doc. Complementar ${docUrls.length > 1 ? i + 1 : ''}`}
                                                                 urls={[url]}
-                                                                onView={() => setViewingImage({ urls: docUrls, title: "Doc. Complementar" })}
+                                                                onView={() => setViewingImage({ urls: [url], title: `Doc. Complementar ${i + 1}` })}
                                                             />
                                                         ))}
                                                     </div>
@@ -1400,6 +1398,11 @@ export const Requests: React.FC = () => {
                                             Aguardando envio do cliente...
                                         </div>
                                     )}
+                                    <SupplementalReview key={`${selectedRequest.id}:${selectedRequest.supplementalInfo.uploadedAt}`} request={selectedRequest}
+                                        onReviewed={() => {
+                                            setSelectedRequest(current => current?.id === selectedRequest.id ? null : current);
+                                            void loadRequests();
+                                        }} />
                                 </div>
                             )}
 
@@ -2033,7 +2036,9 @@ export const Requests: React.FC = () => {
                             <div className="p-4 md:p-6 border-t border-zinc-800 bg-zinc-950 flex flex-col gap-3 md:gap-4 shrink-0">
                                 {(selectedRequest.status === LoanStatus.PENDING || selectedRequest.status === LoanStatus.WAITING_DOCS || selectedRequest.status === 'RETURNING_PENDING') && (
                                     <span className="text-xs text-zinc-500 text-center md:text-left">
-                                        {selectedRequest.profileType === 'LIMPA_NOME'
+                                        {selectedRequest.supplementalInfo && selectedRequest.supplementalInfo.reviewStatus !== 'APPROVED'
+                                            ? 'A aprovação do crédito depende da aprovação dos documentos adicionais.'
+                                            : selectedRequest.profileType === 'LIMPA_NOME'
                                             ? 'Ao aprovar, o serviço Limpa Nome será iniciado para este cliente.'
                                             : selectedRequest.profileType === 'MOTO'
                                                 ? 'Ao aprovar, o financiamento da moto será confirmado. Verifique entrada e documentos.'
@@ -2069,14 +2074,14 @@ export const Requests: React.FC = () => {
                                     {selectedRequest.status === 'PENDING' && (
                                         <>
                                             {/* Request Doc Button */}
-                                            <Button variant="secondary" className="w-full md:w-auto" onClick={() => setIsDocRequestOpen(true)}>
+                                            <Button variant="secondary" className="w-full md:w-auto" disabled={selectedRequest.supplementalInfo?.reviewStatus === 'PENDING' && !!selectedRequest.supplementalInfo.docUrl} onClick={() => { setDocRequestDesc(''); setIsDocRequestOpen(true); }}>
                                                 <FileWarning size={18} className="mr-2" /> Solicitar Doc.
                                             </Button>
 
                                             <Button variant="danger" className="w-full md:w-auto" onClick={() => handleReject(selectedRequest.id)} isLoading={processing === selectedRequest.id}>
-                                                <X size={18} className="mr-2" /> REPROVAR
+                                                <X size={18} className="mr-2" /> REPROVAR SOLICITAÇÃO
                                             </Button>
-                                            <Button variant="gold" className="w-full md:w-auto bg-[#D4AF37] text-black font-bold hover:bg-[#B5942F]" onClick={openApprovalModal} isLoading={processing === selectedRequest.id}>
+                                            <Button variant="gold" className="w-full md:w-auto bg-[#D4AF37] text-black font-bold hover:bg-[#B5942F]" onClick={openApprovalModal} disabled={!!selectedRequest.supplementalInfo && selectedRequest.supplementalInfo.reviewStatus !== 'APPROVED'} isLoading={processing === selectedRequest.id}>
                                                 <Check size={18} className="mr-2" /> {selectedRequest.profileType === 'LIMPA_NOME' ? 'APROVAR SERVIÇO' :
                                                     selectedRequest.profileType === 'MOTO' ? 'APROVAR FINANC.' : 'APROVAR'}
                                             </Button>
@@ -2356,7 +2361,7 @@ export const Requests: React.FC = () => {
                             <h3 className="text-lg md:text-xl font-bold text-white flex items-center gap-2">
                                 <FileWarning size={20} className="text-[#D4AF37]" /> Solicitar Documento
                             </h3>
-                            <button onClick={() => setIsDocRequestOpen(false)}><X size={20} className="text-zinc-500 hover:text-white" /></button>
+                            <button onClick={() => { setIsDocRequestOpen(false); setDocRequestDesc(''); }}><X size={20} className="text-zinc-500 hover:text-white" /></button>
                         </div>
 
                         <p className="text-zinc-400 text-xs md:text-sm mb-4">
@@ -2364,13 +2369,14 @@ export const Requests: React.FC = () => {
                         </p>
 
                         <textarea
+                            maxLength={1000} aria-label="Documentos solicitados"
                             value={docRequestDesc}
                             onChange={(e) => setDocRequestDesc(e.target.value)}
                             className="w-full h-32 bg-black border border-zinc-700 rounded-lg p-3 text-sm md:text-base text-white focus:border-[#D4AF37] outline-none resize-none mb-4"
                             placeholder="Ex: Por favor, envie um comprovante de residência atualizado (últimos 60 dias)..."
                         />
 
-                        <Button onClick={handleRequestDoc} isLoading={!!processing} className="w-full">
+                        <Button onClick={handleRequestDoc} disabled={!!processing || !docRequestDesc.trim()} isLoading={!!processing} className="w-full">
                             <Send size={18} className="mr-2" /> Enviar Solicitação
                         </Button>
                     </div>
@@ -2397,7 +2403,7 @@ export const Requests: React.FC = () => {
                                 R$ {selectedRequest.amount.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
                             </p>
                             <p className="text-xs text-zinc-500 mt-1">
-                                Em {selectedRequest.installments}x parcelas
+                                Em {recurrenceCount(selectedRequest.installments)}
                             </p>
                         </div>
 
@@ -2452,14 +2458,14 @@ export const Requests: React.FC = () => {
                                 <option value="DAILY">Diária (Comércio/Autônomo)</option>
                             </select>
                             <p className="text-xs text-zinc-500 mt-2">
-                                Define como as parcelas serão geradas. Diária gera uma parcela por dia útil (seg–sáb).
+                                Define como as recorrências serão geradas. Diária gera uma recorrência por dia útil (seg–sáb).
                             </p>
                         </div>
 
                         {/* Número de Parcelas */}
                         <div className="mb-4 md:mb-6">
                             <label className="block text-sm font-bold text-white mb-2">
-                                🔢 Número de Parcelas
+                                🔢 Número de Recorrências
                             </label>
                             <input
                                 type="number"
@@ -2475,14 +2481,14 @@ export const Requests: React.FC = () => {
                                 placeholder="Ex: 12"
                             />
                             <p className="text-xs text-zinc-500 mt-2">
-                                Quantidade total de parcelas/diárias. Pode diferir da solicitação original.
+                                Quantidade total de recorrências/diárias. Pode diferir da solicitação original.
                             </p>
                         </div>
 
                         {/* Valor Fixo da Parcela (Opcional) */}
                         <div className="mb-4 md:mb-6">
                             <label className="block text-sm font-bold text-white mb-2">
-                                💰 Valor Fixo da Parcela (Opcional)
+                                💰 Valor Fixo da Recorrência (Opcional)
                             </label>
                             <input
                                 type="number"
@@ -2494,7 +2500,7 @@ export const Requests: React.FC = () => {
                                 placeholder="Ex: 616.00"
                             />
                             <p className="text-xs text-zinc-500 mt-2">
-                                Se preenchido, todas as parcelas terão este valor fixo (ignora cálculo de juros). Útil para financiamento de moto.
+                                Se preenchido, todas as recorrências terão este valor fixo (ignora cálculo de juros). Útil para financiamento de moto.
                             </p>
                         </div>
 
@@ -2632,7 +2638,7 @@ export const Requests: React.FC = () => {
                             {/* Total de Parcelas */}
                             <div>
                                 <label className="block text-sm font-bold text-white mb-2">
-                                    Total de Parcelas/Diárias *
+                                    Total de Recorrências/Diárias *
                                 </label>
                                 <input
                                     type="number"
@@ -2646,7 +2652,7 @@ export const Requests: React.FC = () => {
                             {/* Valor Fixo da Parcela (Opcional) */}
                             <div>
                                 <label className="block text-sm font-bold text-white mb-2">
-                                    💰 Valor Fixo da Parcela (Opcional)
+                                    💰 Valor Fixo da Recorrência (Opcional)
                                 </label>
                                 <input
                                     type="number"
@@ -2657,7 +2663,7 @@ export const Requests: React.FC = () => {
                                     placeholder="Ex: 616.00"
                                 />
                                 <p className="text-xs text-zinc-500 mt-1">
-                                    Se preenchido, todas as parcelas terão este valor fixo (ignora cálculo de juros). Útil para financiamento de moto.
+                                    Se preenchido, todas as recorrências terão este valor fixo (ignora cálculo de juros). Útil para financiamento de moto.
                                 </p>
                             </div>
 

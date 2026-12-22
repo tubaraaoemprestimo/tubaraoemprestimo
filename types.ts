@@ -107,6 +107,9 @@ export interface LoanRequest {
     description?: string; // What the admin asked for
     docUrl?: string; // What the client uploaded
     uploadedAt?: string;
+    reviewStatus?: 'PENDING' | 'APPROVED' | 'REJECTED';
+    reason?: string;
+    reviewedAt?: string;
   };
 
   signatureUrl?: string;

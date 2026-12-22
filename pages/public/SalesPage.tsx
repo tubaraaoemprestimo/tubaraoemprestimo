@@ -281,7 +281,7 @@ export const SalesPage: React.FC = () => {
                         <AnimatedSection delay={800}><FeatureCard icon={<Smartphone size={24} />} title="App PWA Mobile" desc="Instala como aplicativo no celular do cliente. Push notifications, offline ready." /></AnimatedSection>
                         <AnimatedSection delay={900}><FeatureCard icon={<MessageSquare size={24} />} title="WhatsApp Integrado" desc="Envio de mensagens, cobranças e marketing direto pelo WhatsApp integrado." /></AnimatedSection>
                         <AnimatedSection delay={1000}><FeatureCard icon={<DollarSign size={24} />} title="Limpa Nome" desc="Serviço de análise de crédito integrado com contrato digital e assinatura." /></AnimatedSection>
-                        <AnimatedSection delay={1100}><FeatureCard icon={<Settings size={24} />} title="100% Personalizável" desc="Logo, cores, textos, taxas, parcelas — tudo pode ser configurado conforme seu negócio." /></AnimatedSection>
+                        <AnimatedSection delay={1100}><FeatureCard icon={<Settings size={24} />} title="100% Personalizável" desc="Logo, cores, textos, taxas, recorrências — tudo pode ser configurado conforme seu negócio." /></AnimatedSection>
                     </div>
                 </div>
             </section>

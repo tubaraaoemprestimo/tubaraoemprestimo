@@ -14,7 +14,7 @@ const DEFAULTS = [
     { code: 'GARANTIA', label: 'Empréstimo com garantia', description: 'Deixe um bem como garantia.', icon: 'Car', sortOrder: 3, applicationRoute: '/wizard?profile=GARANTIA', active: true, visibleInClient: true, visibleInWhatsApp: true },
     { code: 'MOTO', label: 'Financiamento de moto', description: 'Compre sua moto parcelada.', icon: 'Bike', sortOrder: 4, applicationRoute: '/wizard?profile=MOTO', active: true, visibleInClient: true, visibleInWhatsApp: true },
     { code: 'LIMPA_NOME', label: 'Limpar nome', description: 'Contestação administrativa de negativação.', icon: 'CreditCard', sortOrder: 5, applicationRoute: '/wizard?profile=LIMPA_NOME', active: true, visibleInClient: true, visibleInWhatsApp: true },
-    { code: PHONE_SERVICE_CODE, label: 'Financiamento de Celulares', description: 'Compre seu celular em parcelas, com análise da Tubarão.', icon: 'Smartphone', sortOrder: 6, applicationRoute: '/client/financiamento-celulares/solicitar', active: false, visibleInClient: true, visibleInWhatsApp: true },
+    { code: PHONE_SERVICE_CODE, label: 'Financiamento de Celulares', description: 'Compre seu celular em recorrências, com análise da Tubarão.', icon: 'Smartphone', sortOrder: 6, applicationRoute: '/client/financiamento-celulares/solicitar', active: false, visibleInClient: true, visibleInWhatsApp: true },
 ];
 
 export interface CatalogService {
@@ -77,10 +77,10 @@ export async function buildServiceKnowledgeBlock(prisma: any, appBaseUrl: string
 REGRAS SOBRE FINANCIAMENTO DE CELULARES:
 - Só informe modelos, preços, entrada, juros e prazos que estiverem nesta lista. Se não estiver aqui, diga que depende de cotação e análise. Nunca prometa aprovação.
 - ${phone.available ? products : 'O serviço ainda não está aberto para contratação. Diga que é uma novidade em breve e ofereça avisar quando abrir.'}
-- Financiamento em parcelas com a Tubarão é diferente de parcelar no cartão.
+- Financiamento em recorrências com a Tubarão é diferente de parcelar no cartão.
 - Android: não prometa disponibilidade; diga que depende de cotação.
 - Nunca fale de bloqueio, rastreamento ou desativação do aparelho por atraso: isso não existe.
-- Status de proposta, parcelas e segunda via: oriente o cliente a entrar no app (área "Meus financiamentos de celulares"), onde ele está autenticado.
+- Status de proposta, recorrências e segunda via: oriente o cliente a entrar no app (área "Meus financiamentos de celulares"), onde ele está autenticado.
 - Se o cliente tiver empréstimo e financiamento de celular, trate cada contrato separadamente; nunca some os valores.`;
     }
     return `===== SERVIÇOS OFICIAIS DA TUBARÃO (fonte do sistema; use esta lista ao responder "quais serviços vocês oferecem?") =====
@@ -105,7 +105,7 @@ export async function buildPhoneCustomerSummary(prisma: any, customerId: string)
         for (const s of sales) {
             const next = s.installments[0];
             const model = s.unit?.sku?.product?.model || 'celular';
-            parts.push(`Contrato de ${model}: status ${s.status}${next ? `; próxima parcela R$ ${((next.amountCents - next.paidCents) / 100).toFixed(2)} vence ${new Date(next.dueDate).toLocaleDateString('pt-BR')}` : ''}`);
+            parts.push(`Contrato de ${model}: status ${s.status}${next ? `; próxima recorrência R$ ${((next.amountCents - next.paidCents) / 100).toFixed(2)} vence ${new Date(next.dueDate).toLocaleDateString('pt-BR')}` : ''}`);
         }
         return parts.join('\n');
     } catch {

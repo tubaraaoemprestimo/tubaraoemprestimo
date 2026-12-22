@@ -17,7 +17,7 @@ const COMMAND_STATUS: Record<MdmCommandStatus, string> = {
 const OWNERSHIP: Record<string, string> = { ORG_OWNED: 'Da empresa', CUSTOMER_OWNED: 'Do cliente' };
 
 // Bloqueio de propósito ligado a cobrança (o servidor também recusa).
-const COLLECTION_WORDS = /inadimpl|cobran|d[ée]bito|atras|d[íi]vida|pagamento|parcela/i;
+const COLLECTION_WORDS = /inadimpl|cobran|d[ée]bito|atras|d[íi]vida|pagamento|recorr[eê]ncia|parcela/i;
 
 const daysUntil = (iso: string) => Math.ceil((new Date(iso).getTime() - Date.now()) / 86400000);
 

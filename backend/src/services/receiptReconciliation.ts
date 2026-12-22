@@ -20,11 +20,11 @@ export type ReconClass =
 
 export const RECON_REASON: Record<ReconClass, string> = {
     DIVERGENCIA_CONTRATO: 'Comprovante de cliente diferente do dono do contrato',
-    POSSIVEL_DUPLICIDADE: 'Mesmo valor enviado de novo no mesmo dia para a mesma parcela',
-    JA_CONCILIADO: 'A parcela já tem comprovante aprovado com este mesmo valor',
-    PAGAMENTO_EXCEDENTE: 'Parcela já paga e o valor é maior que a parcela',
-    PAGAMENTO_PARCIAL: 'Valor menor que a parcela',
-    DIVERGENCIA_VALOR: 'Valor maior que a parcela, sem aprovação registrada',
+    POSSIVEL_DUPLICIDADE: 'Mesmo valor enviado de novo no mesmo dia para a mesma recorrência',
+    JA_CONCILIADO: 'A recorrência já tem comprovante aprovado com este mesmo valor',
+    PAGAMENTO_EXCEDENTE: 'Recorrência já paga e o valor é maior que a recorrência',
+    PAGAMENTO_PARCIAL: 'Valor menor que a recorrência',
+    DIVERGENCIA_VALOR: 'Valor maior que a recorrência, sem aprovação registrada',
     ANALISE_MANUAL: 'Sem evidência suficiente para classificar automaticamente',
 };
 

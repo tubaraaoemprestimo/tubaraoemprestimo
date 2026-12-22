@@ -52,7 +52,7 @@ legacyOpsRouter.post('/customers/:customerId/devices', async (req, res) => {
     const nextDue = dt(b.nextDueDate), saleDate = dt(b.originalSaleDate), positionDate = dt(b.positionDate);
     if (nextDue === undefined || saleDate === undefined || positionDate === undefined) { res.status(400).json({ error: 'Data inválida' }); return; }
     if (rate !== null && rate > 100) { res.status(400).json({ error: 'Taxa inválida' }); return; }
-    if (origCount !== null && paidCount !== null && paidCount > origCount) { res.status(400).json({ error: 'Parcelas pagas maior que o total original' }); return; }
+    if (origCount !== null && paidCount !== null && paidCount > origCount) { res.status(400).json({ error: 'Recorrências pagas maior que o total original' }); return; }
     if (origCount !== null && paidCount !== null && remaining !== null && paidCount + remaining !== origCount) {
         res.status(400).json({ error: `Pagas (${paidCount}) + restantes (${remaining}) precisam somar o total original (${origCount})`, code: 'COUNT_MISMATCH' }); return;
     }
@@ -65,11 +65,11 @@ legacyOpsRouter.post('/customers/:customerId/devices', async (req, res) => {
     const missing: string[] = [];
     if (!settled && !cancelled) {
         if (balance === null) missing.push('saldo');
-        if (!remaining) missing.push('parcelas restantes');
-        if (!instAmount) missing.push('valor da parcela');
+        if (!remaining) missing.push('recorrências restantes');
+        if (!instAmount) missing.push('valor da recorrência');
         if (!nextDue) missing.push('próximo vencimento');
         else if (nextDue < today0()) missing.push('vencimento futuro (o informado já passou)');
-        if (balance && remaining && instAmount && Math.abs(remaining * instAmount - balance) > 0.01 * remaining) missing.push('parcelas × valor = saldo');
+        if (balance && remaining && instAmount && Math.abs(remaining * instAmount - balance) > 0.01 * remaining) missing.push('recorrências × valor = saldo');
     }
     const confirmed = b.balanceConfirmed === true && missing.length === 0;
     const pending = !settled && !cancelled && (missing.length > 0 || !confirmed);

@@ -1,3 +1,4 @@
+import { recurrenceCount } from '../utils/recurrence';
 
 // 📊 Advanced KPIs Dashboard Component
 // Dashboard com métricas avançadas, projeções e funil de conversão
@@ -204,7 +205,7 @@ export const AdvancedKPIs: React.FC = () => {
                 <KPICard
                     title="Total Recebido"
                     value={formatCurrency(kpis.totalReceived)}
-                    trend="parcelas pagas"
+                    trend="recorrências pagas"
                     trendUp={true}
                     icon={CheckCircle}
                     color="green"
@@ -251,8 +252,8 @@ export const AdvancedKPIs: React.FC = () => {
                     color="text-[#D4AF37]"
                 />
                 <MiniKPI
-                    label="Parcelas Médias"
-                    value={`${kpis.avgInstallments}x`}
+                    label="Recorrências Médias"
+                    value={`${recurrenceCount(kpis.avgInstallments)}`}
                     icon={Calendar}
                     color="text-blue-400"
                 />

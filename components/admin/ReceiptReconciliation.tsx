@@ -26,8 +26,8 @@ const LABEL: Record<string, string> = {
 // Só estes podem ser rejeitados em lote: o pagamento já está registrado por outro comprovante.
 const BATCH_ELIGIBLE = new Set(['JA_CONCILIADO', 'POSSIVEL_DUPLICIDADE']);
 const REJECT_NOTE: Record<string, string> = {
-  JA_CONCILIADO: 'Conciliação: parcela já quitada com outro comprovante aprovado de mesmo valor.',
-  POSSIVEL_DUPLICIDADE: 'Conciliação: envio repetido do mesmo comprovante (mesmo valor, mesmo dia, mesma parcela).',
+  JA_CONCILIADO: 'Conciliação: recorrência já quitada com outro comprovante aprovado de mesmo valor.',
+  POSSIVEL_DUPLICIDADE: 'Conciliação: envio repetido do mesmo comprovante (mesmo valor, mesmo dia, mesma recorrência).',
 };
 
 const fmt = (v: number) => (Number(v) || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
@@ -55,8 +55,8 @@ export const ReceiptReconciliation: React.FC = () => {
   const reject = async (list: ReconItem[]) => {
     if (!list.length) return;
     const msg = list.length === 1
-      ? `Rejeitar o comprovante de ${fmt(list[0].receiptAmount)} de ${list[0].customerName}?\n\nMotivo: ${REJECT_NOTE[list[0].classification] || list[0].reason}\n\nO saldo e a parcela NÃO mudam.`
-      : `Rejeitar ${list.length} comprovantes selecionados?\n\nO saldo e as parcelas NÃO mudam. Cada um recebe o motivo da sua classificação.`;
+      ? `Rejeitar o comprovante de ${fmt(list[0].receiptAmount)} de ${list[0].customerName}?\n\nMotivo: ${REJECT_NOTE[list[0].classification] || list[0].reason}\n\nO saldo e a recorrência NÃO mudam.`
+      : `Rejeitar ${list.length} comprovantes selecionados?\n\nO saldo e as recorrências NÃO mudam. Cada um recebe o motivo da sua classificação.`;
     if (!window.confirm(msg)) return;
     setBusy(true);
     let ok = 0; const fail: string[] = [];
@@ -78,7 +78,7 @@ export const ReceiptReconciliation: React.FC = () => {
     <section className="space-y-4" aria-label="Conciliação de comprovantes">
       <div className="flex items-start gap-3 rounded-xl border border-amber-700/40 bg-amber-950/20 p-4 text-sm text-amber-200">
         <AlertTriangle size={18} className="shrink-0 mt-0.5" aria-hidden="true" />
-        <p>Comprovantes ainda pendentes de parcelas que já constam como pagas. Rejeitar aqui só tira o comprovante da fila (com o motivo registrado); <b>não altera saldo, parcela nem contrato</b>. Casos de valor divergente ou análise manual devem ser conferidos um a um.</p>
+        <p>Comprovantes ainda pendentes de recorrências que já constam como pagas. Rejeitar aqui só tira o comprovante da fila (com o motivo registrado); <b>não altera saldo, recorrência nem contrato</b>. Casos de valor divergente ou análise manual devem ser conferidos um a um.</p>
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
@@ -118,8 +118,8 @@ export const ReceiptReconciliation: React.FC = () => {
                     <p className="text-xs text-zinc-400 mt-1">{i.reason}</p>
                     <div className="mt-2 grid grid-cols-2 sm:grid-cols-4 gap-x-4 gap-y-1 text-xs">
                       <p className="text-zinc-500">Comprovante<br /><span className="text-white font-semibold">{fmt(i.receiptAmount)}</span></p>
-                      <p className="text-zinc-500">Parcela<br /><span className="text-white font-semibold">{fmt(i.installmentAmount)}</span></p>
-                      <p className="text-zinc-500">Já aprovado na parcela<br /><span className="text-white font-semibold">{fmt(i.approvedOnInstallment)}</span></p>
+                      <p className="text-zinc-500">Recorrência<br /><span className="text-white font-semibold">{fmt(i.installmentAmount)}</span></p>
+                      <p className="text-zinc-500">Já aprovado na recorrência<br /><span className="text-white font-semibold">{fmt(i.approvedOnInstallment)}</span></p>
                       <p className="text-zinc-500">Enviado / baixa<br /><span className="text-white">{fmtDate(i.submittedAt)} / {fmtDate(i.installmentPaidAt)}</span></p>
                     </div>
                     <p className="text-[11px] text-zinc-600 mt-1">Contrato {i.loanId.slice(0, 8)} · {i.loanStatus}</p>

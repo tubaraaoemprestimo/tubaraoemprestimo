@@ -461,7 +461,7 @@ export const FinanceHub: React.FC = () => {
                                     <div key={p.id} className="flex items-center justify-between p-3 bg-black rounded-xl border border-zinc-800">
                                         <div>
                                             <p className="font-bold text-white">{getRequestName(p.request_id)}</p>
-                                            <p className="text-xs text-zinc-500">{p.payment_type}</p>
+                                            <p className="text-xs text-zinc-500">{p.payment_type === 'PARCELA' ? 'RECORRÊNCIA' : p.payment_type}</p>
                                         </div>
                                         <div className="text-right">
                                             <p className="font-bold text-green-400">
@@ -828,7 +828,7 @@ export const FinanceHub: React.FC = () => {
                                     <div className="text-right">
                                         <p className="font-bold text-[#D4AF37]">{client.score} pts</p>
                                         <div className="flex items-center gap-1 text-xs text-orange-400">
-                                            <Flame size={12} /> {client.streak}x
+                                            <Flame size={12} /> {client.streak} em sequência
                                         </div>
                                     </div>
                                 </div>
@@ -908,7 +908,7 @@ export const FinanceHub: React.FC = () => {
 
                             <div>
                                 <label className="block text-sm font-bold text-zinc-400 mb-1">Tipo *</label>
-                                <div className="grid grid-cols-4 gap-2">
+                                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                                     {(['JUROS', 'PARCELA', 'TOTAL', 'MULTA'] as const).map(type => (
                                         <button
                                             key={type}
@@ -918,7 +918,7 @@ export const FinanceHub: React.FC = () => {
                                                 : 'bg-zinc-800 text-zinc-400 hover:bg-zinc-700'
                                                 }`}
                                         >
-                                            {type}
+                                            {type === 'PARCELA' ? 'RECORRÊNCIA' : type}
                                         </button>
                                     ))}
                                 </div>

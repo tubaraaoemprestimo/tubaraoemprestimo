@@ -212,7 +212,7 @@ customersRouter.get('/:id/overview', requireAdmin, async (req: Request, res: Res
 
         // ── Pagamentos (parcelas pagas + comprovantes + cobranças online) ──
         const payments = [
-            ...paid.map(i => ({ kind: 'INSTALLMENT', id: i.id, loanId: i.loanId, date: i.paidAt || i.dueDate, amount: paidValue(i) > 0 ? paidValue(i) : null, status: 'PAID', method: i.isInterestPayment ? 'Juros' : 'Parcela', proofUrl: i.proofUrl || null })),
+            ...paid.map(i => ({ kind: 'INSTALLMENT', id: i.id, loanId: i.loanId, date: i.paidAt || i.dueDate, amount: paidValue(i) > 0 ? paidValue(i) : null, status: 'PAID', method: i.isInterestPayment ? 'Juros' : 'Recorrência', proofUrl: i.proofUrl || null })),
             ...receipts.map(r => ({ kind: 'RECEIPT', id: r.id, loanId: insts.find(i => i.id === r.installmentId)?.loanId || null, date: r.createdAt, amount: r.amount, status: r.status, method: 'Comprovante enviado', proofUrl: r.receiptUrl })),
             ...charges.map(c => ({ kind: 'CHARGE', id: c.id, loanId: c.loanId, date: c.paidAt || c.createdAt, amount: (c.paidAmountCents ?? c.amountCents) / 100, status: c.status, method: c.paymentMethod ? `InfinitePay (${c.paymentMethod})` : 'InfinitePay', proofUrl: c.receiptUrl || null })),
         ].sort((a, b) => +new Date(b.date as any) - +new Date(a.date as any)).slice(0, 300);

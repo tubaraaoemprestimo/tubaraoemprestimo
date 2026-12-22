@@ -256,7 +256,7 @@ export const PaymentReceiptUpload: React.FC<PaymentReceiptUploadProps> = ({
 
             {/* Help Text */}
             <p className="text-xs text-zinc-600 text-center mt-4">
-                O comprovante será analisado e sua parcela será baixada após confirmação.
+                O comprovante será analisado e sua recorrência será baixada após confirmação.
             </p>
         </div>
     );

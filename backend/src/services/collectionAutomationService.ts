@@ -448,8 +448,8 @@ function getCollectionContext(installment: any) {
     instrucao_cobranca: shouldChargeTotal
       ? 'Cobrar o valor total em aberto para quitação do contrato.'
       : isInterestOnly
-        ? 'Cobrar apenas os juros/parcela do período. Não cobrar o principal agora.'
-        : 'Cobrar a parcela do período.'
+        ? 'Cobrar apenas os juros/recorrência do período. Não cobrar o principal agora.'
+        : 'Cobrar a recorrência do período.'
   };
 }
 

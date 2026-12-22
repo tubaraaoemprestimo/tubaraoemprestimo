@@ -53,7 +53,7 @@ export interface ScheduleInput {
  */
 export function buildSchedule({ financedCents, installments, monthlyInterestBps, firstDueDate }: ScheduleInput) {
     if (!Number.isInteger(financedCents) || financedCents <= 0) throw new Error('Valor financiado inválido');
-    if (!Number.isInteger(installments) || installments <= 0 || installments > 60) throw new Error('Número de parcelas inválido');
+    if (!Number.isInteger(installments) || installments <= 0 || installments > 60) throw new Error('Número de recorrências inválido');
     if (!Number.isInteger(monthlyInterestBps) || monthlyInterestBps < 0) throw new Error('Taxa inválida');
     if (!(firstDueDate instanceof Date) || Number.isNaN(firstDueDate.getTime())) throw new Error('Data do 1º vencimento inválida');
 

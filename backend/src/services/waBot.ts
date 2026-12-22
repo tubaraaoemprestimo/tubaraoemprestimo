@@ -80,8 +80,8 @@ async function menu(ctx: Ctx, s: Session, greet = true) {
         { id: 'svc:STATUS', title: '📋 Minhas solicitações', description: 'Andamento, aceitar proposta, enviar doc' } as Button,
         { id: 'svc:DEBT', title: '🧮 Quanto devo?', description: 'Juros, atraso, quitação' } as Button,
         { id: 'svc:LOANS', title: '💳 Pagar com Pix', description: 'Link Pix/cartão com baixa automática' } as Button,
-        { id: 'pay:receipt', title: '📎 Já paguei', description: 'Enviar comprovante de parcela' } as Button,
-        { id: 'svc:STATEMENT', title: '📊 Extrato e contratos', description: 'Parcelas pagas, recibos e PDFs' } as Button,
+        { id: 'pay:receipt', title: '📎 Já paguei', description: 'Enviar comprovante de recorrência' } as Button,
+        { id: 'svc:STATEMENT', title: '📊 Extrato e contratos', description: 'Recorrências pagas, recibos e PDFs' } as Button,
         { id: 'svc:OFFERS', title: '🎁 Ofertas e Nível Ouro', description: 'Pré-aprovado, cupons e parcelar 5x' } as Button,
         { id: 'svc:REFERRALS', title: '🤝 Indique e Ganhe', description: 'Seu código, pontos e bônus' } as Button,
         { id: 'svc:ACCOUNT', title: '👤 Minha conta e avisos', description: 'Cadastro, notificações, senha e sair' } as Button,
@@ -478,12 +478,12 @@ async function helpStep(ev: BotEvent, ctx: Ctx, s: Session, db: any) {
         const customer = await db.customer.findFirst({ where: { userId: s.userId } });
         if (!inst || !customer || inst.loan?.customerId !== customer.id) return helpMenu(ctx, s);
         const dup = await db.paymentReceipt.count({ where: { installmentId: inst.id, status: 'PENDING' } });
-        if (dup) { await ctx.send({ text: '📎 Já existe um comprovante desta parcela em conferência. Assim que a equipe conferir, você recebe o aviso.' }); return menu(ctx, s, false); }
+        if (dup) { await ctx.send({ text: '📎 Já existe um comprovante desta recorrência em conferência. Assim que a equipe conferir, você recebe o aviso.' }); return menu(ctx, s, false); }
         const url = await saveBufferToStorage(Buffer.from(ctx.media.data, 'base64'), mime, `comprovantes/${customer.id}`, 'whatsapp-comprovante');
         await db.paymentReceipt.create({ data: { installmentId: inst.id, customerId: customer.id, receiptUrl: url, amount: inst.amount, status: 'PENDING' } });
         await db.notification.create({ data: { title: '💳 Comprovante Recebido', message: `${customer.name} enviou comprovante pelo WhatsApp (botões)`, type: 'INFO' } }).catch(() => {});
         try { const { sendPushToRole } = await import('../routes/push'); await sendPushToRole('ADMIN', '💳 Comprovante Recebido', `${customer.name} enviou comprovante pelo WhatsApp`); } catch { /* ok */ }
-        await ctx.send({ text: '✅ *Comprovante recebido!* Ele foi para conferência da equipe. Assim que for confirmado, a parcela é baixada e você recebe o aviso.' });
+        await ctx.send({ text: '✅ *Comprovante recebido!* Ele foi para conferência da equipe. Assim que for confirmado, a recorrência é baixada e você recebe o aviso.' });
         return menu(ctx, s, false);
     }
 
@@ -524,7 +524,7 @@ async function helpStep(ev: BotEvent, ctx: Ctx, s: Session, db: any) {
         const inst = s.data.insts?.[Number(id.slice(4))];
         if (!inst) return receiptPick(ctx, s, db);
         s.step = 'RECEIPT'; s.data.installmentId = inst.id;
-        return ask(ctx, s, `📎 Parcela de ${brl(inst.amount)} (venc. ${new Date(inst.dueDate).toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' })}).\nEnvie agora a *foto* ou o *PDF* do comprovante.`, [{ id: 'help:menu', title: '⬅️ Voltar' }]);
+        return ask(ctx, s, `📎 Recorrência de ${brl(inst.amount)} (venc. ${new Date(inst.dueDate).toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' })}).\nEnvie agora a *foto* ou o *PDF* do comprovante.`, [{ id: 'help:menu', title: '⬅️ Voltar' }]);
     }
     return helpMenu(ctx, s);
 }
@@ -542,10 +542,10 @@ async function pwdSent(ctx: Ctx, s: Session, db: any, rawEmail: string) {
 async function receiptPick(ctx: Ctx, s: Session, db: any) {
     const customer = await db.customer.findFirst({ where: { userId: s.userId }, select: { id: true } });
     const insts = customer ? await db.installment.findMany({ where: { loan: { customerId: customer.id, status: { in: OPEN_LOAN } }, status: { in: ['OPEN', 'LATE', 'AWAITING_CONFIRMATION'] } }, orderBy: { dueDate: 'asc' }, take: 9, select: { id: true, amount: true, dueDate: true } }) : [];
-    if (!insts.length) { await ctx.send({ text: 'Não encontrei parcela em aberto no seu cadastro. Se você acabou de pagar, a baixa pode já ter sido feita. 🎉' }); return menu(ctx, s, false); }
+    if (!insts.length) { await ctx.send({ text: 'Não encontrei recorrência em aberto no seu cadastro. Se você acabou de pagar, a baixa pode já ter sido feita. 🎉' }); return menu(ctx, s, false); }
     s.step = 'HELP'; s.data = { phone: s.data.phone, insts: insts.map((i: any) => ({ id: i.id, amount: i.amount, dueDate: i.dueDate })) };
     if (insts.length === 1) return helpStep({ kind: 'action', id: 'rcl:0' }, ctx, s, db);
-    return ask(ctx, s, '📎 De qual parcela é o comprovante?', insts.map((i: any, n: number) => ({ id: `rcl:${n}`, title: `${new Date(i.dueDate).toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' })} ${brl(i.amount)}` })), 'Parcelas');
+    return ask(ctx, s, '📎 De qual recorrência é o comprovante?', insts.map((i: any, n: number) => ({ id: `rcl:${n}`, title: `${new Date(i.dueDate).toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' })} ${brl(i.amount)}` })), 'Recorrências');
 }
 
 /** Uma mensagem recebida. Sempre responde algo; nunca lança para o webhook. */
@@ -620,7 +620,7 @@ export async function handleBotMessage(ev: BotEvent, ctx: Ctx) {
         }
         if (s.step === 'PORTAL_OFFERS' && owner && helpId === 'gold:ask' && s.data.goldLoanId) {
             s.step = 'PORTAL_GOLD';
-            return await ask(ctx, s, '🟢 *Confirmar ativação do Nível Ouro Tubarão?*\nSuas parcelas em aberto atuais serão substituídas pelo plano fixo de 5 parcelas.', [{ id: 'gold:confirm', title: '✅ Confirmar 5x' }, { id: 'help:menu', title: '❌ Cancelar' }]);
+            return await ask(ctx, s, '🟢 *Confirmar ativação do Nível Ouro Tubarão?*\nSuas recorrências em aberto atuais serão substituídas pelo plano fixo de 5 recorrências.', [{ id: 'gold:confirm', title: '✅ Confirmar 5x' }, { id: 'help:menu', title: '❌ Cancelar' }]);
         }
         if (s.step === 'PORTAL_GOLD' && owner && helpId === 'gold:confirm' && s.data.goldLoanId) {
             return await activateGoldFromBot(owner, s.data.goldLoanId, db, ctx.send, () => menu(ctx, s, false));

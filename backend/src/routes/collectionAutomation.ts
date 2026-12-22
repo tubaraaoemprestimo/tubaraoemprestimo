@@ -1,3 +1,4 @@
+import { displayTemplate } from '../services/recurrence';
 import { Router } from 'express';
 import { authenticate, requireAdmin } from '../middleware/auth';
 import { runCollectionManually } from '../cron/collectionCron';
@@ -135,7 +136,7 @@ router.get('/templates', authenticate, requireAdmin, async (req, res) => {
       }
     });
 
-    res.json(templates);
+    res.json(templates.map(displayTemplate));
   } catch (error) {
     console.error('Erro ao buscar templates:', error);
     res.status(500).json({ error: 'Erro ao buscar templates' });
@@ -190,7 +191,7 @@ router.get('/rules', authenticate, requireAdmin, async (_req, res) => {
   const rules = await getCollectionRules();
   const triggers = await prisma.messageTemplate.findMany({ where: { isActive: true, triggerEvent: { startsWith: 'INSTALLMENT_' } }, select: { triggerEvent: true, channel: true, name: true }, orderBy: { triggerEvent: 'asc' } });
   const whatsapp = await prisma.whatsappConfig.findFirst({ select: { isConnected: true } }).catch(() => null);
-  res.json({ rules, templates: triggers, whatsappConnected: !!whatsapp?.isConnected });
+  res.json({ rules, templates: triggers.map(displayTemplate), whatsappConnected: !!whatsapp?.isConnected });
 });
 
 router.put('/rules', authenticate, requireAdmin, async (req, res) => {

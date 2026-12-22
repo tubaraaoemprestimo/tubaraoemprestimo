@@ -88,7 +88,7 @@ export const MyPhoneFinancing: React.FC = () => {
                                         <Row label="Pago" value={formatCents(s.paidCents)} />
                                         <Row label="Saldo" value={formatCents(s.balanceCents)} strong />
                                         {s.nextInstallment && (
-                                            <Row label="Próxima parcela" value={`${formatCents(s.nextInstallment.amountCents)} em ${formatDate(s.nextInstallment.dueDate)}`} />
+                                            <Row label="Próxima recorrência" value={`${formatCents(s.nextInstallment.amountCents)} em ${formatDate(s.nextInstallment.dueDate)}`} />
                                         )}
                                         <Row label="Entrega" value={formatDate(s.physicalDeliveryDate)} />
                                         <Row label="Quitação" value={formatDate(s.paidOffAt)} />
@@ -105,7 +105,7 @@ export const MyPhoneFinancing: React.FC = () => {
                                         )}
                                         {insts.length > 0 && (
                                             <div className="mt-3 pt-3 border-t border-zinc-800">
-                                                <h4 className="text-xs font-semibold text-zinc-400 mb-2">Parcelas</h4>
+                                                <h4 className="text-xs font-semibold text-zinc-400 mb-2">Recorrências</h4>
                                                 <ul className="space-y-2">
                                                     {insts.map(i => (
                                                         <li key={i.id} className="flex items-center gap-3 p-2.5 rounded-xl bg-zinc-900">
@@ -116,7 +116,7 @@ export const MyPhoneFinancing: React.FC = () => {
                                                             </span>
                                                             <Badge status={i.status.toLowerCase()}>{INSTALLMENT_LABELS[i.status.toLowerCase()] || i.status}</Badge>
                                                             {isOpen(i) && (
-                                                                <Button size="sm" variant="gold" isLoading={paying === i.id} disabled={!!paying} onClick={() => pay(i)} aria-label={`Pagar parcela ${i.number}`}>
+                                                                <Button size="sm" variant="gold" isLoading={paying === i.id} disabled={!!paying} onClick={() => pay(i)} aria-label={`Pagar recorrência ${i.number}`}>
                                                                     <CreditCard size={14} aria-hidden="true" /> Pagar
                                                                 </Button>
                                                             )}

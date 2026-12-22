@@ -349,7 +349,7 @@ export function CollectionAutomationPanel() {
                 <span className="font-bold">Detecção Automática</span>
               </div>
               <p className="text-zinc-400 ml-10">
-                O sistema verifica diariamente todas as parcelas e identifica quais estão próximas do vencimento ou atrasadas.
+                O sistema verifica diariamente todas as recorrências e identifica quais estão próximas do vencimento ou atrasadas.
               </p>
             </div>
             <div>

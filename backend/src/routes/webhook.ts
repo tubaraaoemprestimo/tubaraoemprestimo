@@ -1,3 +1,4 @@
+import { recurrenceText } from '../services/recurrence';
 import { Router, Request, Response } from 'express';
 import { prisma } from '../services/prisma';
 import axios from 'axios';
@@ -860,7 +861,7 @@ webhookRouter.post('/whatsapp', async (req: Request, res: Response) => {
             let lastError: any = null;
             for (const fb of fallbackChain) {
                 try {
-                    aiResponse = await callProvider(fb.name, fb.key);
+                    aiResponse = recurrenceText(await callProvider(fb.name, fb.key));
                     usedProvider = fb.name;
                     if (fb.name !== provider) console.log(`[Webhook] ⚠️ Fallback: ${provider} falhou, usando ${fb.name}`);
                     lastError = null;
@@ -962,7 +963,7 @@ export async function aiReply(history: { role: string; content: string }[], user
     if (provider !== 'gemini' && chatConfig.geminiApiKey) chain.push({ name: 'gemini', key: chatConfig.geminiApiKey });
     for (const fb of chain) {
         // WhatsApp usa *negrito*; Markdown (**x**, ## título) apareceria cru para o cliente.
-        try { return (await call(fb.name, fb.key)).replace(/\*\*(.+?)\*\*/g, '*$1*').replace(/^#{1,6}\s+/gm, ''); }
+        try { return recurrenceText(await call(fb.name, fb.key)).replace(/\*\*(.+?)\*\*/g, '*$1*').replace(/^#{1,6}\s+/gm, ''); }
         catch (e: any) { console.error(`[WaBot IA] ${fb.name} falhou:`, e?.message); }
     }
     return null;

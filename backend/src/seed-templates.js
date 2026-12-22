@@ -11,7 +11,7 @@ const templates = [
     subject: null,
     content: `Olá {nome}! 👋
 
-📅 Lembrete: Sua parcela de *R$ {valor}* vence em *7 dias* ({data_vencimento}).
+📅 Lembrete: Sua recorrência de *R$ {valor}* vence em *7 dias* ({data_vencimento}).
 
 💳 Pague via PIX:
 Chave: {pix_key}
@@ -30,7 +30,7 @@ _Tubarão Empréstimos_`,
     subject: null,
     content: `⚠️ {nome}, atenção!
 
-Sua parcela de *R$ {valor}* vence em *3 dias* ({data_vencimento}).
+Sua recorrência de *R$ {valor}* vence em *3 dias* ({data_vencimento}).
 
 💰 Pague agora via PIX:
 Chave: {pix_key}
@@ -49,7 +49,7 @@ _Tubarão Empréstimos_`,
     subject: null,
     content: `🚨 {nome}, HOJE é o vencimento!
 
-Parcela: *R$ {valor}*
+Recorrência: *R$ {valor}*
 Vencimento: *HOJE* ({data_vencimento})
 
 💳 PIX para pagamento:
@@ -67,7 +67,7 @@ _Tubarão Empréstimos_`,
     triggerEvent: 'INSTALLMENT_OVERDUE_1_DAY',
     channel: 'whatsapp',
     subject: null,
-    content: `⚠️ {nome}, sua parcela está em atraso!
+    content: `⚠️ {nome}, sua recorrência está em atraso!
 
 Valor: *R$ {valor}*
 Venceu em: {data_vencimento}
@@ -90,7 +90,7 @@ _Tubarão Empréstimos_`,
     subject: null,
     content: `🚨 URGENTE - {nome}
 
-Sua parcela está *{dias_atraso} dias* em atraso!
+Sua recorrência está *{dias_atraso} dias* em atraso!
 
 📊 Demonstrativo completo do contrato:
 Valor Principal do Empréstimo: R$ {valor_principal}
@@ -119,7 +119,7 @@ _Tubarão Empréstimos_`,
     triggerEvent: 'INSTALLMENT_OVERDUE_3_DAYS',
     channel: 'whatsapp',
     subject: null,
-    content: `⚠️ {nome}, sua parcela está 3 dias em atraso!
+    content: `⚠️ {nome}, sua recorrência está 3 dias em atraso!
 
 Valor: *R$ {valor}*
 Venceu em: {data_vencimento}
@@ -142,7 +142,7 @@ _Tubarão Empréstimos_`,
     subject: null,
     content: `🚨 CRÍTICO - {nome}
 
-Sua parcela está *15 dias* em atraso!
+Sua recorrência está *15 dias* em atraso!
 
 📊 Demonstrativo completo do contrato:
 Valor Principal do Empréstimo: R$ {valor_principal}
@@ -174,7 +174,7 @@ _Tubarão Empréstimos_`,
     subject: null,
     content: `🚨 ÚLTIMA NOTIFICAÇÃO - {nome}
 
-Sua parcela está *30 dias* em atraso!
+Sua recorrência está *30 dias* em atraso!
 
 📊 Demonstrativo completo do contrato:
 Valor Principal do Empréstimo: R$ {valor_principal}
@@ -205,10 +205,10 @@ _Tubarão Empréstimos - Departamento Jurídico_`,
     category: 'COBRANCA',
     triggerEvent: 'INSTALLMENT_DUE_7_DAYS',
     channel: 'email',
-    subject: '📅 Lembrete: Parcela vence em 7 dias',
+    subject: '📅 Lembrete: Recorrência vence em 7 dias',
     content: `Olá {nome}!
 
-Lembramos que sua parcela de R$ {valor} vence em 7 dias ({data_vencimento}).
+Lembramos que sua recorrência de R$ {valor} vence em 7 dias ({data_vencimento}).
 
 💳 Pague via PIX:
 Chave: {pix_key}
@@ -225,10 +225,10 @@ Equipe Tubarão Empréstimos`,
     category: 'COBRANCA',
     triggerEvent: 'INSTALLMENT_DUE_3_DAYS',
     channel: 'email',
-    subject: '⚠️ Atenção: Parcela vence em 3 dias',
+    subject: '⚠️ Atenção: Recorrência vence em 3 dias',
     content: `{nome}, atenção!
 
-Sua parcela de R$ {valor} vence em 3 dias ({data_vencimento}).
+Sua recorrência de R$ {valor} vence em 3 dias ({data_vencimento}).
 
 💰 Pague agora via PIX:
 Chave: {pix_key}
@@ -245,10 +245,10 @@ Equipe Tubarão Empréstimos`,
     category: 'COBRANCA',
     triggerEvent: 'INSTALLMENT_DUE_TODAY',
     channel: 'email',
-    subject: '🚨 HOJE é o vencimento da sua parcela',
+    subject: '🚨 HOJE é o vencimento da sua recorrência',
     content: `{nome}, HOJE é o vencimento!
 
-Parcela: R$ {valor}
+Recorrência: R$ {valor}
 Vencimento: HOJE ({data_vencimento})
 
 💳 PIX para pagamento:
@@ -266,8 +266,8 @@ Equipe Tubarão Empréstimos`,
     category: 'COBRANCA',
     triggerEvent: 'INSTALLMENT_OVERDUE_1_DAY',
     channel: 'email',
-    subject: '⚠️ Parcela em atraso - 1 dia',
-    content: `{nome}, sua parcela está em atraso!
+    subject: '⚠️ Recorrência em atraso - 1 dia',
+    content: `{nome}, sua recorrência está em atraso!
 
 Valor: R$ {valor}
 Venceu em: {data_vencimento}
@@ -288,8 +288,8 @@ Equipe Tubarão Empréstimos`,
     category: 'COBRANCA',
     triggerEvent: 'INSTALLMENT_OVERDUE_3_DAYS',
     channel: 'email',
-    subject: '⚠️ Parcela em atraso - 3 dias',
-    content: `{nome}, sua parcela está 3 dias em atraso!
+    subject: '⚠️ Recorrência em atraso - 3 dias',
+    content: `{nome}, sua recorrência está 3 dias em atraso!
 
 Valor: R$ {valor}
 Venceu em: {data_vencimento}
@@ -310,10 +310,10 @@ Equipe Tubarão Empréstimos`,
     category: 'COBRANCA',
     triggerEvent: 'INSTALLMENT_OVERDUE_7_DAYS',
     channel: 'email',
-    subject: '🚨 URGENTE: Parcela em atraso - {dias_atraso} dias',
+    subject: '🚨 URGENTE: Recorrência em atraso - {dias_atraso} dias',
     content: `URGENTE - {nome}
 
-Sua parcela está {dias_atraso} dias em atraso!
+Sua recorrência está {dias_atraso} dias em atraso!
 
 Demonstrativo completo do contrato:
 Valor Principal do Empréstimo: R$ {valor_principal}
@@ -342,10 +342,10 @@ Equipe Tubarão Empréstimos`,
     category: 'COBRANCA',
     triggerEvent: 'INSTALLMENT_OVERDUE_15_DAYS',
     channel: 'email',
-    subject: '🚨 CRÍTICO: Parcela 15 dias em atraso',
+    subject: '🚨 CRÍTICO: Recorrência 15 dias em atraso',
     content: `CRÍTICO - {nome}
 
-Sua parcela está 15 dias em atraso!
+Sua recorrência está 15 dias em atraso!
 
 Demonstrativo completo do contrato:
 Valor Principal do Empréstimo: R$ {valor_principal}
@@ -376,10 +376,10 @@ Tubarão Empréstimos`,
     category: 'COBRANCA',
     triggerEvent: 'INSTALLMENT_OVERDUE_30_DAYS',
     channel: 'email',
-    subject: '🚨 ÚLTIMA NOTIFICAÇÃO: Parcela 30 dias em atraso',
+    subject: '🚨 ÚLTIMA NOTIFICAÇÃO: Recorrência 30 dias em atraso',
     content: `ÚLTIMA NOTIFICAÇÃO - {nome}
 
-Sua parcela está 30 dias em atraso!
+Sua recorrência está 30 dias em atraso!
 
 Demonstrativo completo do contrato:
 Valor Principal do Empréstimo: R$ {valor_principal}
@@ -477,7 +477,7 @@ _Tubarão Empréstimos_`,
 
 Valor disponível: *R$ {valor_pre_aprovado}*
 Taxa especial: *{taxa}% ao mês*
-Parcelas: até {max_parcelas}x
+Recorrências: até {max_parcelas}x
 
 ✨ Oferta válida até: {data_validade}
 💰 Solicite agora: {link_app}
@@ -625,7 +625,7 @@ Seja bem-vindo ao Tubarão Empréstimos!
 Sua conta foi criada com sucesso. Agora você pode:
 
 ✅ Solicitar empréstimos
-✅ Acompanhar parcelas
+✅ Acompanhar recorrências
 ✅ Receber ofertas exclusivas
 ✅ Indicar amigos e ganhar bônus
 

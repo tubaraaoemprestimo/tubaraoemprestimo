@@ -1,3 +1,4 @@
+import { displayTemplate, recurrenceText } from './recurrence';
 import { prisma } from './prisma';
 import { emailService } from './email';
 import axios from 'axios';
@@ -34,11 +35,15 @@ function normalizePhone(phone: string): string {
  * Exemplo: "Olá {nome}!" com { nome: "João" } => "Olá João!"
  */
 export function replaceVariables(content: string, variables: TemplateVariables): string {
-  let result = content;
+  let result = recurrenceText(content);
 
   for (const [key, value] of Object.entries(variables)) {
     const regex = new RegExp(`\\{${key}\\}`, 'g');
-    result = result.replace(regex, String(value));
+    if (/^(?:parcelas|max_parcelas|installments|num_parcelas|quantidade_parcelas)$/i.test(key) && Number(value) === 1) {
+      result = result.replace(new RegExp(`\\{${key}\\}x\\b`, 'gi'), '1 recorrência');
+    }
+    const rendered = key === 'tipo_cobranca' ? recurrenceText(String(value)) : String(value);
+    result = result.replace(regex, () => rendered);
   }
 
   return result;
@@ -66,7 +71,7 @@ export function getModalityTerminology(profileType?: string | null): { tipo: str
     return { tipo: 'DIARIA', label: 'diária amortizadora' };
   }
   if (p === 'MOTO') {
-    return { tipo: 'PARCELA', label: 'parcela' };
+    return { tipo: 'PARCELA', label: 'recorrência' };
   }
   return { tipo: 'COBRANCA', label: 'cobrança' };
 }
@@ -93,7 +98,7 @@ export async function getTemplateByTrigger(
       orderBy: { createdAt: 'desc' }
     });
 
-    return template;
+    return template ? displayTemplate(template) : null;
   } catch (error) {
     console.error('[TemplateService] Erro ao buscar template:', error);
     return null;

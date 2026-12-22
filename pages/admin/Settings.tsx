@@ -293,7 +293,7 @@ export const Settings: React.FC = () => {
             <div>
               <label className="block text-sm text-zinc-400 mb-2">Juros Mensal do Empréstimo (%)</label>
               <input type="number" step="0.1" value={settings.monthlyInterestRate} onChange={(e) => setSettings({ ...settings, monthlyInterestRate: Number(e.target.value) })} className={inputStyle} />
-              <p className="text-xs text-zinc-600 mt-1">Taxa aplicada no cálculo das parcelas</p>
+              <p className="text-xs text-zinc-600 mt-1">Taxa aplicada no cálculo das recorrências</p>
             </div>
           </div>
         </div>
@@ -303,7 +303,7 @@ export const Settings: React.FC = () => {
           <h2 className="text-xl font-bold mb-4 flex items-center gap-2">
             <AlertCircle size={20} className="text-red-500" /> Juros de Atraso
           </h2>
-          <p className="text-zinc-500 text-sm mb-6">Aplicados quando o cliente atrasa o pagamento da parcela.</p>
+          <p className="text-zinc-500 text-sm mb-6">Aplicados quando o cliente atrasa o pagamento da recorrência.</p>
 
           <div className="space-y-6">
             {/* Multa Fixa */}
@@ -329,7 +329,7 @@ export const Settings: React.FC = () => {
               </div>
               <p className="text-xs text-zinc-600 mt-2">
                 {settings.lateFixedFeeType === 'PERCENT'
-                  ? '% do valor da parcela'
+                  ? '% do valor da recorrência'
                   : 'Valor fixo aplicado uma vez ao atrasar'}
               </p>
             </div>
@@ -408,7 +408,7 @@ export const Settings: React.FC = () => {
 
             {/* Exemplo de cálculo */}
             <div className="bg-black/50 p-4 rounded-xl border border-zinc-800">
-              <p className="text-xs text-zinc-500 mb-2">Exemplo de cálculo (parcela de R$ 500, 10 dias de atraso):</p>
+              <p className="text-xs text-zinc-500 mb-2">Exemplo de cálculo (recorrência de R$ 500, 10 dias de atraso):</p>
               <div className="text-sm text-zinc-300 space-y-1">
                 <p>• Multa: {settings.lateFixedFeeType === 'PERCENT' ? `${settings.lateFixedFee || 0}% = R$ ${(500 * Number(settings.lateFixedFee || 0) / 100).toFixed(2)}` : `R$ ${Number(settings.lateFixedFee || 0).toFixed(2)}`}</p>
                 <p>• Juros 10 dias: {settings.lateInterestDailyType === 'FIXED' ? `R$ ${(Number(settings.lateInterestDaily || 0) * 10).toFixed(2)}` : `${settings.lateInterestDaily || 0}% x 10 = R$ ${(500 * (Number(settings.lateInterestDaily || 0) / 100) * 10).toFixed(2)}`}</p>
@@ -1220,7 +1220,7 @@ export const Settings: React.FC = () => {
                 <input type="number" step="0.1" value={currentPkg.interestRate || ''} onChange={e => setCurrentPkg({ ...currentPkg, interestRate: Number(e.target.value) })} className={inputStyle} />
               </div>
               <div>
-                <label className="block text-sm text-zinc-400 mb-1">Parcelas (Max)</label>
+                <label className="block text-sm text-zinc-400 mb-1">Recorrências (Max)</label>
                 <input type="number" value={currentPkg.maxInstallments || ''} onChange={e => setCurrentPkg({ ...currentPkg, maxInstallments: Number(e.target.value) })} className={inputStyle} />
               </div>
             </div>

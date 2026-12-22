@@ -1,3 +1,4 @@
+import { recurrenceCount } from './recurrence';
 import axios from 'axios';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
@@ -51,7 +52,7 @@ const MENU: Button[] = [
     { id: 'adm:req', title: '📥 Solicitações' },
     { id: 'adm:rcp', title: '🧾 Comprovantes' },
     { id: 'adm:cust', title: '🔎 Buscar cliente' },
-    { id: 'adm:late', title: '⚠️ Parcelas em atraso' },
+    { id: 'adm:late', title: '⚠️ Recorrências em atraso' },
     { id: 'adm:disp', title: '⚖️ Contestações' },
     { id: 'adm:status', title: '📸 Agendar status' },
     { id: 'adm:more', title: '➕ Mais opções' },
@@ -84,7 +85,7 @@ async function showRequest(c: AdminCtx, id: string) {
     const links = docs.filter(([, u]) => u).map(([n, u]) => { let first = u; try { const a = JSON.parse(u); if (Array.isArray(a)) first = a[0]; } catch { /* url simples */ } return `• ${n}: ${first}`; });
     const lines = [
         `📄 *${r.clientName}* — ${r.profileType}`, `Status: ${STATUS_LABEL[r.status] || r.status}`, `CPF: ${mask(r.cpf)} · Tel: ${r.phone || '-'}`,
-        `Valor: ${money(r.amount)} em ${r.installments}x · Renda: ${money(r.monthlyIncome)}`,
+        `Valor: ${money(r.amount)} em ${recurrenceCount(r.installments)} · Renda: ${money(r.monthlyIncome)}`,
         `Cidade: ${r.city || extra.city || '-'} · Enviado em ${date(r.createdAt)}`,
         r.reference1Name ? `Refs: ${r.reference1Name} (${r.reference1Phone}) · ${r.reference2Name} (${r.reference2Phone})` : '',
         extra.channel === 'WHATSAPP_BUTTONS' ? '📱 Feita pelo WhatsApp' : '',
@@ -111,7 +112,7 @@ async function showReceipt(c: AdminCtx, i: number) {
     if (!r) return listReceipts(c);
     c.st.step = 'ADM_RCP_ONE'; c.st.data = { ...c.st.data, id: r.id, cur: r };
     await c.say(`🧾 *${r.name || 'Cliente'}* — ${money(r.amount)}\nEnviado em ${date(r.at)}\n${r.url || ''}`);
-    await c.ask('Como aprovar?', [{ id: 'rcp:ok', title: '✅ Aprovar parcela' }, { id: 'rcp:int', title: '💰 Só juros' }, { id: 'rcp:dis', title: '🏁 Quitação' }, { id: 'rcp:no', title: '❌ Recusar' }, { id: 'adm:rcp', title: '⬅️ Voltar' }]);
+    await c.ask('Como aprovar?', [{ id: 'rcp:ok', title: '✅ Aprovar recorrência' }, { id: 'rcp:int', title: '💰 Só juros' }, { id: 'rcp:dis', title: '🏁 Quitação' }, { id: 'rcp:no', title: '❌ Recusar' }, { id: 'adm:rcp', title: '⬅️ Voltar' }]);
 }
 
 async function dashboard(c: AdminCtx) {
@@ -121,7 +122,7 @@ async function dashboard(c: AdminCtx) {
     const hoje = reqs.filter((r: any) => String(r.createdAt).slice(0, 10) === today).length;
     const rlist = Array.isArray(rcp) ? rcp : rcp?.receipts || [];
     const late = await c.db.installment.count({ where: { status: { in: ['OPEN', 'LATE'] }, dueDate: { lt: new Date() } } });
-    await c.say(`📊 *Resumo*\n\n📥 Solicitações pendentes: *${pend}* (${hoje} hoje)\n🧾 Comprovantes para conferir: *${rlist.filter((r: any) => r.status === 'PENDING').length}*\n⚠️ Parcelas vencidas em aberto: *${late}*`);
+    await c.say(`📊 *Resumo*\n\n📥 Solicitações pendentes: *${pend}* (${hoje} hoje)\n🧾 Comprovantes para conferir: *${rlist.filter((r: any) => r.status === 'PENDING').length}*\n⚠️ Recorrências vencidas em aberto: *${late}*`);
     await adminMenu(c);
 }
 
@@ -159,9 +160,9 @@ async function showLoan(c: AdminCtx, loanId: string) {
 
 async function lateList(c: AdminCtx) {
     const rows = await c.db.installment.findMany({ where: { status: { in: ['OPEN', 'LATE'] }, dueDate: { lt: new Date() } }, orderBy: { dueDate: 'asc' }, take: 15, select: { dueDate: true, amount: true, loan: { select: { customer: { select: { id: true, name: true } } } } } });
-    if (!rows.length) { await c.say('Nenhuma parcela vencida. 🎉'); return adminMenu(c); }
+    if (!rows.length) { await c.say('Nenhuma recorrência vencida. 🎉'); return adminMenu(c); }
     c.st.step = 'ADM_LATE'; c.st.data = { ids: rows.map((r: any) => r.loan?.customer?.id) };
-    await c.say(`⚠️ *Parcelas vencidas*\n\n${rows.map((r: any, i: number) => `${i + 1}. ${r.loan?.customer?.name} — ${money(r.amount)} — ${date(r.dueDate)}`).join('\n')}`);
+    await c.say(`⚠️ *Recorrências vencidas*\n\n${rows.map((r: any, i: number) => `${i + 1}. ${r.loan?.customer?.name} — ${money(r.amount)} — ${date(r.dueDate)}`).join('\n')}`);
     await c.ask('Abrir cliente:', rows.slice(0, 10).map((r: any, i: number) => ({ id: `cus:${i}`, title: `${i + 1}. ${String(r.loan?.customer?.name || '').split(' ')[0]}`.slice(0, 24) })));
     c.st.step = 'ADM_CUST';
 }
@@ -395,24 +396,24 @@ export async function handleAdmin(ev: BotEvent, ctx: Ctx, st: St, admin: Admin, 
                 const all: any[] = await c.api('get', '/loan-requests'); const r = all.find(x => x.id === rid);
                 return await sensitive('put', `/loan-requests/${rid}/${r?.status === 'PAUSED' ? 'resume' : 'pause'}`, r?.status === 'PAUSED' ? {} : { reason: 'Pausado pelo WhatsApp (admin)' }, r?.status === 'PAUSED' ? 'Retomar solicitação' : 'Pausar solicitação', 'req');
             }
-            if (id === 'act:values') { st.step = 'ADM_REQ_VALUES'; return void (await say('Novo *valor* e *parcelas* (ex.: "1200 2").')); }
+            if (id === 'act:values') { st.step = 'ADM_REQ_VALUES'; return void (await say('Novo *valor* e *recorrências* (ex.: "1200 2").')); }
             if (id === 'act:cancel') { st.step = 'ADM_REQ_CANCEL'; return void (await say('Motivo do cancelamento (o pedido vira CANCELADO, não é apagado):')); }
             if (id === 'act:docs') { st.step = 'ADM_REQ_DOCS'; return void (await say('Quais documentos pedir ao cliente? Escreva a mensagem (ex.: "Reenvie o comprovante de renda legível").')); }
-            if (id === 'act:counter') { st.step = 'ADM_REQ_COUNTER'; return void (await say('Contraproposta: digite *valor* e *parcelas* (ex.: "800 1" ou "1500 2").')); }
+            if (id === 'act:counter') { st.step = 'ADM_REQ_COUNTER'; return void (await say('Contraproposta: digite *valor* e *recorrências* (ex.: "800 1" ou "1500 2").')); }
         }
         if (st.step === 'ADM_REQ_DOCS' && text) return await sensitive('put', `/loan-requests/${st.data.id}/supplemental`, { description: text.slice(0, 1000) }, 'Pedir documentos complementares', 'req');
         if (st.step === 'ADM_REQ_CANCEL' && text) return await sensitive('delete', `/loan-requests/${st.data.id}`, { reason: text.slice(0, 500) }, 'Cancelar solicitação', 'req');
         if (st.step === 'ADM_REQ_VALUES' && text) {
             const m = text.replace(/r\$/i, '').trim().match(/^([\d.,]+)\s+(\d{1,3})$/);
             const amount = m ? Number(m[1].replace(/\./g, '').replace(',', '.')) : NaN;
-            if (!m || !(amount > 0)) return void (await say('Formato: valor e parcelas, ex.: "1200 2".'));
-            return await sensitive('put', `/loan-requests/${st.data.id}/values`, { amount, installments: Number(m[2]) }, `Ajustar valores para ${money(amount)} em ${m[2]}x`, 'req');
+            if (!m || !(amount > 0)) return void (await say('Formato: valor e recorrências, ex.: "1200 2".'));
+            return await sensitive('put', `/loan-requests/${st.data.id}/values`, { amount, installments: Number(m[2]) }, `Ajustar valores para ${money(amount)} em ${recurrenceCount(Number(m[2]))}`, 'req');
         }
         if (st.step === 'ADM_REQ_COUNTER' && text) {
             const m = text.replace(/r\$/i, '').trim().match(/^([\d.,]+)\s+(\d{1,3})$/);
             const amount = m ? Number(m[1].replace(/\./g, '').replace(',', '.')) : NaN;
-            if (!m || !(amount > 0)) return void (await say('Formato: valor e parcelas, ex.: "800 1".'));
-            return await sensitive('put', `/loan-requests/${st.data.id}/approve-with-counteroffer`, { approvedAmount: amount, installments: Number(m[2]) }, `Contraproposta de ${money(amount)} em ${m[2]}x`, 'req');
+            if (!m || !(amount > 0)) return void (await say('Formato: valor e recorrências, ex.: "800 1".'));
+            return await sensitive('put', `/loan-requests/${st.data.id}/approve-with-counteroffer`, { approvedAmount: amount, installments: Number(m[2]) }, `Contraproposta de ${money(amount)} em ${recurrenceCount(Number(m[2]))}`, 'req');
         }
 
         if (st.step === 'ADM_DISP' && /^dsp:\d+$/.test(id)) return await showDispute(c, Number(id.slice(4)));
@@ -450,9 +451,9 @@ export async function handleAdmin(ev: BotEvent, ctx: Ctx, st: St, admin: Admin, 
             }
             if (id === 'ln:manual') {
                 const list = st.data.installments || [];
-                if (!list.length) return void (await say('Nenhuma parcela em aberto.'));
+                if (!list.length) return void (await say('Nenhuma recorrência em aberto.'));
                 st.step = 'ADM_LOAN_INST';
-                return void (await ask('Qual parcela recebeu?', list.map((i: any, n: number) => ({ id: `in:${n}`, title: `${date(i.due)} ${money(i.amount)}` }))));
+                return void (await ask('Qual recorrência recebeu?', list.map((i: any, n: number) => ({ id: `in:${n}`, title: `${date(i.due)} ${money(i.amount)}` }))));
             }
             if (id === 'ln:msgoff' || id === 'ln:msgon') return await sensitive('patch', `/collection-automation/loans/${st.data.loanId}/messages`, { suspended: id === 'ln:msgoff' }, id === 'ln:msgoff' ? 'Pausar mensagens de cobrança do contrato' : 'Retomar mensagens de cobrança do contrato');
             if (id === 'ln:pause') {
@@ -461,7 +462,7 @@ export async function handleAdmin(ev: BotEvent, ctx: Ctx, st: St, admin: Admin, 
                 return await sensitive('put', `/loan-requests/${l.requestId}/${l.status === 'PAUSED' ? 'resume' : 'pause'}`, l.status === 'PAUSED' ? {} : { reason: 'Pausado pelo WhatsApp (admin)' }, l.status === 'PAUSED' ? 'Retomar contrato' : 'Pausar contrato');
             }
         }
-        if (st.step === 'ADM_LOAN_INST' && /^in:\d$/.test(id)) { st.data.inst = st.data.installments[Number(id.slice(3))]; st.step = 'ADM_LOAN_AMT'; return void (await ask(`Valor recebido? (parcela ${money(st.data.inst.amount)})`, [{ id: 'amt:full', title: `✅ ${money(st.data.inst.amount)}` }])); }
+        if (st.step === 'ADM_LOAN_INST' && /^in:\d$/.test(id)) { st.data.inst = st.data.installments[Number(id.slice(3))]; st.step = 'ADM_LOAN_AMT'; return void (await ask(`Valor recebido? (recorrência ${money(st.data.inst.amount)})`, [{ id: 'amt:full', title: `✅ ${money(st.data.inst.amount)}` }])); }
         if (st.step === 'ADM_LOAN_AMT' && (id === 'amt:full' || text)) {
             const amount = id === 'amt:full' ? Number(st.data.inst.amount) : Number(text.replace(/r\$/i, '').trim().replace(/\./g, '').replace(',', '.'));
             if (!(amount > 0)) return void (await say('Valor inválido.'));

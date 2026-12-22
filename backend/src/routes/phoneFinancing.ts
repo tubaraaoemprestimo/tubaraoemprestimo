@@ -129,7 +129,7 @@ phoneFinancingRouter.post('/simulate', requireFlag('phoneFinancing'), wrap(async
     const sku = typeof skuId === 'string' ? await db.phoneSku.findFirst({ where: { id: skuId, active: true } }) : null;
     if (!sku) return fail(res, 404, 'Modelo não encontrado', 'NOT_FOUND');
     const price = sku.financedPriceCents || sku.cashPriceCents;
-    if (!isInt(installments, 1) || installments > s.maxInstallments) return fail(res, 400, `Escolha de 1 a ${s.maxInstallments} parcelas`, 'INVALID');
+    if (!isInt(installments, 1) || installments > s.maxInstallments) return fail(res, 400, `Escolha de 1 a ${s.maxInstallments} recorrências`, 'INVALID');
     const minDown = Math.ceil(price * s.minDownPaymentBps / 10000);
     if (!isInt(downPaymentCents) || downPaymentCents < minDown || downPaymentCents >= price) {
         return fail(res, 400, `A entrada deve ser de no mínimo R$ ${(minDown / 100).toFixed(2)} e menor que o preço`, 'INVALID');
@@ -141,7 +141,7 @@ phoneFinancingRouter.post('/simulate', requireFlag('phoneFinancing'), wrap(async
         cashPriceCents: sku.cashPriceCents, priceCents: price, downPaymentCents, financedCents: price - downPaymentCents,
         installmentCents: schedule[0].amountCents, totalCents: downPaymentCents + totalInst, monthlyInterestBps: s.monthlyInterestBps,
         schedule: schedule.map(p => ({ number: p.number, dueDate: p.dueDate, amountCents: p.amountCents })),
-        notice: 'Simulação sujeita a análise. Financiamento em parcelas com a Tubarão, diferente de parcelamento no cartão.',
+        notice: 'Simulação sujeita a análise. Financiamento em recorrências com a Tubarão, diferente de parcelamento no cartão.',
     });
 }));
 
@@ -208,7 +208,7 @@ phoneFinancingRouter.get('/my-installments', wrap(async (req, res) => {
 }));
 phoneFinancingRouter.post('/installments/:id/pay', requireFlag('phonePayment'), wrap(async (req, res) => {
     const customer = await customerOf(req.user!.id);
-    if (!customer) return fail(res, 404, 'Parcela não encontrada', 'NOT_FOUND');
+    if (!customer) return fail(res, 404, 'Recorrência não encontrada', 'NOT_FOUND');
     res.json({ charge: await getPhonePaymentService().createCharge(customer.id, String(req.params.id)) });
 }));
 phoneFinancingRouter.get('/payments/:id', wrap(async (req, res) => {
@@ -464,7 +464,7 @@ A.post('/sales', wrap(async (req, res) => {
     const { applicationId, unitId, downPaymentCents, installments, firstDueDate } = req.body || {};
     const s = await getSettings();
     if (s.monthlyInterestBps == null || !s.maxInstallments) return fail(res, 400, 'Configure juros e prazo antes de vender', 'OFFER_NOT_CONFIGURED');
-    if (!isInt(installments, 1) || installments > s.maxInstallments) return fail(res, 400, `Parcelas de 1 a ${s.maxInstallments}`, 'INVALID');
+    if (!isInt(installments, 1) || installments > s.maxInstallments) return fail(res, 400, `Recorrências de 1 a ${s.maxInstallments}`, 'INVALID');
     const first = new Date(firstDueDate);
     if (Number.isNaN(first.getTime()) || first < new Date(Date.now() - 864e5)) return fail(res, 400, 'Data do 1º vencimento inválida', 'INVALID');
     const app = await db.phoneFinancingApplication.findUnique({ where: { id: applicationId } });

@@ -1,3 +1,4 @@
+import { recurrenceText } from '../services/recurrence';
 import { Router, Request, Response } from 'express';
 import { randomUUID } from 'crypto';
 import { prisma } from '../services/prisma';
@@ -110,8 +111,8 @@ notificationsRouter.get('/', async (req: Request, res: Response) => {
 
         const payload = (rows || []).map((n: any) => ({
             id: n.id,
-            title: n.title,
-            message: n.message,
+            title: recurrenceText(n.title),
+            message: recurrenceText(n.message),
             type: n.type,
             is_read: n.is_read,
             isRead: n.is_read,
@@ -143,8 +144,8 @@ notificationsRouter.get('/admin', requireAdmin, async (req: Request, res: Respon
         );
         const notifications = (rows || []).map((n: any) => ({
             id: n.id,
-            title: n.title,
-            message: n.message,
+            title: recurrenceText(n.title),
+            message: recurrenceText(n.message),
             type: n.type,
             isRead: n.is_read,
             is_read: n.is_read,

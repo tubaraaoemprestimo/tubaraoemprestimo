@@ -1,4 +1,5 @@
-﻿// ⭐ Score & Renegotiation - Score de clientes e simulador de renegociação
+﻿import { recurrenceCount } from '../../utils/recurrence';
+// ⭐ Score & Renegotiation - Score de clientes e simulador de renegociação
 import React, { useState, useEffect } from 'react';
 import { Star, TrendingUp, TrendingDown, Calculator, RefreshCw, Users, AlertTriangle, CheckCircle, Zap, Target, DollarSign, Percent, Clock, X } from 'lucide-react';
 import { Button } from '../../components/Button';
@@ -276,7 +277,7 @@ export const ScorePage: React.FC = () => {
                                     />
                                 </div>
                                 <div>
-                                    <label className="block text-sm text-zinc-400 mb-2">Parcelas</label>
+                                    <label className="block text-sm text-zinc-400 mb-2">Recorrências</label>
                                     <input
                                         type="number"
                                         value={newInstallments}
@@ -352,9 +353,9 @@ export const ScorePage: React.FC = () => {
 
                                 <div className="grid grid-cols-2 gap-4">
                                     <div className="bg-black rounded-xl p-4">
-                                        <p className="text-zinc-400 text-sm">Novas Parcelas</p>
+                                        <p className="text-zinc-400 text-sm">Novas Recorrências</p>
                                         <p className="text-xl font-bold text-white">
-                                            {simulationResult.proposal.newInstallments}x de R$ {simulationResult.proposal.newInstallmentValue.toLocaleString()}
+                                            {recurrenceCount(simulationResult.proposal.newInstallments)} de R$ {simulationResult.proposal.newInstallmentValue.toLocaleString()}
                                         </p>
                                     </div>
                                     <div className="bg-black rounded-xl p-4">

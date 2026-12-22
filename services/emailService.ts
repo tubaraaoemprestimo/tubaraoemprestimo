@@ -378,7 +378,7 @@ const emailTemplates = {
   // CLIENTE: Parcela Vencendo (Lembrete)
   // ==========================================
   clientInstallmentReminder: (data: LoanEmailData) => ({
-    subject: `⏰ Lembrete: Parcela ${data.installmentNumber}/${data.totalInstallments} vence em breve`,
+    subject: `⏰ Lembrete: Recorrência ${data.installmentNumber}/${data.totalInstallments} vence em breve`,
     html: `
       <!DOCTYPE html>
       <html>
@@ -395,10 +395,10 @@ const emailTemplates = {
               <span class="badge badge-info">⏰ Lembrete de Pagamento</span>
             </div>
 
-            <p>Sua parcela está próxima do vencimento. Não esqueça de realizar o pagamento!</p>
+            <p>Sua recorrência está próxima do vencimento. Não esqueça de realizar o pagamento!</p>
 
             <div class="info-box">
-              <div class="label">Parcela</div>
+              <div class="label">Recorrência</div>
               <div class="value">${data.installmentNumber}/${data.totalInstallments}</div>
             </div>
 
@@ -413,7 +413,7 @@ const emailTemplates = {
             </div>
 
             <div style="text-align: center;">
-              <a href="https://tubaraoemprestimo.com.br/#/client/contracts" class="button">Ver Parcelas</a>
+              <a href="https://tubaraoemprestimo.com.br/#/client/contracts" class="button">Ver Recorrências</a>
             </div>
           </div>
           <div class="footer">
@@ -430,7 +430,7 @@ const emailTemplates = {
   // CLIENTE: Parcela Atrasada
   // ==========================================
   clientInstallmentLate: (data: LoanEmailData) => ({
-    subject: `🚨 URGENTE: Parcela ${data.installmentNumber}/${data.totalInstallments} em ATRASO`,
+    subject: `🚨 URGENTE: Recorrência ${data.installmentNumber}/${data.totalInstallments} em ATRASO`,
     html: `
       <!DOCTYPE html>
       <html>
@@ -444,13 +444,13 @@ const emailTemplates = {
             <h2>Olá, ${data.clientName}</h2>
 
             <div style="text-align: center; margin: 25px 0;">
-              <span class="badge badge-danger" style="font-size: 18px;">🚨 PARCELA EM ATRASO</span>
+              <span class="badge badge-danger" style="font-size: 18px;">🚨 RECORRÊNCIA EM ATRASO</span>
             </div>
 
-            <p>Identificamos que sua parcela está em atraso. Regularize sua situação o mais rápido possível para evitar juros e multas.</p>
+            <p>Identificamos que sua recorrência está em atraso. Regularize sua situação o mais rápido possível para evitar juros e multas.</p>
 
             <div class="info-box" style="border-left-color: #DC3545;">
-              <div class="label">Parcela</div>
+              <div class="label">Recorrência</div>
               <div class="value">${data.installmentNumber}/${data.totalInstallments}</div>
             </div>
 
@@ -486,7 +486,7 @@ const emailTemplates = {
   // CLIENTE: Pagamento Confirmado
   // ==========================================
   clientPaymentConfirmed: (data: LoanEmailData) => ({
-    subject: `✅ Pagamento Confirmado - Parcela ${data.installmentNumber}/${data.totalInstallments}`,
+    subject: `✅ Pagamento Confirmado - Recorrência ${data.installmentNumber}/${data.totalInstallments}`,
     html: `
       <!DOCTYPE html>
       <html>
@@ -506,7 +506,7 @@ const emailTemplates = {
             <p style="text-align: center;">Seu pagamento foi recebido e processado com sucesso.</p>
 
             <div class="info-box" style="border-left-color: #28A745;">
-              <div class="label">Parcela Paga</div>
+              <div class="label">Recorrência Paga</div>
               <div class="value">${data.installmentNumber}/${data.totalInstallments}</div>
             </div>
 
@@ -551,7 +551,7 @@ const emailTemplates = {
 
             <h2 style="text-align: center; margin-top: 20px;">Parabéns, ${data.clientName}!</h2>
 
-            <p style="text-align: center; font-size: 18px;">Você quitou seu empréstimo! Todas as parcelas foram pagas.</p>
+            <p style="text-align: center; font-size: 18px;">Você quitou seu empréstimo! Todas as recorrências foram pagas.</p>
 
             <div class="info-box" style="border-left-color: #D4AF37; background: linear-gradient(135deg, #FFF8E1 0%, #FFF3CD 100%);">
               <div class="label">Valor Total Pago</div>
@@ -744,7 +744,7 @@ const emailTemplates = {
             </div>
 
             <div class="info-box">
-              <div class="label">Parcela</div>
+              <div class="label">Recorrência</div>
               <div class="value">${data.installmentNumber}/${data.totalInstallments}</div>
             </div>
 
@@ -770,7 +770,7 @@ const emailTemplates = {
   // ADMIN: Parcela Atrasada (Alerta)
   // ==========================================
   adminLatePayment: (data: LoanEmailData) => ({
-    subject: `🚨 ALERTA: Parcela Atrasada - ${data.clientName}`,
+    subject: `🚨 ALERTA: Recorrência Atrasada - ${data.clientName}`,
     html: `
       <!DOCTYPE html>
       <html>
@@ -793,7 +793,7 @@ const emailTemplates = {
             </div>
 
             <div class="info-box">
-              <div class="label">Parcela Atrasada</div>
+              <div class="label">Recorrência Atrasada</div>
               <div class="value">${data.installmentNumber}/${data.totalInstallments}</div>
             </div>
 

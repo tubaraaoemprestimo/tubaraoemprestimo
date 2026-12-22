@@ -100,7 +100,7 @@ const _scheduledStatus: any[] = [];
 let _messageTemplates: any[] = [
   { id: 'tmpl-1', name: 'Boas-vindas', message: 'Olá {nome}! Bem-vindo(a) à Tubarão Empréstimos.', type: 'whatsapp' },
   { id: 'tmpl-2', name: 'Aprovação', message: 'Parabéns {nome}! Seu empréstimo de R${valor} foi aprovado.', type: 'whatsapp' },
-  { id: 'tmpl-3', name: 'Lembrete', message: 'Olá {nome}, sua parcela de R${valor} vence em 3 dias.', type: 'whatsapp' },
+  { id: 'tmpl-3', name: 'Lembrete', message: 'Olá {nome}, sua recorrência de R${valor} vence em 3 dias.', type: 'whatsapp' },
 ];
 
 // ─── Campaigns in-memory state ─────────────────────────────────────────────
@@ -294,16 +294,28 @@ async function handleRequest(method: string, url: string, body?: any): Promise<a
 
   if (method === 'PUT' && match(url, /\/loan-requests\/([^/]+)\/(request-docs|supplemental)$/)) {
     const id = url.split('/')[2];
-    store().updateRequest(id, { status: 'WAITING_DOCS', supplementalDocRequest: body?.description });
+    store().updateRequest(id, { status: 'WAITING_DOCS', supplementalPrompt: body?.description, supplementalRequestedAt: new Date().toISOString(),
+      supplementalReviewStatus: undefined, supplementalReviewReason: undefined, supplementalUploadedAt: undefined, supplementalDocUrl: undefined, supplementalReviewedAt: undefined });
     toastSimulated('📋 Cliente notificado: documentos adicionais solicitados via WhatsApp!');
     return { success: true };
   }
 
   if (method === 'PUT' && match(url, /\/loan-requests\/([^/]+)\/(upload-supplemental|supplemental-upload)$/)) {
     const id = url.split('/')[2];
-    store().updateRequest(id, { status: 'PENDING' });
+    store().updateRequest(id, { status: 'PENDING', supplementalReviewStatus: 'PENDING', supplementalDocUrl: body.docUrl,
+      supplementalUploadedAt: new Date().toISOString(), supplementalReviewedAt: undefined, supplementalReviewReason: undefined });
     toastSimulated('📁 Documentos recebidos! Admin notificado.');
     return { success: true };
+  }
+
+  if (method === 'PUT' && match(url, /^\/loan-requests\/([^/]+)\/supplemental-review$/)) {
+    const id = url.split('/')[2];
+    const row = store().requests.find(r => r.id === id);
+    if (!row || row.status !== 'PENDING' || row.supplementalUploadedAt !== body.uploadedAt || row.supplementalReviewStatus !== 'PENDING') throw new Error('Envio desatualizado');
+    const reviewedAt = new Date().toISOString();
+    store().updateRequest(id, { status: body.decision === 'REJECTED' ? 'WAITING_DOCS' : 'PENDING', supplementalReviewStatus: body.decision,
+      supplementalReviewReason: body.reason, supplementalReviewedAt: reviewedAt });
+    return { success: true, reviewedAt };
   }
 
   if (method === 'PUT' && match(url, /\/loan-requests\/([^/]+)\/pause$/)) {
@@ -1248,7 +1260,7 @@ async function handleRequest(method: string, url: string, body?: any): Promise<a
   // ── CLIENTES ANTIGOS (dados fictícios) ──────────────────────────────────────
 
   if (method === 'GET' && match(url, /\/legacy-clients\/services/)) {
-    const rule: Record<string, [string, string]> = { CLT: ['ROLLOVER', 'Juros mensal; o principal só é cobrado na quitação.'], GARANTIA: ['ROLLOVER', 'Juros mensal; o principal só é cobrado na quitação.'], AUTONOMO: ['INSTALLMENTS', 'Comércio/autônomo: diárias ou parcelas que abatem o saldo.'], MOTO: ['INSTALLMENTS', 'Parcelas fixas até quitar.'], LIMPA_NOME: ['INSTALLMENTS', 'Serviço: parcelas do valor combinado, sem juros de mora.'], FINANCIAMENTO_CELULAR: ['DEVICE', 'Aparelho já vendido: sem venda nova nem baixa de estoque.'], INVESTIDOR: ['INVESTMENT', 'A empresa paga o investidor: fora da régua de cobrança.'] };
+    const rule: Record<string, [string, string]> = { CLT: ['ROLLOVER', 'Juros mensal; o principal só é cobrado na quitação.'], GARANTIA: ['ROLLOVER', 'Juros mensal; o principal só é cobrado na quitação.'], AUTONOMO: ['INSTALLMENTS', 'Comércio/autônomo: diárias ou recorrências que abatem o saldo.'], MOTO: ['INSTALLMENTS', 'Recorrências fixas até quitar.'], LIMPA_NOME: ['INSTALLMENTS', 'Serviço: recorrências do valor combinado, sem juros de mora.'], FINANCIAMENTO_CELULAR: ['DEVICE', 'Aparelho já vendido: sem venda nova nem baixa de estoque.'], INVESTIDOR: ['INVESTMENT', 'A empresa paga o investidor: fora da régua de cobrança.'] };
     return { services: [['CLT', 'Empréstimo CLT'], ['AUTONOMO', 'Capital de giro para comércio'], ['GARANTIA', 'Empréstimo com garantia'], ['MOTO', 'Financiamento de moto'], ['LIMPA_NOME', 'Limpar nome'], ['FINANCIAMENTO_CELULAR', 'Financiamento de Celulares'], ['INVESTIDOR', 'Investidor (aporte antigo)']].map(([code, label]) => ({ code, label, active: code !== 'FINANCIAMENTO_CELULAR', kind: rule[code][0], note: rule[code][1] })) };
   }
   if (method === 'POST' && match(url, /\/legacy-clients\/[^/]+\/invite/)) {
@@ -1268,8 +1280,8 @@ async function handleRequest(method: string, url: string, body?: any): Promise<a
     ];
     const msg = (id: string, conv: string, min: number, fromMe: boolean, origin: string, text: string | null, extra: any = {}) => ({ id, conversationId: conv, externalId: `ext-${id}`, fromMe, origin, senderName: origin === 'HUMANO' ? 'Admin Demo' : null, type: 'text', text, mediaMime: null, mediaName: null, quotedExternalId: null, status: fromMe ? 'READ' : 'DELIVERED', error: null, timestamp: t(min), imported: false, ...extra });
     const msgs: Record<string, any[]> = {
-      c1: [msg('m1', 'c1', 30, false, 'CLIENTE', 'Oi, boa tarde!'), msg('m2', 'c1', 29, true, 'IA', 'Olá, Maria! Sou o assistente da Tubarão. Como posso ajudar?'), msg('m3', 'c1', 5, false, 'CLIENTE', 'Tenho uma dúvida sobre minha parcela'), msg('m4', 'c1', 4, true, 'IA', 'Certo! Encaminhei sua conversa para nossa equipe. Assim que um atendente estiver disponível, ele responde por aqui.'), msg('m5', 'c1', 2, false, 'CLIENTE', 'Quero falar com um atendente, por favor')],
-      c2: [msg('n1', 'c2', 60, false, 'CLIENTE', 'Bom dia, quanto falta para quitar?'), msg('n2', 'c2', 58, true, 'AUTOMACAO', 'Olá João! Seu lembrete: a próxima parcela vence em 5 dias. Pague pelo app.'), msg('n3', 'c2', 20, true, 'HUMANO', 'Bom dia, João! Sou o Admin. Os valores atualizados estão no app, na aba Contratos.', { quotedExternalId: 'ext-n1' }), msg('n4', 'c2', 15, false, 'CLIENTE', null, { type: 'audio', mediaMime: 'audio/ogg' }), msg('n5', 'c2', 13, true, 'HUMANO', 'Recebi seu áudio, pode mandar o comprovante por aqui mesmo.', { status: 'DELIVERED' }), msg('n6', 'c2', 12, false, 'CLIENTE', 'Perfeito, vou mandar o comprovante agora')],
+      c1: [msg('m1', 'c1', 30, false, 'CLIENTE', 'Oi, boa tarde!'), msg('m2', 'c1', 29, true, 'IA', 'Olá, Maria! Sou o assistente da Tubarão. Como posso ajudar?'), msg('m3', 'c1', 5, false, 'CLIENTE', 'Tenho uma dúvida sobre minha recorrência'), msg('m4', 'c1', 4, true, 'IA', 'Certo! Encaminhei sua conversa para nossa equipe. Assim que um atendente estiver disponível, ele responde por aqui.'), msg('m5', 'c1', 2, false, 'CLIENTE', 'Quero falar com um atendente, por favor')],
+      c2: [msg('n1', 'c2', 60, false, 'CLIENTE', 'Bom dia, quanto falta para quitar?'), msg('n2', 'c2', 58, true, 'AUTOMACAO', 'Olá João! Seu lembrete: a próxima recorrência vence em 5 dias. Pague pelo app.'), msg('n3', 'c2', 20, true, 'HUMANO', 'Bom dia, João! Sou o Admin. Os valores atualizados estão no app, na aba Contratos.', { quotedExternalId: 'ext-n1' }), msg('n4', 'c2', 15, false, 'CLIENTE', null, { type: 'audio', mediaMime: 'audio/ogg' }), msg('n5', 'c2', 13, true, 'HUMANO', 'Recebi seu áudio, pode mandar o comprovante por aqui mesmo.', { status: 'DELIVERED' }), msg('n6', 'c2', 12, false, 'CLIENTE', 'Perfeito, vou mandar o comprovante agora')],
       c3: [msg('o1', 'c3', 45, false, 'CLIENTE', 'Já paguei pelo Pix'), msg('o2', 'c3', 40, true, 'AUTOMACAO', 'Seu pagamento foi confirmado ✅')],
       c4: [msg('p1', 'c4', 95, false, 'CLIENTE', null, { type: 'audio', mediaMime: 'audio/ogg' })],
       c5: [msg('q1', 'c5', 610, true, 'DISPOSITIVO_EXTERNO', 'Pronto, já resolvi pelo celular.'), msg('q2', 'c5', 600, false, 'CLIENTE', 'Obrigado!')],
@@ -1305,7 +1317,7 @@ async function handleRequest(method: string, url: string, body?: any): Promise<a
   if (method === 'POST' && match(url, /\/legacy-clients\/[^/]+\/contracts/)) return { loan: { id: 'novo', status: 'ACTIVE', collectionSuspended: !body?.balanceConfirmed } };
   if (method === 'GET' && match(url, /\/legacy-ops\/dashboard/)) return { total: 4, withAccount: 1, waiting: 3, invitesSent: 2, activeLoans: 3, settledLoans: 1, devices: 1, investments: 1, pendingReview: 1, openDisputes: 1, suspendedComm: 1, remindersScheduled: 2, sent30: 2, failed30: 1 };
   if (method === 'GET' && match(url, /\/legacy-ops\/disputes/)) {
-    return { items: [{ id: 'dp1', loanId: 'll2', status: 'OPEN', reason: 'Parcela já paga', description: 'Cliente diz que pagou a parcela de 05/12 pelo Pix.', openedByRole: 'CLIENT', createdAt: new Date().toISOString(), customer: { name: 'Cliente Demo Dois' }, history: [{ at: new Date().toISOString(), by: 'Cliente', action: 'ABERTA' }] }] };
+    return { items: [{ id: 'dp1', loanId: 'll2', status: 'OPEN', reason: 'Recorrência já paga', description: 'Cliente diz que pagou a recorrência de 05/12 pelo Pix.', openedByRole: 'CLIENT', createdAt: new Date().toISOString(), customer: { name: 'Cliente Demo Dois' }, history: [{ at: new Date().toISOString(), by: 'Cliente', action: 'ABERTA' }] }] };
   }
   if (method === 'PATCH' && match(url, /\/legacy-ops\/disputes\//)) return { dispute: { id: 'dp1', status: body?.status } };
   if (method === 'POST' && match(url, /\/legacy-ops\/(disputes|customers\/[^/]+\/(devices|investments))/)) return { loan: { id: 'novo', status: 'ACTIVE', collectionSuspended: false }, investment: { id: 'inv' }, missing: [] };

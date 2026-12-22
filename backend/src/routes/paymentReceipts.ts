@@ -28,7 +28,7 @@ paymentReceiptsRouter.post('/', async (req: Request, res: Response) => {
         });
 
         if (!installment) {
-            res.status(404).json({ error: 'Parcela não encontrada' });
+            res.status(404).json({ error: 'Recorrência não encontrada' });
             return;
         }
 
@@ -39,7 +39,7 @@ paymentReceiptsRouter.post('/', async (req: Request, res: Response) => {
         }
         // Cliente só envia comprovante da própria parcela (mesma resposta de "não encontrada").
         if (req.user!.role !== 'ADMIN' && customer.userId !== req.user!.id) {
-            res.status(404).json({ error: 'Parcela não encontrada' });
+            res.status(404).json({ error: 'Recorrência não encontrada' });
             return;
         }
 
@@ -184,7 +184,7 @@ paymentReceiptsRouter.put('/:id/approve', requireAdmin, async (req: Request, res
             if (!isDischarge) {
                 const inst = await tx.installment.findUnique({ where: { id: existingReceipt.installmentId }, select: { status: true } });
                 if (inst?.status === 'PAID') {
-                    throw new ReviewConflict(409, 'Esta parcela já está paga. Rejeite o comprovante ou registre como pagamento avulso no contrato.', 'INSTALLMENT_ALREADY_PAID');
+                    throw new ReviewConflict(409, 'Esta recorrência já está paga. Rejeite o comprovante ou registre como pagamento avulso no contrato.', 'INSTALLMENT_ALREADY_PAID');
                 }
             }
 
@@ -214,7 +214,7 @@ paymentReceiptsRouter.put('/:id/approve', requireAdmin, async (req: Request, res
             const receipt = await tx.paymentReceipt.findUniqueOrThrow({ where: { id: req.params.id as string } });
 
             const result = await applyPaymentInTransaction(tx, receipt, { isDischarge, isInterestOnly });
-            if (!result) throw new ReviewConflict(404, 'Parcela não encontrada', 'INSTALLMENT_NOT_FOUND');
+            if (!result) throw new ReviewConflict(404, 'Recorrência não encontrada', 'INSTALLMENT_NOT_FOUND');
             return { receipt, result };
         }, { isolationLevel: 'Serializable', timeout: 20000 });
         await notifyApprovedPayment(reviewed.receipt, reviewed.result, { isDischarge }).catch(() => console.error('[PaymentReceipts] Falha na notificação após baixa confirmada'));
