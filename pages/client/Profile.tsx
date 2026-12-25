@@ -159,7 +159,7 @@ export const Profile: React.FC = () => {
             <div className="w-full space-y-4">
               <InfoRow icon={User} label="CPF" value={customerData?.cpf ? maskCPF(customerData.cpf) : '---'} />
 
-              <div className="bg-black border border-zinc-800 rounded-xl p-4 flex flex-col items-center">
+              <div data-tb-tour="cliente.perfil.pontuacao" className="bg-black border border-zinc-800 rounded-xl p-4 flex flex-col items-center">
                 <ScoreGauge score={customerData?.internal_score || 500} />
               </div>
 
@@ -193,7 +193,7 @@ export const Profile: React.FC = () => {
           </div>
 
           {/* Settings Section */}
-          <div data-ui="profile-settings" className="space-y-4">
+          <div data-tb-tour="cliente.perfil.conta" data-ui="profile-settings" className="space-y-4">
             <h3 className="text-zinc-500 text-sm uppercase tracking-widest pl-2">Configurações</h3>
 
             <button onClick={() => setIsPasswordModalOpen(true)} className="w-full bg-zinc-900 border border-zinc-800 p-4 rounded-xl flex items-center gap-4 hover:border-[#D4AF37]/50 transition-colors group">
@@ -219,7 +219,7 @@ export const Profile: React.FC = () => {
             </button>
           </div>
 
-          <div data-ui="logout" className="pt-8">
+          <div data-tb-tour="cliente.perfil.sair" data-ui="logout" className="pt-8">
             <Button variant="danger" onClick={handleLogout} className="w-full bg-red-900/20 text-red-500 border border-red-900/50 hover:bg-red-900/40">
               <LogOut size={18} /> Sair do App
             </Button>

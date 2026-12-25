@@ -691,7 +691,7 @@ export const Contracts: React.FC = () => {
       </div>
 
       {/* Filters */}
-      <div data-ui="filters" className="flex flex-wrap gap-3">
+      <div data-tb-tour="admin.contratos.filtros" data-ui="filters" className="flex flex-wrap gap-3">
         <div className="relative flex-1 min-w-[200px]">
           <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500" />
           <input
@@ -729,7 +729,7 @@ export const Contracts: React.FC = () => {
       </div>
 
       {/* Filtro de Modalidade — linha separada com destaque */}
-      <div className="flex items-center gap-2 flex-wrap">
+      <div data-tb-tour="admin.contratos.modalidade" className="flex items-center gap-2 flex-wrap">
         <span className="flex items-center gap-1 text-xs text-zinc-500 shrink-0">
           <Filter size={12} /> Modalidade:
         </span>
@@ -755,7 +755,7 @@ export const Contracts: React.FC = () => {
 
       {/* ===== SEÇÃO: Comprovantes Aguardando Validação ===== */}
       {(loadingProofs || pendingProofs.length > 0) && (
-        <div className="bg-amber-950/20 border border-amber-700/40 rounded-xl p-4">
+        <div data-tb-tour="admin.contratos.comprovantes" className="bg-amber-950/20 border border-amber-700/40 rounded-xl p-4">
           <div className="flex items-center justify-between mb-3">
             <h2 className="font-bold text-amber-400 flex items-center gap-2">
               <Hourglass size={18} />
@@ -814,7 +814,7 @@ export const Contracts: React.FC = () => {
         </div>
       ) : (
         <>
-          <div className="space-y-2">
+          <div data-tb-tour="admin.contratos.lista" className="space-y-2">
           {filteredContracts.map(c => {
             const status = STATUS_LABELS[c.status] || { label: c.status, color: 'bg-zinc-700 text-zinc-300' };
             const paid = paidCount(c);

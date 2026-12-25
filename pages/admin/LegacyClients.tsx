@@ -129,7 +129,7 @@ export function LegacyClients() {
   ] : [];
 
   return (
-    <div data-ui="legacy" className="p-4 md:p-6 max-w-6xl mx-auto text-white space-y-5">
+    <div data-tb-ctx={`admin.antigos.${tab === 'cadastro' ? `cadastro-${step}` : tab}`} data-ui="legacy" className="p-4 md:p-6 max-w-6xl mx-auto text-white space-y-5">
       <header data-ui="page-heading" className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold text-[#D4AF37]">Clientes Antigos</h1>
@@ -150,7 +150,7 @@ export function LegacyClients() {
         ))}
       </section>
 
-      <div data-ui="tabs" className="flex gap-2 overflow-x-auto" role="tablist">
+      <div data-tb-tour="admin.antigos.abas" data-ui="tabs" className="flex gap-2 overflow-x-auto" role="tablist">
         {([['cadastro', 'Cadastrar', UserPlus], ['clientes', 'Cadastrados', FileText], ['contestacoes', 'Contestações', Scale], ['automacoes', 'Automações WhatsApp', Settings2]] as const).map(([k, l, Icon]) => (
           <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={`${btn} shrink-0 ${tab === k ? 'bg-[#D4AF37] text-black' : 'bg-zinc-800'}`}><Icon size={16} /> {l}</button>
         ))}
@@ -158,7 +158,7 @@ export function LegacyClients() {
 
       {tab === 'cadastro' && (
         <section className="bg-zinc-900/60 border border-zinc-800 rounded-xl p-4 space-y-4">
-          <ol className="flex gap-2 text-xs" aria-label="Etapas">
+          <ol data-tb-tour="admin.antigos.etapas" className="flex gap-2 text-xs" aria-label="Etapas">
             {['Cliente', 'Serviço', 'Conferência'].map((s, i) => (
               <li key={s} className={`flex-1 rounded-full px-3 py-1 text-center ${step === i + 1 ? 'bg-[#D4AF37] text-black font-bold' : step > i + 1 ? 'bg-green-900/50 text-green-200' : 'bg-zinc-800 text-zinc-400'}`}>{i + 1}. {s}</li>
             ))}
@@ -240,7 +240,7 @@ export function LegacyClients() {
       )}
 
       {tab === 'clientes' && (
-        <section className="space-y-3" aria-busy={loading}>
+        <section data-tb-tour="admin.antigos.lista" className="space-y-3" aria-busy={loading}>
           <div className="flex items-center justify-between"><h2 className="font-semibold">Cadastrados</h2>
             <button onClick={load} aria-label="Atualizar lista" className="text-zinc-400 hover:text-white p-3"><RefreshCw size={18} className={loading ? 'animate-spin' : ''} /></button></div>
           {!loading && items.length === 0 && <p className="text-zinc-500 text-sm">Nenhum cliente antigo cadastrado ainda.</p>}
@@ -395,7 +395,7 @@ function DisputesPanel({ onChange }: { onChange: () => void }) {
   };
   return (
     <section className="space-y-3">
-      <div data-ui="filters" className="flex gap-2 overflow-x-auto">{[['OPEN_ALL', 'Em andamento'], ['RESOLVED', 'Resolvidas'], ['', 'Todas']].map(([k, l]) => <button key={k} onClick={() => setFilter(k)} aria-pressed={filter === k} className={`${btn} text-sm shrink-0 ${filter === k ? 'bg-[#D4AF37] text-black' : 'bg-zinc-800'}`}>{l}</button>)}</div>
+      <div data-tb-tour="admin.antigos.situacoes" data-ui="filters" className="flex gap-2 overflow-x-auto">{[['OPEN_ALL', 'Em andamento'], ['RESOLVED', 'Resolvidas'], ['', 'Todas']].map(([k, l]) => <button key={k} onClick={() => setFilter(k)} aria-pressed={filter === k} className={`${btn} text-sm shrink-0 ${filter === k ? 'bg-[#D4AF37] text-black' : 'bg-zinc-800'}`}>{l}</button>)}</div>
       {msg && <p role="status" className="text-sm text-zinc-300">{msg}</p>}
       {items.length === 0 && <p className="text-sm text-zinc-500">Nenhuma contestação.</p>}
       {items.map(d => (
@@ -460,7 +460,7 @@ function AutomationPanel() {
   const s = d.settings;
   const KIND: Record<string, string> = { INVITE: 'Convite', REGULARIZE: 'Regularizar', PAYMENT_CONFIRMED: 'Pagamento confirmado', PAYMENT_REJECTED: 'Comprovante recusado', SETTLED: 'Quitação', INVESTMENT_PAYOUT: 'Repasse ao investidor' };
   return (
-    <section className="space-y-4 text-sm">
+    <section data-tb-tour="admin.antigos.automacoes" className="space-y-4 text-sm">
       <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-4 space-y-3">
         <p>Provedor: <b>{d.provider.name}</b> · instância <b>{d.provider.instance || '—'}</b> · {d.provider.connected ? <span className="text-green-400">conectado</span> : <span className="text-red-300">desconectado</span>}</p>
         <label className="flex items-center justify-between gap-3 min-h-[48px]"><span><b>Automações de WhatsApp</b><span className="block text-xs text-zinc-400">Pausar aqui interrompe na hora todas as mensagens automáticas (régua, convites, confirmações).</span></span>

@@ -108,7 +108,7 @@ export const ScorePage: React.FC = () => {
         : [];
 
     return (
-        <div data-ui="module" className="p-4 md:p-8 bg-black min-h-screen text-white pb-32">
+        <div data-tb-ctx={`admin.score.${activeTab}`} data-ui="module" className="p-4 md:p-8 bg-black min-h-screen text-white pb-32">
             <div data-ui="page-heading" className="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4">
                 <h1 className="text-3xl font-bold text-[#D4AF37] flex items-center gap-2">
                     <Star size={32} /> Score & Renegociação
@@ -121,7 +121,7 @@ export const ScorePage: React.FC = () => {
             </div>
 
             {/* Tabs */}
-            <div data-ui="tabs" className="flex gap-2 mb-8 bg-zinc-900/50 p-1 rounded-xl w-fit border border-zinc-800">
+            <div data-tb-tour="admin.score.abas" data-ui="tabs" className="flex gap-2 mb-8 bg-zinc-900/50 p-1 rounded-xl w-fit border border-zinc-800">
                 {(['scores', 'simulator', 'proposals'] as const).map(tab => (
                     <button
                         key={tab}
@@ -137,7 +137,7 @@ export const ScorePage: React.FC = () => {
             {activeTab === 'scores' && (
                 <>
                     {/* Score Distribution */}
-                    <div className="grid grid-cols-2 md:grid-cols-5 gap-4 mb-8">
+                    <div data-tb-tour="admin.score.niveis" className="grid grid-cols-2 md:grid-cols-5 gap-4 mb-8">
                         {(['EXCELLENT', 'GOOD', 'REGULAR', 'BAD', 'CRITICAL'] as const).map(level => (
                             <div key={level} className={`rounded-xl p-4 ${getScoreColor(level)}`}>
                                 <p className="text-sm opacity-70">{getScoreLabel(level)}</p>
@@ -147,7 +147,7 @@ export const ScorePage: React.FC = () => {
                     </div>
 
                     {/* Score List */}
-                    <div className="bg-zinc-900 border border-zinc-800 rounded-2xl overflow-hidden">
+                    <div data-tb-tour="admin.score.lista" className="bg-zinc-900 border border-zinc-800 rounded-2xl overflow-hidden">
                         <div data-ui="table" aria-label="Tabela com rolagem horizontal" className="overflow-x-auto">
                             <table className="w-full">
                                 <thead>
@@ -225,7 +225,7 @@ export const ScorePage: React.FC = () => {
             {activeTab === 'simulator' && (
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
                     {/* Simulator Form */}
-                    <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6">
+                    <div data-tb-tour="admin.score.dados" className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6">
                         <h2 className="text-xl font-bold text-white mb-6 flex items-center gap-2">
                             <Calculator size={24} className="text-[#D4AF37]" />
                             Simulador de Renegociação
@@ -307,7 +307,7 @@ export const ScorePage: React.FC = () => {
                     </div>
 
                     {/* Simulation Result */}
-                    <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6">
+                    <div data-tb-tour="admin.score.resultado" className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6">
                         <h2 className="text-xl font-bold text-white mb-6 flex items-center gap-2">
                             <Target size={24} className="text-[#D4AF37]" />
                             Resultado da Simulação
@@ -376,7 +376,7 @@ export const ScorePage: React.FC = () => {
             )}
 
             {activeTab === 'proposals' && (
-                <div className="bg-zinc-900 border border-zinc-800 rounded-2xl overflow-hidden">
+                <div data-tb-tour="admin.score.propostas" className="bg-zinc-900 border border-zinc-800 rounded-2xl overflow-hidden">
                     <div data-ui="table" aria-label="Tabela com rolagem horizontal" className="overflow-x-auto">
                         <table className="w-full">
                             <thead>

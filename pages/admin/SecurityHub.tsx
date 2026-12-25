@@ -304,7 +304,7 @@ export const SecurityHub: React.FC = () => {
     ] as const;
 
     return (
-        <div data-ui="module" className="p-4 md:p-8 bg-black min-h-screen text-white pb-32">
+        <div data-tb-ctx={`admin.seguranca.${activeTab}`} data-ui="module" className="p-4 md:p-8 bg-black min-h-screen text-white pb-32">
             {/* Header */}
             <div data-ui="page-heading" className="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4">
                 <div>
@@ -353,7 +353,7 @@ export const SecurityHub: React.FC = () => {
             </div>
 
             {/* Tabs */}
-            <div data-ui="tabs" className="flex gap-2 mb-6 overflow-x-auto pb-2">
+            <div data-tb-tour="admin.seguranca.abas" data-ui="tabs" className="flex gap-2 mb-6 overflow-x-auto pb-2">
                 {tabs.map(tab => (
                     <button
                         key={tab.id}
@@ -382,7 +382,7 @@ export const SecurityHub: React.FC = () => {
             {/* Blacklist Tab */}
             {activeTab === 'blacklist' && (
                 <div className="space-y-6">
-                    <div className="flex justify-between items-center">
+                    <div data-tb-tour="admin.seguranca.busca" className="flex justify-between items-center">
                         <div className="relative flex-1 max-w-md">
                             <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500" />
                             <input
@@ -398,7 +398,7 @@ export const SecurityHub: React.FC = () => {
                         </Button>
                     </div>
 
-                    <div className="bg-zinc-900 border border-zinc-800 rounded-2xl overflow-hidden">
+                    <div data-tb-tour="admin.seguranca.restricoes" className="bg-zinc-900 border border-zinc-800 rounded-2xl overflow-hidden">
                         <table className="w-full">
                             <thead className="bg-zinc-950 border-b border-zinc-800">
                                 <tr>
@@ -464,7 +464,7 @@ export const SecurityHub: React.FC = () => {
             {/* Users Tab */}
             {activeTab === 'users' && (
                 <div className="space-y-6">
-                    <div className="flex flex-col md:flex-row justify-between items-stretch md:items-center gap-3">
+                    <div data-tb-tour="admin.seguranca.contas" className="flex flex-col md:flex-row justify-between items-stretch md:items-center gap-3">
                         <div className="relative flex-1 max-w-md">
                             <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500" />
                             <input
@@ -480,7 +480,7 @@ export const SecurityHub: React.FC = () => {
                         </Button>
                     </div>
 
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    <div data-tb-tour="admin.seguranca.usuarios" className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                         {filteredUsers.map(user => (
                             <div key={user.id} className="bg-zinc-900 border border-zinc-800 rounded-xl p-6 hover:border-[#D4AF37]/50 transition-colors">
                                 <div className="flex items-center gap-4 mb-4">

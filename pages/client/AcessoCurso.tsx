@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { cursoService, PlayerData, Lesson, Module } from '../../services/cursoService';
 import { api } from '../../services/apiClient';
+import { TourHelpButton } from '../../components/tour';
 
 // ─── Formatters ───────────────────────────────────────────────────────────────
 
@@ -73,7 +74,7 @@ const MOCK_DATA: PlayerData = {
 
 function NoAccess({ onBack }: { onBack: () => void }) {
   return (
-    <div className="min-h-screen bg-zinc-900 flex flex-col items-center justify-center p-6 text-center">
+    <div data-tb-ctx="cliente.curso.restrito" className="min-h-screen bg-zinc-900 flex flex-col items-center justify-center p-6 text-center">
       <div className="absolute inset-0 overflow-hidden pointer-events-none">
         <div className="absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 w-96 h-96 bg-yellow-500/5 rounded-full blur-3xl" />
       </div>
@@ -94,6 +95,7 @@ function NoAccess({ onBack }: { onBack: () => void }) {
         <button onClick={onBack} className="text-zinc-500 text-sm hover:text-zinc-300 transition-colors">
           ← Voltar ao Dashboard
         </button>
+        <div className="mt-2"><TourHelpButton text /></div>
       </div>
     </div>
   );
@@ -129,7 +131,7 @@ function GlobalProgressBar({ pct, completed, total }: { pct: number; completed: 
   };
 
   return (
-    <div className="bg-zinc-900/80 backdrop-blur border-b border-zinc-800 px-4 py-3">
+    <div data-tb-tour="cliente.curso.progresso" className="bg-zinc-900/80 backdrop-blur border-b border-zinc-800 px-4 py-3">
       <div className="max-w-7xl mx-auto">
         <div className="flex items-center justify-between mb-2">
           <div className="flex items-center gap-2">
@@ -441,7 +443,7 @@ function Sidebar({
         />
       )}
 
-      <aside className={`
+      <aside data-tb-tour="cliente.curso.modulos" className={`
         w-80 bg-zinc-900 border-r border-zinc-800 flex flex-col
         fixed inset-y-0 right-0 z-40 xl:static xl:inset-auto xl:z-auto
         transition-transform duration-300 ease-in-out
@@ -618,7 +620,7 @@ function VideoPlayer({
       {/* Lesson Details */}
       <div className="p-4 md:p-6 max-w-4xl mx-auto">
 
-        <div className="mb-5">
+        <div data-tb-tour="cliente.curso.aula" className="mb-5">
           <h1 className="text-xl md:text-2xl font-black text-white leading-tight mb-2">
             {lesson.title}
           </h1>
@@ -821,7 +823,7 @@ export const AcessoCurso: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen bg-zinc-900 flex flex-col">
+    <div data-tb-ctx="cliente.curso.aulas" className="min-h-screen bg-zinc-900 flex flex-col">
 
       {/* Topbar */}
       <header className="sticky top-0 z-30 bg-zinc-950/95 backdrop-blur border-b border-zinc-800 shrink-0">
@@ -861,6 +863,7 @@ export const AcessoCurso: React.FC = () => {
             </button>
           )}
 
+          <TourHelpButton />
           <button
             onClick={() => setSidebarOpen(o => !o)}
             className="xl:hidden flex items-center gap-1.5 px-3 py-2 bg-zinc-800 hover:bg-zinc-700 rounded-xl transition-all"

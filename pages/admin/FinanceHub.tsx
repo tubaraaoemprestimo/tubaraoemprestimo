@@ -346,7 +346,7 @@ export const FinanceHub: React.FC = () => {
     ] as const;
 
     return (
-        <div data-ui="module" className="p-4 md:p-8 bg-black min-h-screen text-white pb-32">
+        <div data-tb-ctx={`admin.financeiro.${activeTab}`} data-ui="module" className="p-4 md:p-8 bg-black min-h-screen text-white pb-32">
             {/* Header */}
             <div data-ui="page-heading" className="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4">
                 <div>
@@ -355,7 +355,7 @@ export const FinanceHub: React.FC = () => {
                     </h1>
                     <p className="text-zinc-500 mt-1">Pagamentos, Comprovantes e Gamificação</p>
                 </div>
-                <div className="flex gap-2">
+                <div data-tb-tour="admin.financeiro.acoes" className="flex gap-2">
                     <Button variant="secondary" onClick={loadAllData}>
                         <RefreshCw size={18} className={loading ? 'animate-spin' : ''} /> Atualizar
                     </Button>
@@ -366,7 +366,7 @@ export const FinanceHub: React.FC = () => {
             </div>
 
             {/* Tabs */}
-            <div data-ui="tabs" className="flex gap-2 mb-6 overflow-x-auto pb-2">
+            <div data-tb-tour="admin.financeiro.abas" data-ui="tabs" className="flex gap-2 mb-6 overflow-x-auto pb-2">
                 {tabs.map(tab => (
                     <button
                         key={tab.id}
@@ -391,7 +391,7 @@ export const FinanceHub: React.FC = () => {
             {activeTab === 'overview' && (
                 <div className="space-y-6">
                     {/* KPIs Principais */}
-                    <div data-ui="totals" className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                    <div data-tb-tour="admin.financeiro.totais" data-ui="totals" className="grid grid-cols-2 md:grid-cols-4 gap-4">
                         <div className="bg-gradient-to-br from-green-500/20 to-green-900/10 border border-green-500/30 rounded-2xl p-6">
                             <div className="flex items-center gap-2 mb-2">
                                 <CheckCircle2 className="text-green-400" size={20} />
@@ -450,7 +450,7 @@ export const FinanceHub: React.FC = () => {
                     </div>
 
                     {/* Últimas Atividades */}
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div data-tb-tour="admin.financeiro.recentes" className="grid grid-cols-1 md:grid-cols-2 gap-6">
                         {/* Últimos Pagamentos */}
                         <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6">
                             <h3 className="text-lg font-bold text-white mb-4 flex items-center gap-2">
@@ -531,7 +531,7 @@ export const FinanceHub: React.FC = () => {
             {activeTab === 'payments' && (
                 <div className="space-y-6">
                     {/* Filtros */}
-                    <div className="flex flex-wrap gap-4">
+                    <div data-tb-tour="admin.financeiro.filtros" className="flex flex-wrap gap-4">
                         <div className="flex gap-2">
                             {(['all', 'pending', 'confirmed'] as const).map(f => (
                                 <button
@@ -559,7 +559,7 @@ export const FinanceHub: React.FC = () => {
                     </div>
 
                     {/* Lista de Pagamentos */}
-                    <div className="bg-zinc-900 border border-zinc-800 rounded-2xl overflow-hidden">
+                    <div data-tb-tour="admin.financeiro.lista" className="bg-zinc-900 border border-zinc-800 rounded-2xl overflow-hidden">
                         {loading ? (
                             <div className="p-8 text-center text-zinc-500">Carregando...</div>
                         ) : filteredPayments.length === 0 ? (
@@ -649,7 +649,7 @@ export const FinanceHub: React.FC = () => {
             {activeTab === 'receipts' && (
                 <div className="space-y-6">
                     {/* Filtros */}
-                    <div data-ui="totals" className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                    <div data-tb-tour="admin.financeiro.filtros" data-ui="totals" className="grid grid-cols-2 md:grid-cols-4 gap-4">
                         {(['ALL', 'PENDING', 'APPROVED', 'REJECTED'] as const).map(f => (
                             <div
                                 key={f}
@@ -672,7 +672,7 @@ export const FinanceHub: React.FC = () => {
                     </div>
 
                     {/* Lista */}
-                    <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6">
+                    <div data-tb-tour="admin.financeiro.lista" className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6">
                         <div className="relative mb-6">
                             <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500" />
                             <input
@@ -804,7 +804,7 @@ export const FinanceHub: React.FC = () => {
                     )}
 
                     {/* Lista Completa */}
-                    <div className="bg-zinc-900 border border-zinc-800 rounded-2xl overflow-hidden">
+                    <div data-tb-tour="admin.financeiro.ranking" className="bg-zinc-900 border border-zinc-800 rounded-2xl overflow-hidden">
                         <div className="p-4 border-b border-zinc-800">
                             <h3 className="font-bold text-white">Ranking Completo</h3>
                         </div>
@@ -842,7 +842,7 @@ export const FinanceHub: React.FC = () => {
                     </div>
 
                     {/* Badges Legend */}
-                    <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6">
+                    <div data-tb-tour="admin.financeiro.conquistas" className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6">
                         <h3 className="font-bold text-white mb-4 flex items-center gap-2">
                             <Award className="text-[#D4AF37]" size={20} /> Conquistas Disponíveis
                         </h3>

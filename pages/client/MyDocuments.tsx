@@ -235,7 +235,7 @@ export const MyDocuments: React.FC = () => {
     const pendingCount = documents.filter(d => d.status === 'DRAFT').length;
 
     return (
-        <div data-ui="documents" className="p-4 md:p-8 bg-black min-h-screen text-white pb-32">
+        <div data-tb-ctx={`cliente.documentos.${activeTab}`} data-ui="documents" className="p-4 md:p-8 bg-black min-h-screen text-white pb-32">
             {/* Header */}
             <div data-ui="page-heading" className="mb-8">
                 <h1 className="text-3xl font-bold text-white mb-2">Meus Documentos</h1>
@@ -244,7 +244,7 @@ export const MyDocuments: React.FC = () => {
 
             {/* Pending Alert */}
             {pendingCount > 0 && (
-                <div className="bg-yellow-900/20 border border-yellow-500/30 rounded-2xl p-4 mb-6 flex items-center gap-4">
+                <div data-tb-tour="cliente.documentos.assinar" className="bg-yellow-900/20 border border-yellow-500/30 rounded-2xl p-4 mb-6 flex items-center gap-4">
                     <div className="p-3 bg-yellow-900/50 rounded-xl">
                         <Pen className="text-yellow-400" size={24} />
                     </div>
@@ -257,7 +257,7 @@ export const MyDocuments: React.FC = () => {
             )}
 
             {/* Stats */}
-            <div data-ui="doc-stats" className="grid grid-cols-3 gap-4 mb-6">
+            <div data-tb-tour="cliente.documentos.totais" data-ui="doc-stats" className="grid grid-cols-3 gap-4 mb-6">
                 <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-4 text-center">
                     <FileText className="text-[#D4AF37] mx-auto mb-2" size={24} />
                     <p className="text-2xl font-bold text-white">{documents.filter(d => d.type === 'CONTRACT').length}</p>
@@ -276,7 +276,7 @@ export const MyDocuments: React.FC = () => {
             </div>
 
             {/* Tabs */}
-            <div data-ui="tabs" className="flex gap-2 mb-6 overflow-x-auto pb-2">
+            <div data-tb-tour="cliente.documentos.filtros" data-ui="tabs" className="flex gap-2 mb-6 overflow-x-auto pb-2">
                 {(['all', 'contracts', 'receipts'] as const).map(tab => (
                     <button
                         key={tab}
@@ -291,13 +291,13 @@ export const MyDocuments: React.FC = () => {
 
             {/* Document List */}
             {filteredDocs.length === 0 ? (
-                <div className="text-center py-16 bg-zinc-900 border border-zinc-800 rounded-2xl">
+                <div data-tb-tour="cliente.documentos.vazio" className="text-center py-16 bg-zinc-900 border border-zinc-800 rounded-2xl">
                     <FileCheck size={64} className="mx-auto mb-4 text-zinc-600" />
                     <p className="text-zinc-400 text-lg">Nenhum documento encontrado</p>
                     <p className="text-sm text-zinc-500">Seus contratos e recibos aparecerão aqui</p>
                 </div>
             ) : (
-                <div data-ui="doc-list" className="space-y-4">
+                <div data-tb-tour="cliente.documentos.lista" data-ui="doc-list" className="space-y-4">
                     {filteredDocs.map(doc => (
                         <div
                             key={doc.id}

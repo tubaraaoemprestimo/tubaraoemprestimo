@@ -473,7 +473,7 @@ function UsersTab() {
 
   return (
     <div>
-      <div className="flex items-center gap-3 mb-4">
+      <div data-tb-tour="admin.curso.busca" className="flex items-center gap-3 mb-4">
         <input
           type="text"
           value={search}
@@ -581,7 +581,7 @@ export const CursoAdmin: React.FC = () => {
   const totalLessons = modules.reduce((acc, m) => acc + m.lessons.length, 0);
 
   return (
-    <div data-ui="module" className="p-4 md:p-6 max-w-5xl mx-auto">
+    <div data-tb-ctx={`admin.curso.${tab}`} data-ui="module" className="p-4 md:p-6 max-w-5xl mx-auto">
       {/* Header */}
       <div data-ui="page-heading" className="flex items-center justify-between mb-6">
         <div>
@@ -596,7 +596,7 @@ export const CursoAdmin: React.FC = () => {
       </div>
 
       {/* Tabs */}
-      <div className="flex gap-1 mb-6 bg-zinc-900 border border-zinc-800 rounded-xl p-1">
+      <div data-tb-tour="admin.curso.abas" className="flex gap-1 mb-6 bg-zinc-900 border border-zinc-800 rounded-xl p-1">
         {[
           { key: 'conteudo', label: 'Conteúdo', icon: <BookOpen size={14} /> },
           { key: 'usuarios', label: 'Acesso dos Alunos', icon: <Users size={14} /> },
@@ -619,7 +619,7 @@ export const CursoAdmin: React.FC = () => {
       {tab === 'conteudo' && (
         <div>
           {/* Botão novo módulo */}
-          <button
+          <button data-tb-tour="admin.curso.novo"
             onClick={() => setModuleModal({ open: true })}
             className="flex items-center gap-2 mb-4 px-4 py-2 bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 hover:border-[#D4AF37]/50 text-zinc-300 hover:text-white text-sm font-bold rounded-xl transition-all"
           >

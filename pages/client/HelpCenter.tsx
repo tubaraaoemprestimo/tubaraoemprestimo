@@ -26,7 +26,7 @@ export const HelpCenter: React.FC = () => {
 
         <div className="space-y-6 animate-in slide-in-from-bottom-4">
            {/* Contact Channels */}
-           <div className="grid grid-cols-2 gap-4">
+           <div data-tb-tour="cliente.ajuda.canais" className="grid grid-cols-2 gap-4">
               <button className="bg-zinc-900 border border-zinc-800 p-4 rounded-2xl flex flex-col items-center gap-2 hover:border-[#D4AF37] transition-colors group">
                  <div className="w-10 h-10 bg-black rounded-full flex items-center justify-center text-[#D4AF37]">
                     <MessageCircle size={20} />
@@ -42,7 +42,7 @@ export const HelpCenter: React.FC = () => {
            </div>
 
            {/* FAQs */}
-           <div>
+           <div data-tb-tour="cliente.ajuda.perguntas">
               <h2 className="text-lg font-bold mb-4 pl-2">Perguntas Frequentes</h2>
               <div className="space-y-3">
                  {faqs.map((faq, idx) => (

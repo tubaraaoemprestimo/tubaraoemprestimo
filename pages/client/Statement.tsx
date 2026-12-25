@@ -21,7 +21,7 @@ export const Statement: React.FC = () => {
   return (
     <div data-ui="statement" className="min-h-screen bg-black text-white p-6 pb-24 font-sans">
       <div className="max-w-xl mx-auto">
-        <div data-ui="page-heading" className="flex items-center justify-between mb-8">
+        <div data-tb-tour="cliente.extrato.topo" data-ui="page-heading" className="flex items-center justify-between mb-8">
            <div className="flex items-center gap-4">
                <button aria-label="Voltar ao início" onClick={() => navigate('/client/dashboard')} className="p-2 hover:bg-zinc-900 rounded-full text-zinc-400 hover:text-white transition-colors">
                   <ChevronLeft size={24} />
@@ -41,13 +41,13 @@ export const Statement: React.FC = () => {
                <Skeleton className="h-20 w-full" />
              </>
           ) : transactions.length === 0 ? (
-             <div className="text-center py-12 text-zinc-500">
+             <div data-tb-tour="cliente.extrato.vazio" className="text-center py-12 text-zinc-500">
                <FileText size={48} className="mx-auto mb-4 opacity-50" />
                <p>Nenhuma movimentação encontrada.</p>
              </div>
           ) : (
              transactions.map((tx) => (
-                <div key={tx.id} className="bg-zinc-900 border border-zinc-800 rounded-2xl p-4 flex items-center justify-between hover:border-[#D4AF37]/30 transition-colors">
+                <div data-tb-tour="cliente.extrato.itens" key={tx.id} className="bg-zinc-900 border border-zinc-800 rounded-2xl p-4 flex items-center justify-between hover:border-[#D4AF37]/30 transition-colors">
                    <div className="flex items-center gap-4">
                       <div className={`w-12 h-12 rounded-full flex items-center justify-center border ${
                         tx.type === 'IN' 

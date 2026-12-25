@@ -296,7 +296,7 @@ export const AntiFraudMonitor: React.FC = () => {
             </div>
 
             {/* Estatísticas */}
-            <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
+            <div data-tb-tour="admin.antifraude.totais" className="grid grid-cols-2 md:grid-cols-5 gap-4">
                 <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-4">
                     <div className="flex items-center gap-2 mb-1">
                         <Activity size={16} className="text-blue-400" />
@@ -335,7 +335,7 @@ export const AntiFraudMonitor: React.FC = () => {
             </div>
 
             {/* Filtros */}
-            <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-4">
+            <div data-tb-tour="admin.antifraude.filtros" className="bg-zinc-900 border border-zinc-800 rounded-xl p-4">
                 <div className="flex flex-col md:flex-row gap-4">
                     <div className="flex-1">
                         <div className="relative">
@@ -385,7 +385,7 @@ export const AntiFraudMonitor: React.FC = () => {
             </div>
 
             {/* Lista de Logs */}
-            <div className="bg-zinc-900 border border-zinc-800 rounded-xl overflow-hidden">
+            <div data-tb-tour="admin.antifraude.acessos" className="bg-zinc-900 border border-zinc-800 rounded-xl overflow-hidden">
                 <div className="p-4 border-b border-zinc-800">
                     <h3 className="text-white font-semibold flex items-center gap-2">
                         <Fingerprint size={18} className="text-red-500" />
@@ -584,7 +584,7 @@ export const AntiFraudMonitor: React.FC = () => {
             )}
 
             {/* SEÇÃO: Gerenciar Dispositivos por Usuário */}
-            <div className="bg-zinc-900 border border-zinc-800 rounded-2xl overflow-hidden">
+            <div data-tb-tour="admin.antifraude.aparelhos" className="bg-zinc-900 border border-zinc-800 rounded-2xl overflow-hidden">
                 <div className="p-4 border-b border-zinc-800">
                     <h3 className="text-white font-bold flex items-center gap-2">
                         <Smartphone size={18} className="text-blue-400" />

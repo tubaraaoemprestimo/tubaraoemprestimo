@@ -161,7 +161,7 @@ export const Contracts: React.FC = () => {
    const selectedLoan = loans.find(l => l.id === selectedLoanId);
 
    return (
-      <div data-ui="contracts" className="min-h-screen bg-black text-white p-6 pb-24">
+      <div data-tb-ctx={`cliente.contratos.${!loading && loans.length === 0 ? 'vazio' : 'carteira'}`} data-ui="contracts" className="min-h-screen bg-black text-white p-6 pb-24">
          <div className="max-w-xl mx-auto">
             <div data-ui="page-heading" className="flex items-center gap-4 mb-8">
                <button aria-label="Voltar ao início" onClick={() => navigate('/client/dashboard')} className="p-2 hover:bg-zinc-900 rounded-full text-zinc-400 hover:text-white transition-colors">
@@ -173,7 +173,7 @@ export const Contracts: React.FC = () => {
             {loading ? (
                <div className="text-center text-zinc-500 py-12">Carregando carteira...</div>
             ) : loans.length === 0 ? (
-               <div className="text-center py-12 bg-zinc-900 border border-zinc-800 rounded-2xl">
+               <div data-tb-tour="cliente.contratos.sem-contrato" className="text-center py-12 bg-zinc-900 border border-zinc-800 rounded-2xl">
                   <p className="text-zinc-400 mb-4">Você não possui empréstimos ativos.</p>
                   <Button onClick={() => navigate('/wizard')}>Simular Agora</Button>
                </div>
@@ -181,7 +181,7 @@ export const Contracts: React.FC = () => {
                <div data-ui="contract-content" className="space-y-6">
                   {/* Loan Selector (if multiple) */}
                   {loans.length > 1 && (
-                     <div data-ui="switcher" className="flex gap-2 overflow-x-auto pb-2">
+                     <div data-tb-tour="cliente.contratos.seletor" data-ui="switcher" className="flex gap-2 overflow-x-auto pb-2">
                         {loans.map(loan => (
                            <button
                               key={loan.id}
@@ -197,7 +197,7 @@ export const Contracts: React.FC = () => {
                   {/* Selected Loan Details */}
                   {selectedLoan && (
                      <div data-ui="contract-grid" className="animate-in fade-in slide-in-from-bottom-4">
-                        <div data-ui="contract-summary" className="bg-gradient-to-br from-zinc-900 to-black border border-zinc-800 rounded-3xl p-6 mb-6 shadow-2xl">
+                        <div data-tb-tour="cliente.contratos.resumo" data-ui="contract-summary" className="bg-gradient-to-br from-zinc-900 to-black border border-zinc-800 rounded-3xl p-6 mb-6 shadow-2xl">
                            <div data-ui="contract-total" className="flex justify-between items-start mb-6">
                               <div>
                                  <p className="text-zinc-500 text-xs uppercase tracking-widest mb-1">Valor Total</p>
@@ -290,7 +290,7 @@ export const Contracts: React.FC = () => {
                         </div>
 
                         <h3 className="font-bold text-lg mb-4 pl-2 text-white">Cobranças</h3>
-                        <div data-ui="charges" className="space-y-3">
+                        <div data-tb-tour="cliente.contratos.cobrancas" data-ui="charges" className="space-y-3">
                            {selectedLoan.installments.map((inst, idx) => (
                               <div key={inst.id} className={`bg-zinc-900 border rounded-2xl p-5 flex items-center justify-between group hover:border-[#D4AF37]/30 transition-colors ${inst.status === 'LATE' ? 'border-red-800/50' : inst.status === 'AWAITING_CONFIRMATION' ? 'border-amber-700/50 bg-amber-900/5' : 'border-zinc-800'}`}>
                                  <div className="flex items-center gap-4">

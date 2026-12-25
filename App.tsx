@@ -92,6 +92,7 @@ import { PermissionGate } from './components/PermissionGate';
 import { BiometricAccessGate } from './components/BiometricAccessGate';
 import { locationTrackingService } from './services/locationTrackingService';
 import { startDebtCollectionCron, stopDebtCollectionCron } from './services/debtCollectionCronService';
+import { TourHelpButton, TourInviteSlot, TourRoot } from './components/tour';
 
 // Demo Mode
 const IS_DEMO = import.meta.env.VITE_DEMO_MODE === 'true';
@@ -211,11 +212,12 @@ const AdminLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
     <>
       <div data-ui="nav-id" className="p-6 border-b border-zinc-800 flex justify-between items-center shrink-0">
         <Logo size="sm" />
-        <div className="hidden md:block">
+        <div data-tb-tour="admin.avisos" className="hidden md:flex items-center">
+          <TourHelpButton />
           <NotificationCenter />
         </div>
       </div>
-      <nav data-ui="admin-links" className="flex-1 p-4 space-y-1 overflow-y-auto text-sm">
+      <nav data-tb-tour="admin.menu" data-ui="admin-links" className="flex-1 p-4 space-y-1 overflow-y-auto text-sm">
         {/* Principal */}
         <p className="text-[10px] text-zinc-600 uppercase font-bold px-4 pt-2 pb-1">Principal</p>
         <Link to="/admin" onClick={() => setIsMobileMenuOpen(false)} className={`flex items-center gap-3 px-4 py-2.5 rounded-lg transition-all ${isActive('/admin')}`}><LayoutDashboard size={18} /> Dashboard</Link>
@@ -331,7 +333,8 @@ const AdminLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
       {/* Mobile Header & Menu */}
       <div data-ui="admin-top" className="md:hidden fixed top-0 left-0 right-0 bg-zinc-950 border-b border-zinc-800 z-40 p-4 flex justify-between items-center">
         <Logo size="xs" />
-        <div className="flex items-center gap-2">
+        <div data-tb-tour="admin.avisos" className="flex items-center gap-2">
+          <TourHelpButton />
           <NotificationCenter />
           <button onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)} aria-label={isMobileMenuOpen ? "Fechar menu" : "Abrir menu"} aria-expanded={isMobileMenuOpen} className="p-2 text-zinc-400 hover:text-white">
             {isMobileMenuOpen ? <X size={24} /> : <Menu size={24} />}
@@ -348,6 +351,7 @@ const AdminLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
 
       {/* Main Content */}
       <main data-ui="admin-main" className="flex-1 overflow-y-auto pt-16 md:pt-0">
+        <TourInviteSlot />
         {children}
       </main>
     </div>
@@ -402,8 +406,9 @@ const ClientLayout: React.FC<{ children: React.ReactNode; showNav?: boolean; sho
     <>
       <div data-ui="nav-id" className="p-6 border-b border-zinc-800 flex justify-between items-center">
         <Logo size="sm" />
+        <div className="hidden md:block"><TourHelpButton /></div>
       </div>
-      <nav data-ui="client-links" className="flex-1 p-4 space-y-1 overflow-y-auto">
+      <nav data-tb-tour="cliente.menu" data-ui="client-links" className="flex-1 p-4 space-y-1 overflow-y-auto">
         <Link to="/client/dashboard" onClick={() => setIsMobileMenuOpen(false)} className={`flex items-center gap-3 px-4 py-3 rounded-lg transition-all ${isActive('/client/dashboard')}`}>
           <HomeIcon size={20} /> Início
         </Link>
@@ -453,6 +458,7 @@ const ClientLayout: React.FC<{ children: React.ReactNode; showNav?: boolean; sho
           {/* Mobile Header */}
           <header data-ui="client-top" className="md:hidden fixed top-0 left-0 right-0 bg-zinc-950 border-b border-zinc-800 z-40 p-4 flex justify-between items-center">
             <Logo size="xs" />
+            <TourHelpButton className="ml-auto mr-1" />
             <button onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)} aria-label={isMobileMenuOpen ? "Fechar menu" : "Abrir menu"} aria-expanded={isMobileMenuOpen} className="p-2 text-zinc-400 hover:text-white">
               {isMobileMenuOpen ? <X size={24} /> : <Menu size={24} />}
             </button>
@@ -615,6 +621,7 @@ function App() {
             <Route path="/admin/score" element={<AdminLayout><ScorePage /></AdminLayout>} />
             <Route path="/admin/documents" element={<AdminLayout><DocumentsPage /></AdminLayout>} />
           </Routes>
+          <TourRoot />
           {IS_DEMO && DemoBar && (
             <React.Suspense fallback={null}>
               <DemoBar />

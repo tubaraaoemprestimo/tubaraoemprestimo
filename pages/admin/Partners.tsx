@@ -185,7 +185,7 @@ export const Partners: React.FC = () => {
             </div>
 
             {/* Stats Cards */}
-            <div className="grid grid-cols-2 md:grid-cols-5 gap-4 mb-8">
+            <div data-tb-tour="admin.parceiros.totais" className="grid grid-cols-2 md:grid-cols-5 gap-4 mb-8">
                 <div className="bg-gradient-to-br from-zinc-900 to-zinc-950 border border-zinc-800 rounded-2xl p-4">
                     <Users size={20} className="text-[#D4AF37] mb-2" />
                     <p className="text-2xl font-bold">{stats.totalPartners}</p>
@@ -214,7 +214,7 @@ export const Partners: React.FC = () => {
             </div>
 
             {/* Search */}
-            <div className="mb-6">
+            <div data-tb-tour="admin.parceiros.busca" className="mb-6">
                 <div className="relative">
                     <Search size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-zinc-500" />
                     <input
@@ -228,7 +228,7 @@ export const Partners: React.FC = () => {
             </div>
 
             {/* Partners List */}
-            <div className="bg-zinc-900 border border-zinc-800 rounded-2xl overflow-hidden shadow-xl">
+            <div data-tb-tour="admin.parceiros.lista" className="bg-zinc-900 border border-zinc-800 rounded-2xl overflow-hidden shadow-xl">
                 <div className="overflow-x-auto">
                     <table className="w-full text-left min-w-[700px]">
                         <thead className="bg-zinc-950 text-zinc-400">

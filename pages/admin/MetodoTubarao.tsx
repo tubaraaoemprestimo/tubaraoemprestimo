@@ -448,7 +448,7 @@ export function MetodoTubarao() {
   ];
 
   return (
-    <div data-ui="module" className="min-h-screen bg-black text-white">
+    <div data-tb-ctx={`admin.metodo.${activeTab}`} data-ui="module" className="min-h-screen bg-black text-white">
       {/* Header */}
       <div className="bg-zinc-950 border-b border-zinc-800 px-6 py-4">
         <div data-ui="page-heading" className="max-w-7xl mx-auto flex items-center justify-between">
@@ -456,7 +456,7 @@ export function MetodoTubarao() {
             <h1 className="text-2xl font-bold text-white">🦈 Método Tubarão</h1>
             <p className="text-zinc-400 text-sm">Administração Completa</p>
           </div>
-          <div className="flex gap-2">
+          <div data-tb-tour="admin.metodo.abas" className="flex gap-2">
             {tabs.map(tab => (
               <button
                 key={tab.id}
@@ -483,7 +483,7 @@ export function MetodoTubarao() {
           <>
             {/* ==================== COURSES TAB ==================== */}
             {activeTab === 'courses' && (
-              <div>
+              <div data-tb-tour="admin.metodo.cursos">
                 <div className="flex items-center justify-between mb-6">
                   <h2 className="text-2xl font-bold">📚 Cursos e Aulas</h2>
                 </div>
@@ -654,7 +654,7 @@ export function MetodoTubarao() {
             {activeTab === 'quiz' && (
               <div className="grid grid-cols-2 gap-6">
                 {/* LEFT COLUMN - Questions Management */}
-                <div>
+                <div data-tb-tour="admin.metodo.perguntas">
                   <h2 className="text-2xl font-bold mb-6">❓ Gerenciar Perguntas do Quiz</h2>
 
                   {/* Question Form */}
@@ -833,7 +833,7 @@ export function MetodoTubarao() {
                 </div>
 
                 {/* RIGHT COLUMN - Scoring Rules & Templates */}
-                <div>
+                <div data-tb-tour="admin.metodo.pontuacao">
                   <h2 className="text-2xl font-bold mb-6">🎯 Lead Scoring & Templates</h2>
 
                   {/* Scoring Rules */}
@@ -1015,7 +1015,7 @@ export function MetodoTubarao() {
                 <h2 className="text-2xl font-bold mb-6">🎯 Gestão de Leads</h2>
 
                 {/* Filters */}
-                <div className="flex gap-2 mb-6">
+                <div data-tb-tour="admin.metodo.temperatura" className="flex gap-2 mb-6">
                   {(['HOT', 'WARM', 'COLD', 'ALL'] as const).map(status => (
                     <button
                       key={status}
@@ -1128,7 +1128,7 @@ export function MetodoTubarao() {
 
             {/* ==================== COMMENTS TAB ==================== */}
             {activeTab === 'comments' && (
-              <div>
+              <div data-tb-tour="admin.metodo.comentarios">
                 <h2 className="text-2xl font-bold mb-6">💬 Comentários Pendentes ({pendingComments.length})</h2>
 
                 {pendingComments.length === 0 ? (
@@ -1334,7 +1334,7 @@ export function MetodoTubarao() {
 
                 {/* Stats */}
                 {automationStats && (
-                  <div className="grid grid-cols-5 gap-4 mb-6">
+                  <div data-tb-tour="admin.metodo.envios" className="grid grid-cols-5 gap-4 mb-6">
                     {[
                       { label: 'Total', value: automationStats.total, color: 'border-zinc-600', text: 'text-white' },
                       { label: '✅ Enviadas', value: automationStats.sent, color: 'border-green-600', text: 'text-green-500' },
@@ -1351,7 +1351,7 @@ export function MetodoTubarao() {
                 )}
 
                 {/* Test Form */}
-                <div className="bg-zinc-900 border border-zinc-800 rounded-lg p-6 mb-6">
+                <div data-tb-tour="admin.metodo.teste" className="bg-zinc-900 border border-zinc-800 rounded-lg p-6 mb-6">
                   <h3 className="text-lg font-bold text-white mb-4 flex items-center gap-2">
                     <Send size={20} /> Testar Envio Manual
                   </h3>

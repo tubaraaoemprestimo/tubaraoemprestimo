@@ -193,7 +193,7 @@ export const AdvancedKPIs: React.FC = () => {
     return (
         <div data-ui="advanced" className="space-y-6">
             {/* Top KPI Cards */}
-            <div data-ui="metric-strip" className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+            <div data-tb-tour="admin.painel.indicadores" data-ui="metric-strip" className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
                 <KPICard
                     title="Total Emprestado"
                     value={formatCurrency(kpis.totalLent)}
@@ -266,7 +266,7 @@ export const AdvancedKPIs: React.FC = () => {
             </div>
 
             {/* Charts Row 1 */}
-            <div data-ui="charts" className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div data-tb-tour="admin.painel.tendencias" data-ui="charts" className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                 {/* Volume Mensal */}
                 <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6">
                     <h3 className="text-lg font-bold text-white mb-1">Volume Mensal</h3>
@@ -328,7 +328,7 @@ export const AdvancedKPIs: React.FC = () => {
             </div>
 
             {/* Charts Row 2 */}
-            <div data-ui="insights" className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div data-tb-tour="admin.painel.funil" data-ui="insights" className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                 {/* Funil de Conversão */}
                 <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6">
                     <h3 className="text-lg font-bold text-white mb-6">Funil de Conversão</h3>
@@ -442,7 +442,7 @@ export const AdvancedKPIs: React.FC = () => {
             </div >
 
             {/* Meta vs Realizado */}
-            < div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6" >
+            < div data-tb-tour="admin.painel.metas" className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6" >
                 <h3 className="text-lg font-bold text-white mb-6 flex items-center gap-2">
                     <Target className="text-[#D4AF37]" size={20} />
                     Meta vs Realizado - {goals?.goalPeriod || 'Dezembro 2024'}

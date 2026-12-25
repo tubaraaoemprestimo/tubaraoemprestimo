@@ -76,12 +76,12 @@ export const ReceiptReconciliation: React.FC = () => {
 
   return (
     <section className="space-y-4" aria-label="Conciliação de comprovantes">
-      <div className="flex items-start gap-3 rounded-xl border border-amber-700/40 bg-amber-950/20 p-4 text-sm text-amber-200">
+      <div data-tb-tour="admin.conciliacao.aviso" className="flex items-start gap-3 rounded-xl border border-amber-700/40 bg-amber-950/20 p-4 text-sm text-amber-200">
         <AlertTriangle size={18} className="shrink-0 mt-0.5" aria-hidden="true" />
         <p>Comprovantes ainda pendentes de recorrências que já constam como pagas. Rejeitar aqui só tira o comprovante da fila (com o motivo registrado); <b>não altera saldo, recorrência nem contrato</b>. Casos de valor divergente ou análise manual devem ser conferidos um a um.</p>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2">
+      <div data-tb-tour="admin.conciliacao.filtros" className="flex flex-wrap items-center gap-2">
         {['ALL', ...Object.keys(LABEL)].filter(k => k === 'ALL' || counts[k]).map(k => (
           <button key={k} type="button" onClick={() => { setFilter(k); setSelected(new Set()); }}
             className={`min-h-[40px] px-3 rounded-lg text-sm ${filter === k ? 'bg-[#D4AF37] text-black font-bold' : 'bg-zinc-900 text-zinc-300 border border-zinc-800'}`}>
@@ -99,7 +99,7 @@ export const ReceiptReconciliation: React.FC = () => {
       )}
 
       {visible.length === 0 ? <p className="text-zinc-500 p-6 text-center">Nada para conciliar neste filtro.</p> : (
-        <ul className="space-y-2">
+        <ul data-tb-tour="admin.conciliacao.lista" className="space-y-2">
           {visible.map(i => {
             const eligible = BATCH_ELIGIBLE.has(i.classification);
             return (

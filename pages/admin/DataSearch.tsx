@@ -78,7 +78,7 @@ export const DataSearch: React.FC = () => {
     };
 
     return (
-        <div data-ui="module" className="p-8 bg-black min-h-screen text-white">
+        <div data-tb-ctx={`admin.dados.${activeTab}`} data-ui="module" className="p-8 bg-black min-h-screen text-white">
             <div data-ui="page-heading" className="mb-8">
                 <h1 className="text-3xl font-bold text-[#D4AF37] flex items-center gap-3">
                     <Database size={32} /> Central de Investigação e Dados
@@ -91,7 +91,7 @@ export const DataSearch: React.FC = () => {
             {/* Search Box */}
             <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6 mb-8 shadow-xl">
                 {/* Tabs */}
-                <div className="flex gap-2 mb-6 border-b border-zinc-800 pb-1 overflow-x-auto">
+                <div data-tb-tour="admin.dados.modalidades" className="flex gap-2 mb-6 border-b border-zinc-800 pb-1 overflow-x-auto">
                     <button
                         onClick={() => { setActiveTab('cpf'); setCnpjResult(null); setCpfResult(null); setQuery(''); }}
                         className={`px-4 py-2 text-sm font-bold flex items-center gap-2 transition-colors border-b-2 ${activeTab === 'cpf' ? 'border-[#D4AF37] text-[#D4AF37]' : 'border-transparent text-zinc-500 hover:text-white'}`}
@@ -122,7 +122,7 @@ export const DataSearch: React.FC = () => {
                     </button>
                 </div>
 
-                <div className="flex gap-4">
+                <div data-tb-tour="admin.dados.busca" className="flex gap-4">
                     <input
                         type="text"
                         value={query}

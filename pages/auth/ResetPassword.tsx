@@ -9,6 +9,7 @@ import { Lock, ArrowRight, ShieldCheck, Eye, EyeOff, Loader2, CheckCircle2, Aler
 import { Button } from '../../components/Button';
 import { api } from '../../services/apiClient';
 import { useToast } from '../../components/Toast';
+import { TourHelpButton } from '../../components/tour';
 
 const ResetPassword: React.FC = () => {
     const navigate = useNavigate();
@@ -59,7 +60,7 @@ const ResetPassword: React.FC = () => {
     // Tela de sucesso
     if (success) {
         return (
-            <div data-ui="access" className="min-h-screen bg-black flex items-center justify-center p-4">
+            <div data-tb-ctx="acesso.nova-senha.concluida" data-ui="access" className="min-h-screen bg-black flex items-center justify-center p-4">
                 <div className="w-full max-w-md text-center">
                     <div className="w-24 h-24 mx-auto mb-6 bg-gradient-to-br from-green-500 to-emerald-600 rounded-full flex items-center justify-center shadow-[0_0_60px_rgba(34,197,94,0.3)]">
                         <CheckCircle2 size={48} className="text-white" />
@@ -74,6 +75,7 @@ const ResetPassword: React.FC = () => {
                     >
                         <ArrowRight size={20} className="mr-2" /> Ir para Login
                     </Button>
+                    <TourHelpButton text className="mt-3" />
                 </div>
             </div>
         );
@@ -82,7 +84,7 @@ const ResetPassword: React.FC = () => {
     // Sem token na URL — link inválido, nem tenta mostrar o form
     if (!token) {
         return (
-            <div data-ui="access" className="min-h-screen bg-black flex items-center justify-center p-4">
+            <div data-tb-ctx="acesso.nova-senha.link" data-ui="access" className="min-h-screen bg-black flex items-center justify-center p-4">
                 <div className="w-full max-w-md text-center">
                     <div className="w-24 h-24 mx-auto mb-6 bg-gradient-to-br from-red-500 to-red-700 rounded-full flex items-center justify-center shadow-[0_0_60px_rgba(239,68,68,0.3)]">
                         <AlertCircle size={48} className="text-white" />
@@ -98,13 +100,14 @@ const ResetPassword: React.FC = () => {
                     >
                         Voltar ao Login
                     </Button>
+                    <TourHelpButton text className="mt-3" />
                 </div>
             </div>
         );
     }
 
     return (
-        <div data-ui="access" className="min-h-screen bg-black flex items-center justify-center p-4">
+        <div data-tb-ctx="acesso.nova-senha.formulario" data-ui="access" className="min-h-screen bg-black flex items-center justify-center p-4">
             <div className="w-full max-w-md">
                 {/* Header */}
                 <div className="text-center mb-8">
@@ -113,6 +116,7 @@ const ResetPassword: React.FC = () => {
                     </div>
                     <h1 className="text-2xl font-bold text-white mb-1">Nova Senha</h1>
                     <p className="text-zinc-400 text-sm">Defina sua nova senha de acesso</p>
+                    <TourHelpButton text className="mt-2" />
                 </div>
 
                 {/* Formulário */}

@@ -99,7 +99,7 @@ export const PaymentReturn: React.FC = () => {
 
    return (
       <div className="min-h-screen bg-black text-white p-6 flex items-center justify-center">
-         <div className="max-w-md w-full bg-zinc-900 border border-zinc-800 rounded-3xl p-8 text-center space-y-5">
+         <div data-tb-tour="cliente.pagamento.resultado" className="max-w-md w-full bg-zinc-900 border border-zinc-800 rounded-3xl p-8 text-center space-y-5">
             {icon}
             <h1 className="text-xl font-bold text-[#D4AF37]">{title}</h1>
             <p className="text-sm text-zinc-400">{message}</p>

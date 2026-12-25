@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { UserCheck, Send, ChevronLeft } from 'lucide-react';
 import { api } from '../../services/apiClient';
+import { TourHelpButton } from '../../components/tour';
 
 // "Já sou cliente": substitui o formulário antigo de migração (quebrado; a tabela que ele usava não existe).
 // Contratos antigos agora são registrados pela equipe e ligados à conta pelo convite seguro.
@@ -21,11 +22,11 @@ export function ReturningClientNotice() {
   };
 
   return (
-    <main className="min-h-screen bg-black text-white p-4 flex justify-center">
+    <main data-tb-ctx={`cliente.retorno.${sent ? 'enviado' : 'pedir'}`} className="min-h-screen bg-black text-white p-4 flex justify-center">
       <div className="w-full max-w-md space-y-5 pt-4">
         <button onClick={() => navigate(-1)} className="min-h-[44px] inline-flex items-center gap-1 text-zinc-400"><ChevronLeft size={18} /> Voltar</button>
-        <div className="flex items-center gap-3"><UserCheck className="text-[#D4AF37]" /><h1 className="text-2xl font-bold">Já sou cliente</h1></div>
-        <p className="text-zinc-300">Se você já tinha contrato com a Tubarão Empréstimos antes do app, nossa equipe registra seus contratos e envia um <b>link seguro de ativação</b> pelo WhatsApp. Pelo link, seus contratos aparecem aqui no app, sem precisar contratar de novo.</p>
+        <div className="flex items-center gap-3"><UserCheck className="text-[#D4AF37]" /><h1 className="text-2xl font-bold">Já sou cliente</h1><TourHelpButton className="ml-auto" /></div>
+        <p data-tb-tour="cliente.retorno.explicacao" className="text-zinc-300">Se você já tinha contrato com a Tubarão Empréstimos antes do app, nossa equipe registra seus contratos e envia um <b>link seguro de ativação</b> pelo WhatsApp. Pelo link, seus contratos aparecem aqui no app, sem precisar contratar de novo.</p>
         {sent ? (
           <p role="status" className="rounded-xl bg-green-900/40 p-4 text-green-200">Pedido enviado! Nossa equipe vai conferir seus contratos e te mandar o link de ativação.</p>
         ) : (

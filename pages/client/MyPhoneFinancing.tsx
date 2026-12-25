@@ -65,7 +65,7 @@ export const MyPhoneFinancing: React.FC = () => {
     } else {
         content = (
             <div className="space-y-6">
-                <section aria-labelledby="sec-contracts">
+                <section data-tb-tour="cliente.celulares.contratos" aria-labelledby="sec-contracts">
                     <h2 id="sec-contracts" className="text-sm font-semibold text-zinc-300 mb-2">Contratos</h2>
                     {sales.length === 0 ? <p className="text-sm text-zinc-500">Nenhum contrato ainda.</p> : (
                         <div className="space-y-3">
@@ -132,7 +132,7 @@ export const MyPhoneFinancing: React.FC = () => {
                     )}
                 </section>
 
-                <section aria-labelledby="sec-apps">
+                <section data-tb-tour="cliente.celulares.propostas" aria-labelledby="sec-apps">
                     <h2 id="sec-apps" className="text-sm font-semibold text-zinc-300 mb-2">Propostas</h2>
                     {apps.length === 0 ? <p className="text-sm text-zinc-500">Nenhuma proposta enviada.</p> : (
                         <ul className="space-y-2">

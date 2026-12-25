@@ -94,7 +94,7 @@ export const PIXSettings: React.FC<PIXSettingsProps> = ({ settings, onUpdate }) 
         </p>
       </div>
 
-      <div className="space-y-4">
+      <div data-tb-tour="admin.ajustes.recebimento" className="space-y-4">
         <div>
           <label className="block text-sm text-zinc-400 mb-2">Tipo de Chave PIX</label>
           <div className="grid grid-cols-3 gap-2">

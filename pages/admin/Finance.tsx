@@ -73,12 +73,12 @@ export const FinancePage: React.FC = () => {
     ] : [];
 
     return (
-        <div data-ui="module" className="p-4 md:p-8 bg-black min-h-screen text-white pb-32">
+        <div data-tb-ctx={`admin.fluxo.${viewMode}`} data-ui="module" className="p-4 md:p-8 bg-black min-h-screen text-white pb-32">
             <div data-ui="page-heading" className="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4">
                 <h1 className="text-3xl font-bold text-[#D4AF37] flex items-center gap-2">
                     <DollarSign size={32} /> Dashboard Financeiro
                 </h1>
-                <div data-ui="tabs" className="flex gap-2">
+                <div data-tb-tour="admin.fluxo.visoes" data-ui="tabs" className="flex gap-2">
                     {(['overview', 'cashflow', 'ranking'] as const).map(mode => (
                         <button
                             key={mode}
@@ -94,7 +94,7 @@ export const FinancePage: React.FC = () => {
 
             {/* Actions Bar */}
             <div className="flex flex-wrap justify-between items-center mb-8 gap-4 bg-zinc-900/50 p-4 rounded-xl border border-zinc-800">
-                <div className="flex gap-2">
+                <div data-tb-tour="admin.fluxo.periodo" className="flex gap-2">
                     <button
                         onClick={() => setPeriod('month')}
                         className={`px-4 py-2 rounded-lg text-sm ${period === 'month' ? 'bg-[#D4AF37] text-black font-bold' : 'bg-zinc-800 text-zinc-400'}`}
@@ -109,7 +109,7 @@ export const FinancePage: React.FC = () => {
                     </button>
                 </div>
 
-                <div className="flex gap-2">
+                <div data-tb-tour="admin.fluxo.cobrancas" className="flex gap-2">
                     <Button
                         onClick={handleRunCollections}
                         isLoading={runningCollections}
@@ -125,7 +125,7 @@ export const FinancePage: React.FC = () => {
                 viewMode === 'overview' && summary && (
                     <>
                         {/* Main KPIs */}
-                        <div data-ui="totals" className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+                        <div data-tb-tour="admin.fluxo.totais" data-ui="totals" className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
                             <div className="bg-gradient-to-br from-green-500/20 to-green-900/10 border border-green-500/30 rounded-2xl p-6">
                                 <div className="flex items-center gap-2 mb-2">
                                     <TrendingUp className="text-green-400" size={20} />
@@ -167,7 +167,7 @@ export const FinancePage: React.FC = () => {
                         </div>
 
                         {/* Charts */}
-                        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+                        <div data-tb-tour="admin.fluxo.dre" className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
                             {/* DRE Chart */}
                             <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6">
                                 <h3 className="text-lg font-bold text-white mb-6">DRE Simplificado</h3>
@@ -236,7 +236,7 @@ export const FinancePage: React.FC = () => {
                 viewMode === 'cashflow' && summary && (
                     <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6">
                         <h3 className="text-lg font-bold text-white mb-6">Fluxo de Caixa - Últimos 7 Dias</h3>
-                        <div className="h-[400px]">
+                        <div data-tb-tour="admin.fluxo.grafico" className="h-[400px]">
                             <ResponsiveContainer width="100%" height="100%">
                                 <AreaChart data={summary.cashFlow}>
                                     <defs>
@@ -268,7 +268,7 @@ export const FinancePage: React.FC = () => {
                         </div>
 
                         {/* Cash Flow Table */}
-                        <div data-ui="table" aria-label="Tabela com rolagem horizontal" className="mt-6 overflow-x-auto">
+                        <div data-tb-tour="admin.fluxo.tabela" data-ui="table" aria-label="Tabela com rolagem horizontal" className="mt-6 overflow-x-auto">
                             <table className="w-full text-sm">
                                 <thead>
                                     <tr className="border-b border-zinc-800">
@@ -300,7 +300,7 @@ export const FinancePage: React.FC = () => {
                 viewMode === 'ranking' && (
                     <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                         {/* Best Clients */}
-                        <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6">
+                        <div data-tb-tour="admin.fluxo.pagadores" className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6">
                             <h3 className="text-lg font-bold text-white mb-6 flex items-center gap-2">
                                 <TrendingUp className="text-green-400" size={20} />
                                 Top Pagadores
@@ -329,7 +329,7 @@ export const FinancePage: React.FC = () => {
                         </div>
 
                         {/* Worst Clients */}
-                        <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6">
+                        <div data-tb-tour="admin.fluxo.risco" className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6">
                             <h3 className="text-lg font-bold text-white mb-6 flex items-center gap-2">
                                 <TrendingDown className="text-red-400" size={20} />
                                 Clientes em Risco

@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { api } from '../services/apiClient';
+import { TourHelpButton } from '../components/tour';
 
 // Ativação de conta de cliente antigo pelo link do convite (/#/ativar?c=TOKEN).
 // Confere identidade (4 últimos dígitos do telefone + CPF quando cadastrado) antes de criar a conta.
@@ -35,9 +36,9 @@ export function ActivateAccount() {
 
   const input = 'w-full bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-3 text-white text-base focus:border-[#D4AF37] outline-none';
   return (
-    <main className="min-h-screen bg-black text-white flex items-center justify-center p-4">
+    <main data-tb-ctx={`acesso.ativacao.${state}`} className="min-h-screen bg-black text-white flex items-center justify-center p-4">
       <div className="w-full max-w-md bg-zinc-950 border border-zinc-800 rounded-2xl p-6 space-y-5">
-        <h1 className="text-2xl font-bold text-[#D4AF37]">Tubarão Empréstimos</h1>
+        <div className="flex items-center justify-between gap-2"><h1 className="text-2xl font-bold text-[#D4AF37]">Tubarão Empréstimos</h1><TourHelpButton /></div>
         {state === 'loading' && <p className="text-zinc-400">Verificando convite…</p>}
         {state === 'invalid' && (
           <div className="space-y-3">

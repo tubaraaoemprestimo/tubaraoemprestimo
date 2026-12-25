@@ -134,7 +134,7 @@ export const Chatbot: React.FC = () => {
   }
 
   return (
-    <div data-ui="chat" className="fixed bottom-24 md:bottom-6 right-6 z-50 flex flex-col items-end">
+    <div data-tb-tour="cliente.atendimento" data-ui="chat" className="fixed bottom-24 md:bottom-6 right-6 z-50 flex flex-col items-end">
       {isOpen && (
         <div data-ui="chat-panel" className="mb-4 w-[350px] h-[500px] bg-black border border-[#D4AF37] rounded-2xl shadow-2xl flex flex-col overflow-hidden animate-in slide-in-from-bottom-10 fade-in">
           {/* Header */}

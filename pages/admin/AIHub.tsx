@@ -277,7 +277,7 @@ export const AIHub: React.FC = () => {
     );
 
     return (
-        <div data-ui="module" className={activeTab === 'conversations' ? 'flex h-full min-h-0 flex-col overflow-hidden p-2 md:p-4 bg-black text-white' : 'p-4 md:p-8 bg-black min-h-screen text-white pb-32'}>
+        <div data-tb-ctx={`admin.ia.${activeTab}`} data-ui="module" className={activeTab === 'conversations' ? 'flex h-full min-h-0 flex-col overflow-hidden p-2 md:p-4 bg-black text-white' : 'p-4 md:p-8 bg-black min-h-screen text-white pb-32'}>
             {/* Header */}
             <div data-ui="page-heading" className={`${activeTab === 'conversations' ? 'hidden md:flex mb-3' : 'flex mb-8'} flex-col md:flex-row justify-between items-start md:items-center gap-4`}>
                 <div>
@@ -328,7 +328,7 @@ export const AIHub: React.FC = () => {
             </div>
 
             {/* Tabs */}
-            <div data-ui="tabs" className={`flex gap-2 ${activeTab === 'conversations' ? 'mb-2' : 'mb-6'} overflow-x-auto pb-2`}>
+            <div data-tb-tour="admin.ia.abas" data-ui="tabs" className={`flex gap-2 ${activeTab === 'conversations' ? 'mb-2' : 'mb-6'} overflow-x-auto pb-2`}>
                 {tabs.map(tab => (
                     <button
                         key={tab.id}
@@ -353,7 +353,7 @@ export const AIHub: React.FC = () => {
             {activeTab === 'config' && (
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                     {/* Main Settings */}
-                    <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6">
+                    <div data-tb-tour="admin.ia.geral" className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6">
                         <h3 className="text-lg font-bold text-white mb-4 flex items-center gap-2">
                             <Settings2 size={20} className="text-[#D4AF37]" /> Configurações Gerais
                         </h3>
@@ -453,7 +453,7 @@ export const AIHub: React.FC = () => {
                     </div>
 
                     {/* Messages */}
-                    <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6">
+                    <div data-tb-tour="admin.ia.mensagens" className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6">
                         <h3 className="text-lg font-bold text-white mb-4 flex items-center gap-2">
                             <MessageSquare size={20} className="text-[#D4AF37]" /> Mensagens
                         </h3>
@@ -488,7 +488,7 @@ export const AIHub: React.FC = () => {
                     </div>
 
                     {/* System Prompt */}
-                    <div className="lg:col-span-2 bg-zinc-900 border border-zinc-800 rounded-2xl p-6">
+                    <div data-tb-tour="admin.ia.instrucoes" className="lg:col-span-2 bg-zinc-900 border border-zinc-800 rounded-2xl p-6">
                         <h3 className="text-lg font-bold text-white mb-4 flex items-center gap-2">
                             <Brain size={20} className="text-[#D4AF37]" /> Prompt do Sistema
                         </h3>
@@ -515,7 +515,7 @@ export const AIHub: React.FC = () => {
             {/* Logs Tab */}
             {activeTab === 'logs' && (
                 <div className="space-y-6">
-                    <div className="flex justify-between items-center">
+                    <div data-tb-tour="admin.ia.busca" className="flex justify-between items-center">
                         <div className="relative flex-1 max-w-md">
                             <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500" />
                             <input
@@ -528,7 +528,7 @@ export const AIHub: React.FC = () => {
                         </div>
                     </div>
 
-                    <div className="bg-zinc-900 border border-zinc-800 rounded-2xl overflow-hidden">
+                    <div data-tb-tour="admin.ia.registros" className="bg-zinc-900 border border-zinc-800 rounded-2xl overflow-hidden">
                         <table className="w-full">
                             <thead className="bg-zinc-950 border-b border-zinc-800">
                                 <tr>
@@ -576,7 +576,7 @@ export const AIHub: React.FC = () => {
             {/* Test Tab */}
             {activeTab === 'test' && (
                 <div className="max-w-2xl mx-auto">
-                    <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6">
+                    <div data-tb-tour="admin.ia.teste" className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6">
                         <h3 className="text-lg font-bold text-white mb-4 flex items-center gap-2">
                             <TestTube size={20} className="text-[#D4AF37]" /> Testar Chatbot
                         </h3>

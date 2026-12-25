@@ -229,7 +229,7 @@ export const Investors: React.FC = () => {
         <Button variant="secondary" onClick={loadData} className="w-full md:w-auto">Atualizar Lista</Button>
       </div>
 
-      <div data-ui="totals" className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4 mb-5">
+      <div data-tb-tour="admin.investidores.totais" data-ui="totals" className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4 mb-5">
         <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-4">
           <p className="text-zinc-400 text-xs">Total de solicitações</p>
           <p className="text-2xl font-bold mt-1">{items.length}</p>
@@ -252,7 +252,7 @@ export const Investors: React.FC = () => {
         </div>
       </div>
 
-      <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-4 mb-4">
+      <div data-tb-tour="admin.investidores.filtros" className="bg-zinc-900 border border-zinc-800 rounded-2xl p-4 mb-4">
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-5 gap-3">
           <div className="relative md:col-span-2">
             <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500" />
@@ -313,7 +313,7 @@ export const Investors: React.FC = () => {
         </div>
       </div>
 
-      <div className="bg-zinc-900 border border-zinc-800 rounded-2xl overflow-hidden">
+      <div data-tb-tour="admin.investidores.lista" className="bg-zinc-900 border border-zinc-800 rounded-2xl overflow-hidden">
         <div data-ui="table" aria-label="Tabela com rolagem horizontal" className="overflow-x-auto">
           <table className="w-full min-w-[1200px]">
             <thead className="bg-zinc-950 text-zinc-400 text-sm">

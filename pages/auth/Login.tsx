@@ -8,6 +8,7 @@ import { InstallPwaButton } from '../../components/InstallPwaButton';
 import { biometricService } from '../../services/biometricService';
 import { antifraudService } from '../../services/antifraudService';
 import { locationTrackingService } from '../../services/locationTrackingService';
+import { TourHelpButton } from '../../components/tour';
 
 export const Login: React.FC = () => {
   const navigate = useNavigate();
@@ -313,9 +314,10 @@ export const Login: React.FC = () => {
           <p className="text-zinc-500 uppercase tracking-widest text-xs mt-2">Portal de Acesso</p>
 
           {/* Install App Button */}
-          <div className="mt-2">
+          <div data-tb-tour="acesso.entrar.instalar" className="mt-2">
             <InstallPwaButton />
           </div>
+          <TourHelpButton text />
         </div>
 
         {/* Login Form */}
@@ -385,7 +387,7 @@ export const Login: React.FC = () => {
             </div>
           )}
 
-          <div className="flex justify-end">
+          <div data-tb-tour="acesso.entrar.senha" className="flex justify-end">
             <button type="button" onClick={() => setForgotPasswordOpen(true)} className="text-sm text-zinc-500 hover:text-shark transition-colors">
               Esqueceu sua senha?
             </button>
@@ -428,7 +430,7 @@ export const Login: React.FC = () => {
           </button>
         )}
 
-        <div className="mt-8 text-center">
+        <div data-tb-tour="acesso.entrar.cadastro" className="mt-8 text-center">
           <p className="text-zinc-400 text-base">
             Não tem uma conta? <button onClick={() => navigate('/register')} className="text-[#FFD700] hover:text-[#FFF176] transition-colors font-bold text-lg underline underline-offset-4">Cadastre-se</button>
           </p>

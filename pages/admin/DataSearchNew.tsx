@@ -767,7 +767,7 @@ export const DataSearchNew: React.FC = () => {
     };
 
     return (
-        <div data-ui="module" className="p-8 bg-black min-h-screen text-white">
+        <div data-tb-ctx={`admin.investigacao.${showHistory ? 'historico' : activeTab}`} data-ui="module" className="p-8 bg-black min-h-screen text-white">
             <div data-ui="page-heading" className="mb-8 flex items-center justify-between">
                 <div>
                     <h1 className="text-3xl font-bold text-[#D4AF37] flex items-center gap-3">
@@ -777,7 +777,7 @@ export const DataSearchNew: React.FC = () => {
                         5 APIs disponíveis: CPF, CNPJ, Contatos, Nome/Endereço e Histórico Veicular
                     </p>
                 </div>
-                <button
+                <button data-tb-tour="admin.investigacao.alternar"
                     onClick={() => setShowHistory(!showHistory)}
                     className="px-4 py-2 bg-zinc-800 hover:bg-zinc-700 rounded-lg flex items-center gap-2 transition-colors"
                 >
@@ -793,7 +793,7 @@ export const DataSearchNew: React.FC = () => {
 
             {/* Histórico de Consultas */}
             {showHistory && (
-                <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6 mb-8">
+                <div data-tb-tour="admin.investigacao.consultas" className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6 mb-8">
                     <h2 className="text-xl font-bold text-[#D4AF37] mb-4">Histórico de Consultas</h2>
 
                     {/* Dashboard de Estatísticas */}
@@ -888,7 +888,7 @@ export const DataSearchNew: React.FC = () => {
                     )}
 
                     {/* Filtros */}
-                    <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+                    <div data-tb-tour="admin.investigacao.filtros" className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
                         {/* Filtro por Período */}
                         <div>
                             <label className="block text-xs text-zinc-400 mb-2">Período</label>
@@ -1004,7 +1004,7 @@ export const DataSearchNew: React.FC = () => {
 
             {/* Tabs */}
             <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6 mb-8">
-                <div className="flex gap-2 mb-6 border-b border-zinc-800 pb-1 overflow-x-auto">
+                <div data-tb-tour="admin.investigacao.modalidades" className="flex gap-2 mb-6 border-b border-zinc-800 pb-1 overflow-x-auto">
                     <button
                         onClick={() => { setActiveTab('cpf'); resetForm(); }}
                         className={`px-4 py-2 text-sm font-bold flex items-center gap-2 transition-colors border-b-2 whitespace-nowrap ${activeTab === 'cpf' ? 'border-[#D4AF37] text-[#D4AF37]' : 'border-transparent text-zinc-500 hover:text-white'}`}

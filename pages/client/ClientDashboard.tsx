@@ -16,6 +16,7 @@ import { referralService } from '../../services/referralService';
 import { locationTrackingService } from '../../services/locationTrackingService';
 import { antifraudService } from '../../services/antifraudService';
 import { MyInvestments } from '../../components/MyInvestments';
+import { TourHelpButton, TourInviteSlot } from '../../components/tour';
 
 export const ClientDashboard: React.FC = () => {
   const navigate = useNavigate();
@@ -336,7 +337,8 @@ if (user) {
         </div>
 
         <div className="flex items-center gap-4">
-          <button aria-label="Alternar visibilidade dos valores"
+          <TourHelpButton className="-mr-2" />
+          <button data-tb-tour="cliente.privacidade" aria-label="Alternar visibilidade dos valores"
             onClick={() => setIsPrivacyEnabled(!isPrivacyEnabled)}
             className="text-zinc-400 hover:text-white transition-colors"
           >
@@ -344,7 +346,7 @@ if (user) {
           </button>
 
           <div className="relative">
-            <button aria-label="Notificações"
+            <button data-tb-tour="cliente.avisos" aria-label="Notificações"
               onClick={() => setIsNotifOpen(!isNotifOpen)}
               className={`relative p-2 rounded-full transition-colors ${isNotifOpen || notifications.length > 1 ? 'text-[#D4AF37] bg-zinc-900' : 'text-zinc-400 hover:text-white'}`}
             >
@@ -382,6 +384,7 @@ if (user) {
           </div>
         </div>
       </header>
+      <TourInviteSlot />
 
       <main data-ui="home-grid" className="max-w-lg mx-auto animate-in slide-in-from-bottom-4 duration-500">
 
@@ -394,7 +397,7 @@ if (user) {
 
         {/* Alerts dinâmicos */}
         {preApprovedAmount && (
-          <div data-ui="offer" className="mx-4 mb-3 bg-gradient-to-r from-[#D4AF37] to-[#FDB931] rounded-xl p-3.5 relative overflow-hidden">
+          <div data-tb-tour="cliente.inicio.oferta" data-ui="offer" className="mx-4 mb-3 bg-gradient-to-r from-[#D4AF37] to-[#FDB931] rounded-xl p-3.5 relative overflow-hidden">
             <div className="absolute right-3 top-2 opacity-20"><Sparkles size={40} className="text-black" /></div>
             <div className="text-black">
               <p className="text-[10px] font-bold uppercase tracking-wider mb-0.5">Oferta Especial</p>
@@ -408,7 +411,7 @@ if (user) {
 
         {pendingRequest && (pendingRequest.status === LoanStatus.WAITING_DOCS ||
           (pendingRequest.status === LoanStatus.PENDING && pendingRequest.supplementalInfo?.uploadedAt)) && (
-          <section data-ui="pending-docs" role="status" className="mx-4 mb-3 rounded-xl border border-blue-500/40 bg-blue-900/20 p-4 text-sm text-zinc-200">
+          <section data-tb-tour="cliente.inicio.pendencia" data-ui="pending-docs" role="status" className="mx-4 mb-3 rounded-xl border border-blue-500/40 bg-blue-900/20 p-4 text-sm text-zinc-200">
             <h3 className="font-bold text-white">{pendingRequest.supplementalInfo?.reviewStatus === 'REJECTED' ? 'Documentos reprovados — reenvio necessário'
               : pendingRequest.status === LoanStatus.WAITING_DOCS ? 'Documento pendente'
               : pendingRequest.supplementalInfo?.reviewStatus === 'APPROVED' ? 'Documentos aprovados. Sua solicitação continua em análise.'
@@ -423,7 +426,7 @@ if (user) {
 
         {/* Card de Contraproposta Aguardando Aceite */}
         {pendingRequest && pendingRequest.status === 'PENDING_ACCEPTANCE' && !pendingRequest.counterOfferAccepted && (
-          <div data-ui="counter" className="mx-4 mb-4 bg-gradient-to-br from-[#D4AF37]/20 to-orange-500/20 border-2 border-[#D4AF37] rounded-2xl p-6 shadow-2xl animate-pulse">
+          <div data-tb-tour="cliente.inicio.aceite" data-ui="counter" className="mx-4 mb-4 bg-gradient-to-br from-[#D4AF37]/20 to-orange-500/20 border-2 border-[#D4AF37] rounded-2xl p-6 shadow-2xl animate-pulse">
             <div className="text-center mb-4">
               <div className="inline-block bg-[#D4AF37] text-black px-4 py-2 rounded-full font-bold text-sm mb-3">
                 🎉 CRÉDITO PRÉ-APROVADO!
@@ -507,7 +510,7 @@ if (user) {
         {pendingRequest &&
          (pendingRequest.status === LoanStatus.PENDING || pendingRequest.status === LoanStatus.WAITING_DOCS || pendingRequest.status === LoanStatus.PENDING_ACCEPTANCE) &&
          pendingRequest.amount > 0 && (
-          <div data-ui="request" className="px-4 mb-3">
+          <div data-tb-tour="cliente.inicio.pedido" data-ui="request" className="px-4 mb-3">
             <LoanTimeline
               status={pendingRequest.status}
               date={pendingRequest.date}
@@ -518,7 +521,7 @@ if (user) {
         )}
 
         {contractPdfUrl && (
-          <div data-ui="contract-file" className="mx-4 mb-3 bg-zinc-900 border border-green-500/30 rounded-xl p-3 flex items-center gap-3">
+          <div data-tb-tour="cliente.inicio.contrato" data-ui="contract-file" className="mx-4 mb-3 bg-zinc-900 border border-green-500/30 rounded-xl p-3 flex items-center gap-3">
             <div className="bg-green-500/20 p-2 rounded-lg"><FileText size={18} className="text-green-400" /></div>
             <p className="flex-1 text-xs font-bold text-white">Contrato disponível em PDF</p>
             <a href={contractPdfUrl} target="_blank" rel="noopener noreferrer" className="text-xs font-bold bg-green-600 text-white px-3 py-1.5 rounded-lg shrink-0 flex items-center gap-1">
@@ -529,7 +532,7 @@ if (user) {
 
         {/* ── COMPROVANTE PIX DO ADMIN ── */}
         {pixReceiptUrl && (
-          <div data-ui="transfer" className="mx-4 mb-3 bg-zinc-900 border border-[#D4AF37]/30 rounded-xl p-3 flex items-center gap-3">
+          <div data-tb-tour="cliente.inicio.transferencia" data-ui="transfer" className="mx-4 mb-3 bg-zinc-900 border border-[#D4AF37]/30 rounded-xl p-3 flex items-center gap-3">
             <div className="bg-[#D4AF37]/20 p-2 rounded-lg">
               <Wallet size={18} className="text-[#D4AF37]" />
             </div>
@@ -547,7 +550,7 @@ if (user) {
         )}
 
         {/* ── CARD SALDO DEVEDOR ── */}
-        <div data-ui="balance" className="mx-4 mb-4 bg-[#1a1a1a] rounded-2xl overflow-hidden border border-zinc-800 shadow-xl">
+        <div data-tb-tour="cliente.inicio.saldo" data-ui="balance" className="mx-4 mb-4 bg-[#1a1a1a] rounded-2xl overflow-hidden border border-zinc-800 shadow-xl">
           {/* Topo do card */}
           <div className="p-5 pb-4">
             <div className="flex items-center gap-2 text-zinc-400 mb-2">
@@ -607,7 +610,7 @@ if (user) {
           <p className="text-[10px] font-bold uppercase tracking-widest text-zinc-500 mb-2">Meus Serviços</p>
         </div>
 
-        <div data-ui="services" className="mx-4 rounded-2xl overflow-hidden border border-zinc-800 bg-[#1a1a1a] mb-4">
+        <div data-tb-tour="cliente.inicio.servicos" data-ui="services" className="mx-4 rounded-2xl overflow-hidden border border-zinc-800 bg-[#1a1a1a] mb-4">
           {/* Solicitar Crédito */}
           <button onClick={() => navigate('/client/wizard')} className="w-full flex items-center gap-4 px-4 py-3.5 hover:bg-zinc-800/50 active:bg-zinc-800 transition-all border-b border-zinc-800">
             <div className="w-9 h-9 rounded-lg bg-[#FF0000] flex items-center justify-center shrink-0">
@@ -642,7 +645,7 @@ if (user) {
         </div>
 
         {/* Linha 1: Ofertas, Cupons, Campanhas */}
-        <div data-ui="opportunities" className="mx-4 grid grid-cols-3 gap-2 mb-2">
+        <div data-tb-tour="cliente.inicio.oportunidades" data-ui="opportunities" className="mx-4 grid grid-cols-3 gap-2 mb-2">
           <button onClick={() => setIsOffersModalOpen(true)} className="relative flex items-center gap-2.5 px-3 py-3 rounded-xl bg-[#1a2a1e] border border-emerald-900/60 hover:border-emerald-600 active:scale-95 transition-all">
             <Calculator size={18} className="text-emerald-400 shrink-0" />
             <span className="text-xs font-bold text-white">Ofertas</span>
@@ -669,7 +672,7 @@ if (user) {
         </div>
 
         {/* Linha 2: Nível Ouro, Indicações, Histórico */}
-        <div data-ui="benefits" className="mx-4 bg-[#1a1a1a] border border-zinc-800 rounded-2xl overflow-hidden mb-2">
+        <div data-tb-tour="cliente.inicio.beneficios" data-ui="benefits" className="mx-4 bg-[#1a1a1a] border border-zinc-800 rounded-2xl overflow-hidden mb-2">
           <div className="grid grid-cols-3">
             <button
               onClick={() => {

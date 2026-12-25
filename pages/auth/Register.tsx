@@ -12,6 +12,7 @@ import { apiService } from '../../services/apiService';
 import { antifraudService } from '../../services/antifraudService';
 import { useToast } from '../../components/Toast';
 import { UserRole } from '../../types';
+import { TourHelpButton } from '../../components/tour';
 
 const Register: React.FC = () => {
     const navigate = useNavigate();
@@ -122,6 +123,7 @@ const Register: React.FC = () => {
                     </div>
                     <h1 className="text-2xl font-bold text-white mb-1">Criar Conta</h1>
                     <p className="text-zinc-400 text-sm">Cadastre-se para solicitar empréstimos e serviços</p>
+                    <TourHelpButton text className="mt-2" />
                 </div>
 
                 {/* Formulário */}
@@ -221,7 +223,7 @@ const Register: React.FC = () => {
                     </div>
 
                     {/* Código de Indicação (Opcional) */}
-                    <div>
+                    <div data-tb-tour="acesso.cadastro.indicacao">
                         <label className="block text-sm font-bold text-zinc-400 mb-1">Código de Indicação (Opcional)</label>
                         <div className="relative">
                             <ShieldCheck size={18} className="text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2" />
@@ -262,7 +264,7 @@ const Register: React.FC = () => {
                 </div>
 
                 {/* Info de segurança */}
-                <div className="mt-6 p-4 bg-zinc-900/50 border border-zinc-800 rounded-xl">
+                <div data-tb-tour="acesso.cadastro.privacidade" className="mt-6 p-4 bg-zinc-900/50 border border-zinc-800 rounded-xl">
                     <p className="text-zinc-500 text-xs text-center">
                         🔒 Seus dados são protegidos com criptografia. Ao criar sua conta, você concorda com nossos termos de uso.
                     </p>

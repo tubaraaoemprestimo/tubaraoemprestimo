@@ -129,7 +129,7 @@ export function WhatsAppInbox() {
 
   const instOk = !health || health.state === 'open';
   return (
-    <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-zinc-800 bg-zinc-950 text-white">
+    <div data-tb-ctx={`admin.ia.conversations.${sel ? 'atendimento' : 'lista'}`} className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-zinc-800 bg-zinc-950 text-white">
       {/* Barra de estado */}
       <div className="flex flex-wrap items-center gap-2 border-b border-zinc-800 px-3 py-2 text-xs">
         <span className={`inline-flex items-center gap-1 rounded-full px-2 py-1 ${instOk ? 'bg-green-900/50 text-green-200' : 'bg-red-900/60 text-red-200'}`}>{instOk ? <Wifi size={12} /> : <WifiOff size={12} />} WhatsApp {health?.state === 'open' ? 'conectado' : health?.state === 'unreachable' ? 'sem resposta' : health ? (health.state === 'connecting' ? 'reconectando' : 'desconectado') : '…'}</span>
@@ -143,7 +143,7 @@ export function WhatsAppInbox() {
       <div className="flex min-h-0 flex-1">
         {/* Coluna 1 — conversas */}
         <aside className={`${view === 'list' ? 'flex' : 'hidden'} md:flex w-full md:w-[340px] lg:w-[360px] shrink-0 flex-col border-r border-zinc-800 min-h-0`} aria-label="Conversas">
-          <div className="space-y-2 border-b border-zinc-800 p-2">
+          <div data-tb-tour="admin.conversas.filtros" className="space-y-2 border-b border-zinc-800 p-2">
             <div className="relative"><Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500" />
               <input value={q} onChange={e => setQ(e.target.value)} placeholder="Buscar nome, telefone ou mensagem" aria-label="Buscar conversas" className="w-full min-h-[44px] rounded-lg border border-zinc-700 bg-black pl-9 pr-3 text-base outline-none focus:border-[#D4AF37]" /></div>
             <div className="flex gap-2">
@@ -275,7 +275,7 @@ function Chat({ conv, allTags, onTagsChanged, msgs, hasMore, onOlder, myId, act,
 
       <EvolutionPilot key={conv.id} id={conv.id} mine={mine} phone={conv.phone}/>
       {/* Ações de atendimento */}
-      <div className="flex gap-2 overflow-x-auto border-b border-zinc-800 px-2 py-2 text-sm">
+      <div data-tb-tour="admin.conversas.modo" className="flex gap-2 overflow-x-auto border-b border-zinc-800 px-2 py-2 text-sm">
         {conv.mode !== 'HUMAN_ACTIVE' && conv.mode !== 'CLOSED' && <Btn onClick={() => act('assume')} cls="bg-[#D4AF37] text-black"><UserCheck size={16} /> Assumir atendimento</Btn>}
         {other && <span className="shrink-0 self-center rounded bg-amber-900/50 px-2 py-1 text-amber-200">Em atendimento por {conv.operatorName}</span>}
         {conv.mode === 'HUMAN_ACTIVE' && conv.line !== 'buttons' && <Btn onClick={() => act('return-ai')}><Bot size={16} /> Devolver para IA</Btn>}
@@ -459,7 +459,7 @@ export function InboxSettingsPanel() {
   const imp = health?.import;
   return (
     <div className="space-y-4 text-sm">
-      <section className="space-y-2 rounded-xl border border-zinc-800 bg-zinc-900 p-4">
+      <section data-tb-tour="admin.central.historico" className="space-y-2 rounded-xl border border-zinc-800 bg-zinc-900 p-4">
         <h3 className="font-bold">Sincronizar histórico</h3>
         <p className="text-zinc-400">Importa conversas guardadas pela Evolution (só leitura). Mensagens importadas não acionam a IA, não geram cobrança e não contam como não lidas. Mensagens anteriores à conexão do WhatsApp na Evolution não existem lá e não podem ser recuperadas.</p>
         <div className="flex flex-wrap items-center gap-2"><label>Últimos <select value={days} onChange={e => setDays(Number(e.target.value))} className="min-h-[40px] rounded bg-black px-2">{[7, 30, 90, 180, 365].map(d => <option key={d} value={d}>{d} dias</option>)}</select></label>
@@ -467,15 +467,15 @@ export function InboxSettingsPanel() {
         {imp && <p className={imp.status === 'ERROR' ? 'text-red-300' : 'text-zinc-300'}>{imp.status === 'RUNNING' ? '⏳ Em andamento' : imp.status === 'DONE' ? '✅ Concluída' : `⚠️ Erro: ${imp.error}`} · {imp.scanned} lidas · {imp.imported} novas · {imp.skipped} já existentes/ignoradas{imp.finishedAt ? ` · ${new Date(imp.finishedAt).toLocaleString('pt-BR')}` : ''}</p>}
         <p className="text-xs text-zinc-500">Último webhook: {health?.lastWebhookAt ? new Date(health.lastWebhookAt).toLocaleString('pt-BR') : 'desde o último reinício, nenhum'} · Última recebida: {health?.lastInboundAt ? new Date(health.lastInboundAt).toLocaleString('pt-BR') : '—'} · Última enviada: {health?.lastOutboundAt ? new Date(health.lastOutboundAt).toLocaleString('pt-BR') : '—'} · Painéis conectados: {health?.realtimeClients ?? 0}</p>
       </section>
-      <section className="space-y-3 rounded-xl border border-zinc-800 bg-zinc-900 p-4">
+      <section data-tb-tour="admin.central.atendimento" className="space-y-3 rounded-xl border border-zinc-800 bg-zinc-900 p-4">
         <h3 className="font-bold">Atendimento</h3>
         <label className="block">Nova mensagem em conversa finalizada vai para
           <select value={s.reopenMode} onChange={e => save({ reopenMode: e.target.value })} className="mt-1 block min-h-[44px] w-full rounded bg-black px-2"><option value="AI_ACTIVE">IA (atende sozinha)</option><option value="WAITING_HUMAN">Fila de atendimento humano</option></select></label>
         <label className="flex items-start gap-2"><input type="checkbox" className="mt-1 h-5 w-5" checked={s.pauseRemindersDuringHuman} onChange={e => save({ pauseRemindersDuringHuman: e.target.checked })} /><span>Pausar lembretes de vencimento (7/5/3 dias) enquanto o cliente está com um atendente. <span className="text-zinc-400">Cobranças de atraso continuam.</span></span></label>
         <label className="block">Mensagem quando o cliente pede atendente
-          <textarea defaultValue={s.handoffMessage} onBlur={e => e.target.value !== s.handoffMessage && save({ handoffMessage: e.target.value })} rows={2} className="mt-1 w-full rounded bg-black p-2 text-base" /></label>
+          <textarea data-tb-blur="" defaultValue={s.handoffMessage} onBlur={e => e.target.value !== s.handoffMessage && save({ handoffMessage: e.target.value })} rows={2} className="mt-1 w-full rounded bg-black p-2 text-base" /></label>
       </section>
-      <section className="space-y-2 rounded-xl border border-zinc-800 bg-zinc-900 p-4">
+      <section data-tb-tour="admin.central.respostas" className="space-y-2 rounded-xl border border-zinc-800 bg-zinc-900 p-4">
         <h3 className="font-bold">Respostas rápidas</h3>
         <form onSubmit={add} className="grid gap-2 sm:grid-cols-[180px_1fr_auto]"><input required placeholder="Título" value={form.title} onChange={e => setForm({ ...form, title: e.target.value })} className="min-h-[44px] rounded bg-black px-2" /><input required placeholder="Texto (pode usar {nome}, {primeiro_nome}, {app})" value={form.body} onChange={e => setForm({ ...form, body: e.target.value })} className="min-h-[44px] rounded bg-black px-2" /><Btn onClick={() => {}} cls="bg-[#D4AF37] text-black">Adicionar</Btn></form>
         {items.map(r => <div key={r.id} className="flex items-center justify-between gap-2 border-t border-zinc-800 pt-2"><span className={r.active ? '' : 'text-zinc-500 line-through'}><b>{r.title}</b> — {r.body}</span><button onClick={async () => { await api.put<any>(`/inbox/quick-replies/${r.id}`, { active: !r.active }); load(); }} className="text-xs underline">{r.active ? 'Desativar' : 'Ativar'}</button></div>)}

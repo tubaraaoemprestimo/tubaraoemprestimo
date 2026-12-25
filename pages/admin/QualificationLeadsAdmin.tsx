@@ -264,7 +264,7 @@ export const QualificationLeadsAdmin: React.FC = () => {
           </p>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div data-tb-tour="admin.qualificacao.acoes" className="flex items-center gap-3">
           <button
             onClick={loadLeads}
             className="px-4 py-2 bg-zinc-800 hover:bg-zinc-700 text-white rounded-lg transition-colors flex items-center gap-2"
@@ -283,7 +283,7 @@ export const QualificationLeadsAdmin: React.FC = () => {
       </div>
 
       {/* Dashboard de Métricas */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div data-tb-tour="admin.qualificacao.totais" className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
         {/* Total de Leads */}
         <div className="bg-gradient-to-br from-blue-900/30 to-blue-800/20 border border-blue-700/50 rounded-lg p-4">
           <div className="flex items-center justify-between mb-2">
@@ -326,7 +326,7 @@ export const QualificationLeadsAdmin: React.FC = () => {
       </div>
 
       {/* Análise por Status */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div data-tb-tour="admin.qualificacao.distribuicao" className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {/* Status Distribution */}
         <div className="bg-zinc-900 border border-zinc-800 rounded-lg p-6">
           <h3 className="text-lg font-semibold text-white mb-4 flex items-center gap-2">
@@ -436,7 +436,7 @@ export const QualificationLeadsAdmin: React.FC = () => {
       </div>
 
       {/* Filters */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+      <div data-tb-tour="admin.qualificacao.filtros" className="grid grid-cols-1 md:grid-cols-4 gap-4">
         <div className="relative">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500" size={18} />
           <input
@@ -491,7 +491,7 @@ export const QualificationLeadsAdmin: React.FC = () => {
           <RefreshCw className="animate-spin text-[#D4AF37]" size={32} />
         </div>
       ) : (
-        <div className="bg-zinc-900 rounded-lg border border-zinc-800 overflow-hidden">
+        <div data-tb-tour="admin.qualificacao.lista" className="bg-zinc-900 rounded-lg border border-zinc-800 overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full">
               <thead className="bg-zinc-800">

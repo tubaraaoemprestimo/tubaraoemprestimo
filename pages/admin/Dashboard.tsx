@@ -228,11 +228,11 @@ export const Dashboard: React.FC = () => {
   const lentTrend = trendPercent(getCurrentMonthTotal(approvedRequests), getLastMonthTotal(approvedRequests));
 
   return (
-    <div data-ui="dashboard" className="p-4 md:p-8 bg-black min-h-screen text-white">
+    <div data-tb-ctx={`admin.painel.${viewMode}`} data-ui="dashboard" className="p-4 md:p-8 bg-black min-h-screen text-white">
       <div data-ui="page-heading" className="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4">
         <h1 className="text-3xl font-bold text-[#D4AF37]">Visão Geral</h1>
         <div data-ui="dash-tools" className="flex items-center gap-3">
-          <div className="flex items-center bg-zinc-900 border border-zinc-800 rounded-lg p-1">
+          <div data-tb-tour="admin.painel.modos" className="flex items-center bg-zinc-900 border border-zinc-800 rounded-lg p-1">
             <button
               onClick={() => setViewMode('standard')}
               className={`flex items-center gap-2 px-3 py-2 rounded-md text-xs font-semibold transition-all ${viewMode === 'standard'
@@ -270,7 +270,7 @@ export const Dashboard: React.FC = () => {
           <div data-ui="dash-grid" className="grid grid-cols-1 lg:grid-cols-4 gap-8">
             <div className="lg:col-span-3 space-y-8">
               {/* KPI Cards - Dados reais */}
-              <div data-ui="totals" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6">
+              <div data-tb-tour="admin.painel.totais" data-ui="totals" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6">
                 <KPICard title="Total Emprestado" value={totalLent} prefix="R$" icon={DollarSign} trend={lentTrend} />
                 <KPICard title="Contratos Ativos" value={activeLoansCount} icon={Users} trend={`${pendingRequests.length} pendentes`} />
                 <KPICard title="Inadimplência" value={defaultRate} suffix="%" icon={AlertTriangle} trend={`${defaultedRequests.length} casos`} isBad={defaultRate > 10} />
@@ -331,7 +331,7 @@ export const Dashboard: React.FC = () => {
               )}
 
               {/* Pending Loans Table */}
-              <div data-ui="requests-board" className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6">
+              <div data-tb-tour="admin.painel.solicitacoes" data-ui="requests-board" className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6">
                 <h2 className="text-xl font-bold mb-6 flex items-center gap-2 text-white">
                   <AlertTriangle className="text-[#D4AF37]" /> Solicitações Pendentes
                   {pendingRequests.length > 0 && (
@@ -389,7 +389,7 @@ export const Dashboard: React.FC = () => {
               </div>
 
               {/* Charts */}
-              <div data-ui="charts" className="grid grid-cols-1 md:grid-cols-2 gap-8">
+              <div data-tb-tour="admin.painel.graficos" data-ui="charts" className="grid grid-cols-1 md:grid-cols-2 gap-8">
                 <div className="bg-zinc-900 border border-zinc-800 p-6 rounded-2xl">
                   <h3 className="text-lg font-semibold mb-6">Volume de Empréstimos</h3>
                   <div className="h-[250px] w-full">
@@ -430,7 +430,7 @@ export const Dashboard: React.FC = () => {
 
             {/* Sidebar - Activity Feed */}
             <div className="lg:col-span-1">
-              <div data-ui="activity" className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6 h-full">
+              <div data-tb-tour="admin.painel.atividade" data-ui="activity" className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6 h-full">
                 <h3 className="text-lg font-bold mb-6 flex items-center gap-2">
                   <Activity size={20} className="text-[#D4AF37]" /> Feed de Atividade
                 </h3>

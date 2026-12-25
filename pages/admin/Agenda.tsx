@@ -62,12 +62,12 @@ export const AgendaPage: React.FC = () => {
     const totalPaid = events.filter(e => e.status === 'PAID').reduce((a, e) => a + (e.amount || 0), 0);
 
     return (
-        <div data-ui="module" className="p-4 md:p-8 bg-black min-h-screen text-white pb-32">
+        <div data-tb-ctx={`admin.agenda.${viewMode}`} data-ui="module" className="p-4 md:p-8 bg-black min-h-screen text-white pb-32">
             <div data-ui="page-heading" className="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4">
                 <h1 className="text-3xl font-bold text-[#D4AF37] flex items-center gap-2">
                     <Calendar size={32} /> Agenda de Recebimentos
                 </h1>
-                <div data-ui="tabs" className="flex gap-2">
+                <div data-tb-tour="admin.agenda.visoes" data-ui="tabs" className="flex gap-2">
                     {(['month', 'week', 'list'] as const).map(mode => (
                         <button
                             key={mode}
@@ -82,7 +82,7 @@ export const AgendaPage: React.FC = () => {
             </div>
 
             {/* Summary Cards */}
-            <div data-ui="totals" className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
+            <div data-tb-tour="admin.agenda.totais" data-ui="totals" className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
                 <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-6">
                     <div className="flex items-center gap-3 mb-2">
                         <Clock className="text-yellow-400" size={24} />
@@ -111,7 +111,7 @@ export const AgendaPage: React.FC = () => {
 
             {/* Calendar Header */}
             <div className="bg-zinc-900 border border-zinc-800 rounded-2xl overflow-hidden">
-                <div className="flex items-center justify-between p-4 border-b border-zinc-800">
+                <div data-tb-tour="admin.agenda.periodo" className="flex items-center justify-between p-4 border-b border-zinc-800">
                     <button onClick={prevMonth} className="p-2 hover:bg-zinc-800 rounded-lg">
                         <ChevronLeft size={24} />
                     </button>
@@ -124,7 +124,7 @@ export const AgendaPage: React.FC = () => {
                 </div>
 
                 {/* Filter */}
-                <div className="flex gap-2 p-4 border-b border-zinc-800">
+                <div data-tb-tour="admin.agenda.filtros" className="flex gap-2 p-4 border-b border-zinc-800">
                     <Filter size={20} className="text-zinc-500" />
                     {(['all', 'pending', 'overdue', 'paid'] as const).map(f => (
                         <button
@@ -150,7 +150,7 @@ export const AgendaPage: React.FC = () => {
                         </div>
 
                         {/* Calendar Grid */}
-                        <div className="grid grid-cols-7">
+                        <div data-tb-tour="admin.agenda.calendario" className="grid grid-cols-7">
                             {/* Empty cells for days before the first */}
                             {Array.from({ length: firstDayOfMonth }).map((_, i) => (
                                 <div key={`empty-${i}`} className="min-h-[100px] border-t border-r border-zinc-800 bg-zinc-900/50" />
@@ -200,7 +200,7 @@ export const AgendaPage: React.FC = () => {
                 )}
 
                 {viewMode === 'list' && (
-                    <div className="divide-y divide-zinc-800 max-h-[500px] overflow-y-auto">
+                    <div data-tb-tour="admin.agenda.lista" className="divide-y divide-zinc-800 max-h-[500px] overflow-y-auto">
                         {filteredEvents.length === 0 ? (
                             <div className="p-8 text-center text-zinc-500">Nenhum evento encontrado</div>
                         ) : (

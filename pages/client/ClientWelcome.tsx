@@ -2,6 +2,7 @@ import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { UserCheck, UserPlus, ArrowRight, Shield, Clock, Sparkles } from 'lucide-react';
 import { Logo } from '../../components/Logo';
+import { TourHelpButton } from '../../components/tour';
 
 export const ClientWelcome: React.FC = () => {
     const navigate = useNavigate();
@@ -16,8 +17,9 @@ export const ClientWelcome: React.FC = () => {
 
             {/* Header */}
             <header className="relative z-10 border-b border-zinc-800 bg-black/80 backdrop-blur-md">
-                <div className="container mx-auto px-6 h-20 flex items-center justify-center">
+                <div className="container mx-auto px-6 h-20 flex items-center justify-center relative">
                     <Logo size="md" />
+                    <TourHelpButton className="!absolute right-4" />
                 </div>
             </header>
 
@@ -39,7 +41,7 @@ export const ClientWelcome: React.FC = () => {
                     </div>
 
                     {/* Options */}
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div data-tb-tour="cliente.boas-vindas.opcoes" className="grid grid-cols-1 md:grid-cols-2 gap-6">
                         {/* Já sou cliente */}
                         <button
                             onClick={() => navigate('/client/returning')}
@@ -94,7 +96,7 @@ export const ClientWelcome: React.FC = () => {
                     </div>
 
                     {/* Login link */}
-                    <div className="text-center mt-8">
+                    <div data-tb-tour="cliente.boas-vindas.entrar" className="text-center mt-8">
                         <p className="text-zinc-500">
                             Já tem cadastro?{' '}
                             <button

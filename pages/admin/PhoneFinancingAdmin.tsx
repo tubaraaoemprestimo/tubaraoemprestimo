@@ -58,15 +58,15 @@ const DashboardTab: React.FC = () => {
     return (
         <div className="space-y-4">
             <p className="text-xs text-zinc-500">Indicadores exclusivos do financiamento de celulares — não somados aos empréstimos.</p>
-            <section className={cardCls}><H2>Propostas</H2><div className="grid grid-cols-2 md:grid-cols-4 gap-2">
+            <section data-tb-tour="admin.celulares.propostas" className={cardCls}><H2>Propostas</H2><div className="grid grid-cols-2 md:grid-cols-4 gap-2">
                 <Stat label="Recebidas" value={data.applications.submitted} /><Stat label="Em análise" value={data.applications.under_review} />
                 <Stat label="Aprovadas" value={data.applications.approved} /><Stat label="Recusadas" value={data.applications.rejected} />
             </div></section>
-            <section className={cardCls}><H2>Estoque</H2><div className="grid grid-cols-2 md:grid-cols-5 gap-2">
+            <section data-tb-tour="admin.celulares.estoque" className={cardCls}><H2>Estoque</H2><div className="grid grid-cols-2 md:grid-cols-5 gap-2">
                 <Stat label="Disponíveis" value={data.inventory.available} /><Stat label="Reservadas" value={data.inventory.reserved} />
                 <Stat label="Vendidas" value={data.inventory.sold} /><Stat label="Entregues" value={data.inventory.delivered} /><Stat label="Devolvidas" value={data.inventory.returned} />
             </div></section>
-            <section className={cardCls}><H2>Vendas e carteira</H2><div className="grid grid-cols-2 md:grid-cols-3 gap-2">
+            <section data-tb-tour="admin.celulares.carteira" className={cardCls}><H2>Vendas e carteira</H2><div className="grid grid-cols-2 md:grid-cols-3 gap-2">
                 <Stat label="Ativas" value={data.sales.active} /><Stat label="Quitadas" value={data.sales.paid_off} /><Stat label="Em cobrança" value={data.sales.in_collection} />
                 <Stat label="A receber" value={formatCents(data.receivableCents)} /><Stat label="Recebido" value={formatCents(data.receivedCents)} />
                 <Stat label="Em atraso" value={<span className="text-red-400">{formatCents(data.overdueCents)}</span>} />
@@ -117,7 +117,7 @@ const ApplicationsTab: React.FC = () => {
     return (
         <div className="grid lg:grid-cols-2 gap-4">
             <div className="space-y-3">
-                <form className="flex flex-col sm:flex-row gap-2" onSubmit={e => { e.preventDefault(); setQuery(q.trim()); }}>
+                <form data-tb-tour="admin.celulares.busca" className="flex flex-col sm:flex-row gap-2" onSubmit={e => { e.preventDefault(); setQuery(q.trim()); }}>
                     <label className="sr-only" htmlFor="app-status">Status</label>
                     <select id="app-status" className={inputCls} value={status} onChange={e => setStatus(e.target.value)}>
                         <option value="">Todos os status</option>
@@ -144,7 +144,7 @@ const ApplicationsTab: React.FC = () => {
             </div>
 
             {sel && (
-                <section className={`${cardCls} space-y-4 lg:sticky lg:top-4 self-start`} aria-label="Detalhe da proposta">
+                <section data-tb-tour="admin.celulares.detalhe" className={`${cardCls} space-y-4 lg:sticky lg:top-4 self-start`} aria-label="Detalhe da proposta">
                     <div className="flex justify-between items-start">
                         <div><p className="font-mono text-[#D4AF37]">{sel.protocol}</p><p className="font-bold text-white">{sel.customer.name}</p></div>
                         <button type="button" onClick={() => setSel(null)} aria-label="Fechar detalhe" className="text-zinc-400 hover:text-white"><X size={20} /></button>
@@ -348,7 +348,7 @@ const InventoryTab: React.FC = () => {
     const list = products.data ?? [];
     return (
         <div className="space-y-4">
-            <section className={cardCls}>
+            <section data-tb-tour="admin.celulares.produtos" className={cardCls}>
                 <H2>Produtos e SKUs</H2>
                 {products.loading ? <Loading /> : products.error ? <ErrorBox message={products.error} onRetry={products.reload} /> : !list.length ? <p className="text-sm text-zinc-500">Nenhum produto.</p> : (
                     <ul className="space-y-3">{list.map(p => (
@@ -361,13 +361,13 @@ const InventoryTab: React.FC = () => {
                     ))}</ul>
                 )}
             </section>
-            <div className="grid lg:grid-cols-2 gap-4">
+            <div data-tb-tour="admin.celulares.cadastros" className="grid lg:grid-cols-2 gap-4">
                 <ProductForm onDone={products.reload} />
                 <SkuForm products={list} onDone={products.reload} />
             </div>
             <UnitForm products={list} onDone={() => { inventory.reload(); products.reload(); }} />
             <CsvImport onDone={() => { inventory.reload(); products.reload(); }} />
-            <section className={cardCls}>
+            <section data-tb-tour="admin.celulares.unidades" className={cardCls}>
                 <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
                     <H2>Unidades</H2>
                     <label className="sr-only" htmlFor="inv-status">Filtrar status</label>
@@ -422,7 +422,7 @@ const SaleCreateForm: React.FC<{ onDone: () => void }> = ({ onDone }) => {
         if (ok) { setF({ applicationId: '', unitId: '', down: '', installments: '', firstDueDate: '' }); apps.reload(); onDone(); }
     };
     return (
-        <form onSubmit={save} className={`${cardCls} grid sm:grid-cols-2 lg:grid-cols-5 gap-3`}>
+        <form data-tb-tour="admin.celulares.nova-venda" onSubmit={save} className={`${cardCls} grid sm:grid-cols-2 lg:grid-cols-5 gap-3`}>
             <h3 className="sm:col-span-2 lg:col-span-5 font-semibold text-white">Nova venda (proposta aprovada)</h3>
             <Field id="v-app" label="Proposta"><select id="v-app" className={inputCls} value={f.applicationId} onChange={set('applicationId')}>
                 <option value="">Selecione</option>{(apps.data ?? []).map(a => <option key={a.id} value={a.id}>{a.protocol} · {a.customer.name}</option>)}
@@ -612,7 +612,7 @@ const SalesTab: React.FC = () => {
         <div className="space-y-4">
             <SaleCreateForm onDone={sales.reload} />
             <div className="grid lg:grid-cols-[2fr_3fr] gap-4">
-                <section className={cardCls}>
+                <section data-tb-tour="admin.celulares.vendas" className={cardCls}>
                     <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
                         <H2>Vendas</H2>
                         <label className="sr-only" htmlFor="sale-status">Filtrar status</label>
@@ -666,7 +666,7 @@ const CollectionTab: React.FC = () => {
 
     return (
         <div className="space-y-4">
-            <form onSubmit={save} className={`${cardCls} space-y-3`}>
+            <form data-tb-tour="admin.celulares.politica" onSubmit={save} className={`${cardCls} space-y-3`}>
                 <H2>Política de cobrança</H2>
                 <p className="text-xs text-zinc-400">Lembretes respeitosos, dentro do horário configurado. Nenhuma ação sobre o aparelho é usada como cobrança.</p>
                 {policy.loading ? <Loading /> : policy.error ? <ErrorBox message={policy.error} onRetry={policy.reload} /> : (
@@ -680,7 +680,7 @@ const CollectionTab: React.FC = () => {
                 <Button type="submit" size="sm" variant="gold" isLoading={busy === 'policy'} disabled={policy.loading || !!policy.error}>Salvar política</Button>
             </form>
 
-            <section className={`${cardCls} space-y-3`}>
+            <section data-tb-tour="admin.celulares.pausa" className={`${cardCls} space-y-3`}>
                 <H2>Pausar cobrança de recorrência</H2>
                 <Field id="c-sale" label="Venda">
                     <select id="c-sale" className={inputCls} value={saleId} onChange={e => setSaleId(e.target.value)}>
@@ -742,7 +742,7 @@ const SettingsTab: React.FC = () => {
     return (
         <form onSubmit={save} className="space-y-4">
             {legalPending && (
-                <div role="alert" className="flex gap-3 p-4 rounded-2xl border-2 border-yellow-500/60 bg-yellow-500/10">
+                <div data-tb-tour="admin.celulares.juridico" role="alert" className="flex gap-3 p-4 rounded-2xl border-2 border-yellow-500/60 bg-yellow-500/10">
                     <AlertTriangle className="text-yellow-400 shrink-0" aria-hidden="true" />
                     <div className="text-sm">
                         <p className="font-bold text-yellow-200">Modelo jurídico pendente ({data.legalTemplateStatus || 'legal_template_pending'})</p>
@@ -750,7 +750,7 @@ const SettingsTab: React.FC = () => {
                     </div>
                 </div>
             )}
-            <div className={`${cardCls} space-y-3`}>
+            <div data-tb-tour="admin.celulares.condicoes" className={`${cardCls} space-y-3`}>
                 <H2>Condições comerciais</H2>
                 <div className="grid sm:grid-cols-3 gap-3">
                     <Field id="st-int" label="Juros ao mês (%)" hint={`Atual: ${formatBps(data.monthlyInterestBps)}`}><input id="st-int" inputMode="decimal" className={inputCls} value={f.monthlyInterestPct} onChange={e => setF({ ...f, monthlyInterestPct: e.target.value })} /></Field>
@@ -788,12 +788,12 @@ export const PhoneFinancingAdmin: React.FC = () => {
     const [nonce, setNonce] = useState(0);
     const Active = TABS.find(t => t.id === tab)!.C;
     return (
-        <div data-ui="module" className="p-4 md:p-8 bg-black min-h-screen text-white">
+        <div data-tb-ctx={`admin.celulares.${tab}`} data-ui="module" className="p-4 md:p-8 bg-black min-h-screen text-white">
             <div data-ui="page-heading" className="flex flex-wrap items-center justify-between gap-3 mb-6">
                 <h1 className="text-2xl md:text-3xl font-bold text-[#D4AF37]">Financiamento de Celulares</h1>
                 <Button size="sm" variant="secondary" onClick={() => setNonce(n => n + 1)} aria-label="Recarregar aba"><RefreshCw size={16} /> Recarregar</Button>
             </div>
-            <div data-ui="tabs" role="tablist" aria-label="Seções" className="flex gap-2 overflow-x-auto pb-2 mb-4">
+            <div data-tb-tour="admin.celulares.abas" data-ui="tabs" role="tablist" aria-label="Seções" className="flex gap-2 overflow-x-auto pb-2 mb-4">
                 {TABS.map(t => (
                     <button key={t.id} type="button" role="tab" id={`tab-${t.id}`} aria-selected={tab === t.id} aria-controls="pf-panel" onClick={() => setTab(t.id)}
                         className={`shrink-0 px-4 py-2 rounded-lg text-sm font-semibold border focus-visible:ring-2 focus-visible:ring-[#D4AF37] ${tab === t.id ? 'bg-[#D4AF37] text-black border-[#D4AF37]' : 'bg-zinc-900 text-zinc-300 border-zinc-800 hover:border-zinc-600'}`}>

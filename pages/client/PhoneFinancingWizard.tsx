@@ -176,7 +176,7 @@ export const PhoneFinancingWizard: React.FC = () => {
             <button type="button" onClick={back} aria-label="Voltar" className="p-2 rounded-full bg-zinc-900 text-zinc-300 hover:text-white focus-visible:ring-2 focus-visible:ring-[#D4AF37]">
                 <ChevronLeft size={20} />
             </button>
-            <div className="min-w-0">
+            <div data-tb-tour="cliente.celular-pedido.etapa" className="min-w-0">
                 <h1 className="text-lg font-bold text-white truncate">Financiamento de Celulares</h1>
                 <p className="text-xs text-zinc-400">Etapa {step + 1} de {STEPS.length} — {STEPS[step]}</p>
             </div>
@@ -384,7 +384,7 @@ export const PhoneFinancingWizard: React.FC = () => {
     }
 
     return (
-        <div className="min-h-screen bg-black text-white px-4 py-4 max-w-lg mx-auto">
+        <div data-tb-ctx={`cliente.celular-pedido.${step === 0 && offerDisabled ? 'indisponivel' : step}`} className="min-h-screen bg-black text-white px-4 py-4 max-w-lg mx-auto">
             {header}
             {progress}
             {body}

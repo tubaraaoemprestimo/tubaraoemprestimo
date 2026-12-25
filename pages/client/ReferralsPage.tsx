@@ -53,7 +53,7 @@ export const ReferralsPage: React.FC = () => {
   return (
     <div data-ui="referrals" className="min-h-screen bg-black text-white font-sans pb-20">
       {/* Header */}
-      <div className="bg-gradient-to-br from-emerald-900/50 to-black border-b border-emerald-900/30 p-6">
+      <div data-tb-tour="cliente.indicacoes.topo" className="bg-gradient-to-br from-emerald-900/50 to-black border-b border-emerald-900/30 p-6">
         <h1 className="text-2xl font-bold mb-2">Indicacao & Recompensas</h1>
         <p className="text-zinc-400 text-sm">Indique amigos e ganhe pontos e dinheiro!</p>
       </div>
@@ -89,7 +89,7 @@ export const ReferralsPage: React.FC = () => {
         </div>
 
         {/* Pontuacao */}
-        <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6">
+        <div data-tb-tour="cliente.indicacoes.pontos" className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6">
           <h3 className="font-bold text-lg mb-4 flex items-center gap-2">
             <Coins className="text-[#D4AF37]" />
             Seus Pontos
@@ -124,7 +124,7 @@ export const ReferralsPage: React.FC = () => {
         </div>
 
         {/* Historico de Indicacoes */}
-        <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6">
+        <div data-tb-tour="cliente.indicacoes.historico" className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6">
           <h3 className="font-bold text-lg mb-4 flex items-center gap-2">
             <TrendingUp className="text-zinc-400" />
             Historico de Indicacoes
@@ -167,7 +167,7 @@ export const ReferralsPage: React.FC = () => {
         </div>
 
         {/* Regras Detalhadas */}
-        <div className="bg-gradient-to-br from-zinc-900 to-black border border-zinc-800 rounded-2xl p-6">
+        <div data-tb-tour="cliente.indicacoes.regras" className="bg-gradient-to-br from-zinc-900 to-black border border-zinc-800 rounded-2xl p-6">
           <h3 className="font-bold text-lg mb-4 flex items-center gap-2">
             <Gift className="text-[#D4AF37]" />
             Como Funciona

@@ -285,7 +285,7 @@ export const Settings: React.FC = () => {
   const renderFinancialTab = () => (
     <div className="grid lg:grid-cols-3 gap-8 animate-in fade-in slide-in-from-bottom-2">
       <div className="lg:col-span-1 space-y-6">
-        <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6">
+        <div data-tb-tour="admin.ajustes.taxas" className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6">
           <h2 className="text-xl font-bold mb-6 flex items-center gap-2">
             <Percent size={20} className="text-[#D4AF37]" /> Taxas Globais
           </h2>
@@ -299,7 +299,7 @@ export const Settings: React.FC = () => {
         </div>
 
         {/* Juros de Atraso */}
-        <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6">
+        <div data-tb-tour="admin.ajustes.atraso" className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6">
           <h2 className="text-xl font-bold mb-4 flex items-center gap-2">
             <AlertCircle size={20} className="text-red-500" /> Juros de Atraso
           </h2>
@@ -474,7 +474,7 @@ export const Settings: React.FC = () => {
       </div>
 
       <div className="lg:col-span-2">
-        <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6">
+        <div data-tb-tour="admin.ajustes.pacotes" className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6">
           <div className="flex justify-between items-center mb-6">
             <h2 className="text-xl font-bold">Pacotes de Empréstimo</h2>
             <Button onClick={() => { setCurrentPkg({}); setIsPkgModalOpen(true); }} size="sm"><Plus size={18} /> Novo</Button>
@@ -502,7 +502,7 @@ export const Settings: React.FC = () => {
   );
 
   const renderAutomationTab = () => (
-    <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6 animate-in fade-in slide-in-from-bottom-2">
+    <div data-tb-tour="admin.ajustes.regua" className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6 animate-in fade-in slide-in-from-bottom-2">
       <div className="flex justify-between items-center mb-8">
         <div>
           <h2 className="text-xl font-bold flex items-center gap-2">
@@ -554,7 +554,7 @@ export const Settings: React.FC = () => {
       <WhatsAppButtonsConnect />
 
       {/* Seção de Email */}
-      <div className="mt-8 border-t border-zinc-800 pt-8">
+      <div data-tb-tour="admin.ajustes.email" className="mt-8 border-t border-zinc-800 pt-8">
         <h2 className="text-xl font-bold flex items-center gap-2 mb-2">
           <MessageSquare size={20} className="text-blue-500" /> Email Transacional (Resend)
         </h2>
@@ -679,7 +679,7 @@ export const Settings: React.FC = () => {
         </div>
 
         {/* Company Info Settings */}
-        <div className="space-y-6">
+        <div data-tb-tour="admin.ajustes.empresa" className="space-y-6">
           <h3 className="text-[#D4AF37] font-bold uppercase text-xs tracking-wider flex items-center gap-2">
             <Building2 size={16} /> Dados da Empresa (Recibos/Contratos)
           </h3>
@@ -761,7 +761,7 @@ export const Settings: React.FC = () => {
     return (
       <div className="space-y-8 animate-in fade-in slide-in-from-bottom-2">
         {/* Monthly Goals */}
-        <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6">
+        <div data-tb-tour="admin.ajustes.metas" className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6">
           <div className="flex items-center gap-3 mb-6">
             <div className="p-3 bg-[#D4AF37]/20 rounded-xl">
               <Target size={24} className="text-[#D4AF37]" />
@@ -871,7 +871,7 @@ export const Settings: React.FC = () => {
         </div>
 
         {/* Annual Projections */}
-        <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6">
+        <div data-tb-tour="admin.ajustes.projecoes" className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6">
           <div className="flex items-center gap-3 mb-6">
             <div className="p-3 bg-purple-500/20 rounded-xl">
               <TrendingUp size={24} className="text-purple-400" />
@@ -952,7 +952,7 @@ export const Settings: React.FC = () => {
         </div>
 
         {/* Color Pickers Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div data-tb-tour="admin.ajustes.paleta" className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {colorFields.map((field) => (
             <div key={field.key} className="bg-zinc-900 border border-zinc-800 rounded-xl p-4">
               <label className="block text-sm font-bold text-white mb-1">{field.label}</label>
@@ -981,7 +981,7 @@ export const Settings: React.FC = () => {
         </div>
 
         {/* Preview */}
-        <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6">
+        <div data-tb-tour="admin.ajustes.previa" className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6">
           <h3 className="text-lg font-bold text-white mb-4 flex items-center gap-2">
             ??? Preview em Tempo Real
           </h3>
@@ -1022,7 +1022,7 @@ export const Settings: React.FC = () => {
     return (
       <div className="space-y-6">
         {/* Enable/Disable Toggle */}
-        <div className="flex items-center justify-between p-4 bg-zinc-900 rounded-xl border border-zinc-800">
+        <div data-tb-tour="admin.ajustes.regiao" className="flex items-center justify-between p-4 bg-zinc-900 rounded-xl border border-zinc-800">
           <div>
             <h3 className="text-lg font-bold text-white">Geolocalização Ativa</h3>
             <p className="text-sm text-zinc-400">Ativar/desativar restrição por região</p>
@@ -1039,7 +1039,7 @@ export const Settings: React.FC = () => {
         </div>
 
         {/* Allowed States */}
-        <div className="p-4 bg-zinc-900 rounded-xl border border-zinc-800">
+        <div data-tb-tour="admin.ajustes.estados" className="p-4 bg-zinc-900 rounded-xl border border-zinc-800">
           <h3 className="text-lg font-bold text-white mb-2">Estados Permitidos (UF)</h3>
           <p className="text-sm text-zinc-400 mb-4">Lista de estados onde o empréstimo pode ser contratado</p>
 
@@ -1130,7 +1130,7 @@ export const Settings: React.FC = () => {
         </div>
 
         {/* Block Message */}
-        <div className="p-4 bg-zinc-900 rounded-xl border border-zinc-800">
+        <div data-tb-tour="admin.ajustes.bloqueio" className="p-4 bg-zinc-900 rounded-xl border border-zinc-800">
           <h3 className="text-lg font-bold text-white mb-2">Mensagem de Bloqueio</h3>
           <p className="text-sm text-zinc-400 mb-4">Mensagem exibida quando o cliente está fora da área de atendimento</p>
 
@@ -1158,14 +1158,14 @@ export const Settings: React.FC = () => {
 
 
   return (
-    <div data-ui="module" className="p-4 md:p-8 bg-black min-h-screen text-white pb-32">
+    <div data-tb-ctx={`admin.ajustes.${activeTab}`} data-ui="module" className="p-4 md:p-8 bg-black min-h-screen text-white pb-32">
       <div data-ui="page-heading" className="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4">
         <h1 className="text-3xl font-bold text-[#D4AF37] flex items-center gap-2">
           <SettingsIcon size={32} /> Configurações do Sistema
         </h1>
       </div>
 
-      <div data-ui="tabs" className="flex flex-wrap gap-2 mb-8 bg-zinc-900/50 p-1 rounded-xl w-fit border border-zinc-800">
+      <div data-tb-tour="admin.ajustes.abas" data-ui="tabs" className="flex flex-wrap gap-2 mb-8 bg-zinc-900/50 p-1 rounded-xl w-fit border border-zinc-800">
         {['FINANCIAL', 'GOALS', 'AUTOMATION', 'INTEGRATION', 'BRANDING', 'TEMA', 'PAYMENTS', 'GEOFENCING'].map((tab) => (
           <button
             key={tab}

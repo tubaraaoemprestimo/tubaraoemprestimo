@@ -331,7 +331,7 @@ export const ImportContacts: React.FC = () => {
     const pendingCount = contacts.filter(c => c.status === 'pending').length;
 
     return (
-        <div data-ui="module" className="p-4 md:p-8 bg-black min-h-screen text-white">
+        <div data-tb-ctx={`admin.importar.${contacts.length > 0 ? 'revisao' : activeTab}`} data-ui="module" className="p-4 md:p-8 bg-black min-h-screen text-white">
             {/* Header */}
             <div data-ui="page-heading" className="flex items-center gap-4 mb-8">
                 <button onClick={() => navigate('/admin/customers')} className="text-zinc-400 hover:text-white transition-colors">
@@ -344,7 +344,7 @@ export const ImportContacts: React.FC = () => {
             </div>
 
             {/* Tabs */}
-            <div className="flex gap-2 mb-6 overflow-x-auto pb-2">
+            <div data-tb-tour="admin.importar.origens" className="flex gap-2 mb-6 overflow-x-auto pb-2">
                 <button
                     onClick={() => { setActiveTab('vcf'); clearAll(); }}
                     className={`flex items-center gap-2 px-4 py-3 rounded-xl transition-all ${activeTab === 'vcf' ? 'bg-[#D4AF37] text-black font-bold' : 'bg-zinc-900 border border-zinc-800 text-zinc-400 hover:border-zinc-600'}`}
@@ -366,7 +366,7 @@ export const ImportContacts: React.FC = () => {
             </div>
 
             {/* Content Area */}
-            <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6 mb-6">
+            <div data-tb-tour="admin.importar.conteudo" className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6 mb-6">
                 {/* VCF Tab */}
                 {activeTab === 'vcf' && contacts.length === 0 && (
                     <div className="text-center py-12">
@@ -424,7 +424,7 @@ export const ImportContacts: React.FC = () => {
                 {contacts.length > 0 && (
                     <div>
                         {/* Toolbar */}
-                        <div className="flex flex-wrap items-center justify-between gap-4 mb-4 pb-4 border-b border-zinc-800">
+                        <div data-tb-tour="admin.importar.selecao" className="flex flex-wrap items-center justify-between gap-4 mb-4 pb-4 border-b border-zinc-800">
                             <div className="flex items-center gap-4">
                                 <label className="flex items-center gap-2 cursor-pointer">
                                     <input

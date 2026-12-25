@@ -286,12 +286,12 @@ export const DocumentsPage: React.FC = () => {
     };
 
     return (
-        <div data-ui="module" className="p-4 md:p-8 bg-black min-h-screen text-white pb-32">
+        <div data-tb-ctx={`admin.documentos.${activeTab}`} data-ui="module" className="p-4 md:p-8 bg-black min-h-screen text-white pb-32">
             <div data-ui="page-heading" className="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4">
                 <h1 className="text-3xl font-bold text-[#D4AF37] flex items-center gap-2">
                     <FileText size={32} /> Gerador de Documentos
                 </h1>
-                <div className="flex gap-2">
+                <div data-tb-tour="admin.documentos.acoes" className="flex gap-2">
                     <Button variant="secondary" onClick={() => setIsTemplateModalOpen(true)}>
                         <Plus size={18} /> Novo Template
                     </Button>
@@ -302,7 +302,7 @@ export const DocumentsPage: React.FC = () => {
             </div>
 
             {/* Stats */}
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+            <div data-tb-tour="admin.documentos.totais" className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
                 <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-4">
                     <p className="text-zinc-400 text-sm">Total Contratos</p>
                     <p className="text-2xl font-bold text-[#D4AF37]">{documents.length}</p>
@@ -322,7 +322,7 @@ export const DocumentsPage: React.FC = () => {
             </div>
 
             {/* Tabs */}
-            <div className="flex gap-2 mb-6 bg-zinc-900/50 p-1 rounded-xl w-fit border border-zinc-800">
+            <div data-tb-tour="admin.documentos.abas" className="flex gap-2 mb-6 bg-zinc-900/50 p-1 rounded-xl w-fit border border-zinc-800">
                 {(['contracts', 'receipts', 'declarations', 'templates'] as const).map(tab => (
                     <button
                         key={tab}
@@ -336,7 +336,7 @@ export const DocumentsPage: React.FC = () => {
             </div>
 
             {/* Search */}
-            <div className="flex gap-4 mb-6">
+            <div data-tb-tour="admin.documentos.busca" className="flex gap-4 mb-6">
                 <div className="relative flex-1 max-w-md">
                     <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500" size={20} />
                     <input
@@ -351,7 +351,7 @@ export const DocumentsPage: React.FC = () => {
 
             {/* Contracts Tab */}
             {activeTab === 'contracts' && (
-                <div className="space-y-4">
+                <div data-tb-tour="admin.documentos.lista" className="space-y-4">
                     {filteredDocuments.length === 0 ? (
                         <div className="text-center py-16 bg-zinc-900 border border-zinc-800 rounded-2xl">
                             <FileCheck size={64} className="mx-auto mb-4 text-zinc-600" />
@@ -427,7 +427,7 @@ export const DocumentsPage: React.FC = () => {
 
             {/* Templates Tab */}
             {activeTab === 'templates' && (
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                <div data-tb-tour="admin.documentos.lista" className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                     {templates.map(template => (
                         <div key={template.id} className="bg-zinc-900 border border-zinc-800 rounded-xl p-6 hover:border-[#D4AF37]/50 transition-colors">
                             <div className="flex justify-between items-start mb-4">
@@ -483,7 +483,7 @@ export const DocumentsPage: React.FC = () => {
 
             {/* Receipts Tab */}
             {activeTab === 'receipts' && (
-                <div className="space-y-4">
+                <div data-tb-tour="admin.documentos.lista" className="space-y-4">
                     <div className="flex justify-end mb-4">
                         <Button onClick={() => setIsReceiptModalOpen(true)}>
                             <ReceiptIcon size={18} /> Gerar Recibo
@@ -551,7 +551,7 @@ export const DocumentsPage: React.FC = () => {
 
             {/* Declarations Tab */}
             {activeTab === 'declarations' && (
-                <div className="space-y-4">
+                <div data-tb-tour="admin.documentos.lista" className="space-y-4">
                     <div className="flex justify-end mb-4">
                         <Button onClick={() => setIsDeclarationModalOpen(true)}>
                             <Award size={18} /> Gerar Quitação

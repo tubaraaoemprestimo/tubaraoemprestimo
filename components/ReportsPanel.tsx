@@ -93,7 +93,7 @@ export const ReportsPanel: React.FC = () => {
             </div>
 
             {/* Reports Grid */}
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div data-tb-tour="admin.analises.relatorios" className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                 {reports.map((report) => {
                     const Icon = report.icon;
                     const isLoadingExcel = loading === `${report.id}-excel`;

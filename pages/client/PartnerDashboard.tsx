@@ -113,7 +113,7 @@ export const PartnerDashboard: React.FC = () => {
 
     if (!data) {
         return (
-            <div className="min-h-screen bg-black text-white flex items-center justify-center p-6">
+            <div data-tb-ctx="cliente.parceiro.sem-vinculo" className="min-h-screen bg-black text-white flex items-center justify-center p-6">
                 <div className="text-center max-w-md">
                     <Handshake size={64} className="mx-auto text-zinc-700 mb-4" />
                     <h2 className="text-xl font-bold mb-2">Área do Parceiro</h2>
@@ -126,7 +126,7 @@ export const PartnerDashboard: React.FC = () => {
     }
 
     return (
-        <div className="min-h-screen bg-black text-white font-sans pb-20">
+        <div data-tb-ctx="cliente.parceiro.painel" className="min-h-screen bg-black text-white font-sans pb-20">
             {/* Header */}
             <div className="bg-gradient-to-br from-[#D4AF37]/20 via-zinc-950 to-black border-b border-[#D4AF37]/20 p-6">
                 <div className="flex items-center gap-3 mb-3">
@@ -170,7 +170,7 @@ export const PartnerDashboard: React.FC = () => {
                 </div>
 
                 {/* Stats Grid */}
-                <div className="grid grid-cols-2 gap-4">
+                <div data-tb-tour="cliente.parceiro.totais" className="grid grid-cols-2 gap-4">
                     <div className="bg-gradient-to-br from-emerald-900/30 to-zinc-900 border border-emerald-700/30 rounded-2xl p-4">
                         <DollarSign size={24} className="text-emerald-400 mb-2" />
                         <p className="text-2xl font-bold text-emerald-400">R$ {(data.totalEarned || 0).toLocaleString()}</p>
@@ -194,7 +194,7 @@ export const PartnerDashboard: React.FC = () => {
                 </div>
 
                 {/* Commission Rules */}
-                <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-5">
+                <div data-tb-tour="cliente.parceiro.tabela" className="bg-zinc-900 border border-zinc-800 rounded-2xl p-5">
                     <h3 className="font-bold text-sm text-[#D4AF37] uppercase tracking-wide mb-4 flex items-center gap-2">
                         <Award size={16} /> Tabela de Comissões
                     </h3>
@@ -233,7 +233,7 @@ export const PartnerDashboard: React.FC = () => {
                 </div>
 
                 {/* Recent Commissions */}
-                <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-5">
+                <div data-tb-tour="cliente.parceiro.comissoes" className="bg-zinc-900 border border-zinc-800 rounded-2xl p-5">
                     <h3 className="font-bold text-sm text-[#D4AF37] uppercase tracking-wide mb-4 flex items-center gap-2">
                         <Wallet size={16} /> Comissões Recentes
                     </h3>
@@ -298,7 +298,7 @@ export const PartnerDashboard: React.FC = () => {
                 )}
 
                 {/* Bonus Rules */}
-                <div className="bg-zinc-900/50 border border-zinc-800 rounded-2xl p-5">
+                <div data-tb-tour="cliente.parceiro.metas" className="bg-zinc-900/50 border border-zinc-800 rounded-2xl p-5">
                     <h3 className="font-bold text-sm text-zinc-400 uppercase tracking-wide mb-3 flex items-center gap-2">
                         <Star size={16} /> Metas Mensais
                     </h3>

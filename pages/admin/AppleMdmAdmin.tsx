@@ -24,7 +24,7 @@ const daysUntil = (iso: string) => Math.ceil((new Date(iso).getTime() - Date.now
 const StatusPanel: React.FC<{ status: MdmStatus }> = ({ status: s }) => {
     const certDays = s.pushCert ? daysUntil(s.pushCert.notAfter) : null;
     return (
-        <section className={`${cardCls} grid sm:grid-cols-2 lg:grid-cols-4 gap-4`} aria-label="Status do MDM">
+        <section data-tb-tour="admin.mdm.situacao" className={`${cardCls} grid sm:grid-cols-2 lg:grid-cols-4 gap-4`} aria-label="Status do MDM">
             <div>
                 <p className="text-xs text-zinc-400 mb-1">Adaptador</p>
                 {s.adapter === 'mock'
@@ -70,7 +70,7 @@ const EnrollPanel: React.FC = () => {
         finally { setBusy(null); }
     };
     return (
-        <section className={`${cardCls} space-y-3`} aria-label="Inscrever aparelho">
+        <section data-tb-tour="admin.mdm.inscricao" className={`${cardCls} space-y-3`} aria-label="Inscrever aparelho">
             <h2 className="text-lg font-bold">Inscrever iPhone de funcionário</h2>
             <div className="flex flex-wrap gap-2">
                 <Button size="sm" variant="gold" isLoading={busy === 'e'} onClick={() => get('e', 'enrollment')}><Download size={14} aria-hidden="true" /> Perfil de inscrição</Button>
@@ -302,7 +302,7 @@ export const AppleMdmAdmin: React.FC = () => {
                     <StatusPanel status={status} />
                     <EnrollPanel />
                     <div className="grid lg:grid-cols-[2fr_3fr] gap-4">
-                        <section className={cardCls} aria-label="Dispositivos">
+                        <section data-tb-tour="admin.mdm.dispositivos" className={cardCls} aria-label="Dispositivos">
                             <h2 className="text-lg font-bold mb-3">Dispositivos</h2>
                             {!devices.length ? <p className="text-sm text-zinc-500">Nenhum dispositivo registrado.</p> : (
                                 <ul className="space-y-2">{devices.map(d => (

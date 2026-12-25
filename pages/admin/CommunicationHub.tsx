@@ -371,7 +371,7 @@ export const CommunicationHub: React.FC = () => {
     };
 
     return (
-        <div data-ui="module" className="p-4 md:p-8 bg-black min-h-screen text-white pb-32">
+        <div data-tb-ctx={`admin.comunicacao.${activeTab}`} data-ui="module" className="p-4 md:p-8 bg-black min-h-screen text-white pb-32">
             {/* Header */}
             <div data-ui="page-heading" className="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4">
                 <div>
@@ -420,7 +420,7 @@ export const CommunicationHub: React.FC = () => {
             </div>
 
             {/* Tabs */}
-            <div data-ui="tabs" className="flex gap-2 mb-6 overflow-x-auto pb-2">
+            <div data-tb-tour="admin.comunicacao.abas" data-ui="tabs" className="flex gap-2 mb-6 overflow-x-auto pb-2">
                 {tabs.map(tab => (
                     <button
                         key={tab.id}
@@ -460,7 +460,7 @@ export const CommunicationHub: React.FC = () => {
                         </Button>
                     </div>
 
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    <div data-tb-tour="admin.comunicacao.modelos" className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                         {templates.filter(t => t.name.toLowerCase().includes(searchTerm.toLowerCase())).map(template => (
                             <div key={template.id} className="bg-zinc-900 border border-zinc-800 rounded-xl p-4 hover:border-[#D4AF37]/50 transition-colors">
                                 <div className="flex justify-between items-start mb-3">
@@ -513,7 +513,7 @@ export const CommunicationHub: React.FC = () => {
         </div>
       </div>
 
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div data-tb-tour="admin.comunicacao.campanhas" className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         {campaigns.map(campaign => (
                             <div key={campaign.id} className="bg-zinc-900 border border-zinc-800 rounded-xl p-6">
                                 <div className="flex justify-between items-start mb-4">
@@ -557,7 +557,7 @@ export const CommunicationHub: React.FC = () => {
                     </div>
 
                     {/* Cupons */}
-                    <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-6">
+                    <div data-tb-tour="admin.comunicacao.cupons" className="bg-zinc-900 border border-zinc-800 rounded-xl p-6">
                         <h3 className="font-bold text-white mb-4 flex items-center gap-2">
                             <Percent size={20} className="text-[#D4AF37]" /> Cupons de Desconto
                         </h3>
@@ -618,7 +618,7 @@ export const CommunicationHub: React.FC = () => {
                         </Button>
                     </div>
 
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    <div data-tb-tour="admin.comunicacao.status" className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                         {scheduledStatus.map(status => (
                             <div key={status.id} className="bg-zinc-900 border border-zinc-800 rounded-xl overflow-hidden">
                                 <div className="aspect-video bg-black">
@@ -664,7 +664,7 @@ export const CommunicationHub: React.FC = () => {
             {activeTab === 'referrals' && (
                 <div className="space-y-6">
                     {/* Stats */}
-                    <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                    <div data-tb-tour="admin.comunicacao.indicacoes" className="grid grid-cols-2 md:grid-cols-4 gap-4">
                         <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-4">
                             <p className="text-zinc-400 text-sm">Total Indicações</p>
                             <p className="text-2xl font-bold text-white">{referrals.length}</p>
@@ -686,7 +686,7 @@ export const CommunicationHub: React.FC = () => {
                     </div>
 
                     {/* List */}
-                    <div className="bg-zinc-900 border border-zinc-800 rounded-xl overflow-hidden">
+                    <div data-tb-tour="admin.comunicacao.registros" className="bg-zinc-900 border border-zinc-800 rounded-xl overflow-hidden">
                         <table className="w-full">
                             <thead className="bg-zinc-950 border-b border-zinc-800">
                                 <tr>

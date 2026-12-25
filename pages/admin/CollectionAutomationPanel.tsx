@@ -231,7 +231,7 @@ export function CollectionAutomationPanel() {
           </div>
 
           {/* Info Cards */}
-          <div data-ui="totals" className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+          <div data-tb-tour="admin.reguas.execucao" data-ui="totals" className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
             <div className="bg-zinc-900 rounded-xl p-4">
               <div className="flex items-center gap-3 mb-2">
                 <Clock className="w-5 h-5 text-[#D4AF37]" />
@@ -279,7 +279,7 @@ export function CollectionAutomationPanel() {
         </div>
 
         {/* Rules Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div data-tb-tour="admin.reguas.etapas" className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {rules.map((rule) => {
             const statValue = getStatValue(rule.id);
 

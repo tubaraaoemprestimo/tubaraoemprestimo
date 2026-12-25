@@ -191,7 +191,7 @@ export const AnalyticsHub: React.FC = () => {
     ] as const;
 
     return (
-        <div data-ui="module" className="p-4 md:p-8 bg-black min-h-screen text-white pb-32">
+        <div data-tb-ctx={`admin.analises.${activeTab}`} data-ui="module" className="p-4 md:p-8 bg-black min-h-screen text-white pb-32">
             {/* Header */}
             <div data-ui="page-heading" className="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4">
                 <div>
@@ -240,7 +240,7 @@ export const AnalyticsHub: React.FC = () => {
             </div>
 
             {/* Tabs */}
-            <div data-ui="tabs" className="flex gap-2 mb-6 overflow-x-auto pb-2">
+            <div data-tb-tour="admin.analises.abas" data-ui="tabs" className="flex gap-2 mb-6 overflow-x-auto pb-2">
                 {tabs.map(tab => (
                     <button
                         key={tab.id}
@@ -270,7 +270,7 @@ export const AnalyticsHub: React.FC = () => {
             {activeTab === 'audit' && (
                 <div className="space-y-6">
                     <div className="flex flex-wrap gap-4 items-center justify-between">
-                        <div className="flex gap-2 flex-wrap">
+                        <div data-tb-tour="admin.analises.eventos" className="flex gap-2 flex-wrap">
                             {['all', 'CREATE', 'UPDATE', 'DELETE', 'APPROVE', 'REJECT', 'LOGIN'].map(action => (
                                 <button
                                     key={action}
@@ -304,7 +304,7 @@ export const AnalyticsHub: React.FC = () => {
                         </div>
                     </div>
 
-                    <div className="bg-zinc-900 border border-zinc-800 rounded-2xl overflow-hidden">
+                    <div data-tb-tour="admin.analises.registros" className="bg-zinc-900 border border-zinc-800 rounded-2xl overflow-hidden">
                         <div data-ui="table" aria-label="Tabela com rolagem horizontal" className="overflow-x-auto">
                             <table className="w-full">
                                 <thead className="bg-zinc-950 border-b border-zinc-800">
@@ -352,7 +352,7 @@ export const AnalyticsHub: React.FC = () => {
             {/* Geolocation Tab */}
             {activeTab === 'geo' && (
                 <div className="space-y-6">
-                    <div className="flex justify-between items-center">
+                    <div data-tb-tour="admin.analises.busca" className="flex justify-between items-center">
                         <div className="relative flex-1 max-w-md">
                             <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500" />
                             <input
@@ -423,7 +423,7 @@ export const AnalyticsHub: React.FC = () => {
             {activeTab === 'openfinance' && (
                 <div className="space-y-6">
                     {/* Customer Selection */}
-                    <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6">
+                    <div data-tb-tour="admin.analises.cliente" className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6">
                         <h3 className="text-lg font-bold text-white mb-4 flex items-center gap-2">
                             <Users size={20} className="text-[#D4AF37]" /> Selecionar Cliente para Análise
                         </h3>

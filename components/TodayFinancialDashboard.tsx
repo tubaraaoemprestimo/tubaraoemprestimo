@@ -104,7 +104,7 @@ export const TodayFinancialDashboard: React.FC = () => {
       </div>
 
       {/* KPI Cards */}
-      <div data-ui="today-metrics" className="grid grid-cols-2 md:grid-cols-4 gap-3">
+      <div data-tb-tour="admin.painel.cartoes" data-ui="today-metrics" className="grid grid-cols-2 md:grid-cols-4 gap-3">
         <div data-ui="today-charge" className="bg-yellow-900/20 border border-yellow-700/40 rounded-xl p-4">
           <div className="flex items-center gap-2 mb-2">
             <DollarSign size={18} className="text-yellow-400" />
@@ -175,7 +175,7 @@ export const TodayFinancialDashboard: React.FC = () => {
 
       {/* Em Atraso */}
       {(summary.loansInDefault ?? []).length > 0 && (
-        <div>
+        <div data-tb-tour="admin.painel.atrasos">
           <h3 className="text-sm font-bold text-red-400 mb-3 flex items-center gap-2">
             <AlertTriangle size={14} /> Contratos em Atraso
           </h3>

@@ -31,7 +31,7 @@ export const BottomNav: React.FC = () => {
   );
 
   return (
-    <div data-ui="bottom-nav" className="fixed bottom-0 left-0 w-full h-20 bg-black/95 backdrop-blur-xl border-t border-zinc-800 z-40 md:hidden pb-safe">
+    <div data-tb-tour="cliente.navegacao" data-ui="bottom-nav" className="fixed bottom-0 left-0 w-full h-20 bg-black/95 backdrop-blur-xl border-t border-zinc-800 z-40 md:hidden pb-safe">
       <div className="flex justify-around items-center h-full max-w-md mx-auto px-2">
         <NavItem path="/client/dashboard" icon={LayoutDashboard} label="Início" />
         <NavItem path="/client/contracts" icon={FileText} label="Contratos" />

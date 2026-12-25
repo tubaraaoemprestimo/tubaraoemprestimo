@@ -1853,7 +1853,7 @@ export const Wizard: React.FC = () => {
   if (!settings) return null;
 
   return (
-    <div className="min-h-screen bg-black text-white font-sans pb-32">
+    <div data-tb-ctx={`cliente.solicitar.${currentStep === 1 || !profileType ? 'servico' : `${profileType}.${currentStep}`}`} className="min-h-screen bg-black text-white font-sans pb-32">
       {/* Header */}
       <div
         className="sticky top-0 z-30 bg-black/80 backdrop-blur-md border-b border-zinc-900 px-4 pb-4 flex items-center justify-between"
@@ -1871,7 +1871,7 @@ export const Wizard: React.FC = () => {
 
       <div className="max-w-xl mx-auto px-4 pt-6">
         {/* Progress */}
-        <div ref={stepTopRef} className="mb-6">
+        <div data-tb-tour="cliente.solicitar.progresso" ref={stepTopRef} className="mb-6">
           {/* Título do step atual */}
           <div className="text-center mb-4">
             <p className="text-xs text-zinc-500 uppercase tracking-widest mb-1">Etapa {currentStep} de {steps.length}</p>

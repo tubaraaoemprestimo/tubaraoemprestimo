@@ -61,8 +61,8 @@ export function CollectionRulesPanel() {
   const willSend = scheduled.filter(s => s.status === 'PROGRAMADA').length;
 
   return (
-    <section className="space-y-4" aria-label="Configuração da régua">
-      <div data-ui="tabs" className="flex gap-2 overflow-x-auto" role="tablist">
+    <section data-tb-ctx={`admin.reguas.${tab}`} className="space-y-4" aria-label="Configuração da régua">
+      <div data-tb-tour="admin.reguas.abas" data-ui="tabs" className="flex gap-2 overflow-x-auto" role="tablist">
         {([['config', 'Configuração', Settings], ['scheduled', `Programadas (${willSend})`, CalendarClock], ['history', 'Enviadas e falhas', Send]] as const).map(([k, label, Icon]) => (
           <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={`${btn} shrink-0 ${tab === k ? 'bg-[#D4AF37] text-black' : 'bg-zinc-800 text-zinc-200'}`}><Icon size={16} /> {label}</button>
         ))}
@@ -70,13 +70,13 @@ export function CollectionRulesPanel() {
       {msg && <p role="status" className="text-sm text-green-300">{msg}</p>}
 
       {tab === 'config' && (
-        <div className={`${card} space-y-4`}>
+        <div data-tb-tour="admin.reguas.config" className={`${card} space-y-4`}>
           <label className="flex items-center justify-between gap-3">
             <span><b>Régua automática</b><span className="block text-sm text-zinc-400">Desligada: nenhuma mensagem automática sai (multas e juros continuam sendo calculados).</span></span>
             <input type="checkbox" className="w-6 h-6" checked={rules.enabled} onChange={e => setRules({ ...rules, enabled: e.target.checked })} aria-label="Régua automática ligada" />
           </label>
           {!waConnected && <p className="flex items-center gap-2 text-sm text-amber-300"><AlertTriangle size={16} /> WhatsApp desconectado: lembretes saem só por e-mail/app.</p>}
-          <div>
+          <div data-tb-tour="admin.reguas.lembretes">
             <b>Lembretes antes do vencimento</b>
             <div className="flex flex-wrap gap-2 mt-2">
               {CHOICES.map(d => (
@@ -109,7 +109,7 @@ export function CollectionRulesPanel() {
       )}
 
       {tab === 'scheduled' && (
-        <div className={`${card} space-y-2`}>
+        <div data-tb-tour="admin.reguas.fila" className={`${card} space-y-2`}>
           <p className="text-sm text-zinc-400">Próximos 7 dias. Atrasos não aparecem aqui (dependem do pagamento até lá).</p>
           {scheduled.length === 0 && <p className="text-zinc-500 text-sm">Nada programado.</p>}
           {scheduled.map((s, i) => (
@@ -122,7 +122,7 @@ export function CollectionRulesPanel() {
       )}
 
       {tab === 'history' && (
-        <div className={`${card} space-y-2`}>
+        <div data-tb-tour="admin.reguas.envios" className={`${card} space-y-2`}>
           <div className="flex gap-2">
             {[['', `Todas`], ['SENT', `Enviadas (${dispatches.byStatus.SENT || 0})`], ['FAILED', `Falhas (${dispatches.byStatus.FAILED || 0})`]].map(([k, l]) => (
               <button key={k} onClick={() => setDispFilter(k)} aria-pressed={dispFilter === k} className={`${btn} text-sm ${dispFilter === k ? 'bg-[#D4AF37] text-black' : 'bg-zinc-800'}`}>{l}</button>
