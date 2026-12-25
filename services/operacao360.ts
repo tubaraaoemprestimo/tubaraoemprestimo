@@ -19,6 +19,7 @@ export function definirCapacidades(c?: Partial<Capacidades> | null) {
   capacidades = n; avisar();
 }
 export const useCapacidades = () => useSyncExternalStore(assinar, () => capacidades);
+export const temCapacidade = (k: keyof Capacidades) => capacidades[k];
 
 // ───────── Tipos ─────────
 export type Credito = { tipo: string; id: string; valorCentavos: number; em: string; origem: string; vinculo: 'RECORRENCIA' | 'CONTRATO'; usadoEmOutra: boolean };

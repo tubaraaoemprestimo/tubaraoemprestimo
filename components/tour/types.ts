@@ -1,5 +1,8 @@
 export type TourArea = 'acesso' | 'cliente' | 'admin';
 
+/** Parte da Operação 360 que o servidor precisa ter liberado para esta pessoa. */
+export type Recurso = 'cliente' | 'promessas' | 'central';
+
 export interface TourStep {
   /** Identificador estável dentro do guia. Não reutilizar para outro assunto. */
   id: string;
@@ -13,6 +16,8 @@ export interface TourStep {
   required?: boolean;
   /** Não deslocar a página até a região (listas com leitura ou carregamento próprio). */
   keepScroll?: boolean;
+  /** Só existe para quem tem uma destas partes liberada, inclusive na leitura e na busca. */
+  recurso?: Recurso[];
 }
 
 /** Orientação de uma janela da tela, lida fora dela para não cobrir confirmação, câmera ou assinatura. */
@@ -20,6 +25,7 @@ export interface TourWindow {
   id: string;
   title: string;
   text: string;
+  recurso?: Recurso[];
 }
 
 export interface TourGuide {
@@ -39,6 +45,7 @@ export interface TourGuide {
   overview?: boolean;
   /** Só aparece no índice depois que a própria tela confirmou o acesso da pessoa. */
   onlyInContext?: boolean;
+  recurso?: Recurso[];
 }
 
 export type GuideStatus = 'paused' | 'skipped' | 'done';

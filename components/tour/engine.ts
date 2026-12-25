@@ -1,4 +1,4 @@
-import type { TourGuide, TourStep } from './types';
+import type { Recurso, TourGuide, TourStep } from './types';
 
 // Máquina de estados pura da visita. Não conhece DOM, rota, armazenamento nem a aplicação.
 
@@ -45,6 +45,13 @@ export function visitReducer(state: VisitState, action: VisitAction): VisitState
     case 'FINISH': return state.index === state.steps.length - 1 ? { ...state, phase: 'done' } : state;
     default: return state;
   }
+}
+
+/** Tira guia, passo e janela de uma parte que a pessoa não tem. Vale para início, índice, busca e leitura. */
+export function guiasPermitidos(guides: TourGuide[], tem: (r: Recurso) => boolean): TourGuide[] {
+  const ok = (x: { recurso?: Recurso[] }) => !x.recurso || x.recurso.some(tem);
+  return guides.filter(ok).map(g => (g.steps.every(ok) && (g.windows ?? []).every(ok) ? g
+    : { ...g, steps: g.steps.filter(ok), ...(g.windows ? { windows: g.windows.filter(ok) } : {}) }));
 }
 
 /** Passos que valem agora. `has` informa se a região está visível no contexto autorizado. */

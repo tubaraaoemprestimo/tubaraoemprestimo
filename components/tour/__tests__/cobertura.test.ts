@@ -7,6 +7,7 @@ import { ROUTE_CONTEXT } from '../context';
 import { GUIDES as ACESSO } from '../catalog/acesso';
 import { GUIDES as ADMIN } from '../catalog/admin';
 import { GUIDES as CLIENTE } from '../catalog/cliente';
+import { guiasPermitidos } from '../engine';
 
 // Cruza o código real com o catálogo. Aba, etapa, rota ou janela nova sem guia faz este teste falhar.
 
@@ -318,4 +319,23 @@ test('catálogo do administrador não chega ao pacote do cliente', () => {
   const s = ['TourRoot', 'TourHelp', 'TourVisit', 'TourHelpButton', 'store'].map(f => fs.readFileSync(path.join(root, 'components/tour', `${f}.ts${f === 'store' ? '' : 'x'}`), 'utf8')).join('\n');
   assert.doesNotMatch(s, /from '\.\/catalog/);
   assert.match(s, /import\('\.\/catalog\/admin'\)/);
+});
+
+test('quem não tem a Operação 360 não vê guia, passo nem janela dela, nem pelo texto', () => {
+  const texto = (g: unknown) => JSON.stringify(g);
+  const nada = guiasPermitidos(ALL, () => false);
+  assert.ok(!nada.some(g => ['admin.central-dia', 'admin.conversas-360'].includes(g.id)));
+  assert.doesNotMatch(texto(nada), /Cliente 360|Central do dia|Registrar (e acompanhar|uma) promessa/);
+  assert.equal(nada.length, ALL.length - 2);
+  assert.ok(nada.every(g => g.steps.length), 'nenhum guia fica sem passo');
+  assert.deepEqual(guiasPermitidos(ALL, () => true), ALL);
+});
+
+test('cada parte libera só o que é dela', () => {
+  const de = (k: string) => guiasPermitidos(ADMIN, r => r === k), passos = (gs: typeof ADMIN, id: string) => gs.find(g => g.id === id)?.steps.map(s => s.id);
+  assert.deepEqual(passos(de('promessas'), 'admin.conversas-360'), ['identidade', 'promessa']);
+  assert.deepEqual(passos(de('cliente'), 'admin.conversas-360'), ['ficha', 'identidade']);
+  assert.deepEqual(passos(de('central'), 'admin.central-dia'), ['filtros', 'cartoes', 'lista']);
+  assert.equal(passos(de('central'), 'admin.conversas-360'), undefined);
+  assert.equal(passos(de('whatsapp'), 'admin.central-dia'), undefined);
 });

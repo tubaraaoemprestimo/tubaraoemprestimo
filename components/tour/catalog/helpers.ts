@@ -12,4 +12,4 @@ export const when = (target: string, id: string, title: string, text: string, ex
 export const must = (target: string, id: string, title: string, text: string, extra: Partial<TourStep> = {}): TourStep =>
   ({ id, title, text, target, required: true, ...extra });
 
-export const win = (id: string, title: string, text: string): TourWindow => ({ id, title, text });
+export const win = (id: string, title: string, text: string, extra: Partial<TourWindow> = {}): TourWindow => ({ id, title, text, ...extra });

@@ -3,8 +3,8 @@ import { must, step, when, win } from './helpers';
 
 const base = { version: 1, area: 'admin' as const };
 
-const guide = (id: string, module: string, name: string, path: string, contexts: string[], steps: TourStep[], windows?: TourWindow[]): TourGuide =>
-  ({ ...base, id, module, name, path, contexts, steps, ...(windows ? { windows } : {}) });
+const guide = (id: string, module: string, name: string, path: string, contexts: string[], steps: TourStep[], windows?: TourWindow[], extra: Partial<TourGuide> = {}): TourGuide =>
+  ({ ...base, id, module, name, path, contexts, steps, ...(windows ? { windows } : {}), ...extra });
 
 const ABERTURA: TourGuide[] = [
   {
@@ -24,7 +24,7 @@ const ABERTURA: TourGuide[] = [
     when('admin.painel.atrasos', 'atrasos', 'Contratos em atraso', 'A lista ajuda a priorizar contatos. O botão de cobrança de cada linha envia mensagem de verdade ao cliente.'),
     when('admin.painel.solicitacoes', 'solicitacoes', 'Pedidos recentes', 'Confira tipo, valor e situação. Abrir um pedido mostra a análise completa.'),
     when('admin.painel.graficos', 'graficos', 'Volume e clientes novos', 'Use os eixos para saber o mês e a unidade. Os dois gráficos medem coisas diferentes.'),
-    when('admin.painel.central', 'central', 'Central do dia', 'Abre as filas de trabalho em uma tela própria. O painel continua aqui e você volta por um botão.'),
+    when('admin.painel.central', 'central', 'Central do dia', 'Abre as filas de trabalho em uma tela própria. O painel continua aqui e você volta por um botão.', { recurso: ['central'] }),
   ], [
     win('analise', 'Análise da solicitação', 'Reúne documentos e dados do pedido. Aprovar pode liberar saldo ao cliente e reprovar encerra o pedido. Confira tudo antes de usar esses botões.'),
     win('imagem', 'Visualizador de documentos', 'Abre a foto ou o PDF em tela cheia, com ampliação. Feche para voltar à análise.'),
@@ -40,16 +40,16 @@ const ABERTURA: TourGuide[] = [
     when('admin.painel.tendencias', 'tendencias', 'Volume e projeção', 'O primeiro gráfico mostra valores já registrados. A projeção vem das metas definidas em Configurações.'),
     when('admin.painel.funil', 'funil', 'Funil, situação e clientes', 'O funil mostra quantos pedidos avançam em cada etapa. Os outros quadros separam contratos por situação e o crescimento da base.'),
     when('admin.painel.metas', 'metas', 'Meta e realizado', 'Compare o alcançado com a meta do mês. As metas são definidas em Configurações, aba Metas.'),
-    when('admin.painel.central', 'central', 'Central do dia', 'Abre as filas de trabalho em uma tela própria. O painel continua aqui e você volta por um botão.'),
+    when('admin.painel.central', 'central', 'Central do dia', 'Abre as filas de trabalho em uma tela própria. O painel continua aqui e você volta por um botão.', { recurso: ['central'] }),
   ]),
   guide('admin.central-dia', 'Principal', 'Central do dia', 'Menu, Dashboard, botão Central do dia', ['admin.painel.central'], [
     must('admin.central.filtros', 'filtros', 'Dia, pessoa e busca', 'Abre em Hoje. Minha fila mostra o que está com você e Equipe mostra tudo. Filas marcadas “agora” não mudam com a data.'),
-    must('admin.central.cartoes', 'cartoes', 'Cada cartão conta uma coisa', 'Toque para ver a lista exata daquele número. Em “O que conta” está o critério. Conversas, parcelas e promessas nunca são somadas.'),
+    must('admin.central.cartoes', 'cartoes', 'Cada cartão conta uma coisa', 'Toque para ver a lista exata daquele número. Em “O que conta” está o critério. Conversas, parcelas e compromissos nunca são somados.'),
     when('admin.central.lista', 'lista', 'Abra no lugar certo', 'Cada linha leva à conversa, à ficha ou ao módulo original. Abrir um item não envia mensagem, não cobra e não troca o atendente.'),
-    step('promessas', 'Promessa não é pagamento', 'O valor prometido fica separado do previsto e do recebido. Prazo vencido vai para conferência e ninguém é marcado sozinho.'),
+    step('promessas', 'Promessa não é pagamento', 'O valor prometido fica separado do previsto e do recebido. Prazo vencido vai para conferência e ninguém é marcado sozinho.', undefined, { recurso: ['promessas'] }),
   ], [
-    win('promessa', 'Registrar e acompanhar promessa', 'Escolha contrato, recorrência, valor, data e responsável. O registro acompanha o combinado. A cobrança e o vencimento continuam como estão.'),
-  ]),
+    win('promessa', 'Registrar e acompanhar promessa', 'Escolha contrato, recorrência, valor, data e responsável. O registro acompanha o combinado. A cobrança e o vencimento continuam como estão.', { recurso: ['promessas'] }),
+  ], { recurso: ['central'] }),
 ];
 
 const CADASTROS: TourGuide[] = [
@@ -428,12 +428,12 @@ const IA: TourGuide[] = [
     win('teste', 'Recursos em teste', 'Alguns números têm um painel de testes técnicos. Use só se souber qual conexão está ativa.'),
   ]),
   guide('admin.conversas-360', 'Central de IA', 'Cliente 360 e promessas na conversa', 'Menu, Central de IA, Conversas, com uma conversa aberta', ['admin.ia.conversations.atendimento-360'], [
-    when('admin.cliente360', 'ficha', 'Cliente 360', 'Reúne contratos, atrasos, pagamentos confirmados e promessas. É consulta: nada aqui recalcula, cobra ou dá baixa.', { keepScroll: true }),
+    when('admin.cliente360', 'ficha', 'Cliente 360', 'Reúne contratos, atrasos, pagamentos confirmados e promessas. É consulta: nada aqui recalcula, cobra ou dá baixa.', { keepScroll: true, recurso: ['cliente'] }),
     step('identidade', 'Confirme quem é', 'Sem vínculo, escolha o cadastro e confira os quatro últimos números do CPF com o cliente. Telefone igual não basta.'),
-    step('promessa', 'Registrar uma promessa', 'Use o botão da ficha ou o calendário ao lado da mensagem. A mensagem sozinha não cria nada: você escolhe contrato, valor e data.'),
+    step('promessa', 'Registrar uma promessa', 'Use o botão da ficha ou o calendário ao lado da mensagem. A mensagem sozinha não cria nada: você escolhe contrato, valor e data.', undefined, { recurso: ['promessas'] }),
   ], [
-    win('promessa', 'Registrar e acompanhar promessa', 'Mostra um resumo antes de salvar. Salvar não envia mensagem ao cliente e não muda contrato, vencimento nem cobrança.'),
-  ]),
+    win('promessa', 'Registrar e acompanhar promessa', 'Mostra um resumo antes de salvar. Salvar não envia mensagem ao cliente e não muda contrato, vencimento nem cobrança.', { recurso: ['promessas'] }),
+  ], { recurso: ['cliente', 'promessas'] }),
   guide('admin.whatsapp', 'Central de IA', 'Central WhatsApp', 'Menu, Central de IA, aba Central WhatsApp', ['admin.ia.inbox-settings'], [
     when('admin.central.historico', 'historico', 'Sincronizar histórico', 'Traz conversas guardadas dos últimos dias. Não envia mensagens.'),
     when('admin.central.atendimento', 'atendimento', 'Regras do atendimento', 'Define para onde vai uma conversa reaberta e se os lembretes pausam durante o atendimento. A mensagem de espera salva ao sair do campo.'),

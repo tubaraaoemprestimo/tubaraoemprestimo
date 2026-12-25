@@ -1,8 +1,9 @@
 import { apiService } from '../../services/apiService';
+import { temCapacidade } from '../../services/operacao360';
 import { CLOSE_SHIELD_MS, INVITE_VERSION, SETTLE_LIMIT_MS, TOUR_ENABLED } from './config';
 import { allowedArea, pickContext } from './context';
 import { appDialogOpen, hasRegion, isBusy, readMarkers, restoreScroll, riskyFieldFocused, type ScrollMemory } from './dom';
-import { eligibleSteps, IDLE, visitReducer, type VisitAction, type VisitState } from './engine';
+import { eligibleSteps, guiasPermitidos, IDLE, visitReducer, type VisitAction, type VisitState } from './engine';
 import { accountKey, emptyPrefs, readPrefs, writePrefs } from './storage';
 import type { GuideStatus, InviteStatus, TourArea, TourGuide, TourPrefs } from './types';
 
@@ -77,7 +78,7 @@ function syncSession(): TourArea | null {
     const stored = now.area ? readPrefs(now.area, account) : { prefs: emptyPrefs(), persistent: false };
     persistent = stored.persistent;
     const waiting = now.area === snap.area ? snap.waiting : null;
-    set({ area: now.area, prefs: stored.prefs, guides: (now.area && cache[now.area]) || [], waiting, arrived: false, context: null });
+    set({ area: now.area, prefs: stored.prefs, guides: guiasPermitidos((now.area && cache[now.area]) || [], temCapacidade), waiting, arrived: false, context: null });
   }
   return now.area;
 }
@@ -225,7 +226,7 @@ export const tour = {
     catch { if (token === run) set({ view: 'notice', notice: NOTICE_LOAD }); return; }
     if (token !== run || syncSession() !== area) return;
     window.clearTimeout(shieldTimer);
-    set({ view: 'home', guides, context: currentContext(), invite: false, shield: false, notice: null });
+    set({ view: 'home', guides: guiasPermitidos(guides, temCapacidade), context: currentContext(), invite: false, shield: false, notice: null });
   },
 
   show(view: 'home' | 'index') { if (snap.view !== 'closed') set({ view, reading: null }); },
