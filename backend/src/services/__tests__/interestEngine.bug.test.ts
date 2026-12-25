@@ -61,16 +61,14 @@ function officialChargeRollover(principal: number, loanAmount: number, D: number
   return jurosMes + multa7 + multaDiaria;
 }
 
-// AUTONOMO: juros de mora 30% EXCLUINDO domingos + R$20/dia, SEM os 7% (req 2.5/2.6).
-// Convenção documentada para a exploração; o fix (interestEngine) consolidará os
-// detalhes de proRata. O ponto do teste é demonstrar a DIVERGÊNCIA do caminho 10%.
+// AUTONOMO/comércio: diária + R$20 por dia corrido, SEM juros proporcionais e SEM os 7%.
+// Regra vigente desde cd25764 (02/06/2026), mantida por decisão do proprietário em 25/12/2026. Até então este teste
+// esperava também 30% a.m. proporcionais sem domingos (R$435 no exemplo). O ponto continua: divergir do caminho 10%.
 function officialChargeAutonomo(parcela: number, principal: number, dueDate: Date, today: Date): number {
   const D = daysOverdueUTC(dueDate, today);
-  const sundays = countSundaysUTC(dueDate, today);
-  const diasJuros = Math.max(0, D - sundays);
-  const jurosMora = principal * MONTHLY_RATE * (diasJuros / 30);
-  const multaDiaria = D * LATE_FEE_DAILY; // sem 7% para AUTONOMO
-  return parcela + jurosMora + multaDiaria;
+  void principal; // não entra na conta do AUTONOMO
+  const multaDiaria = D * LATE_FEE_DAILY; // sem 7% e sem juros proporcionais
+  return parcela + multaDiaria;
 }
 
 const MS_PER_DAY = 1000 * 60 * 60 * 24;
@@ -218,7 +216,7 @@ describe('Property 1: Fault Condition — Cálculo Oficial de Cobrança + Contag
   });
 
   // ───────────── Ramo A.2 — AUTONOMO (defeito 1.4) ─────────────
-  it('Ramo A — AUTONOMO em atraso: 10% prorrateado diverge da fórmula oficial (sem 7%, exclui domingo, +R$20/dia)', () => {
+  it('Ramo A — AUTONOMO em atraso: 10% prorrateado diverge da regra vigente (diária + R$20 por dia corrido, sem 7% e sem juros)', () => {
     // dueDate = 2024-03-04 (segunda), today = 2024-03-10 (domingo) → D=6, 1 domingo
     const dueDate = new Date(Date.UTC(2024, 2, 4));
     const today = new Date(Date.UTC(2024, 2, 10));
@@ -238,10 +236,11 @@ describe('Property 1: Fault Condition — Cálculo Oficial de Cobrança + Contag
       dueDate,
       today,
     });
-    const official = officialChargeAutonomo(parcela, principal, dueDate, today); // 300 + 15 + 120 = 435
+    const official = officialChargeAutonomo(parcela, principal, dueDate, today); // 300 + 6 × 20 = 420, com o domingo contado
 
-    expect(official).toBeCloseTo(435, 2);
-    // FALHA esperada: atual = 300 × (1 + 0,10 × 6/30) = 306 !== 435
+    expect(official).toBe(420);
+    // O caminho antigo de 10% daria 300 × (1 + 0,10 × 6/30) = 306.
+    expect(currentCalculateOverdueAmount(parcela, D)).toBeCloseTo(306, 2);
     expect(actual).toBeCloseTo(official, 2);
   });
 

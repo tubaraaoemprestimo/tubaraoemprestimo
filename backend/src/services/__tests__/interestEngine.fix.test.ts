@@ -83,20 +83,13 @@ function officialRollover(principal: number, loanAmount: number, D: number, rate
   return jurosMes + multa7 + multaDiaria;
 }
 
-/** Oficial AUTONOMO: juros de mora 30% excluindo domingos + R$20/dia, SEM 7%. */
-function officialAutonomo(
-  base: number,
-  principal: number,
-  D: number,
-  rate: number,
-  dueDate: Date,
-  today: Date
-): number {
-  const sundays = countSundaysUTCRef(dueDate, today);
-  const diasJuros = Math.max(0, D - sundays);
-  const jurosMora = principal * rate * (diasJuros / 30);
-  const multaDiaria = Math.max(0, D) * LATE_FEE_DAILY; // CORRIDO (sem 7%, req 2.5)
-  return base + jurosMora + multaDiaria;
+/**
+ * Regra vigente do AUTONOMO/comércio: diária + R$20 por dia corrido. SEM 7%, SEM juros proporcionais, domingo conta.
+ * Em uso desde cd25764 (02/06/2026) e mantida por decisão do proprietário em 25/12/2026. Os testes esperavam antes
+ * 30% a.m. proporcionais sem domingos, e uma política de domingo na multa que o motor não aplica a este perfil.
+ */
+function officialAutonomo(base: number, D: number): number {
+  return base + Math.max(0, D) * LATE_FEE_DAILY;
 }
 
 // ───────────────────────────────────────────────────────────────────────────
@@ -152,7 +145,7 @@ describe('Property 1: Fix Checking — computeCharge.total == fórmula oficial',
     );
   });
 
-  it('AUTONOMO: total == base + jurosMora(30% excluindo domingos) + (D×20), SEM os 7%', () => {
+  it('AUTONOMO: total == base + (D×20), SEM os 7% e SEM juros proporcionais; principal, valor emprestado e taxa não influenciam', () => {
     fc.assert(
       fc.property(
         arbMoney, // base (diária)
@@ -174,19 +167,24 @@ describe('Property 1: Fix Checking — computeCharge.total == fórmula oficial',
             today,
             monthlyRate: rate,
           });
-          const expected = officialAutonomo(base, principal, D, rate, dueDate, today);
+          const expected = officialAutonomo(base, D);
           expectClose(result.total, expected);
-          // AUTONOMO nunca aplica o componente de 7%
+          // AUTONOMO nunca aplica o componente de 7% nem juros
           expect(result.multa7).toBe(0);
-          expect(result.usedRate).toBe(rate);
+          expect(result.jurosMes).toBe(0);
+          expect(result.base).toBe(base);
+          expect(result.multaDiaria).toBe(D * LATE_FEE_DAILY);
+          expect(result.usedRate).toBe(0); // nenhuma taxa é aplicada
           expect(result.usedRate).not.toBe(FORBIDDEN_RATE);
+          expect(result.breakdown.map(b => b.label)).toEqual(['base', 'multa_diaria']);
+          expectClose(result.breakdown.reduce((s, b) => s + b.amount, 0), result.total);
         }
       ),
       { numRuns: 200 }
     );
   });
 
-  it('AUTONOMO: domingos no intervalo reduzem os dias de juros (req 2.6)', () => {
+  it('AUTONOMO: domingo no intervalo conta como dia corrido e não gera desconto', () => {
     // dueDate 2024-03-04 (seg), today 2024-03-11 (seg) → D=7, 1 domingo (10/03).
     const dueDate = new Date(Date.UTC(2024, 2, 4));
     const today = new Date(Date.UTC(2024, 2, 11));
@@ -203,10 +201,11 @@ describe('Property 1: Fix Checking — computeCharge.total == fórmula oficial',
       today,
       monthlyRate: MONTHLY_RATE,
     });
-    // diasJuros = 7 - 1 = 6; jurosMora = 3000 × 0,30 × 6/30 = 180; multaDiaria = 7 × 20 = 140.
-    const expected = base + 3000 * 0.3 * (6 / 30) + 7 * 20; // 100 + 180 + 140 = 420
-    expectClose(result.total, expected);
-    expect(result.total).toBeCloseTo(420, 6);
+    // 7 dias corridos, com o domingo: 100 + 7 × 20 = 240.
+    expect(countSundaysUTCRef(dueDate, today)).toBe(1);
+    expect(result.total).toBe(240);
+    expect(result.multaDiaria).toBe(140);
+    expect(result.jurosMes).toBe(0);
   });
 
   it('FIX CHECKING: o componente 7% é aplicado no máximo UMA vez e é INDEPENDENTE de D (rollover)', () => {
@@ -421,22 +420,19 @@ describe('Sanidade — constantes oficiais do engine', () => {
 // ═══════════════════════════════════════════════════════════════════════════
 // TASK 5.1 (OPCIONAL) — Parametrização de sundayPolicyForFine (multa diária).
 //
-// A multa diária do AUTONOMO é parametrizável SEM mudar código:
-//   - 'CORRIDO' (DEFAULT): multa = D × R$20 (dias corridos, inclui domingo).
-//     DEVE preservar EXATAMENTE o comportamento atual.
-//   - 'PULA_DOMINGO': multa = (D − domingos) × R$20 (exclui domingos).
+// O parâmetro existe e é resolvido, mas a regra vigente não o aplica: a multa é sempre D × R$20, em dias corridos.
+// Confirmado pelo proprietário em 25/12/2026. Ligar 'PULA_DOMINGO' na configuração NÃO muda o valor cobrado.
 //
 // Invariantes verificados:
 //   (a) default == comportamento atual (multa = D×20) e == omitir o parâmetro;
-//   (b) PULA_DOMINGO == (D − domingos)×20;
+//   (b) PULA_DOMINGO == CORRIDO para o AUTONOMO (a configuração não tem efeito);
 //   (c) a política NÃO afeta CLT/GARANTIA (multa sempre D×20, dias corridos);
-//   (d) a política NÃO afeta o juros de mora já coberto (req 2.6 — sempre exclui
-//       domingos da contagem de juros, independente da política da multa);
+//   (d) a política NÃO cria juros: o AUTONOMO não tem juros proporcionais;
 //   (e) resolveSundayPolicyForFine resolve config → política, falha-segura.
 //
 //   _Requirements: 2.6_
 // ═══════════════════════════════════════════════════════════════════════════
-describe('Task 5.1 — sundayPolicyForFine parametrizável (multa diária do AUTONOMO)', () => {
+describe('Task 5.1 — sundayPolicyForFine não altera a multa diária', () => {
   // âncora determinística com domingo garantido no intervalo:
   // dueDate 2024-03-04 (seg), today 2024-03-11 (seg) → D=7, 1 domingo (10/03).
   const dueDate = new Date(Date.UTC(2024, 2, 4));
@@ -471,19 +467,19 @@ describe('Task 5.1 — sundayPolicyForFine parametrizável (multa diária do AUT
     expect(DEFAULT_SUNDAY_POLICY_FOR_FINE).toBe('CORRIDO');
   });
 
-  it('PULA_DOMINGO: AUTONOMO multa diária == (D − domingos)×20', () => {
+  it('PULA_DOMINGO: AUTONOMO multa diária continua D×20, com o domingo', () => {
     const base = 100, principal = 3000;
     const r = computeCharge({
       profileType: 'AUTONOMO', principal, loanAmount: principal, base,
       daysOverdue: D, dueDate, today, monthlyRate: MONTHLY_RATE,
       sundayPolicyForFine: 'PULA_DOMINGO',
     });
-    // diasMulta = 7 − 1 domingo = 6 → multa = 6 × 20 = 120
-    expectClose(r.multaDiaria, (D - 1) * LATE_FEE_DAILY);
-    expect(r.multaDiaria).toBeCloseTo(120, 6);
+    // 7 dias corridos × 20 = 140; descontar o domingo daria 120 e não é a regra vigente.
+    expect(r.multaDiaria).toBe(140);
+    expect(r.total).toBe(240);
   });
 
-  it('property AUTONOMO: CORRIDO == D×20; PULA_DOMINGO == (D−domingos)×20; CORRIDO >= PULA_DOMINGO', () => {
+  it('property AUTONOMO: CORRIDO == PULA_DOMINGO == D×20, com qualquer número de domingos', () => {
     fc.assert(
       fc.property(arbMoney, arbMoney, arbDaysOverduePositive, arbRate, arbDueDateDays,
         (base, principal, D, rate, dueDays) => {
@@ -503,13 +499,13 @@ describe('Task 5.1 — sundayPolicyForFine parametrizável (multa diária do AUT
           });
 
           expectClose(corrido.multaDiaria, D * LATE_FEE_DAILY);
-          expectClose(pula.multaDiaria, Math.max(0, D - sundays) * LATE_FEE_DAILY);
-          // pular domingos nunca aumenta a multa
-          expect(pula.multaDiaria).toBeLessThanOrEqual(corrido.multaDiaria + 1e-9);
-          // a política NÃO afeta o juros de mora (já exclui domingos por regra)
-          expectClose(corrido.jurosMes, pula.jurosMes);
-          // diferença das multas == domingos × 20
-          expectClose(corrido.multaDiaria - pula.multaDiaria, sundays * LATE_FEE_DAILY);
+          expectClose(pula.multaDiaria, D * LATE_FEE_DAILY);
+          // a política não muda nenhum componente
+          expect(pula).toEqual(corrido);
+          expect(corrido.jurosMes).toBe(0);
+          expectClose(corrido.total, base + D * LATE_FEE_DAILY);
+          // o intervalo tem domingos de verdade sempre que passa de seis dias
+          if (D >= 7) expect(sundays).toBeGreaterThan(0);
         }
       ),
       { numRuns: 200 }
