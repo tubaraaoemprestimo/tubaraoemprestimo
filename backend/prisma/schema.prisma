@@ -2019,3 +2019,79 @@ model WaConversationTag {
   @@index([tagId])
   @@map("wa_conversation_tags")
 }
+
+/// Promessa de pagamento (acompanhamento do combinado). Não é cobrança: nada aqui altera contrato, parcela ou caixa.
+/// Referências às tabelas antigas são por ID e conferidas no servidor a cada gravação (sem FK: a exclusão feita
+/// pelos fluxos antigos continua igual). Exclusividade entre modalidades e unicidade ficam no banco (ver migration).
+model PaymentPromise {
+  id                 String                 @id @default(uuid())
+  modality           String // LOAN | PHONE
+  obligationKind     String                 @map("obligation_kind") // INSTALLMENT | INTEREST | CONTRACT
+  customerId         String                 @map("customer_id")
+  loanId             String?                @map("loan_id")
+  installmentId      String?                @map("installment_id")
+  phoneSaleId        String?                @map("phone_sale_id")
+  phoneInstallmentId String?                @map("phone_installment_id")
+  conversationId     String?                @map("conversation_id")
+  messageId          String?                @map("message_id")
+  origin             String // CONVERSA | FICHA | CENTRAL
+  amountCents        Int                    @map("amount_cents")
+  currency           String                 @default("BRL")
+  promisedDate       DateTime               @map("promised_date") @db.Date
+  promisedTime       String?                @map("promised_time") // HH:MM no fuso abaixo
+  timezone           String                 @default("America/Sao_Paulo")
+  dueAt              DateTime               @map("due_at") // instante em que o prazo termina (exclusivo)
+  authorId           String                 @map("author_id")
+  ownerId            String                 @map("owner_id")
+  note               String?
+  status             String                 @default("OPEN") // OPEN | FULFILLED | BROKEN | CANCELLED | REPLACED
+  version            Int                    @default(1)
+  replacesId         String?                @map("replaces_id")
+  closedAt           DateTime?              @map("closed_at")
+  createdAt          DateTime               @default(now()) @map("created_at")
+  updatedAt          DateTime               @default(now()) @updatedAt @map("updated_at")
+  events             PaymentPromiseEvent[]
+  credits            PaymentPromiseCredit[]
+
+  @@index([customerId, createdAt(sort: Desc)], map: "idx_promise_customer")
+  @@index([loanId], map: "idx_promise_loan")
+  @@index([phoneSaleId], map: "idx_promise_phone_sale")
+  @@index([status, dueAt, id], map: "idx_promise_status_due")
+  @@index([promisedDate, status], map: "idx_promise_date")
+  @@index([ownerId, status, dueAt], map: "idx_promise_owner")
+  @@map("payment_promises")
+}
+
+/// Histórico só de acréscimo. A chave idempotente fica aqui: um comando = um evento com chave.
+model PaymentPromiseEvent {
+  id              String         @id @default(uuid())
+  promiseId       String         @map("promise_id")
+  action          String // CREATE | RESCHEDULE | CORRECT | CHANGE_OWNER | CANCEL | FULFILL | BREAK
+  actorId         String         @map("actor_id")
+  reason          String?
+  changes         Json?
+  idempotencyKey  String?        @map("idempotency_key")
+  requestHash     String?        @map("request_hash")
+  resultPromiseId String         @map("result_promise_id")
+  createdAt       DateTime       @default(now()) @map("created_at")
+  promise         PaymentPromise @relation(fields: [promiseId], references: [id], onDelete: Restrict)
+
+  @@unique([actorId, idempotencyKey], map: "uq_promise_event_key")
+  @@index([promiseId, createdAt], map: "idx_promise_event_promise")
+  @@map("payment_promise_events")
+}
+
+/// Pagamento oficial já confirmado que cumpriu a promessa. O mesmo crédito não cumpre duas promessas (índice parcial).
+model PaymentPromiseCredit {
+  id          String         @id @default(uuid())
+  promiseId   String         @map("promise_id")
+  kind        String // RECEIPT | INSTALLMENT | TRANSACTION | PHONE_ALLOCATION
+  creditId    String         @map("credit_id")
+  amountCents Int            @map("amount_cents")
+  active      Boolean        @default(true)
+  createdAt   DateTime       @default(now()) @map("created_at")
+  promise     PaymentPromise @relation(fields: [promiseId], references: [id], onDelete: Restrict)
+
+  @@index([promiseId], map: "idx_promise_credit_promise")
+  @@map("payment_promise_credits")
+}

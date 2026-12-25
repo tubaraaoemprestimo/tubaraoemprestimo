@@ -33,6 +33,7 @@ const UNREACHABLE: Record<string, string> = {
 /** Janela no código → orientação lida fora dela, na ajuda da tela. */
 const WINDOWS: Record<string, string[]> = {
   'components/DisputeButton.tsx#open': ['cliente.contratos/conferencia'],
+  'components/admin/operacao/Janela.tsx#Janela': ['admin.central-dia/promessa', 'admin.conversas-360/promessa'],
   'components/ImageViewer.tsx#ImageViewer': ['admin.painel/imagem', 'admin.solicitacoes/imagem'],
   'components/MarketingPopup.tsx#MarketingPopup': ['cliente.inicio/campanha'],
   'components/PermissionGate.tsx#IOSInstallGuide': ['acesso.entrar/bloqueio-permissao'],

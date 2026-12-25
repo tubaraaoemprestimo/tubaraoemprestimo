@@ -17,6 +17,7 @@ import { settingsRouter } from './routes/settings';
 import { uploadRouter } from './routes/upload';
 import { webhookRouter } from './routes/webhook';
 import { inboxRouter } from './routes/inbox';
+import { operacaoRouter } from './routes/operacao';
 import {pilotHooks,pilotHistory} from './routes/pilotEvents';
 import { whaileysGone, buttonsAdminRouter, signRouter } from './routes/waButtons';
 import { campaignsRouter } from './routes/campaigns';
@@ -140,6 +141,8 @@ app.use('/api/settings', settingsRouter);
 app.use('/api/upload', uploadRouter);
 app.use('/api/webhook', webhookRouter);
 app.use('/api/inbox', inboxRouter);
+// Operação 360 (módulo aditivo; chaves desligadas por padrão, e aí a rota não existe).
+app.use('/api/operacao', operacaoRouter);
 app.use('/api/whatsapp-buttons', buttonsAdminRouter);
 app.use('/api/campaigns', campaignsRouter);
 app.use('/api/antifraud', antifraudRouter);

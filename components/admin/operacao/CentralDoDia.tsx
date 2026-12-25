@@ -1,0 +1,187 @@
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { ArrowLeft, ArrowRight, RefreshCw, Search, SlidersHorizontal } from 'lucide-react';
+import { api } from '../../../services/apiClient';
+import { aoMudarPromessa, diaBR, hojeSP, lerEquipe, lerErro, memoriaCentral, momento, Promessa, reais, somarDias, useCapacidades } from '../../../services/operacao360';
+import { Aviso, Botao, campo } from './Janela';
+import { JanelaPromessa, JanelasPromessa } from './Cliente360';
+
+type Cartao = { id: string; titulo: string; unidade: string; referencia: 'ATUAL' | 'DIA'; criterio: string; origem: string; valor: string | null; temResponsavel: boolean; estado: 'OK' | 'ERRO' | 'INDISPONIVEL'; quantidade?: number; parcial?: boolean; valorCentavos?: number | null; motivo?: string };
+type Resumo = { data: string; hoje: string; momento: 'HOJE' | 'PASSADO' | 'FUTURO'; geradaEm: string; cartoes: Cartao[] };
+type Item = { id: string; clienteId: string | null; cliente: string; contratoRef: string | null; produto: string | null; obrigacao: string | null; valorCentavos: number | null; data: string | null; hora: string | null; responsavel: { id: string; nome: string | null } | null; situacao: string; proximaAcao: string; origem: string; destino: { tipo: 'conversa' | 'ficha' | 'promessa' | 'modulo'; id: string }; promessa?: Promessa };
+type Lista = { fila: Cartao; total: number; parcial: boolean; pagina: number; paginas: number; situacoes: string[]; produtos: string[]; itens: Item[]; geradaEm: string };
+
+const GRUPOS: [string, string, string[]][] = [
+  ['Falar e conferir', 'O que espera alguém da equipe', ['conversas', 'promessas_conferir', 'comprovantes', 'solicitacoes', 'renegociacoes', 'falhas']],
+  ['Vencimentos e compromissos', 'Parcelas e combinados, sem somar um ao outro', ['vencendo', 'atrasos', 'promessas_dia', 'promessas_nao_cumpridas']],
+  ['Financeiro oficial', 'Valores do sistema financeiro, sem promessas', ['previsto', 'recebido']],
+];
+const MODULO: Record<string, string> = { comprovantes: '/admin/finance-hub?tab=receipts', solicitacoes: '/admin/requests', investimentos: '/admin/investors', celulares: '/admin/phone-financing', regua: '/admin/collection-automation', caixa: '/admin/finance' };
+type Conta = { quantidade: number; valorCentavos: number };
+type Indicadores = Record<'prometido' | 'previstas' | 'paraHoje' | 'aConferir' | 'cumpridas' | 'naoCumpridas', Conta>;
+const INDICADOR: [keyof Indicadores, string][] = [['previstas', 'Previstas'], ['paraHoje', 'Para hoje'], ['aConferir', 'A conferir'], ['cumpridas', 'Cumpridas'], ['naoCumpridas', 'Não cumpridas'], ['prometido', 'Total prometido']];
+const fimDoMes = (dia: string) => new Date(Date.UTC(+dia.slice(0, 4), +dia.slice(5, 7), 0)).toISOString().slice(0, 10);
+const SINGULAR: Record<string, string> = { conversas: 'conversa', promessas: 'promessa', parcelas: 'parcela', contratos: 'contrato', comprovantes: 'comprovante', 'solicitações': 'solicitação', envios: 'envio', 'lançamentos': 'lançamento' };
+const unidade = (n: number | undefined, u: string) => (n === 1 && SINGULAR[u]) || u;
+const VALOR: Record<string, string> = { prometido: 'prometidos', previsto: 'previstos', recebido: 'recebidos' };
+
+/** Uma consulta cancelável: trocar o filtro ou sair descarta a resposta anterior. Filtros vão no corpo, nunca no endereço. */
+function useConsulta<T>(caminho: string | null, corpo: string) {
+  const rota = caminho && `${caminho} ${corpo}`;
+  const [e, setE] = useState<{ dados: T | null; erro: string | null; carregando: boolean; rota: string | null }>({ dados: null, erro: null, carregando: !!rota, rota: null });
+  const [vez, setVez] = useState(0);
+  useEffect(() => {
+    if (!rota) return;
+    const c = new AbortController();
+    setE(x => ({ ...x, carregando: true }));
+    api.post<T>(caminho!, JSON.parse(corpo), { signal: c.signal, timeout: 20000 }).then(({ data, error }) => { if (!c.signal.aborted) setE(x => ({ dados: data ?? (x.rota === rota ? x.dados : null), erro: data ? null : lerErro(error).mensagem, carregando: false, rota })); });
+    return () => c.abort();
+  }, [rota, vez]);
+  return { ...e, dados: rota && e.rota === rota ? e.dados : rota ? null : e.dados, recarregar: useCallback(() => setVez(v => v + 1), []) };
+}
+
+export function CentralDoDia({ onVoltar }: { onVoltar: () => void }) {
+  const caps = useCapacidades(), navigate = useNavigate();
+  const [params, setParams] = useSearchParams();
+  const [hoje, setHoje] = useState(() => hojeSP());
+  const [busca, setBusca] = useState(memoriaCentral.busca); // pode ter nome de cliente: fica na memória da sessão, nunca no endereço
+  const [q, setQ] = useState(memoriaCentral.busca);
+  const [equipe, setEquipe] = useState<{ id: string; nome: string }[]>([]);
+  const [janela, setJanela] = useState<{ clienteId: string; j: JanelaPromessa } | null>(null);
+  const [maisFiltros, setMaisFiltros] = useState(false); // no celular, busca e listas ficam recolhidas
+  const lista = useRef<HTMLElement>(null), topo = useRef<HTMLDivElement>(null);
+  const p = (k: string) => params.get(k) || '';
+  const escolhida = /^\d{4}-\d{2}-\d{2}$/.test(p('data')) ? p('data') : '', data = escolhida || hoje, fila = p('fila'), minha = p('escopo') === 'minha';
+  // Filtros no endereço: o botão voltar do navegador devolve data, fila e página. Sem nome, CPF ou valor.
+  const muda = (m: Record<string, string>, empilha = false) => { const n = new URLSearchParams(params); for (const [k, v] of Object.entries(m)) { if (v) n.set(k, v); else n.delete(k); } setParams(n, { replace: !empilha }); };
+
+  useEffect(() => { memoriaCentral.busca = busca; const t = setTimeout(() => setQ(busca.trim()), 300); return () => clearTimeout(t); }, [busca]);
+  useEffect(() => { let vivo = true; lerEquipe().then(({ data: d }) => { if (vivo && d) setEquipe(d.itens); }); return () => { vivo = false; }; }, []);
+
+  const filtros = { data, escopo: minha ? 'minha' : 'equipe', responsavel: minha ? '' : p('responsavel'), produto: p('produto'), q };
+  const resumo = useConsulta<Resumo>('/operacao/central', JSON.stringify(filtros));
+  const itens = useConsulta<Lista>(fila ? `/operacao/central/${encodeURIComponent(fila)}` : null, JSON.stringify({ ...filtros, situacao: p('situacao'), pagina: Number(p('pagina')) || 1 }));
+  const mes = { de: `${data.slice(0, 7)}-01`, ate: fimDoMes(data) };
+  const ind = useConsulta<Indicadores>(caps.promessas ? '/operacao/promessas/indicadores' : null, JSON.stringify({ ...mes, escopo: filtros.escopo, responsavel: filtros.responsavel }));
+  const atualizar = useCallback(() => { resumo.recarregar(); itens.recarregar(); ind.recarregar(); }, [resumo.recarregar, itens.recarregar, ind.recarregar]);
+
+  // Renova a cada minuto só com a aba visível; vira o dia quando a data não foi escolhida à mão.
+  useEffect(() => {
+    const olhar = () => { if (document.visibilityState !== 'visible') return; const h = hojeSP(); if (h !== hoje) setHoje(h); atualizar(); };
+    const t = setInterval(olhar, 60000);
+    const viraDia = setTimeout(olhar, Math.max(1000, Date.parse(`${somarDias(hoje, 1)}T03:00:01Z`) - Date.now()));
+    document.addEventListener('visibilitychange', olhar);
+    return () => { clearInterval(t); clearTimeout(viraDia); document.removeEventListener('visibilitychange', olhar); };
+  }, [hoje, atualizar]);
+  useEffect(() => aoMudarPromessa(atualizar), [atualizar]);
+
+  // Volta à mesma altura depois de abrir uma conversa ou ficha.
+  const restaurar = useRef(memoriaCentral.rolagem);
+  useEffect(() => { const m = topo.current?.closest('main'); if (!resumo.dados || (fila && !itens.dados) || !restaurar.current || !m) return; m.scrollTop = restaurar.current; restaurar.current = 0; }, [resumo.dados, itens.dados, fila]);
+  const sair = (rota: string) => { memoriaCentral.rolagem = topo.current?.closest('main')?.scrollTop || 0; navigate(rota); };
+  useEffect(() => { memoriaCentral.rolagem = 0; }, []);
+
+  const abrirFila = (id: string) => { muda({ fila: id === fila ? '' : id, pagina: '', situacao: '' }); if (id !== fila) requestAnimationFrame(() => lista.current?.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })); };
+  const abrir = (i: Item) => {
+    if (i.destino.tipo === 'conversa') sair(`/admin/ai-hub?tab=conversations&conversa=${i.destino.id}`);
+    else if (i.destino.tipo === 'ficha' && i.destino.id) sair(`/admin/customers?open=${i.destino.id}`);
+    else if (i.destino.tipo === 'promessa' && i.promessa) setJanela({ clienteId: i.promessa.clienteId, j: { ver: i.promessa } });
+    else if (MODULO[i.destino.id]) sair(MODULO[i.destino.id]);
+  };
+  const r = resumo.dados, cartao = (id: string) => r?.cartoes.find(c => c.id === id), l = itens.dados, atual = cartao(fila);
+  const filtrosAtivos = [q, !minha && p('responsavel'), p('produto')].filter(Boolean).length;
+  const aba = (on: boolean) => `min-h-[44px] rounded-lg px-2.5 text-sm sm:px-3 font-semibold ${on ? 'bg-[#D4AF37] text-black' : 'text-zinc-300 hover:bg-zinc-800'}`;
+
+  return (
+    <div ref={topo} data-tb-ctx="admin.painel.central" className="min-h-screen bg-black p-4 text-white md:p-8">
+      <header className="mb-4 flex items-center gap-3 md:mb-5">
+        <button type="button" onClick={onVoltar} aria-label="Voltar ao painel" className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center gap-1.5 rounded-lg bg-zinc-900 px-3 text-sm font-semibold text-zinc-200 hover:bg-zinc-800"><ArrowLeft size={16} aria-hidden="true" /> <span className="hidden sm:inline">Voltar ao painel</span></button>
+        <div className="mr-auto min-w-0"><h1 className="text-2xl font-bold leading-tight text-[#D4AF37] md:text-3xl">Central do dia</h1>
+          <p className="text-xs text-zinc-400" role="status">{r ? `Atualizado às ${momento(r.geradaEm).slice(-5)}` : resumo.carregando ? 'Carregando…' : ''}</p></div>
+        <button type="button" onClick={atualizar} aria-label="Atualizar a Central" className="flex h-11 w-11 items-center justify-center rounded-lg bg-zinc-900 text-zinc-300 hover:bg-zinc-800"><RefreshCw size={16} className={resumo.carregando ? 'animate-spin motion-reduce:animate-none' : ''} /></button>
+      </header>
+
+      <div data-tb-tour="admin.central.filtros" className="mb-4 grid gap-3 rounded-2xl border border-zinc-800 bg-zinc-950 p-3 lg:grid-cols-[auto_auto_1fr]">
+        <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Data">
+          {([['Ontem', somarDias(hoje, -1)], ['Hoje', ''], ['Amanhã', somarDias(hoje, 1)]] as const).map(([n, d]) => <button key={n} type="button" aria-pressed={escolhida === d} onClick={() => muda({ data: d, pagina: '' })} className={aba(escolhida === d)}>{n}</button>)}
+          <input type="date" aria-label="Escolher data" value={data} onChange={e => muda({ data: e.target.value, pagina: '' })} className="min-h-[44px] min-w-[8.5rem] flex-1 rounded-lg border border-zinc-700 bg-black px-2 text-base sm:flex-none" />
+        </div>
+        <div className="flex items-center gap-1" role="group" aria-label="De quem">
+          <button type="button" aria-pressed={minha} onClick={() => muda({ escopo: 'minha', responsavel: '', pagina: '' })} className={aba(minha)}>Minha fila</button>
+          <button type="button" aria-pressed={!minha} onClick={() => muda({ escopo: '', pagina: '' })} className={aba(!minha)}>Equipe</button>
+          <button type="button" aria-expanded={maisFiltros} onClick={() => setMaisFiltros(v => !v)} className="ml-auto inline-flex min-h-[44px] items-center gap-1.5 rounded-lg px-3 text-sm font-semibold text-zinc-300 hover:bg-zinc-800 sm:hidden"><SlidersHorizontal size={15} aria-hidden="true" /> Filtros{filtrosAtivos ? ` (${filtrosAtivos})` : ''}</button>
+        </div>
+        <div className={`${maisFiltros ? 'grid' : 'hidden sm:grid'} gap-2 sm:grid-cols-2 xl:grid-cols-3`}>
+          <label className="relative sm:col-span-2 xl:col-span-1"><Search size={16} aria-hidden="true" className="absolute left-3 top-3.5 text-zinc-500" /><input value={busca} onChange={e => { setBusca(e.target.value); if (p('pagina')) muda({ pagina: '' }); }} placeholder="Cliente ou contrato" aria-label="Buscar cliente ou contrato" className={`${campo} pl-9`} /></label>
+          <select aria-label="Responsável" disabled={minha} value={p('responsavel')} onChange={e => muda({ responsavel: e.target.value, pagina: '' })} className={campo}><option value="">Todos os responsáveis</option>{equipe.map(u => <option key={u.id} value={u.id}>{u.nome}</option>)}</select>
+          <select aria-label="Produto" value={p('produto')} onChange={e => muda({ produto: e.target.value, pagina: '' })} className={campo}><option value="">Todos os produtos</option>{[...new Set([...(l?.produtos || []), 'Empréstimo CLT', 'Empréstimo com garantia', 'Garantia de veículo', 'Comércio e autônomo', 'Financiamento de moto', 'Limpa nome', 'Financiamento de celular', ...(p('produto') ? [p('produto')] : [])])].sort().map(x => <option key={x}>{x}</option>)}</select>
+        </div>
+      </div>
+      {r && r.momento !== 'HOJE' && <p className="mb-4 text-sm text-zinc-300">{r.momento === 'PASSADO' ? `Consulta de ${diaBR(data)}. Filas marcadas “agora” mostram a posição atual, não a daquele dia.` : `Previsão para ${diaBR(data)}. Filas marcadas “agora” mostram a posição atual.`}</p>}
+      {resumo.erro && <div className="mb-4"><Aviso tom="erro">Não foi possível carregar a Central. {resumo.erro} <button type="button" onClick={resumo.recarregar} className="min-h-[36px] font-semibold underline">Tentar de novo</button></Aviso></div>}
+
+      <div data-tb-tour="admin.central.cartoes" className="space-y-5">
+        {GRUPOS.map(([titulo, sub, ids]) => {
+          const cs = r ? ids.map(cartao).filter(Boolean) as Cartao[] : null;
+          if (cs && !cs.length) return null;
+          return (
+            <section key={titulo} aria-label={titulo}>
+              <h2 className="text-sm font-bold text-white">{titulo} <span className="font-normal text-zinc-400">· {sub}</span></h2>
+              <div className="mt-2 grid grid-cols-1 gap-2 min-[380px]:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                {cs ? cs.map(c => (
+                  <article key={c.id} className={`flex flex-col rounded-xl border bg-zinc-950 ${fila === c.id ? 'border-[#D4AF37]' : 'border-zinc-800'}`}>
+                    <button type="button" disabled={c.estado !== 'OK'} aria-expanded={c.estado === 'OK' ? fila === c.id : undefined} onClick={() => abrirFila(c.id)} className="flex flex-1 flex-col items-start rounded-t-xl p-3 text-left enabled:hover:bg-zinc-900">
+                      <span className="block text-sm font-semibold text-zinc-200">{c.titulo}</span>
+                      {c.estado === 'OK' ? <>
+                        <span className="mt-1 flex flex-wrap items-baseline gap-x-1.5"><span className={`text-2xl font-bold ${c.quantidade ? 'text-white' : 'text-zinc-500'}`}>{c.quantidade}{c.parcial ? '+' : ''}</span><span className="text-xs text-zinc-400">{unidade(c.quantidade, c.unidade)}</span></span>
+                        {c.valor && <span className={`block text-sm font-semibold ${c.valor === 'prometido' ? 'text-zinc-300' : 'text-[#D4AF37]'}`}>{reais(c.valorCentavos)} <span className="font-normal text-zinc-400">{VALOR[c.valor]}</span></span>}
+                      </> : <span className="mt-1 block text-sm text-amber-200">{c.estado === 'ERRO' ? 'Indisponível agora' : 'Sem fonte no servidor'}</span>}
+                      <span className="mt-1 block text-[11px] text-zinc-500">{c.referencia === 'ATUAL' ? 'agora' : diaBR(r!.data)}{minha && !c.temResponsavel && c.estado === 'OK' ? ' · fila da equipe' : ''}</span>
+                    </button>
+                    {c.estado === 'ERRO' && <button type="button" onClick={resumo.recarregar} className="min-h-[40px] border-t border-zinc-800 px-3 text-left text-xs font-semibold text-zinc-200">Tentar de novo</button>}
+                    <details className="border-t border-zinc-900 px-3 text-xs text-zinc-400"><summary className="flex min-h-[36px] cursor-pointer items-center">O que conta</summary><p className="pb-2">{c.motivo || c.criterio} <span className="block text-zinc-500">Origem: {c.origem}.</span></p></details>
+                  </article>
+                )) : ids.slice(0, 4).map(i => <div key={i} aria-hidden="true" className="h-28 animate-pulse rounded-xl bg-zinc-900 motion-reduce:animate-none" />)}
+              </div>
+            </section>
+          );
+        })}
+      </div>
+
+      {caps.promessas && <section aria-label="Promessas do mês" className="mt-5 rounded-xl border border-zinc-800 bg-zinc-950 p-3">
+        <h2 className="text-sm font-bold">Promessas do mês <span className="font-normal text-zinc-400">· de {diaBR(mes.de)} a {diaBR(mes.ate)}, pela data prometida</span></h2>
+        {ind.dados ? <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-2 text-sm sm:grid-cols-3 xl:grid-cols-6">{INDICADOR.map(([k, n]) => <div key={k}><dt className="text-xs text-zinc-400">{n}</dt><dd><strong>{ind.dados![k].quantidade}</strong> <span className="text-zinc-400">· {reais(ind.dados![k].valorCentavos)}</span></dd></div>)}</dl>
+          : <p className="mt-2 text-sm text-zinc-400">{ind.erro ? <>Indisponível agora. <button type="button" onClick={ind.recarregar} className="min-h-[36px] font-semibold underline">Tentar de novo</button></> : 'Carregando…'}</p>}
+        <p className="mt-2 text-xs text-zinc-500">Combinados com clientes, não recebimentos. Cada reagendamento conta uma vez, na data nova. Canceladas não entram.</p>
+      </section>}
+
+      {fila && <section ref={lista} data-tb-tour="admin.central.lista" aria-label={l?.fila.titulo || atual?.titulo || 'Lista'} className="mt-6 scroll-mt-20 rounded-2xl border border-zinc-800 bg-zinc-950">
+        <div className="flex flex-wrap items-center gap-3 border-b border-zinc-800 p-3">
+          <h2 className="mr-auto font-bold">{l?.fila.titulo || atual?.titulo || 'Carregando…'} {l && <span className="font-normal text-zinc-400">· {l.total}{l.parcial ? '+' : ''} {unidade(l.total, l.fila.unidade)}</span>}</h2>
+          {l && (l.situacoes.length > 1 || p('situacao')) && <select aria-label="Situação" value={p('situacao')} onChange={e => muda({ situacao: e.target.value, pagina: '' })} className="min-h-[44px] rounded-lg border border-zinc-700 bg-black px-2 text-sm"><option value="">Todas as situações</option>{l.situacoes.map(s => <option key={s}>{s}</option>)}</select>}
+          <button type="button" onClick={() => muda({ fila: '', pagina: '', situacao: '' })} className="min-h-[44px] rounded-lg px-3 text-sm text-zinc-300 hover:bg-zinc-800">Fechar lista</button>
+        </div>
+        {itens.erro && !l ? <div className="p-3"><Aviso tom="erro">{itens.erro} <button type="button" onClick={itens.recarregar} className="min-h-[36px] font-semibold underline">Tentar de novo</button></Aviso></div>
+          : !l ? <p role="status" className="p-6 text-center text-sm text-zinc-400">Carregando a lista…</p>
+          : !l.itens.length ? <p className="p-6 text-center text-sm text-zinc-400">Nada nesta fila com os filtros atuais.</p>
+          : <ul className="divide-y divide-zinc-900">{l.itens.map(i => (
+            <li key={i.id} className="flex flex-col gap-2 p-3 sm:flex-row sm:items-center">
+              <div className="min-w-0 flex-1 text-sm">
+                <p className="break-words font-semibold">{i.cliente}{i.contratoRef && <span className="font-normal text-zinc-500"> {i.contratoRef}</span>}</p>
+                <p className="text-zinc-400">{[i.produto, i.obrigacao, i.data && `${diaBR(i.data)}${i.hora ? ` ${i.hora}` : ''}`].filter(Boolean).join(' · ')}</p>
+                <p className="text-xs text-zinc-500">{i.situacao} · {i.responsavel ? `com ${i.responsavel.nome || 'responsável não encontrado'}` : 'sem responsável'} · {i.origem}</p>
+              </div>
+              {i.valorCentavos !== null && <p className="shrink-0 font-bold text-[#D4AF37]">{reais(i.valorCentavos)}</p>}
+              <div className="flex shrink-0 flex-wrap gap-2">
+                {caps.promessas && i.clienteId && (fila === 'vencendo' || fila === 'atrasos') && <Botao onClick={() => setJanela({ clienteId: i.clienteId!, j: { nova: { sugestao: fila === 'vencendo' ? { parcelaId: i.id } : { contratoId: i.id } } } })}>Registrar promessa</Botao>}
+                <Botao onClick={() => abrir(i)} disabled={i.destino.tipo === 'ficha' && !i.destino.id}>{i.proximaAcao} <ArrowRight size={14} aria-hidden="true" /></Botao>
+              </div>
+            </li>))}</ul>}
+        {l && l.paginas > 1 && <nav aria-label="Páginas" className="flex items-center justify-center gap-3 border-t border-zinc-800 p-3 text-sm"><Botao disabled={l.pagina <= 1} onClick={() => muda({ pagina: String(l.pagina - 1) })}>Anterior</Botao><span>{l.pagina} de {l.paginas}</span><Botao disabled={l.pagina >= l.paginas} onClick={() => muda({ pagina: String(l.pagina + 1) })}>Próxima</Botao></nav>}
+      </section>}
+
+      {janela?.j && <JanelasPromessa key={janela.clienteId} alvo={{ clienteId: janela.clienteId }} janela={janela.j} setJanela={j => setJanela(j && { clienteId: janela.clienteId, j })} origem="CENTRAL"
+        atalhos={x => <div className="flex flex-wrap gap-2">{x.conversaId && <Botao onClick={() => sair(`/admin/ai-hub?tab=conversations&conversa=${x.conversaId}`)}>Abrir conversa</Botao>}{caps.cliente && <Botao onClick={() => sair(`/admin/customers?open=${x.clienteId}`)}>Abrir ficha completa</Botao>}</div>} />}
+    </div>
+  );
+}

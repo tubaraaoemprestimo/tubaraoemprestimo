@@ -24,6 +24,7 @@ const ABERTURA: TourGuide[] = [
     when('admin.painel.atrasos', 'atrasos', 'Contratos em atraso', 'A lista ajuda a priorizar contatos. O botão de cobrança de cada linha envia mensagem de verdade ao cliente.'),
     when('admin.painel.solicitacoes', 'solicitacoes', 'Pedidos recentes', 'Confira tipo, valor e situação. Abrir um pedido mostra a análise completa.'),
     when('admin.painel.graficos', 'graficos', 'Volume e clientes novos', 'Use os eixos para saber o mês e a unidade. Os dois gráficos medem coisas diferentes.'),
+    when('admin.painel.central', 'central', 'Central do dia', 'Abre as filas de trabalho em uma tela própria. O painel continua aqui e você volta por um botão.'),
   ], [
     win('analise', 'Análise da solicitação', 'Reúne documentos e dados do pedido. Aprovar pode liberar saldo ao cliente e reprovar encerra o pedido. Confira tudo antes de usar esses botões.'),
     win('imagem', 'Visualizador de documentos', 'Abre a foto ou o PDF em tela cheia, com ampliação. Feche para voltar à análise.'),
@@ -39,6 +40,15 @@ const ABERTURA: TourGuide[] = [
     when('admin.painel.tendencias', 'tendencias', 'Volume e projeção', 'O primeiro gráfico mostra valores já registrados. A projeção vem das metas definidas em Configurações.'),
     when('admin.painel.funil', 'funil', 'Funil, situação e clientes', 'O funil mostra quantos pedidos avançam em cada etapa. Os outros quadros separam contratos por situação e o crescimento da base.'),
     when('admin.painel.metas', 'metas', 'Meta e realizado', 'Compare o alcançado com a meta do mês. As metas são definidas em Configurações, aba Metas.'),
+    when('admin.painel.central', 'central', 'Central do dia', 'Abre as filas de trabalho em uma tela própria. O painel continua aqui e você volta por um botão.'),
+  ]),
+  guide('admin.central-dia', 'Principal', 'Central do dia', 'Menu, Dashboard, botão Central do dia', ['admin.painel.central'], [
+    must('admin.central.filtros', 'filtros', 'Dia, pessoa e busca', 'Abre em Hoje. Minha fila mostra o que está com você e Equipe mostra tudo. Filas marcadas “agora” não mudam com a data.'),
+    must('admin.central.cartoes', 'cartoes', 'Cada cartão conta uma coisa', 'Toque para ver a lista exata daquele número. Em “O que conta” está o critério. Conversas, parcelas e promessas nunca são somadas.'),
+    when('admin.central.lista', 'lista', 'Abra no lugar certo', 'Cada linha leva à conversa, à ficha ou ao módulo original. Abrir um item não envia mensagem, não cobra e não troca o atendente.'),
+    step('promessas', 'Promessa não é pagamento', 'O valor prometido fica separado do previsto e do recebido. Prazo vencido vai para conferência e ninguém é marcado sozinho.'),
+  ], [
+    win('promessa', 'Registrar e acompanhar promessa', 'Escolha contrato, recorrência, valor, data e responsável. O registro acompanha o combinado. A cobrança e o vencimento continuam como estão.'),
   ]),
 ];
 
@@ -408,7 +418,7 @@ const IA: TourGuide[] = [
     step('abrir', 'Ao abrir uma conversa', 'Abrir uma conversa marca as mensagens dela como lidas. Confira o nome antes de tocar.'),
     step('regra', 'IA ou pessoa', 'A etiqueta de cada conversa diz quem está atendendo: a IA, alguém da equipe ou a fila.'),
   ]),
-  guide('admin.conversas-atendimento', 'Central de IA', 'Conversa em atendimento', 'Menu, Central de IA, Conversas, com uma conversa aberta', ['admin.ia.conversations.atendimento'], [
+  guide('admin.conversas-atendimento', 'Central de IA', 'Conversa em atendimento', 'Menu, Central de IA, Conversas, com uma conversa aberta', ['admin.ia.conversations.atendimento', 'admin.ia.conversations.atendimento-360'], [
     when('admin.conversas.modo', 'modo', 'Confira quem está atendendo', 'Assumir tira a IA da conversa. Devolver para IA, transferir e finalizar mudam o responsável. Esta explicação não muda o atendente.', { keepScroll: true }),
     step('resposta', 'Antes de responder', 'Confira o destinatário e o modo da conversa. Ao enviar, você assume o atendimento e a IA para.'),
     step('ficha', 'Ficha ao lado', 'Mostra contratos e preferências do cliente vinculado. Pagamentos e ajustes são feitos nas telas próprias.'),
@@ -416,6 +426,13 @@ const IA: TourGuide[] = [
     win('transferir', 'Transferir atendimento', 'Escolha a pessoa da equipe que vai continuar. Ela passa a ser responsável pela conversa.'),
     win('audio', 'Enviar áudio e arquivos', 'O navegador pede acesso ao microfone. Você pode ouvir antes de enviar.'),
     win('teste', 'Recursos em teste', 'Alguns números têm um painel de testes técnicos. Use só se souber qual conexão está ativa.'),
+  ]),
+  guide('admin.conversas-360', 'Central de IA', 'Cliente 360 e promessas na conversa', 'Menu, Central de IA, Conversas, com uma conversa aberta', ['admin.ia.conversations.atendimento-360'], [
+    when('admin.cliente360', 'ficha', 'Cliente 360', 'Reúne contratos, atrasos, pagamentos confirmados e promessas. É consulta: nada aqui recalcula, cobra ou dá baixa.', { keepScroll: true }),
+    step('identidade', 'Confirme quem é', 'Sem vínculo, escolha o cadastro e confira os quatro últimos números do CPF com o cliente. Telefone igual não basta.'),
+    step('promessa', 'Registrar uma promessa', 'Use o botão da ficha ou o calendário ao lado da mensagem. A mensagem sozinha não cria nada: você escolhe contrato, valor e data.'),
+  ], [
+    win('promessa', 'Registrar e acompanhar promessa', 'Mostra um resumo antes de salvar. Salvar não envia mensagem ao cliente e não muda contrato, vencimento nem cobrança.'),
   ]),
   guide('admin.whatsapp', 'Central de IA', 'Central WhatsApp', 'Menu, Central de IA, aba Central WhatsApp', ['admin.ia.inbox-settings'], [
     when('admin.central.historico', 'historico', 'Sincronizar histórico', 'Traz conversas guardadas dos últimos dias. Não envia mensagens.'),

@@ -79,9 +79,12 @@ function uniqueLabels(titles: string[]): string[] {
 
 function extractId(data: any): string {
     const id = data?.key?.id;
-    if (typeof id !== 'string' || !id) throw new Error('Evolution V2 não retornou ID da mensagem');
+    if (typeof id !== 'string' || !id) throw Object.assign(new Error('Evolution V2 não retornou ID da mensagem'), { semResposta: true });
     return id;
 }
+
+/** O pedido pode ter sido aceito, mas não houve confirmação (tempo esgotado, conexão caiu ou veio sem ID). */
+export const envioSemResposta = (e: any): boolean => !!e?.semResposta || (!e?.response && ['ECONNABORTED', 'ETIMEDOUT', 'ECONNRESET'].includes(e?.code));
 
 export async function evoButtonsSend(to: string, card: Card, env: NodeJS.ProcessEnv = process.env): Promise<{ messageId: string }> {
     const { http, inst } = client(env);
@@ -135,7 +138,7 @@ export async function evoButtonsSend(to: string, card: Card, env: NodeJS.Process
     } catch (e: any) {
         const raw = e?.response?.data?.response?.message ?? e?.response?.data?.message ?? e?.message ?? 'rede';
         const msg = Array.isArray(raw) ? raw[0] : raw;
-        throw new Error(`Evolution V2 indisponível (${typeof msg === 'string' ? msg : e?.response?.status || 'erro'})`);
+        throw Object.assign(new Error(`Evolution V2 indisponível (${typeof msg === 'string' ? msg : e?.response?.status || 'erro'})`), { semResposta: envioSemResposta(e) });
     }
 }
 

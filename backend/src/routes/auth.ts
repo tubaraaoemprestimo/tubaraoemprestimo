@@ -9,6 +9,7 @@ import { sendWhatsAppMessage } from '../services/whatsapp';
 import { sendPushToRole } from './push';
 import { allowRequest, requestPasswordReset, resetPassword, ResetError } from '../services/passwordReset';
 import { enforceLoginLocation } from '../services/loginLocation';
+import { capacidadesDaSessao } from '../services/operacao360/capacidades';
 
 export const authRouter = Router();
 
@@ -556,7 +557,7 @@ authRouter.get('/managed-access', async (req: Request, res: Response) => {
         const email = (req.query.email as string || '').toLowerCase().trim();
         if (!email) { res.json({ hasAccess: false }); return; }
         const user = await prisma.user.findFirst({ where: { email } });
-        res.json({ hasAccess: !!user });
+        res.json({ hasAccess: !!user, ...capacidadesDaSessao(req.headers.authorization) });
     } catch {
         res.json({ hasAccess: false });
     }

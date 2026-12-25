@@ -4,6 +4,7 @@
 
 import { api as realApi } from './apiClient';
 import { api as mockApi } from './mockApiClient';
+import { definirCapacidades, limparOperacao360 } from './operacao360';
 
 // Tree-shaking: o Vite vai remover o branch não usado no build
 export const api = import.meta.env.VITE_DEMO_MODE === 'true' ? mockApi : realApi;
@@ -257,6 +258,7 @@ export const apiService = {
         async signOut() {
             localStorage.removeItem(STORAGE_KEYS.USER);
             localStorage.removeItem(STORAGE_KEYS.SESSION);
+            limparOperacao360();
             await api.auth.signOut();
             return { error: null };
         },
@@ -271,6 +273,7 @@ export const apiService = {
 
         async hasManagedAccess(email: string) {
             const { data } = await api.get(`/auth/managed-access?email=${normalizeEmail(email)}`);
+            if (data) definirCapacidades((data as any).operacao360); // só administrador, e só com a chave ligada no servidor
             return data ? true : false;
         }
     },

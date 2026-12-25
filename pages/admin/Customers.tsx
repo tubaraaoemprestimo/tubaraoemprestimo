@@ -3,6 +3,7 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import ReactDOM from 'react-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { Search, UserCheck, UserX, BarChart2, MessageSquare, Send, X, Download, ShieldAlert, ShieldCheck, Sparkles, DollarSign, Percent, Settings, Calendar, RotateCcw, Calculator, Edit2, Trash2, Gift, Upload, UserPlus, Save, Key, Smartphone } from 'lucide-react';
 import { apiService } from '../../services/apiService';
 import { whatsappService } from '../../services/whatsappService';
@@ -13,6 +14,8 @@ import { useToast } from '../../components/Toast';
 import { api } from '../../services/apiClient';
 import { CustomerLocationIntel } from '../../components/CustomerLocationIntel';
 import { CustomerOverview } from '../../components/admin/CustomerOverview';
+import { ParteIndisponivel, Protegido } from '../../components/admin/operacao/Protegido';
+import { useCapacidades } from '../../services/operacao360';
 import { CustomerQuickAccess } from '../../components/admin/CustomerQuickAccess';
 import { CommunicationPreferences } from './LegacyClients';
 import {
@@ -652,7 +655,11 @@ export const Customers: React.FC = () => {
     }
   };
 
-  const closeHistoryModal = React.useCallback(() => setHistoryModalOpen(false), []);
+  // Operação 360: ?open=<id> abre a ficha direto e fechar devolve à tela de origem (conversa ou Central).
+  const caps360 = useCapacidades(), local = useLocation(), navegar = useNavigate();
+  const aberto = caps360.cliente || caps360.central ? new URLSearchParams(local.search).get('open') : null;
+  React.useEffect(() => { if (aberto) openHistoryModal({ id: aberto } as Customer); }, [aberto]);
+  const closeHistoryModal = React.useCallback(() => { setHistoryModalOpen(false); if (aberto) { if (local.key !== 'default') navegar(-1); else navegar('/admin/customers', { replace: true }); } }, [aberto, local.key]);
 
   const openHistoryModal = async (cust: Customer) => {
     setHistoryCustomer(null);
@@ -1944,7 +1951,9 @@ const CapivaraPanel: React.FC<{ cpf: string }> = ({ cpf }) => {
   return null;
 };
 
+const Cliente360NoCadastro = React.lazy(() => import('../../components/admin/operacao/Cliente360').then(m => ({ default: m.Cliente360NoCadastro })));
 const HistoryModal: React.FC<{ customer: any; loading: boolean; onClose: () => void }> = ({ customer, loading, onClose }) => {
+  const caps360 = useCapacidades();
   const fmt = (v: number) => `R$ ${(v || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`;
   const fmtDate = (d: string) => d ? new Date(d).toLocaleDateString('pt-BR') : '-';
 
@@ -2017,6 +2026,8 @@ const HistoryModal: React.FC<{ customer: any; loading: boolean; onClose: () => v
               </div>
 
               <CustomerQuickAccess customer={customer} renderDoc={(url, label) => <DocViewer url={url} label={label} />} />
+
+              {(caps360.cliente || caps360.promessas) && <Protegido falha={<ParteIndisponivel />}><Cliente360NoCadastro clienteId={customer.id} /></Protegido>}
 
               {/* ── Resumo financeiro, pagamentos, conversas e linha do tempo ── */}
               <CustomerOverview customerId={customer.id} renderDoc={(url, label) => <DocViewer url={url} label={label} />} />

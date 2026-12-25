@@ -6,6 +6,8 @@ import { authenticate, requireAdmin } from '../middleware/auth';
 import { inboxBus, publish, ingestMessage, normalizeMessage, getInboxSettings, saveInboxSettings, instanceName, health, preview, phoneFromJid, clip } from '../services/inbox';
 import { assume, transfer, release, returnToAI, close, reopen, HandoffConflict } from '../services/inboxHandoff';
 import { whatsappAllowed } from '../services/collectionRules';
+import { capacidadesDe } from '../services/operacao360/capacidades';
+import { conversasPorFiltro } from '../services/operacao360/central';
 import { configurePilot, connectPilot, guardNormal, readPilot, sendPilot, pilotOverview, recordEvidence, revertAllPilots } from '../services/inboxPilot';
 import { PilotError } from '../services/pilotDto';
 
@@ -13,7 +15,7 @@ function pilotFailure(res: Response,e: unknown) {
     if (e instanceof PilotError) { res.status(e.status).json({error:e.message}); return; }
     res.status(503).json({error:'Operação indisponível. Consulte o histórico antes de tentar novamente.'});
 }
-import { evoButtonsConnect, evoButtonsDownloadMedia, evoButtonsEnabled, evoButtonsInstance, evoButtonsInstanceKey, evoButtonsSend, evoButtonsSendMedia, evoButtonsStatus, isButtonsInstance } from '../services/evoButtons';
+import { envioSemResposta, evoButtonsConnect, evoButtonsDownloadMedia, evoButtonsEnabled, evoButtonsInstance, evoButtonsInstanceKey, evoButtonsSend, evoButtonsSendMedia, evoButtonsStatus, isButtonsInstance } from '../services/evoButtons';
 
 /**
  * Central WhatsApp (admin). Toda conversa com a Evolution passa por aqui (a chave nunca vai ao navegador).
@@ -112,7 +114,9 @@ inboxRouter.get('/conversations', async (req, res) => {
         human: { mode: 'HUMAN_ACTIVE' }, mine: { mode: 'HUMAN_ACTIVE', assignedTo: req.user!.id }, unassigned: { mode: { in: ['WAITING_HUMAN', 'HUMAN_ACTIVE'] }, assignedTo: null },
         closed: { mode: 'CLOSED' }, archived: { archived: true },
     };
-    where.AND.push(map[filter] || map.all, { lastMessageAt: { not: null } });
+    // Filtros da Operação 360 (atraso, promessa de hoje, retorno vencido). Desligada ou filtro comum: null, sem consulta.
+    const extra = map[filter] ? null : await conversasPorFiltro(filter, capacidadesDe(req.user));
+    where.AND.push(extra ? { id: { in: extra } } : map[filter] || map.all, { lastMessageAt: { not: null } });
     if (cursor && !Number.isNaN(cursor.getTime())) where.AND.push({ lastMessageAt: { lt: cursor } });
     const tagFilter = str(req.query.tag, 60);
     if (tagFilter) where.AND.push({ id: { in: (await prisma.waConversationTag.findMany({ where: { tagId: tagFilter }, select: { conversationId: true }, take: 2000 })).map(t => t.conversationId) } });
@@ -239,7 +243,17 @@ inboxRouter.post('/conversations/:id/send', async (req, res) => {
             publish('message.updated', { conversationId: conv.id, message: sent });
             await prisma.auditLog.create({ data: { userId: req.user!.id, userName: req.user!.name, action: 'WA_MESSAGE_SENT', entity: 'WA_CONVERSATION', entityId: conv.id, details: JSON.stringify({ type, line: 'buttons', engine:'evolution', fromLegacyLine: !isButtonsInstance(conv.instance) }) } }).catch(() => {});
             res.json({ message: sent });
-        } catch (err: any) { await fail(pending.id, conv.id, err.message); res.status(502).json({ error: err.message }); }
+        } catch (err: any) {
+            // Operação 360: sem resposta depois da submissão não é falha. Mesmo tratamento que o número principal já dá abaixo.
+            if (envioSemResposta(err) && capacidadesDe(req.user).whatsapp) {
+                const msg = 'Sem resposta do WhatsApp (pode ter sido enviada). Aguarde a confirmação antes de reenviar.';
+                const u = await prisma.waMessage.update({ where: { id: pending.id }, data: { status: 'UNKNOWN', error: msg } });
+                publish('message.updated', { conversationId: conv.id, message: u });
+                res.status(202).json({ message: u, warning: msg });
+                return;
+            }
+            await fail(pending.id, conv.id, err.message); res.status(502).json({ error: err.message });
+        }
         return;
     }
     let e: Awaited<ReturnType<typeof evo>>;

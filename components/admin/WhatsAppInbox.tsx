@@ -1,15 +1,25 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Search, Send, Paperclip, Mic, Square, X, ChevronLeft, User, Bot, UserCheck, ArrowRightLeft, CheckCheck, Check, Clock, AlertTriangle, Archive, RotateCcw, PanelRightOpen, PanelRightClose, Zap, Smile, RefreshCw, Wifi, WifiOff, FileText, Play, Download, Link2, Reply, Tag, MousePointerClick } from 'lucide-react';
+import { useSearchParams } from 'react-router-dom';
+import { Search, Send, Paperclip, Mic, Square, X, ChevronLeft, User, Bot, UserCheck, ArrowRightLeft, CheckCheck, Check, Clock, AlertTriangle, Archive, RotateCcw, PanelRightOpen, PanelRightClose, Zap, Smile, RefreshCw, Wifi, WifiOff, FileText, Play, Download, Link2, Reply, Tag, MousePointerClick, CalendarClock } from 'lucide-react';
 import {EvolutionPilot} from './EvolutionPilot';
 import { api } from '../../services/apiClient';
 import { connectInbox } from '../../services/inboxRealtime';
 import { getApiBaseUrl } from '../../services/runtimeConfig';
+import { envioIncerto, estadoInbox, promessaMudou, rascunho, useCapacidades, useEnvioIncerto } from '../../services/operacao360';
+import type { JanelaPromessa } from './operacao/Cliente360';
+import { ParteIndisponivel, Protegido } from './operacao/Protegido';
+
+// Operação 360: carregada só quando o servidor libera. Desligada, nem o arquivo é baixado.
+const parte = <K extends 'Cliente360' | 'FaixaPromessas' | 'IdentificarCliente' | 'JanelasPromessa'>(k: K) => React.lazy(() => import('./operacao/Cliente360').then(m => ({ default: m[k] as React.ComponentType<any> })));
+const Cliente360 = parte('Cliente360'), FaixaPromessas = parte('FaixaPromessas'), IdentificarCliente = parte('IdentificarCliente'), JanelasPromessa = parte('JanelasPromessa');
+/** Muda quando o vínculo da conversa muda, para reler a identidade. */
+const vinculoDe = (c: Conv) => c.customerId || '';
 
 // Central WhatsApp em tempo real: lista · conversa · ficha (3 colunas no desktop, 3 telas no celular).
 
-type Conv = { id: string; remoteJid: string; phone: string | null; name: string | null; profilePicUrl: string | null; mode: string; assignedTo: string | null; operatorName: string | null; unreadCount: number; lastMessageAt: string | null; lastMessagePreview: string | null; lastMessageFromMe: boolean | null; archived: boolean; version: number; customer: null | { id: string; name: string; isLegacy: boolean; hasAccount: boolean; confirmed: boolean }; phoneMatches?: number; line?: 'main' | 'buttons'; botAi?: boolean; tags?: TagT[] };
+type Conv = { id: string; customerId?: string | null; remoteJid: string; phone: string | null; name: string | null; profilePicUrl: string | null; mode: string; assignedTo: string | null; operatorName: string | null; unreadCount: number; lastMessageAt: string | null; lastMessagePreview: string | null; lastMessageFromMe: boolean | null; archived: boolean; version: number; customer: null | { id: string; name: string; isLegacy: boolean; hasAccount: boolean; confirmed: boolean }; phoneMatches?: number; line?: 'main' | 'buttons'; botAi?: boolean; tags?: TagT[] };
 type TagT = { id: string; name: string; color: string; count?: number };
-type Msg = { id: string; conversationId: string; externalId: string; fromMe: boolean; origin: string; senderName?: string | null; type: string; text: string | null; mediaMime: string | null; mediaName: string | null; quotedExternalId: string | null; status: string; error: string | null; timestamp: string; imported: boolean };
+type Msg = { id: string; conversationId: string; externalId: string; fromMe: boolean; origin: string; senderName?: string | null; type: string; text: string | null; mediaMime: string | null; mediaName: string | null; quotedExternalId: string | null; status: string; error: string | null; timestamp: string; imported: boolean; clientRequestId?: string | null };
 
 const MODE: Record<string, { label: string; cls: string }> = {
   AI_ACTIVE: { label: 'IA atendendo', cls: 'bg-purple-900/50 text-purple-200' },
@@ -21,6 +31,7 @@ const modeOf = (c: { mode: string; line?: string; botAi?: boolean }) => (c.line 
 const LINES: [string, string][] = [['', 'Todos os números'], ['main', '📱 Principal'], ['buttons', '🤖 Botões']];
 const ORIGIN: Record<string, string> = { CLIENTE: 'Cliente', IA: 'IA', HUMANO: 'Atendente', AUTOMACAO: 'Automação', DISPOSITIVO_EXTERNO: 'Celular da empresa', ORIGEM_DESCONHECIDA: 'Origem não identificada' };
 const FILTERS: [string, string][] = [['all', 'Todas'], ['unread', 'Não lidas'], ['waiting', 'Aguardando'], ['ai', 'IA'], ['human', 'Humano'], ['mine', 'Meus'], ['unassigned', 'Sem responsável'], ['closed', 'Finalizadas'], ['archived', 'Arquivadas']];
+const FILTROS_360: [string, string, 'cliente' | 'promessas'][] = [['atraso', 'Em atraso', 'cliente'], ['promessa_hoje', 'Promessa hoje', 'promessas'], ['retorno_vencido', 'Retorno vencido', 'promessas']];
 const EMOJIS = ['😀', '😊', '😉', '🙏', '👍', '👏', '🙌', '✅', '❤️', '🎉', '🤝', '📄', '💰', '📅', '⏰', '😅', '🙂', '😃'];
 const errMsg = (e: any) => (typeof e === 'string' ? e : e?.error || 'Erro');
 const fmtPhone = (p?: string | null) => { if (!p) return ''; const d = p.replace(/\D/g, ''); return d.length === 13 ? `(${d.slice(2, 4)}) ${d.slice(4, 9)}-${d.slice(9)}` : d.length === 12 ? `(${d.slice(2, 4)}) ${d.slice(4, 8)}-${d.slice(8)}` : p; };
@@ -38,18 +49,22 @@ function StatusIcon({ s }: { s: string }) {
 }
 
 export function WhatsAppInbox() {
-  const [filter, setFilter] = useState('all');
-  const [line, setLine] = useState('');
-  const [tag, setTag] = useState('');
+  const caps = useCapacidades(), com360 = caps.cliente || caps.promessas;
+  const [params] = useSearchParams();
+  const antes = useRef(estadoInbox.ler()).current; // null com a chave desligada
+  const [filter, setFilter] = useState(antes?.filter || 'all');
+  const [line, setLine] = useState(antes?.line || '');
+  const [tag, setTag] = useState(antes?.tag || '');
   const [tags, setTags] = useState<TagT[]>([]);
-  const [q, setQ] = useState('');
+  const [q, setQ] = useState(antes?.q || '');
   const [convs, setConvs] = useState<Conv[]>([]);
   const [nextBefore, setNextBefore] = useState<string | null>(null);
   const [sel, setSel] = useState<Conv | null>(null);
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [hasMore, setHasMore] = useState(false);
   const [view, setView] = useState<'list' | 'chat' | 'info'>('list'); // celular
-  const [panel, setPanel] = useState(true); // desktop
+  const [panel, setPanel] = useState(antes?.panel ?? true); // desktop
+  const [janela, setJanela] = useState<JanelaPromessa>(null);
   const [rt, setRt] = useState<'online' | 'reconnecting' | 'polling'>('reconnecting');
   const [health, setHealth] = useState<any>(null);
   const [dash, setDash] = useState<any>(null);
@@ -57,6 +72,7 @@ export function WhatsAppInbox() {
   const [sound, setSound] = useState(() => { try { return localStorage.getItem('inbox_sound') !== 'off'; } catch { return true; } });
   const selRef = useRef<Conv | null>(null); selRef.current = sel;
   const myId = useMemo(me, []);
+  const vez = useRef(0), semLeitura = useRef(''), listaRef = useRef<HTMLUListElement>(null), rolagem = useRef(antes?.rolagem || 0);
 
   const loadConvs = useCallback(async (append = false) => {
     const { data } = await api.get<any>(`/inbox/conversations?filter=${filter}${line ? `&line=${line}` : ''}${tag ? `&tag=${tag}` : ''}${q ? `&q=${encodeURIComponent(q)}` : ''}${append && nextBefore ? `&before=${encodeURIComponent(nextBefore)}` : ''}`);
@@ -89,6 +105,7 @@ export function WhatsAppInbox() {
   const notify = (title: string) => { setToast(title); setTimeout(() => setToast(null), 5000); };
 
   useEffect(() => connectInbox(ev => {
+    if (ev.type === 'promise.changed') { promessaMudou(ev); return; }
     if (ev.type === 'sync') { (ev.conversations || []).forEach((c: Conv) => upsertConv(c)); (ev.messages || []).forEach((m: Msg) => upsertMsg(m)); return; }
     if (ev.type === 'conversation.created' || ev.type === 'conversation.updated') {
       // Evento leve: dados de vínculo/operador vêm do servidor ao reabrir a conversa.
@@ -98,7 +115,7 @@ export function WhatsAppInbox() {
     if (ev.type === 'message.created' || ev.type === 'message.updated' || ev.type === 'message.status') {
       upsertMsg(ev.message, ev.replaces);
       if (ev.type === 'message.created' && !ev.message.fromMe && !ev.message.imported) {
-        if (selRef.current?.id === ev.conversationId && document.visibilityState === 'visible') api.post(`/inbox/conversations/${ev.conversationId}/read`, {});
+        if (selRef.current?.id === ev.conversationId && document.visibilityState === 'visible' && semLeitura.current !== ev.conversationId) api.post(`/inbox/conversations/${ev.conversationId}/read`, {});
         else beep();
       }
     }
@@ -108,17 +125,35 @@ export function WhatsAppInbox() {
     if (ev.type === 'instance.connection') { setHealth((h: any) => ({ ...(h || {}), state: ev.state })); if (ev.state !== 'open') notify('⚠️ WhatsApp da empresa desconectado'); }
   }, setRt), [myId, sound]);
 
-  const open = async (c: Conv) => {
-    setSel(c); setView('chat'); setMsgs([]);
+  const open = async (c: Conv, marcar = true) => {
+    const pedido = ++vez.current; semLeitura.current = marcar ? '' : c.id;
+    setSel(c); setView('chat'); setMsgs([]); setJanela(null);
     const [m, full] = await Promise.all([api.get<any>(`/inbox/conversations/${c.id}/messages?limit=50`), api.get<any>(`/inbox/conversations/${c.id}`)]);
+    const lida = !!c.unreadCount && marcar, zerar = () => { if (lida) setConvs(prev => prev.map(p => p.id === c.id ? { ...p, unreadCount: 0 } : p)); };
+    if (lida) api.post(`/inbox/conversations/${c.id}/read`, {});
+    if (pedido !== vez.current) { zerar(); return; } // outra conversa foi aberta enquanto esta carregava
     if (m.data) { setMsgs(m.data.items); setHasMore(m.data.hasMore); }
     if (full.data) { setSel(full.data.conversation); upsertConv(full.data.conversation); }
-    if (c.unreadCount) { api.post(`/inbox/conversations/${c.id}/read`, {}); setConvs(prev => prev.map(p => p.id === c.id ? { ...p, unreadCount: 0 } : p)); }
+    zerar(); // depois do dado lido antes da marcação
   };
+  // Volta de outra tela ou atalho da Central: reabre sem marcar como lida.
+  const alvo = params.get('conversa');
+  useEffect(() => {
+    const id = caps.whatsapp || com360 || caps.central ? alvo || antes?.selId : null;
+    if (!id) return;
+    let vivo = true; const pedido = vez.current;
+    api.get<any>(`/inbox/conversations/${encodeURIComponent(id)}`).then(({ data }) => { if (!vivo || pedido !== vez.current) return; // a pessoa já abriu outra
+      if (!data) { if (alvo) notify('⚠️ Esta conversa não está disponível'); return; } open(data.conversation, false); if (!alvo && antes) setView(antes.view); });
+    return () => { vivo = false; };
+  }, [alvo]);
+  useEffect(() => { if (rolagem.current && convs.length && listaRef.current) { listaRef.current.scrollTop = rolagem.current; rolagem.current = 0; } }, [convs]);
+  const agora = useRef({ filter, line, tag, q, selId: null as string | null, view, panel }); agora.current = { filter, line, tag, q, selId: sel?.id || null, view, panel };
+  useEffect(() => { const ul = listaRef.current; return () => estadoInbox.guardar({ ...agora.current, rolagem: ul?.scrollTop || 0 }); }, []);
   const older = async () => {
     if (!sel || !msgs.length) return;
+    const pedido = vez.current;
     const { data } = await api.get<any>(`/inbox/conversations/${sel.id}/messages?limit=50&before=${encodeURIComponent(msgs[0].timestamp)}`);
-    if (data) { setMsgs(prev => [...data.items, ...prev]); setHasMore(data.hasMore); }
+    if (data && pedido === vez.current) { setMsgs(prev => [...data.items, ...prev]); setHasMore(data.hasMore); }
   };
   const act = async (path: string, body: any = {}) => {
     if (!sel) return;
@@ -128,8 +163,19 @@ export function WhatsAppInbox() {
   };
 
   const instOk = !health || health.state === 'open';
+  // Com a Operação 360: três colunas só quando cabem; em tablet, lista e conversa, com a ficha no lugar da conversa. Desligada: layout de antes.
+  const amplo = caps.whatsapp || com360;
+  const coluna = amplo ? {
+    lista: `${view === 'list' ? 'flex' : 'hidden'} lg:flex w-full lg:w-[360px]`,
+    chat: view === 'chat' ? 'flex' : view === 'info' ? 'hidden min-[1360px]:flex' : 'hidden lg:flex',
+    ficha: `${view === 'info' ? 'flex' : 'hidden'} ${panel ? 'min-[1360px]:flex' : 'min-[1360px]:hidden'} w-full min-w-0 lg:w-auto lg:flex-1 min-[1360px]:w-[330px] min-[1360px]:flex-none`,
+  } : {
+    lista: `${view === 'list' ? 'flex' : 'hidden'} md:flex w-full md:w-[340px] lg:w-[360px]`,
+    chat: `${view === 'chat' ? 'flex' : 'hidden'} md:flex`,
+    ficha: `${view === 'info' ? 'flex' : 'hidden'} ${panel ? 'lg:flex' : ''} w-full lg:w-[340px] shrink-0`,
+  };
   return (
-    <div data-tb-ctx={`admin.ia.conversations.${sel ? 'atendimento' : 'lista'}`} className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-zinc-800 bg-zinc-950 text-white">
+    <div data-tb-ctx={`admin.ia.conversations.${sel ? (com360 ? 'atendimento-360' : 'atendimento') : 'lista'}`} className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-zinc-800 bg-zinc-950 text-white">
       {/* Barra de estado */}
       <div className="flex flex-wrap items-center gap-2 border-b border-zinc-800 px-3 py-2 text-xs">
         <span className={`inline-flex items-center gap-1 rounded-full px-2 py-1 ${instOk ? 'bg-green-900/50 text-green-200' : 'bg-red-900/60 text-red-200'}`}>{instOk ? <Wifi size={12} /> : <WifiOff size={12} />} WhatsApp {health?.state === 'open' ? 'conectado' : health?.state === 'unreachable' ? 'sem resposta' : health ? (health.state === 'connecting' ? 'reconectando' : 'desconectado') : '…'}</span>
@@ -142,7 +188,7 @@ export function WhatsAppInbox() {
 
       <div className="flex min-h-0 flex-1">
         {/* Coluna 1 — conversas */}
-        <aside className={`${view === 'list' ? 'flex' : 'hidden'} md:flex w-full md:w-[340px] lg:w-[360px] shrink-0 flex-col border-r border-zinc-800 min-h-0`} aria-label="Conversas">
+        <aside className={`${coluna.lista} shrink-0 flex-col border-r border-zinc-800 min-h-0`} aria-label="Conversas">
           <div data-tb-tour="admin.conversas.filtros" className="space-y-2 border-b border-zinc-800 p-2">
             <div className="relative"><Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500" />
               <input value={q} onChange={e => setQ(e.target.value)} placeholder="Buscar nome, telefone ou mensagem" aria-label="Buscar conversas" className="w-full min-h-[44px] rounded-lg border border-zinc-700 bg-black pl-9 pr-3 text-base outline-none focus:border-[#D4AF37]" /></div>
@@ -151,10 +197,10 @@ export function WhatsAppInbox() {
               <select aria-label="Etiqueta" value={tag} onChange={e => setTag(e.target.value)} className="min-h-[36px] flex-1 rounded-lg border border-zinc-700 bg-black px-2 text-sm"><option value="">Todas as etiquetas</option>{tags.map(t => <option key={t.id} value={t.id}>{t.name} ({t.count || 0})</option>)}</select>
             </div>
             <div className="flex gap-1 overflow-x-auto pb-1" role="tablist">
-              {FILTERS.map(([k, l]) => <button key={k} role="tab" aria-selected={filter === k} onClick={() => setFilter(k)} className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold ${filter === k ? 'bg-[#D4AF37] text-black' : 'bg-zinc-800 text-zinc-300'}`}>{l}{k === 'waiting' && dash?.waiting ? ` (${dash.waiting})` : ''}{k === 'unread' && dash?.unread ? ` (${dash.unread})` : ''}</button>)}
+              {[...FILTERS, ...(caps.whatsapp ? FILTROS_360.filter(f => caps[f[2]]) : [])].map(([k, l]) => <button key={k} role="tab" aria-selected={filter === k} onClick={() => setFilter(k)} className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold ${filter === k ? 'bg-[#D4AF37] text-black' : 'bg-zinc-800 text-zinc-300'}`}>{l}{k === 'waiting' && dash?.waiting ? ` (${dash.waiting})` : ''}{k === 'unread' && dash?.unread ? ` (${dash.unread})` : ''}</button>)}
             </div>
           </div>
-          <ul className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+          <ul ref={listaRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
             {convs.map(c => (
               <li key={c.id}>
                 <button onClick={() => open(c)} className={`flex w-full gap-3 border-b border-zinc-900 px-3 py-3 text-left hover:bg-zinc-900 ${sel?.id === c.id ? 'bg-zinc-900' : ''}`}>
@@ -168,6 +214,7 @@ export function WhatsAppInbox() {
                     <div className="mt-1 flex flex-wrap gap-1 text-[11px]">
                       {c.line === 'buttons' && <span className="rounded bg-sky-950 px-1.5 text-sky-300">🤖 Botões</span>}
                       <span className={`rounded px-1.5 ${modeOf(c)?.cls}`}>{modeOf(c)?.label}</span>
+                      {caps.whatsapp && c.mode === 'HUMAN_ACTIVE' && c.lastMessageFromMe === false && <span className="rounded bg-red-950 px-1.5 text-red-200">Aguardando resposta</span>}
                       {(c.tags || []).map(t => <span key={t.id} className="rounded px-1.5 text-black" style={{ background: t.color }}>{t.name}</span>)}
                       {c.operatorName && <span className="rounded bg-zinc-800 px-1.5 text-zinc-300">{c.operatorName}</span>}
                       {c.customer && <span className="rounded bg-zinc-800 px-1.5 text-[#D4AF37]">{c.customer.isLegacy ? 'Cliente antigo' : 'Cliente'}{c.customer.confirmed ? '' : ' ?'}</span>}
@@ -182,16 +229,19 @@ export function WhatsAppInbox() {
         </aside>
 
         {/* Coluna 2 — conversa */}
-        <section className={`${view === 'chat' ? 'flex' : 'hidden'} md:flex min-w-0 flex-1 flex-col min-h-0`} aria-label="Conversa">
-          {sel ? <Chat key={sel.id} conv={sel} allTags={tags} onTagsChanged={loadTags} msgs={msgs} hasMore={hasMore} onOlder={older} myId={myId} act={act} onBack={() => setView('list')} onInfo={() => { setView('info'); setPanel(true); }} panel={panel} togglePanel={() => setPanel(p => !p)} onSent={upsertMsg} notify={notify} />
+        <section className={`${coluna.chat} min-w-0 flex-1 flex-col min-h-0`} aria-label="Conversa">
+          {sel ? <Chat key={sel.id} conv={sel} allTags={tags} onTagsChanged={loadTags} msgs={msgs} hasMore={hasMore} onOlder={older} myId={myId} act={act} onBack={() => setView('list')} onInfo={() => { setView('info'); setPanel(true); }} panel={panel} togglePanel={() => setPanel(p => !p)} onSent={upsertMsg} notify={notify}
+              amplo={amplo} faixa={com360 && caps.promessas ? <Protegido><FaixaPromessas conversaId={sel.id} versao={vinculoDe(sel)} onVer={(ver: any) => setJanela({ ver })} /></Protegido> : null}
+              onPrometer={caps.promessas ? m => setJanela({ nova: { mensagem: { id: m.id, texto: m.text, em: m.timestamp } } }) : undefined} />
             : <div className="flex flex-1 items-center justify-center p-6 text-center text-zinc-500">Selecione uma conversa à esquerda.<br />As novas mensagens aparecem aqui sozinhas.</div>}
         </section>
 
         {/* Coluna 3 — ficha */}
-        {sel && <aside className={`${view === 'info' ? 'flex' : 'hidden'} ${panel ? 'lg:flex' : ''} w-full lg:w-[340px] shrink-0 flex-col border-l border-zinc-800 min-h-0`} aria-label="Ficha do contato">
-          <ContactPanel conv={sel} onBack={() => setView('chat')} onLinked={c => { setSel(c); upsertConv(c); }} />
+        {sel && <aside className={`${coluna.ficha} flex-col border-l border-zinc-800 min-h-0`} aria-label="Ficha do contato">
+          <ContactPanel key={sel.id} conv={sel} onBack={() => setView('chat')} onLinked={c => { setSel(c); upsertConv(c); }} onJanela={com360 ? setJanela : undefined} />
         </aside>}
       </div>
+      {sel && janela && <Protegido><JanelasPromessa key={sel.id} alvo={{ conversaId: sel.id }} versao={vinculoDe(sel)} janela={janela} setJanela={setJanela} origem="CONVERSA" /></Protegido>}
     </div>
   );
 }
@@ -202,8 +252,18 @@ function Avatar({ c }: { c: Conv }) {
     : <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#D4AF37] to-yellow-700 font-bold text-black">{(c.customer?.name || c.name || '?').charAt(0).toUpperCase()}</div>;
 }
 
-function Chat({ conv, allTags, onTagsChanged, msgs, hasMore, onOlder, myId, act, onBack, onInfo, panel, togglePanel, onSent, notify }: { conv: Conv; allTags: TagT[]; onTagsChanged: () => void; msgs: Msg[]; hasMore: boolean; onOlder: () => void; myId: string; act: (p: string, b?: any) => void; onBack: () => void; onInfo: () => void; panel: boolean; togglePanel: () => void; onSent: (m: Msg, r?: string) => void; notify: (s: string) => void }) {
-  const [text, setText] = useState('');
+function Chat({ conv, allTags, onTagsChanged, msgs, hasMore, onOlder, myId, act, onBack, onInfo, panel, togglePanel, onSent, notify, amplo, faixa, onPrometer }: { amplo?: boolean; faixa?: React.ReactNode; onPrometer?: (m: Msg) => void; conv: Conv; allTags: TagT[]; onTagsChanged: () => void; msgs: Msg[]; hasMore: boolean; onOlder: () => void; myId: string; act: (p: string, b?: any) => void; onBack: () => void; onInfo: () => void; panel: boolean; togglePanel: () => void; onSent: (m: Msg, r?: string) => void; notify: (s: string) => void }) {
+  const { whatsapp } = useCapacidades();
+  const [text, setText] = useState(() => rascunho.ler(conv.id));
+  useEffect(() => { rascunho.guardar(conv.id, text); }, [conv.id, text]);
+  const incerto = useEnvioIncerto(conv.id);
+  // O envio começou antes de a conversa ser reaberta e terminou agora: some o texto se saiu, continua se foi recusado.
+  const envioAnterior = useRef(incerto);
+  useEffect(() => {
+    const antes = envioAnterior.current; envioAnterior.current = incerto;
+    if (antes?.emCurso && !incerto && !rascunho.ler(conv.id)) setText(t => (t === antes.payload.text ? '' : t));
+  }, [incerto]);
+  const travado = useRef(false); // o segundo clique pode chegar antes de a tela atualizar
   const [sending, setSending] = useState(false);
   const [quote, setQuote] = useState<Msg | null>(null);
   const [showEmoji, setShowEmoji] = useState(false);
@@ -217,26 +277,52 @@ function Chat({ conv, allTags, onTagsChanged, msgs, hasMore, onOlder, myId, act,
   const lastCount = useRef(0);
   useEffect(() => { if (msgs.length > lastCount.current) bottom.current?.scrollIntoView({ block: 'end' }); lastCount.current = msgs.length; }, [msgs.length]);
 
+  // A faixa de promessas e o teclado do celular encolhem a conversa: quem estava no fim continua vendo a última mensagem.
+  const area = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = area.current; if (!whatsapp || !el || typeof ResizeObserver === 'undefined') return;
+    let h = el.clientHeight;
+    const o = new ResizeObserver(() => { const noFim = el.scrollHeight - el.scrollTop - h < 80; h = el.clientHeight; if (noFim) el.scrollTop = el.scrollHeight; });
+    o.observe(el); return () => o.disconnect();
+  }, [whatsapp]);
+
   const mine = conv.mode === 'HUMAN_ACTIVE' && conv.assignedTo === myId;
   const other = conv.mode === 'HUMAN_ACTIVE' && conv.assignedTo && conv.assignedTo !== myId;
 
-  const send = async (payload: { text?: string; media?: any }) => {
-    if (sending) return;
-    setSending(true);
-    const clientRequestId = reqId();
-    const { data, error } = await api.post<any>(`/inbox/conversations/${conv.id}/send`, { ...payload, clientRequestId, quotedExternalId: quote?.externalId });
-    setSending(false);
+  const marcarIncerto = (e: typeof incerto) => envioIncerto.guardar(conv.id, e);
+  /** Enviado: some o texto daqui e do rascunho guardado, mesmo se a conversa já não estiver na tela. */
+  const enviado = (texto?: string) => { if (texto && rascunho.ler(conv.id) === texto) rascunho.guardar(conv.id, ''); setText(t => (whatsapp && t !== texto ? t : '')); };
+  const send = async (payload: { text?: string; media?: any; quotedExternalId?: string }, repetir?: string) => {
+    if (sending || travado.current || (incerto && !repetir)) return;
+    travado.current = true; setSending(true);
+    const clientRequestId = repetir || reqId();
+    const guardado = { clientRequestId, payload: { quotedExternalId: quote?.externalId, ...payload } };
+    marcarIncerto({ ...guardado, emCurso: true });
+    const { data, error } = await api.post<any>(`/inbox/conversations/${conv.id}/send`, { quotedExternalId: quote?.externalId, ...payload, clientRequestId });
+    travado.current = false; setSending(false);
+    // Sem resposta nenhuma do servidor: pode ter saído. Consulta antes de oferecer outra tentativa; nunca reenvia sozinho.
+    if (whatsapp && typeof error === 'string') { marcarIncerto(guardado); return false; }
+    if (!error && payload.text && rascunho.ler(conv.id) === payload.text) rascunho.guardar(conv.id, ''); // antes do aviso abaixo
+    marcarIncerto(null);
     if (data?.message) onSent(data.message);
     if (data?.warning) notify(`⚠️ ${data.warning}`);
     if (error) { notify(`⚠️ ${errMsg(error)}`); return false; }
     setQuote(null);
     return true;
   };
-  const submit = async (e?: React.FormEvent) => { e?.preventDefault(); if (!text.trim()) return; if (await send({ text })) setText(''); };
+  const consultar = async () => {
+    const { data } = await api.get<any>(`/inbox/conversations/${conv.id}/messages?limit=50`);
+    if (!data) { notify('⚠️ Ainda sem conexão com o servidor'); return; }
+    data.items.forEach((m: Msg) => onSent(m));
+    if (!incerto) return;
+    const achada = data.items.find((m: Msg) => m.clientRequestId === incerto.clientRequestId);
+    if (achada) { marcarIncerto(null); enviado(incerto.payload.text); } else marcarIncerto({ ...incerto, naoRecebido: true });
+  };
+  const submit = async (e?: React.FormEvent) => { e?.preventDefault(); if (!text.trim() || incerto) return; if (await send({ text })) enviado(text); };
 
   const toB64 = (blob: Blob) => new Promise<string>((ok, ko) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1]); r.onerror = ko; r.readAsDataURL(blob); });
   const onFile = async (f?: File) => {
-    if (!f) return;
+    if (!f || incerto) return;
     if (f.size > 16 * 1024 * 1024) { notify('⚠️ Arquivo acima de 16 MB'); return; }
     const kind = f.type.startsWith('image/') ? 'image' : f.type.startsWith('video/') ? 'video' : f.type.startsWith('audio/') ? 'audio' : 'document';
     await send({ text, media: { base64: await toB64(f), mimetype: f.type || 'application/octet-stream', fileName: f.name, kind } });
@@ -264,15 +350,17 @@ function Chat({ conv, allTags, onTagsChanged, msgs, hasMore, onOlder, myId, act,
   return (
     <>
       <header className="flex items-center gap-2 border-b border-zinc-800 px-2 py-2" style={{ paddingTop: 'max(0.5rem, env(safe-area-inset-top))' }}>
-        <button onClick={onBack} aria-label="Voltar para conversas" className="md:hidden flex h-11 w-11 items-center justify-center rounded-lg bg-zinc-900"><ChevronLeft /></button>
-        <button onClick={onInfo} className="flex min-w-0 flex-1 items-center gap-2 text-left lg:pointer-events-none">
+        <button onClick={onBack} aria-label="Voltar para conversas" className={`${amplo ? 'lg:hidden' : 'md:hidden'} flex h-11 w-11 items-center justify-center rounded-lg bg-zinc-900`}><ChevronLeft /></button>
+        <button onClick={onInfo} className={`flex min-w-0 flex-1 items-center gap-2 text-left ${amplo ? 'min-[1360px]:pointer-events-none' : 'lg:pointer-events-none'}`}>
           <Avatar c={conv} />
           <span className="min-w-0"><span className="block truncate font-semibold">{conv.customer?.name || conv.name || fmtPhone(conv.phone) || 'Contato'}</span>
             <span className="block truncate text-xs text-zinc-400">{fmtPhone(conv.phone) || 'Identificador privado do WhatsApp'} · {conv.line === 'buttons' && <span className="rounded bg-sky-950 px-1 text-sky-300">🤖 Botões</span>} <span className={`rounded px-1 ${modeOf(conv)?.cls}`}>{modeOf(conv)?.label}</span>{conv.operatorName ? ` · ${conv.operatorName}` : ''}</span></span>
         </button>
-        <button onClick={togglePanel} aria-label={panel ? 'Fechar ficha' : 'Abrir ficha'} className="hidden lg:flex h-10 w-10 items-center justify-center rounded-lg bg-zinc-900">{panel ? <PanelRightClose size={18} /> : <PanelRightOpen size={18} />}</button>
+        {amplo && <button onClick={onInfo} className="inline-flex min-h-[44px] shrink-0 items-center gap-1 rounded-lg bg-zinc-900 px-3 text-sm font-semibold min-[1360px]:hidden"><User size={16} aria-hidden="true" /> Ficha</button>}
+        <button onClick={togglePanel} aria-label={panel ? 'Fechar ficha' : 'Abrir ficha'} className={`hidden ${amplo ? 'min-[1360px]:flex' : 'lg:flex'} h-10 w-10 items-center justify-center rounded-lg bg-zinc-900`}>{panel ? <PanelRightClose size={18} /> : <PanelRightOpen size={18} />}</button>
       </header>
 
+      {faixa}
       <EvolutionPilot key={conv.id} id={conv.id} mine={mine} phone={conv.phone}/>
       {/* Ações de atendimento */}
       <div data-tb-tour="admin.conversas.modo" className="flex gap-2 overflow-x-auto border-b border-zinc-800 px-2 py-2 text-sm">
@@ -299,7 +387,7 @@ function Chat({ conv, allTags, onTagsChanged, msgs, hasMore, onOlder, myId, act,
         </div>
       )}
       {conv.line === 'buttons' && <div className="border-b border-zinc-800 bg-sky-950/40 px-3 py-1.5 text-xs text-sky-200">Número de botões: o envio é só de texto. {conv.mode === 'AI_ACTIVE' ? (conv.botAi ? 'A IA está respondendo esta conversa.' : 'O bot de botões está respondendo (sem IA).') : 'Bot e IA pausados enquanto o atendente responde.'}</div>}
-      <div className="min-h-0 flex-1 space-y-1 overflow-y-auto overscroll-contain bg-[radial-gradient(circle_at_top,#18181b,#09090b)] px-3 py-3" aria-live="polite">
+      <div ref={area} className="min-h-0 flex-1 space-y-1 overflow-y-auto overscroll-contain bg-[radial-gradient(circle_at_top,#18181b,#09090b)] px-3 py-3" aria-live="polite">
         {hasMore && <button onClick={onOlder} className="mx-auto mb-2 block rounded-full bg-zinc-800 px-4 py-1.5 text-xs text-zinc-300">Mensagens anteriores</button>}
         {msgs.map(m => {
           const day = new Date(m.timestamp).toLocaleDateString('pt-BR');
@@ -318,9 +406,10 @@ function Chat({ conv, allTags, onTagsChanged, msgs, hasMore, onOlder, myId, act,
                     {m.imported && <span title="Importada do histórico">hist.</span>}
                     <span>{new Date(m.timestamp).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</span>
                     {m.fromMe && <StatusIcon s={m.status} />}
+                    {onPrometer && !m.fromMe && <button onClick={() => onPrometer(m)} aria-label="Registrar promessa a partir desta mensagem" title="Registrar promessa" className="-my-2 -mr-2 inline-flex h-10 w-10 items-center justify-center rounded-full text-[#D4AF37] hover:bg-zinc-800"><CalendarClock size={15} /></button>}
                   </div>
                   {m.status === 'FAILED' && <p className="text-xs text-red-300">{m.error || 'Falha no envio'}</p>}
-                  {m.status === 'UNKNOWN' && m.error && <p className="text-xs text-amber-300">{m.error}</p>}
+                  {m.status === 'UNKNOWN' && m.error && <p className="text-xs text-amber-300">{whatsapp && <strong>Envio a confirmar. </strong>}{m.error}{whatsapp && <button onClick={consultar} className="ml-1 min-h-[36px] font-semibold underline">Consultar estado</button>}</p>}
                   <button onClick={() => setQuote(m)} aria-label="Responder citando" className="absolute -top-2 right-1 hidden rounded-full bg-zinc-700 p-1 group-hover:block"><Reply size={12} /></button>
                 </div>
               </div>
@@ -334,6 +423,9 @@ function Chat({ conv, allTags, onTagsChanged, msgs, hasMore, onOlder, myId, act,
       <div className="border-t border-zinc-800 bg-zinc-950 px-2 pt-2" style={{ paddingBottom: 'max(0.5rem, env(safe-area-inset-bottom))' }}>
         {other ? <p className="p-2 text-center text-sm text-zinc-400">{conv.operatorName} está atendendo. Peça a transferência para responder.</p> : <>
           {!mine && conv.mode !== 'CLOSED' && <p className="px-1 pb-1 text-xs text-zinc-400">Ao enviar, você assume o atendimento e a IA para nesta conversa.</p>}
+          {whatsapp && <p className="truncate px-1 pb-1 text-xs text-zinc-300">Para: <strong>{(conv.customer?.confirmed && conv.customer.name) || conv.name || 'Contato'}</strong> · {fmtPhone(conv.phone) || 'número oculto pelo WhatsApp'}</p>}
+          {whatsapp && incerto?.emCurso && !sending && <p role="status" className="mb-2 rounded-lg bg-zinc-900 px-3 py-2 text-sm text-zinc-300">Envio em andamento. Aguarde a resposta antes de mandar outra mensagem.</p>}
+          {whatsapp && incerto && !incerto.emCurso && <div role="alert" className="mb-2 flex flex-wrap items-center gap-2 rounded-lg border border-amber-700/50 bg-amber-950/40 px-3 py-2 text-sm text-amber-200"><span className="min-w-0 flex-1"><strong>{incerto.naoRecebido ? 'O servidor não recebeu.' : 'Envio a confirmar.'}</strong> {incerto.naoRecebido ? 'A mensagem não consta na conversa. Você decide se envia de novo.' : 'A conexão caiu antes da resposta. Consulte antes de tentar outra vez.'}</span><Btn onClick={consultar}>Consultar estado</Btn>{incerto.naoRecebido && <><Btn onClick={async () => { const { payload, clientRequestId } = incerto; if (await send(payload, clientRequestId)) enviado(payload.text); }} cls="bg-[#D4AF37] text-black" disabled={sending}>Enviar de novo</Btn><Btn onClick={() => marcarIncerto(null)}>Descartar</Btn></>}</div>}
           {quote && <div className="mb-2 flex items-center justify-between rounded-lg border-l-2 border-[#D4AF37] bg-zinc-900 px-2 py-1 text-xs text-zinc-300"><span className="line-clamp-1">Respondendo: {quote.text || `[${quote.type}]`}</span><button onClick={() => setQuote(null)} aria-label="Cancelar citação"><X size={14} /></button></div>}
           {showEmoji && <div className="mb-2 flex flex-wrap gap-1 rounded-lg bg-zinc-900 p-2">{EMOJIS.map(e => <button key={e} onClick={() => setText(t => t + e)} className="h-9 w-9 text-xl">{e}</button>)}</div>}
           {quick && <div className="mb-2 max-h-48 overflow-y-auto rounded-lg bg-zinc-900 p-1">{quick.length ? quick.map(r => <button key={r.id} onClick={() => fill(r.body)} className="block w-full rounded px-2 py-2 text-left text-sm hover:bg-zinc-800"><b>{r.title}</b><span className="block truncate text-xs text-zinc-400">{r.body}</span></button>) : <p className="p-2 text-xs text-zinc-500">Nenhuma resposta rápida. Cadastre em Configurações da Central.</p>}</div>}
@@ -349,7 +441,7 @@ function Chat({ conv, allTags, onTagsChanged, msgs, hasMore, onOlder, myId, act,
               <IconBtn label="Anexar arquivo" onClick={() => fileRef.current?.click()}><Paperclip size={20} /></IconBtn>
               <input ref={fileRef} type="file" hidden accept="image/*,video/*,audio/*,.pdf,.doc,.docx,.xls,.xlsx,.txt,.zip" onChange={e => onFile(e.target.files?.[0])} />
               <textarea value={text} onChange={e => setText(e.target.value)} onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey && window.innerWidth >= 768) { e.preventDefault(); submit(); } }} rows={1} placeholder="Digite uma mensagem" aria-label="Mensagem" className="max-h-32 min-h-[44px] flex-1 resize-none rounded-2xl border border-zinc-700 bg-black px-3 py-2.5 text-base outline-none focus:border-[#D4AF37]" />
-              {text.trim() ? <IconBtn label="Enviar" onClick={() => submit()} gold disabled={sending}><Send size={20} /></IconBtn> : <IconBtn label="Gravar áudio" onClick={startRec} gold><Mic size={20} /></IconBtn>}
+              {text.trim() ? <IconBtn label="Enviar" onClick={() => submit()} gold disabled={sending || !!incerto}><Send size={20} /></IconBtn> : <IconBtn label="Gravar áudio" onClick={startRec} gold><Mic size={20} /></IconBtn>}
             </form>
           )}
         </>}
@@ -389,7 +481,8 @@ function MediaView({ m }: { m: Msg }) {
   return <a href={url} download={m.mediaName || 'documento'} className="mb-1 inline-flex items-center gap-2 rounded-lg bg-black/40 px-3 py-2 text-sm underline"><FileText size={16} /> {m.mediaName || 'Baixar documento'}</a>;
 }
 
-function ContactPanel({ conv, onBack, onLinked }: { conv: Conv; onBack: () => void; onLinked: (c: Conv) => void }) {
+function ContactPanel({ conv, onBack, onLinked, onJanela }: { conv: Conv; onBack: () => void; onLinked: (c: Conv) => void; onJanela?: (j: JanelaPromessa) => void }) {
+  const ficha = onJanela ? <Protegido espera={<p className="p-3 text-zinc-400">Carregando a ficha…</p>} falha={<ParteIndisponivel />}><IdentificarCliente conversaId={conv.id} telefone={conv.phone} versao={vinculoDe(conv)} /><Cliente360 key={conv.id} alvo={{ conversaId: conv.id }} versao={vinculoDe(conv)} onJanela={onJanela} /></Protegido> : null;
   const [d, setD] = useState<any>(null); const [search, setSearch] = useState(''); const [found, setFound] = useState<any[]>([]); const [err, setErr] = useState('');
   const load = async () => { const { data } = await api.get<any>(`/inbox/conversations/${conv.id}/contact`); setD(data); };
   useEffect(() => { load(); }, [conv.id, conv.customer?.id]);
@@ -407,8 +500,9 @@ function ContactPanel({ conv, onBack, onLinked }: { conv: Conv; onBack: () => vo
   const c = d?.customer; const brl = (v: number) => (v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
   return (
     <div className="min-h-0 flex-1 overflow-y-auto p-3 text-sm space-y-3" style={{ paddingBottom: 'max(1rem, env(safe-area-inset-bottom))' }}>
-      <button onClick={onBack} className="lg:hidden inline-flex min-h-[44px] items-center gap-1 rounded-lg bg-zinc-900 px-3"><ChevronLeft size={18} /> Voltar à conversa</button>
+      <button onClick={onBack} className={`${onJanela ? 'min-[1360px]:hidden' : 'lg:hidden'} inline-flex min-h-[44px] items-center gap-1 rounded-lg bg-zinc-900 px-3`}><ChevronLeft size={18} /> Voltar à conversa</button>
       <div className="flex items-center gap-3"><Avatar c={conv} /><div><p className="font-semibold">{conv.name || 'Contato'}</p><p className="text-zinc-400">{fmtPhone(conv.phone) || 'Número oculto pelo WhatsApp (LID)'}</p></div></div>
+      {ficha}
       {!c ? (
         <div className="space-y-2 rounded-xl border border-zinc-800 p-3">
           <p className="font-semibold">Sem cliente vinculado</p>
@@ -428,9 +522,9 @@ function ContactPanel({ conv, onBack, onLinked }: { conv: Conv; onBack: () => vo
             <button onClick={() => link(null)} className="rounded bg-zinc-900 px-2 py-1 text-zinc-400">Desvincular</button>
           </div>
         </div>
-        <div className="rounded-xl border border-zinc-800 p-3"><p className="mb-1 font-semibold">Contratos</p>
+        {!ficha && <div className="rounded-xl border border-zinc-800 p-3"><p className="mb-1 font-semibold">Contratos</p>
           {c.loans.length ? c.loans.map((l: any) => <a key={l.id} href={`#/admin/contracts?loan=${l.id}`} className="block border-t border-zinc-900 py-1.5 first:border-0">{l.loanRequest?.profileType || 'Contrato'}{l.isLegacy ? ' (antigo)' : ''} · {l.status === 'ACTIVE' ? `saldo ${brl(l.remainingAmount)}` : l.status === 'COMPLETED' ? 'quitado' : l.status}{l.installments[0] ? <span className="block text-xs text-zinc-400">Próximo: {new Date(l.installments[0].dueDate).toLocaleDateString('pt-BR')} · {brl(l.installments[0].amount)}{l.installments[0].status === 'AWAITING_CONFIRMATION' ? ' · em conferência' : ''}</span> : null}</a>) : <p className="text-zinc-500">Nenhum contrato.</p>}
-        </div>
+        </div>}
         <div className="grid grid-cols-2 gap-2">
           <a href="#/admin/finance?tab=receipts" className="rounded-xl border border-zinc-800 p-3"><b className="block text-lg">{d.pendingReceipts}</b><span className="text-xs text-zinc-400">comprovantes pendentes</span></a>
           <a href="#/admin/legacy-clients" className="rounded-xl border border-zinc-800 p-3"><b className="block text-lg">{c.disputes.length}</b><span className="text-xs text-zinc-400">contestações abertas</span></a>

@@ -11,10 +11,24 @@ import { useToast } from '../../components/Toast';
 import { ImageViewer } from '../../components/ImageViewer';
 import { AdvancedKPIs } from '../../components/AdvancedKPIs';
 import { TodayFinancialDashboard } from '../../components/TodayFinancialDashboard';
+import { useSearchParams } from 'react-router-dom';
+import { CalendarDays } from 'lucide-react';
+import { ParteIndisponivel, Protegido } from '../../components/admin/operacao/Protegido';
+import { useCapacidades } from '../../services/operacao360';
+
+const CentralDoDia = React.lazy(() => import('../../components/admin/operacao/CentralDoDia').then(m => ({ default: m.CentralDoDia })));
 
 const MONTH_NAMES = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
 
+/** Central do dia (Operação 360) no lugar do painel, só quando liberada pelo servidor. O painel original não monta por baixo. */
 export const Dashboard: React.FC = () => {
+  const { central } = useCapacidades();
+  const [params, setParams] = useSearchParams();
+  if (central && params.get('vista') === 'central') return <Protegido espera={<div className="min-h-screen bg-black" />} falha={<div className="space-y-3 p-4 md:p-8"><ParteIndisponivel /><Button onClick={() => setParams({})}>Voltar ao painel</Button></div>}><CentralDoDia onVoltar={() => setParams({})} /></Protegido>;
+  return <Painel onCentral={central ? () => setParams({ vista: 'central' }) : undefined} />;
+};
+
+const Painel: React.FC<{ onCentral?: () => void }> = ({ onCentral }) => {
   const { addToast } = useToast();
   const [allRequests, setAllRequests] = useState<LoanRequest[]>([]);
   const [selectedRequest, setSelectedRequest] = useState<LoanRequest | null>(null);
@@ -232,6 +246,7 @@ export const Dashboard: React.FC = () => {
       <div data-ui="page-heading" className="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4">
         <h1 className="text-3xl font-bold text-[#D4AF37]">Visão Geral</h1>
         <div data-ui="dash-tools" className="flex items-center gap-3">
+          {onCentral && <button type="button" onClick={onCentral} data-tb-tour="admin.painel.central" className="inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-[#D4AF37]/50 px-3 text-sm font-semibold text-[#D4AF37] hover:bg-[#D4AF37]/10"><CalendarDays size={16} aria-hidden="true" /> Central do dia</button>}
           <div data-tb-tour="admin.painel.modos" className="flex items-center bg-zinc-900 border border-zinc-800 rounded-lg p-1">
             <button
               onClick={() => setViewMode('standard')}
