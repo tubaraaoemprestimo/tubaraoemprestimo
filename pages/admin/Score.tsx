@@ -108,8 +108,8 @@ export const ScorePage: React.FC = () => {
         : [];
 
     return (
-        <div className="p-4 md:p-8 bg-black min-h-screen text-white pb-32">
-            <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4">
+        <div data-ui="module" className="p-4 md:p-8 bg-black min-h-screen text-white pb-32">
+            <div data-ui="page-heading" className="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4">
                 <h1 className="text-3xl font-bold text-[#D4AF37] flex items-center gap-2">
                     <Star size={32} /> Score & Renegociação
                 </h1>
@@ -121,7 +121,7 @@ export const ScorePage: React.FC = () => {
             </div>
 
             {/* Tabs */}
-            <div className="flex gap-2 mb-8 bg-zinc-900/50 p-1 rounded-xl w-fit border border-zinc-800">
+            <div data-ui="tabs" className="flex gap-2 mb-8 bg-zinc-900/50 p-1 rounded-xl w-fit border border-zinc-800">
                 {(['scores', 'simulator', 'proposals'] as const).map(tab => (
                     <button
                         key={tab}
@@ -148,7 +148,7 @@ export const ScorePage: React.FC = () => {
 
                     {/* Score List */}
                     <div className="bg-zinc-900 border border-zinc-800 rounded-2xl overflow-hidden">
-                        <div className="overflow-x-auto">
+                        <div data-ui="table" aria-label="Tabela com rolagem horizontal" className="overflow-x-auto">
                             <table className="w-full">
                                 <thead>
                                     <tr className="border-b border-zinc-800 bg-zinc-800/50">
@@ -377,7 +377,7 @@ export const ScorePage: React.FC = () => {
 
             {activeTab === 'proposals' && (
                 <div className="bg-zinc-900 border border-zinc-800 rounded-2xl overflow-hidden">
-                    <div className="overflow-x-auto">
+                    <div data-ui="table" aria-label="Tabela com rolagem horizontal" className="overflow-x-auto">
                         <table className="w-full">
                             <thead>
                                 <tr className="border-b border-zinc-800 bg-zinc-800/50">

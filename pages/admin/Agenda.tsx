@@ -62,12 +62,12 @@ export const AgendaPage: React.FC = () => {
     const totalPaid = events.filter(e => e.status === 'PAID').reduce((a, e) => a + (e.amount || 0), 0);
 
     return (
-        <div className="p-4 md:p-8 bg-black min-h-screen text-white pb-32">
-            <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4">
+        <div data-ui="module" className="p-4 md:p-8 bg-black min-h-screen text-white pb-32">
+            <div data-ui="page-heading" className="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4">
                 <h1 className="text-3xl font-bold text-[#D4AF37] flex items-center gap-2">
                     <Calendar size={32} /> Agenda de Recebimentos
                 </h1>
-                <div className="flex gap-2">
+                <div data-ui="tabs" className="flex gap-2">
                     {(['month', 'week', 'list'] as const).map(mode => (
                         <button
                             key={mode}
@@ -82,7 +82,7 @@ export const AgendaPage: React.FC = () => {
             </div>
 
             {/* Summary Cards */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
+            <div data-ui="totals" className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
                 <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-6">
                     <div className="flex items-center gap-3 mb-2">
                         <Clock className="text-yellow-400" size={24} />

@@ -331,9 +331,9 @@ export const ImportContacts: React.FC = () => {
     const pendingCount = contacts.filter(c => c.status === 'pending').length;
 
     return (
-        <div className="p-4 md:p-8 bg-black min-h-screen text-white">
+        <div data-ui="module" className="p-4 md:p-8 bg-black min-h-screen text-white">
             {/* Header */}
-            <div className="flex items-center gap-4 mb-8">
+            <div data-ui="page-heading" className="flex items-center gap-4 mb-8">
                 <button onClick={() => navigate('/admin/customers')} className="text-zinc-400 hover:text-white transition-colors">
                     <ChevronLeft size={24} />
                 </button>

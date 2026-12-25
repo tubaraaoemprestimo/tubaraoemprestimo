@@ -346,9 +346,9 @@ export const FinanceHub: React.FC = () => {
     ] as const;
 
     return (
-        <div className="p-4 md:p-8 bg-black min-h-screen text-white pb-32">
+        <div data-ui="module" className="p-4 md:p-8 bg-black min-h-screen text-white pb-32">
             {/* Header */}
-            <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4">
+            <div data-ui="page-heading" className="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4">
                 <div>
                     <h1 className="text-3xl font-bold text-[#D4AF37] flex items-center gap-2">
                         <Sparkles size={32} /> Central Financeira
@@ -366,7 +366,7 @@ export const FinanceHub: React.FC = () => {
             </div>
 
             {/* Tabs */}
-            <div className="flex gap-2 mb-6 overflow-x-auto pb-2">
+            <div data-ui="tabs" className="flex gap-2 mb-6 overflow-x-auto pb-2">
                 {tabs.map(tab => (
                     <button
                         key={tab.id}
@@ -391,7 +391,7 @@ export const FinanceHub: React.FC = () => {
             {activeTab === 'overview' && (
                 <div className="space-y-6">
                     {/* KPIs Principais */}
-                    <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                    <div data-ui="totals" className="grid grid-cols-2 md:grid-cols-4 gap-4">
                         <div className="bg-gradient-to-br from-green-500/20 to-green-900/10 border border-green-500/30 rounded-2xl p-6">
                             <div className="flex items-center gap-2 mb-2">
                                 <CheckCircle2 className="text-green-400" size={20} />
@@ -565,7 +565,7 @@ export const FinanceHub: React.FC = () => {
                         ) : filteredPayments.length === 0 ? (
                             <div className="p-8 text-center text-zinc-500">Nenhum pagamento encontrado</div>
                         ) : (
-                            <div className="overflow-x-auto">
+                            <div data-ui="table" aria-label="Tabela com rolagem horizontal" className="overflow-x-auto">
                                 <table className="w-full">
                                     <thead className="bg-zinc-950">
                                         <tr className="border-b border-zinc-800">
@@ -649,7 +649,7 @@ export const FinanceHub: React.FC = () => {
             {activeTab === 'receipts' && (
                 <div className="space-y-6">
                     {/* Filtros */}
-                    <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                    <div data-ui="totals" className="grid grid-cols-2 md:grid-cols-4 gap-4">
                         {(['ALL', 'PENDING', 'APPROVED', 'REJECTED'] as const).map(f => (
                             <div
                                 key={f}

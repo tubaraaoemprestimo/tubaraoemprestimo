@@ -1158,14 +1158,14 @@ export const Settings: React.FC = () => {
 
 
   return (
-    <div className="p-4 md:p-8 bg-black min-h-screen text-white pb-32">
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4">
+    <div data-ui="module" className="p-4 md:p-8 bg-black min-h-screen text-white pb-32">
+      <div data-ui="page-heading" className="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4">
         <h1 className="text-3xl font-bold text-[#D4AF37] flex items-center gap-2">
           <SettingsIcon size={32} /> Configurações do Sistema
         </h1>
       </div>
 
-      <div className="flex flex-wrap gap-2 mb-8 bg-zinc-900/50 p-1 rounded-xl w-fit border border-zinc-800">
+      <div data-ui="tabs" className="flex flex-wrap gap-2 mb-8 bg-zinc-900/50 p-1 rounded-xl w-fit border border-zinc-800">
         {['FINANCIAL', 'GOALS', 'AUTOMATION', 'INTEGRATION', 'BRANDING', 'TEMA', 'PAYMENTS', 'GEOFENCING'].map((tab) => (
           <button
             key={tab}

@@ -283,8 +283,8 @@ export const AppleMdmAdmin: React.FC = () => {
     useEffect(() => { load(); }, [load]);
 
     return (
-        <div className="p-4 md:p-8 bg-black min-h-screen text-white space-y-4">
-            <div className="flex flex-wrap items-center gap-3">
+        <div data-ui="module" className="p-4 md:p-8 bg-black min-h-screen text-white space-y-4">
+            <div data-ui="page-heading" className="flex flex-wrap items-center gap-3">
                 <Link to="/admin/phone-financing" aria-label="Voltar ao financiamento de celulares" className="p-2 rounded-full bg-zinc-900 text-zinc-300 hover:text-white focus-visible:ring-2 focus-visible:ring-[#D4AF37]">
                     <ChevronLeft size={20} />
                 </Link>

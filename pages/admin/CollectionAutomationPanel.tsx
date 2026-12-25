@@ -196,12 +196,12 @@ export function CollectionAutomationPanel() {
   }
 
   return (
-    <div className="min-h-screen bg-black text-white p-4 md:p-6">
+    <div data-ui="module" className="min-h-screen bg-black text-white p-4 md:p-6">
       <div className="max-w-7xl mx-auto">
         <div className="mb-8"><CollectionRulesPanel /></div>
         {/* Header */}
         <div className="mb-8">
-          <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div data-ui="page-heading" className="flex flex-wrap items-center justify-between gap-3 mb-4">
             <div>
               <h1 className="text-3xl font-bold flex items-center gap-3">
                 <TrendingUp className="w-8 h-8 text-[#D4AF37]" />
@@ -231,7 +231,7 @@ export function CollectionAutomationPanel() {
           </div>
 
           {/* Info Cards */}
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+          <div data-ui="totals" className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
             <div className="bg-zinc-900 rounded-xl p-4">
               <div className="flex items-center gap-3 mb-2">
                 <Clock className="w-5 h-5 text-[#D4AF37]" />

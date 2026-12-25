@@ -251,9 +251,9 @@ export const QualificationLeadsAdmin: React.FC = () => {
   });
 
   return (
-    <div className="p-6 space-y-6">
+    <div data-ui="module" className="p-6 space-y-6">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div data-ui="page-heading" className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold text-white flex items-center gap-3">
             <Users className="text-[#D4AF37]" />

@@ -277,9 +277,9 @@ export const AIHub: React.FC = () => {
     );
 
     return (
-        <div className={activeTab === 'conversations' ? 'flex h-full min-h-0 flex-col overflow-hidden p-2 md:p-4 bg-black text-white' : 'p-4 md:p-8 bg-black min-h-screen text-white pb-32'}>
+        <div data-ui="module" className={activeTab === 'conversations' ? 'flex h-full min-h-0 flex-col overflow-hidden p-2 md:p-4 bg-black text-white' : 'p-4 md:p-8 bg-black min-h-screen text-white pb-32'}>
             {/* Header */}
-            <div className={`${activeTab === 'conversations' ? 'hidden md:flex mb-3' : 'flex mb-8'} flex-col md:flex-row justify-between items-start md:items-center gap-4`}>
+            <div data-ui="page-heading" className={`${activeTab === 'conversations' ? 'hidden md:flex mb-3' : 'flex mb-8'} flex-col md:flex-row justify-between items-start md:items-center gap-4`}>
                 <div>
                     <h1 className="text-3xl font-bold text-[#D4AF37] flex items-center gap-2">
                         <Bot size={32} /> Central de IA
@@ -328,7 +328,7 @@ export const AIHub: React.FC = () => {
             </div>
 
             {/* Tabs */}
-            <div className={`flex gap-2 ${activeTab === 'conversations' ? 'mb-2' : 'mb-6'} overflow-x-auto pb-2`}>
+            <div data-ui="tabs" className={`flex gap-2 ${activeTab === 'conversations' ? 'mb-2' : 'mb-6'} overflow-x-auto pb-2`}>
                 {tabs.map(tab => (
                     <button
                         key={tab.id}

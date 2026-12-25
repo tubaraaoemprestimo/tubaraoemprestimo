@@ -581,9 +581,9 @@ export const CursoAdmin: React.FC = () => {
   const totalLessons = modules.reduce((acc, m) => acc + m.lessons.length, 0);
 
   return (
-    <div className="p-4 md:p-6 max-w-5xl mx-auto">
+    <div data-ui="module" className="p-4 md:p-6 max-w-5xl mx-auto">
       {/* Header */}
-      <div className="flex items-center justify-between mb-6">
+      <div data-ui="page-heading" className="flex items-center justify-between mb-6">
         <div>
           <h1 className="text-2xl font-black flex items-center gap-2">
             <BookOpen size={24} className="text-[#D4AF37]" />

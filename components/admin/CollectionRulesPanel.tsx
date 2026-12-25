@@ -62,7 +62,7 @@ export function CollectionRulesPanel() {
 
   return (
     <section className="space-y-4" aria-label="Configuração da régua">
-      <div className="flex gap-2 overflow-x-auto" role="tablist">
+      <div data-ui="tabs" className="flex gap-2 overflow-x-auto" role="tablist">
         {([['config', 'Configuração', Settings], ['scheduled', `Programadas (${willSend})`, CalendarClock], ['history', 'Enviadas e falhas', Send]] as const).map(([k, label, Icon]) => (
           <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={`${btn} shrink-0 ${tab === k ? 'bg-[#D4AF37] text-black' : 'bg-zinc-800 text-zinc-200'}`}><Icon size={16} /> {label}</button>
         ))}

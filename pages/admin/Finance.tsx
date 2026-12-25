@@ -73,12 +73,12 @@ export const FinancePage: React.FC = () => {
     ] : [];
 
     return (
-        <div className="p-4 md:p-8 bg-black min-h-screen text-white pb-32">
-            <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4">
+        <div data-ui="module" className="p-4 md:p-8 bg-black min-h-screen text-white pb-32">
+            <div data-ui="page-heading" className="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4">
                 <h1 className="text-3xl font-bold text-[#D4AF37] flex items-center gap-2">
                     <DollarSign size={32} /> Dashboard Financeiro
                 </h1>
-                <div className="flex gap-2">
+                <div data-ui="tabs" className="flex gap-2">
                     {(['overview', 'cashflow', 'ranking'] as const).map(mode => (
                         <button
                             key={mode}
@@ -125,7 +125,7 @@ export const FinancePage: React.FC = () => {
                 viewMode === 'overview' && summary && (
                     <>
                         {/* Main KPIs */}
-                        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+                        <div data-ui="totals" className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
                             <div className="bg-gradient-to-br from-green-500/20 to-green-900/10 border border-green-500/30 rounded-2xl p-6">
                                 <div className="flex items-center gap-2 mb-2">
                                     <TrendingUp className="text-green-400" size={20} />
@@ -268,7 +268,7 @@ export const FinancePage: React.FC = () => {
                         </div>
 
                         {/* Cash Flow Table */}
-                        <div className="mt-6 overflow-x-auto">
+                        <div data-ui="table" aria-label="Tabela com rolagem horizontal" className="mt-6 overflow-x-auto">
                             <table className="w-full text-sm">
                                 <thead>
                                     <tr className="border-b border-zinc-800">

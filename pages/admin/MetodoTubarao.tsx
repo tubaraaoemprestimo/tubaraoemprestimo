@@ -448,10 +448,10 @@ export function MetodoTubarao() {
   ];
 
   return (
-    <div className="min-h-screen bg-black text-white">
+    <div data-ui="module" className="min-h-screen bg-black text-white">
       {/* Header */}
       <div className="bg-zinc-950 border-b border-zinc-800 px-6 py-4">
-        <div className="max-w-7xl mx-auto flex items-center justify-between">
+        <div data-ui="page-heading" className="max-w-7xl mx-auto flex items-center justify-between">
           <div>
             <h1 className="text-2xl font-bold text-white">🦈 Método Tubarão</h1>
             <p className="text-zinc-400 text-sm">Administração Completa</p>

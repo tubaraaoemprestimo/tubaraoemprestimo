@@ -220,8 +220,8 @@ export const Investors: React.FC = () => {
   const selectedWhatsApp = selected ? digitsOnly(selected.phone) : "";
 
   return (
-    <div className="p-4 md:p-8 bg-black min-h-screen text-white">
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-6">
+    <div data-ui="module" className="p-4 md:p-8 bg-black min-h-screen text-white">
+      <div data-ui="page-heading" className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-6">
         <div>
           <h1 className="text-3xl font-bold text-cyan-400">Solicitações de Investidores</h1>
           <p className="text-zinc-400 text-sm mt-1">Página administrativa completa para análise, aprovação e acompanhamento do pipeline de captação.</p>
@@ -229,7 +229,7 @@ export const Investors: React.FC = () => {
         <Button variant="secondary" onClick={loadData} className="w-full md:w-auto">Atualizar Lista</Button>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4 mb-5">
+      <div data-ui="totals" className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4 mb-5">
         <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-4">
           <p className="text-zinc-400 text-xs">Total de solicitações</p>
           <p className="text-2xl font-bold mt-1">{items.length}</p>
@@ -314,7 +314,7 @@ export const Investors: React.FC = () => {
       </div>
 
       <div className="bg-zinc-900 border border-zinc-800 rounded-2xl overflow-hidden">
-        <div className="overflow-x-auto">
+        <div data-ui="table" aria-label="Tabela com rolagem horizontal" className="overflow-x-auto">
           <table className="w-full min-w-[1200px]">
             <thead className="bg-zinc-950 text-zinc-400 text-sm">
               <tr>

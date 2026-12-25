@@ -191,9 +191,9 @@ export const AnalyticsHub: React.FC = () => {
     ] as const;
 
     return (
-        <div className="p-4 md:p-8 bg-black min-h-screen text-white pb-32">
+        <div data-ui="module" className="p-4 md:p-8 bg-black min-h-screen text-white pb-32">
             {/* Header */}
-            <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4">
+            <div data-ui="page-heading" className="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4">
                 <div>
                     <h1 className="text-3xl font-bold text-[#D4AF37] flex items-center gap-2">
                         <BarChart3 size={32} /> Central de Análises
@@ -240,7 +240,7 @@ export const AnalyticsHub: React.FC = () => {
             </div>
 
             {/* Tabs */}
-            <div className="flex gap-2 mb-6 overflow-x-auto pb-2">
+            <div data-ui="tabs" className="flex gap-2 mb-6 overflow-x-auto pb-2">
                 {tabs.map(tab => (
                     <button
                         key={tab.id}
@@ -305,7 +305,7 @@ export const AnalyticsHub: React.FC = () => {
                     </div>
 
                     <div className="bg-zinc-900 border border-zinc-800 rounded-2xl overflow-hidden">
-                        <div className="overflow-x-auto">
+                        <div data-ui="table" aria-label="Tabela com rolagem horizontal" className="overflow-x-auto">
                             <table className="w-full">
                                 <thead className="bg-zinc-950 border-b border-zinc-800">
                                     <tr>

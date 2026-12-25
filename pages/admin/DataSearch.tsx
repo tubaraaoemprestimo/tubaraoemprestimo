@@ -78,8 +78,8 @@ export const DataSearch: React.FC = () => {
     };
 
     return (
-        <div className="p-8 bg-black min-h-screen text-white">
-            <div className="mb-8">
+        <div data-ui="module" className="p-8 bg-black min-h-screen text-white">
+            <div data-ui="page-heading" className="mb-8">
                 <h1 className="text-3xl font-bold text-[#D4AF37] flex items-center gap-3">
                     <Database size={32} /> Central de Investigação e Dados
                 </h1>

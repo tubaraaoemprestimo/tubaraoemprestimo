@@ -376,7 +376,7 @@ const InventoryTab: React.FC = () => {
                     </select>
                 </div>
                 {inventory.loading ? <Loading /> : inventory.error ? <ErrorBox message={inventory.error} onRetry={inventory.reload} /> : (
-                    <div className="overflow-x-auto">
+                    <div data-ui="table" aria-label="Tabela com rolagem horizontal" className="overflow-x-auto">
                         <table className="w-full text-sm">
                             <thead className="text-left text-zinc-400"><tr><th className="py-2 pr-3">Aparelho</th><th className="pr-3">Série</th><th className="pr-3">IMEI</th><th className="pr-3">Comercial</th><th>MDM</th></tr></thead>
                             <tbody>{(inventory.data ?? []).map(u => (
@@ -482,7 +482,7 @@ const SaleDetail: React.FC<{ id: string; onClose: () => void }> = ({ id, onClose
 
             <div>
                 <h3 className="text-sm font-semibold text-zinc-300 mb-2">Recorrências</h3>
-                <div className="overflow-x-auto"><table className="w-full text-sm">
+                <div data-ui="table" aria-label="Tabela com rolagem horizontal" className="overflow-x-auto"><table className="w-full text-sm">
                     <thead className="text-left text-zinc-400"><tr><th className="py-1 pr-3">Nº</th><th className="pr-3">Vencimento</th><th className="pr-3">Valor</th><th className="pr-3">Pago</th><th>Status</th></tr></thead>
                     <tbody>{(sale.installments ?? []).map(i => (
                         <tr key={i.id} className="border-t border-zinc-800">
@@ -788,12 +788,12 @@ export const PhoneFinancingAdmin: React.FC = () => {
     const [nonce, setNonce] = useState(0);
     const Active = TABS.find(t => t.id === tab)!.C;
     return (
-        <div className="p-4 md:p-8 bg-black min-h-screen text-white">
-            <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
+        <div data-ui="module" className="p-4 md:p-8 bg-black min-h-screen text-white">
+            <div data-ui="page-heading" className="flex flex-wrap items-center justify-between gap-3 mb-6">
                 <h1 className="text-2xl md:text-3xl font-bold text-[#D4AF37]">Financiamento de Celulares</h1>
                 <Button size="sm" variant="secondary" onClick={() => setNonce(n => n + 1)} aria-label="Recarregar aba"><RefreshCw size={16} /> Recarregar</Button>
             </div>
-            <div role="tablist" aria-label="Seções" className="flex gap-2 overflow-x-auto pb-2 mb-4">
+            <div data-ui="tabs" role="tablist" aria-label="Seções" className="flex gap-2 overflow-x-auto pb-2 mb-4">
                 {TABS.map(t => (
                     <button key={t.id} type="button" role="tab" id={`tab-${t.id}`} aria-selected={tab === t.id} aria-controls="pf-panel" onClick={() => setTab(t.id)}
                         className={`shrink-0 px-4 py-2 rounded-lg text-sm font-semibold border focus-visible:ring-2 focus-visible:ring-[#D4AF37] ${tab === t.id ? 'bg-[#D4AF37] text-black border-[#D4AF37]' : 'bg-zinc-900 text-zinc-300 border-zinc-800 hover:border-zinc-600'}`}>
