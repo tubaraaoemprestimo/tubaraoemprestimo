@@ -5,7 +5,7 @@ import {EvolutionPilot} from './EvolutionPilot';
 import { api } from '../../services/apiClient';
 import { connectInbox } from '../../services/inboxRealtime';
 import { getApiBaseUrl } from '../../services/runtimeConfig';
-import { envioIncerto, estadoInbox, promessaMudou, rascunho, useCapacidades, useEnvioIncerto } from '../../services/operacao360';
+import { Contratos360, envioIncerto, estadoInbox, promessaMudou, rascunho, usaContratosOriginais, useCapacidades, useEnvioIncerto } from '../../services/operacao360';
 import type { JanelaPromessa } from './operacao/Cliente360';
 import { ParteIndisponivel, Protegido } from './operacao/Protegido';
 
@@ -481,9 +481,14 @@ function MediaView({ m }: { m: Msg }) {
   return <a href={url} download={m.mediaName || 'documento'} className="mb-1 inline-flex items-center gap-2 rounded-lg bg-black/40 px-3 py-2 text-sm underline"><FileText size={16} /> {m.mediaName || 'Baixar documento'}</a>;
 }
 
+/** A ficha 360 não abriu: avisa a pessoa e devolve o bloco original de contratos. */
+function FichaIndisponivel({ aoFalhar }: { aoFalhar: () => void }) { useEffect(aoFalhar, []); return <ParteIndisponivel />; }
 function ContactPanel({ conv, onBack, onLinked, onJanela }: { conv: Conv; onBack: () => void; onLinked: (c: Conv) => void; onJanela?: (j: JanelaPromessa) => void }) {
-  const ficha = onJanela ? <Protegido espera={<p className="p-3 text-zinc-400">Carregando a ficha…</p>} falha={<ParteIndisponivel />}><IdentificarCliente conversaId={conv.id} telefone={conv.phone} versao={vinculoDe(conv)} /><Cliente360 key={conv.id} alvo={{ conversaId: conv.id }} versao={vinculoDe(conv)} onJanela={onJanela} /></Protegido> : null;
   const [d, setD] = useState<any>(null); const [search, setSearch] = useState(''); const [found, setFound] = useState<any[]>([]); const [err, setErr] = useState('');
+  // O bloco original só cede lugar quando a ficha 360 mostra os contratos deste mesmo cliente. A chave de promessas não o esconde.
+  const caps = useCapacidades(), [contratos360, setContratos360] = useState<Contratos360>('carregando');
+  const originais = usaContratosOriginais(!!onJanela, caps.cliente, contratos360, !!d?.customer && d.customer.id === vinculoDe(conv));
+  const ficha = onJanela ? <Protegido espera={<p className="p-3 text-zinc-400">Carregando a ficha…</p>} falha={<FichaIndisponivel aoFalhar={() => setContratos360('fora')} />}><IdentificarCliente conversaId={conv.id} telefone={conv.phone} versao={vinculoDe(conv)} /><Cliente360 key={conv.id} alvo={{ conversaId: conv.id }} versao={vinculoDe(conv)} onJanela={onJanela} onContratos={setContratos360} contratosOriginais={originais} /></Protegido> : null;
   const load = async () => { const { data } = await api.get<any>(`/inbox/conversations/${conv.id}/contact`); setD(data); };
   useEffect(() => { load(); }, [conv.id, conv.customer?.id]);
   const find = async () => {
@@ -522,7 +527,7 @@ function ContactPanel({ conv, onBack, onLinked, onJanela }: { conv: Conv; onBack
             <button onClick={() => link(null)} className="rounded bg-zinc-900 px-2 py-1 text-zinc-400">Desvincular</button>
           </div>
         </div>
-        {!ficha && <div className="rounded-xl border border-zinc-800 p-3"><p className="mb-1 font-semibold">Contratos</p>
+        {originais && <div className="rounded-xl border border-zinc-800 p-3"><p className="mb-1 font-semibold">Contratos</p>
           {c.loans.length ? c.loans.map((l: any) => <a key={l.id} href={`#/admin/contracts?loan=${l.id}`} className="block border-t border-zinc-900 py-1.5 first:border-0">{l.loanRequest?.profileType || 'Contrato'}{l.isLegacy ? ' (antigo)' : ''} · {l.status === 'ACTIVE' ? `saldo ${brl(l.remainingAmount)}` : l.status === 'COMPLETED' ? 'quitado' : l.status}{l.installments[0] ? <span className="block text-xs text-zinc-400">Próximo: {new Date(l.installments[0].dueDate).toLocaleDateString('pt-BR')} · {brl(l.installments[0].amount)}{l.installments[0].status === 'AWAITING_CONFIRMATION' ? ' · em conferência' : ''}</span> : null}</a>) : <p className="text-zinc-500">Nenhum contrato.</p>}
         </div>}
         <div className="grid grid-cols-2 gap-2">

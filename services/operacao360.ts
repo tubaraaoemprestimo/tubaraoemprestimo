@@ -110,6 +110,14 @@ export function useFicha(alvo: AlvoFicha | null, versao?: unknown): EstadoFicha 
   return { ...estado, recarregar: () => carregar(chave) };
 }
 
+/** Onde estão os contratos na lateral da conversa. 'fora': a ficha 360 falhou, não carregou ou veio sem contratos. */
+export type Contratos360 = 'carregando' | 'mostrando' | 'fora';
+/**
+ * O bloco original "Contratos" só sai da lateral quando a ficha 360 os mostra no lugar. A chave de promessas não interfere.
+ * mesmoCliente: o cadastro lido é o do vínculo atual da conversa.
+ */
+export const usaContratosOriginais = (com360: boolean, cliente: boolean, contratos360: Contratos360, mesmoCliente: boolean) => !com360 || (mesmoCliente && (!cliente || contratos360 === 'fora'));
+
 const mudancas = new Set<() => void>();
 export const aoMudarPromessa = (f: () => void) => { mudancas.add(f); return () => { mudancas.delete(f); }; };
 /** Uma promessa mudou (aqui ou em outra sessão): relê só as fichas abertas daquele cliente e avisa a Central. */

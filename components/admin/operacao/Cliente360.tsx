@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { CalendarClock, ExternalLink, RefreshCw, Search, ShieldCheck } from 'lucide-react';
-import { AlvoFicha, buscarCandidatos, Candidato, conferirIdentidade, Contrato, diaBR, lerErro, lerPromessa, lerPromessasDoCliente, momento, Promessa, reais, Secao, situacaoDa, useCapacidades, useFicha } from '../../../services/operacao360';
+import { AlvoFicha, buscarCandidatos, Candidato, conferirIdentidade, Contrato, Contratos360, diaBR, lerErro, lerPromessa, lerPromessasDoCliente, momento, Promessa, reais, Secao, situacaoDa, useCapacidades, useFicha } from '../../../services/operacao360';
 import { Aviso, Botao, campo, Janela } from './Janela';
 import { Origem, PromessaDetalhe, PromessaForm } from './PromessaForm';
 
@@ -81,9 +81,12 @@ export function ListaPromessas({ clienteId, dados, onVer }: { clienteId: string;
 }
 
 /** Resumo do cliente, só de consulta. A única escrita possível daqui é o acompanhamento de promessas. */
-export function Cliente360({ alvo, versao, onJanela, semAtalho }: { alvo: AlvoFicha; versao?: unknown; onJanela: (j: JanelaPromessa) => void; semAtalho?: boolean }) {
+export function Cliente360({ alvo, versao, onJanela, semAtalho, onContratos, contratosOriginais }: { alvo: AlvoFicha; versao?: unknown; onJanela: (j: JanelaPromessa) => void; semAtalho?: boolean;
+  /** Avisa quem hospeda se os contratos estão aqui, para o bloco original aparecer quando não estiverem. */ onContratos?: (e: Contratos360) => void; /** O bloco original já está na tela. */ contratosOriginais?: boolean }) {
   const caps = useCapacidades();
   const { ficha, carregando, erro, identidade, recarregar } = useFicha(alvo, versao);
+  const contratos360: Contratos360 = ficha ? (ficha.contratos.ok ? 'mostrando' : 'fora') : carregando ? 'carregando' : 'fora';
+  useEffect(() => { onContratos?.(contratos360); }, [contratos360]);
   if (erro && !ficha) return <Aviso tom="erro">{erro} <button type="button" onClick={recarregar} className="ml-1 min-h-[36px] font-semibold underline">Tentar de novo</button></Aviso>;
   if (!ficha) return carregando ? <p role="status" className="p-3 text-sm text-zinc-400">Carregando a ficha…</p> : null;
   const { cliente: c } = ficha, contratos = ficha.contratos.ok ? ficha.contratos.dados : [];
@@ -101,9 +104,9 @@ export function Cliente360({ alvo, versao, onJanela, semAtalho }: { alvo: AlvoFi
       </section>}
       {ficha.promessas && <Bloco titulo="Promessas de pagamento" secao={ficha.promessas} acao={podePrometer ? <Botao tom="dourado" className="px-3" onClick={() => onJanela({ nova: {} })}>Registrar promessa</Botao> : undefined}>{d => <ListaPromessas clienteId={c.id} dados={d} onVer={p => onJanela({ ver: p })} />}</Bloco>}
       {caps.cliente && <>
-        <Bloco titulo="Contratos" secao={ficha.contratos}>{() => !contratos.length ? <p className="text-zinc-400">Nenhum contrato.</p> : <>
+        {!(contratosOriginais && !ficha.contratos.ok) && <Bloco titulo="Contratos" secao={ficha.contratos}>{() => !contratos.length ? <p className="text-zinc-400">Nenhum contrato.</p> : <>
           <ul className="space-y-2">{vivos.map(x => <CartaoContrato key={x.modalidade + x.id} c={x} />)}</ul>
-          {encerrados.length > 0 && <details className="mt-2"><summary className="min-h-[40px] cursor-pointer py-2 text-zinc-400">Encerrados ({encerrados.length})</summary><ul className="space-y-2">{encerrados.map(x => <CartaoContrato key={x.modalidade + x.id} c={x} />)}</ul></details>}</>}</Bloco>
+          {encerrados.length > 0 && <details className="mt-2"><summary className="min-h-[40px] cursor-pointer py-2 text-zinc-400">Encerrados ({encerrados.length})</summary><ul className="space-y-2">{encerrados.map(x => <CartaoContrato key={x.modalidade + x.id} c={x} />)}</ul></details>}</>}</Bloco>}
         <Bloco titulo="Comprovantes aguardando conferência" secao={ficha.comprovantes}>{d => d.length ? <ul className="space-y-1">{d.map(r => <li key={r.id} className="flex justify-between gap-2"><span className="text-zinc-400">{momento(r.em)}</span><span>{reais(r.valorCentavos) ?? 'valor não informado'}</span></li>)}</ul> : <p className="text-zinc-400">Nenhum pendente.</p>}</Bloco>
         <Bloco titulo="Últimos pagamentos confirmados" secao={ficha.pagamentos}>{d => d.length ? <ul className="space-y-1">{d.map(r => <li key={r.id} className="flex justify-between gap-2"><span className="min-w-0 truncate text-zinc-400">{momento(r.em)} · {r.tipo} {r.contratoRef}</span><span className="shrink-0">{reais(r.valorCentavos) ?? 'valor não registrado'}</span></li>)}</ul> : <p className="text-zinc-400">Nenhum pagamento confirmado.</p>}</Bloco>
       </>}
