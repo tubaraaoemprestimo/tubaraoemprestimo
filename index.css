@@ -140,8 +140,9 @@ body {
 @media screen {
   :is([data-ui="admin-shell"], [data-ui="client-shell"], [data-ui="access"]) {
     --ink: var(--color-text, #fff);
-    --ruby: var(--color-primary, #ff0000);
-    --gold: var(--color-secondary, #d4af37);
+    /* Da Identidade Visual. --color-primary e --color-secondary também são escritas pela tela Cores, com outro sentido. */
+    --ruby: var(--marca-primaria, #ff0000);
+    --gold: var(--marca-destaque, #d4af37);
     --positive: var(--color-accent, #10b981);
     --danger: var(--color-danger, #ef4444);
     --page: color-mix(in srgb, var(--color-background, #000) 95%, #d5d9ff);

@@ -50,6 +50,9 @@ export const BrandProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     root.style.setProperty('--color-primary', data.primaryColor);
     root.style.setProperty('--color-secondary', data.secondaryColor);
     root.style.setProperty('--color-background', data.backgroundColor);
+    // Só desta fonte: o layout usa estas duas, para não trocar de cor quando a paleta de Cores carrega depois.
+    root.style.setProperty('--marca-primaria', data.primaryColor);
+    root.style.setProperty('--marca-destaque', data.secondaryColor);
     document.title = data.systemName;
   };
 
