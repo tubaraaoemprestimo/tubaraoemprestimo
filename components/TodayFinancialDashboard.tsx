@@ -91,21 +91,21 @@ export const TodayFinancialDashboard: React.FC = () => {
   if (!summary) return null;
 
   return (
-    <div className="bg-zinc-950 border border-zinc-800 rounded-2xl p-5 space-y-5">
+    <div data-ui="today" className="bg-zinc-950 border border-zinc-800 rounded-2xl p-5 space-y-5">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div data-ui="today-heading" className="flex items-center justify-between">
         <div>
           <h2 className="font-bold text-lg text-white">📅 Operação de Hoje</h2>
           <p className="text-xs text-zinc-500">{new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })}</p>
         </div>
-        <button onClick={load} className="text-zinc-500 hover:text-white transition-colors">
+        <button aria-label="Atualizar operação de hoje" onClick={load} className="text-zinc-500 hover:text-white transition-colors">
           <RefreshCw size={16} />
         </button>
       </div>
 
       {/* KPI Cards */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-        <div className="bg-yellow-900/20 border border-yellow-700/40 rounded-xl p-4">
+      <div data-ui="today-metrics" className="grid grid-cols-2 md:grid-cols-4 gap-3">
+        <div data-ui="today-charge" className="bg-yellow-900/20 border border-yellow-700/40 rounded-xl p-4">
           <div className="flex items-center gap-2 mb-2">
             <DollarSign size={18} className="text-yellow-400" />
             <p className="text-xs text-yellow-400 font-bold uppercase">Cobrança Hoje</p>

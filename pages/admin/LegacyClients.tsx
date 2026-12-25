@@ -129,8 +129,8 @@ export function LegacyClients() {
   ] : [];
 
   return (
-    <div className="p-4 md:p-6 max-w-6xl mx-auto text-white space-y-5">
-      <header className="flex flex-wrap items-center justify-between gap-3">
+    <div data-ui="legacy" className="p-4 md:p-6 max-w-6xl mx-auto text-white space-y-5">
+      <header data-ui="page-heading" className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold text-[#D4AF37]">Clientes Antigos</h1>
           <p className="text-zinc-400 text-sm">Traga para o app quem já era cliente: contrato, celular, investimento, cobrança e ativação da conta.</p>
@@ -150,7 +150,7 @@ export function LegacyClients() {
         ))}
       </section>
 
-      <div className="flex gap-2 overflow-x-auto" role="tablist">
+      <div data-ui="tabs" className="flex gap-2 overflow-x-auto" role="tablist">
         {([['cadastro', 'Cadastrar', UserPlus], ['clientes', 'Cadastrados', FileText], ['contestacoes', 'Contestações', Scale], ['automacoes', 'Automações WhatsApp', Settings2]] as const).map(([k, l, Icon]) => (
           <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={`${btn} shrink-0 ${tab === k ? 'bg-[#D4AF37] text-black' : 'bg-zinc-800'}`}><Icon size={16} /> {l}</button>
         ))}
@@ -395,7 +395,7 @@ function DisputesPanel({ onChange }: { onChange: () => void }) {
   };
   return (
     <section className="space-y-3">
-      <div className="flex gap-2 overflow-x-auto">{[['OPEN_ALL', 'Em andamento'], ['RESOLVED', 'Resolvidas'], ['', 'Todas']].map(([k, l]) => <button key={k} onClick={() => setFilter(k)} aria-pressed={filter === k} className={`${btn} text-sm shrink-0 ${filter === k ? 'bg-[#D4AF37] text-black' : 'bg-zinc-800'}`}>{l}</button>)}</div>
+      <div data-ui="filters" className="flex gap-2 overflow-x-auto">{[['OPEN_ALL', 'Em andamento'], ['RESOLVED', 'Resolvidas'], ['', 'Todas']].map(([k, l]) => <button key={k} onClick={() => setFilter(k)} aria-pressed={filter === k} className={`${btn} text-sm shrink-0 ${filter === k ? 'bg-[#D4AF37] text-black' : 'bg-zinc-800'}`}>{l}</button>)}</div>
       {msg && <p role="status" className="text-sm text-zinc-300">{msg}</p>}
       {items.length === 0 && <p className="text-sm text-zinc-500">Nenhuma contestação.</p>}
       {items.map(d => (
@@ -577,7 +577,7 @@ function ImportModal({ services, onClose }: { services: Service[]; onClose: () =
       {rows.length > 0 && (
         <>
           <p className="text-sm">{rows.length} linha(s): <b className="text-green-400">{rows.filter(r => !r._problem).length} válidas</b>, <b className="text-red-400">{rows.filter(r => r._problem).length} com problema</b> (não serão importadas).</p>
-          <div className="overflow-x-auto max-h-72 border border-zinc-800 rounded-lg">
+          <div data-ui="table" aria-label="Tabela com rolagem horizontal" className="overflow-x-auto max-h-72 border border-zinc-800 rounded-lg">
             <table className="text-xs w-full"><thead className="bg-zinc-900 sticky top-0"><tr><th className="p-2 text-left">Linha</th><th className="p-2 text-left">Telefone</th><th className="p-2 text-left">Nome</th><th className="p-2 text-left">Serviço</th><th className="p-2 text-left">Saldo</th><th className="p-2 text-left">Situação</th></tr></thead>
               <tbody>{rows.map(r => (
                 <tr key={r._line} className="border-t border-zinc-800">

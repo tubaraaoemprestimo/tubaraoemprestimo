@@ -673,9 +673,9 @@ export const Contracts: React.FC = () => {
   const selectedPaymentReceipts = loanReceipts.length > 0 ? loanReceipts : (selected?.paymentReceipts || []);
 
   return (
-    <div className="p-4 md:p-6 max-w-7xl mx-auto space-y-6">
+    <div data-ui="portfolio" className="p-4 md:p-6 max-w-7xl mx-auto space-y-6">
       {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div data-ui="page-heading" className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-white flex items-center gap-2">
             <FileText className="text-[#D4AF37]" /> Contratos
@@ -691,7 +691,7 @@ export const Contracts: React.FC = () => {
       </div>
 
       {/* Filters */}
-      <div className="flex flex-wrap gap-3">
+      <div data-ui="filters" className="flex flex-wrap gap-3">
         <div className="relative flex-1 min-w-[200px]">
           <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500" />
           <input

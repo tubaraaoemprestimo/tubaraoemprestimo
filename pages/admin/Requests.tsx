@@ -663,11 +663,11 @@ export const Requests: React.FC = () => {
     };
 
     return (
-        <div className="p-4 md:p-8 bg-black min-h-screen text-white">
-            <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4">
+        <div data-ui="requests" className="p-4 md:p-8 bg-black min-h-screen text-white">
+            <div data-ui="page-heading" className="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4">
                 <h1 className="text-3xl font-bold text-[#D4AF37]">Histórico</h1>
-                <div className="flex gap-3 items-center w-full md:w-auto">
-                    <button
+                <div data-ui="request-tools" className="flex gap-3 items-center w-full md:w-auto">
+                    <button aria-label="Notificações das solicitações"
                         onClick={() => setShowNotifications(!showNotifications)}
                         className="relative p-2 bg-zinc-900 rounded-lg hover:bg-zinc-800 border border-zinc-800"
                     >
@@ -748,7 +748,7 @@ export const Requests: React.FC = () => {
             )}
 
             {/* Abas de Status Crítico */}
-            <div className="flex gap-2 overflow-x-auto pb-2 mb-4 border-b border-zinc-800 scrollbar-hide">
+            <div data-ui="tabs" className="flex gap-2 overflow-x-auto pb-2 mb-4 border-b border-zinc-800 scrollbar-hide">
                 {STATUS_TABS.map(tab => {
                     const count = requests.filter(r => {
                         if (tab.statuses.length === 0) return true;
@@ -772,7 +772,7 @@ export const Requests: React.FC = () => {
             </div>
 
             {/* Guias por Tipo de Serviço */}
-            <div className="flex overflow-x-auto gap-2 mb-4 pb-2 -mx-4 px-4 md:mx-0 md:px-0 md:flex-wrap scrollbar-hide">
+            <div data-ui="filters" className="flex overflow-x-auto gap-2 mb-4 pb-2 -mx-4 px-4 md:mx-0 md:px-0 md:flex-wrap scrollbar-hide">
                 {PROFILE_TABS.map((tab) => {
                     const count = getTabCount(tab.id);
                     const isActive = filterProfile === tab.id;
@@ -809,7 +809,7 @@ export const Requests: React.FC = () => {
             {/* Filtros por Status */}
             <div className="mb-6">
                 <p className="text-xs text-zinc-500 uppercase tracking-wider mb-2 font-medium">Status:</p>
-                <div className="flex overflow-x-auto gap-2 pb-2 -mx-4 px-4 md:mx-0 md:px-0 md:flex-wrap scrollbar-hide">
+                <div data-ui="filters" className="flex overflow-x-auto gap-2 pb-2 -mx-4 px-4 md:mx-0 md:px-0 md:flex-wrap scrollbar-hide">
                     {['ALL', LoanStatus.RETURNING_PENDING, LoanStatus.PENDING, LoanStatus.WAITING_DOCS, LoanStatus.APPROVED, 'ACTIVE', LoanStatus.PAUSED, LoanStatus.REJECTED].map((status) => (
                         <button
                             key={status}
@@ -831,7 +831,7 @@ export const Requests: React.FC = () => {
 
             {/* Desktop: Tabela */}
             <div className="hidden md:block bg-zinc-900 border border-zinc-800 rounded-2xl overflow-hidden shadow-xl">
-                <div className="overflow-x-auto">
+                <div data-ui="table" aria-label="Tabela com rolagem horizontal" className="overflow-x-auto">
                     <table className="w-full text-left">
                         <thead className="bg-zinc-950 text-zinc-400">
                             <tr>

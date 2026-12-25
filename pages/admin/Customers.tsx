@@ -706,8 +706,8 @@ export const Customers: React.FC = () => {
   };
 
   return (
-    <div className="p-4 md:p-8 bg-black min-h-screen text-white">
-      <div className="flex flex-col xl:flex-row justify-between items-start xl:items-center mb-8 gap-4">
+    <div data-ui="customers" className="p-4 md:p-8 bg-black min-h-screen text-white">
+      <div data-ui="customer-head" className="flex flex-col xl:flex-row justify-between items-start xl:items-center mb-8 gap-4">
         <div>
           <div className="flex flex-wrap items-center gap-3">
             <h1 className="text-3xl font-bold text-[#D4AF37]">Gestão de Clientes</h1>
@@ -727,8 +727,8 @@ export const Customers: React.FC = () => {
             </div>
           )}
         </div>
-        <div className="flex flex-col gap-4 w-full xl:w-auto min-w-0">
-          <div className="flex gap-2 w-full xl:w-auto overflow-x-auto pb-2 xl:pb-0">
+        <div data-ui="customer-tools" className="flex flex-col gap-4 w-full xl:w-auto min-w-0">
+          <div data-ui="customer-filters" className="flex gap-2 w-full xl:w-auto overflow-x-auto pb-2 xl:pb-0">
             {/* Filtro por tipo de cliente */}
             <div className="flex bg-zinc-900 rounded-lg p-1 border border-zinc-800">
               <button onClick={() => setClientTypeFilter('ALL')} className={`px-3 py-1 rounded-md text-sm transition-colors ${clientTypeFilter === 'ALL' ? 'bg-[#D4AF37] text-black font-bold' : 'text-zinc-400 hover:text-white'}`}>
@@ -759,7 +759,7 @@ export const Customers: React.FC = () => {
             </div>
           </div>
 
-          <div className="flex flex-col md:flex-row md:flex-wrap gap-4">
+          <div data-ui="customer-actions" className="flex flex-col md:flex-row md:flex-wrap gap-4">
             <div className="relative w-full md:w-auto">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500" size={20} />
               <input
@@ -780,10 +780,10 @@ export const Customers: React.FC = () => {
             <Button onClick={handleExportCSV} variant="secondary" className="w-full md:w-auto bg-zinc-900 border border-zinc-800 hover:border-[#D4AF37]">
               <Download size={18} className="mr-2" /> CSV
             </Button>
-            <Button onClick={handleSyncContacts} variant="secondary" className="w-full md:w-auto bg-green-900/20 text-green-500 border border-green-900/50 hover:bg-green-900/30" title="Sincronizar Whats">
+            <Button data-ui="sync" aria-label="Sincronizar WhatsApp" onClick={handleSyncContacts} variant="secondary" className="w-full md:w-auto bg-green-900/20 text-green-500 border border-green-900/50 hover:bg-green-900/30" title="Sincronizar Whats">
               <RotateCcw size={18} />
             </Button>
-            <Button onClick={handleUndoSync} variant="secondary" className="w-full md:w-auto bg-red-900/20 text-red-500 border border-red-900/50 hover:bg-red-900/30" title="Limpar Importados">
+            <Button data-ui="clear-imports" aria-label="Limpar importados" onClick={handleUndoSync} variant="secondary" className="w-full md:w-auto bg-red-900/20 text-red-500 border border-red-900/50 hover:bg-red-900/30" title="Limpar Importados">
               <Trash2 size={18} />
             </Button>
           </div>
@@ -864,8 +864,8 @@ export const Customers: React.FC = () => {
         )}
       </div>
 
-      <div className="hidden xl:block bg-zinc-900 border border-zinc-800 rounded-2xl overflow-hidden shadow-2xl">
-        <div className="overflow-x-auto">
+      <div data-ui="customer-list" className="hidden xl:block bg-zinc-900 border border-zinc-800 rounded-2xl overflow-hidden shadow-2xl">
+        <div data-ui="table" aria-label="Tabela com rolagem horizontal" className="overflow-x-auto">
           <table className="w-full text-left min-w-[800px]">
             <thead className="bg-zinc-950 text-zinc-400 text-sm uppercase tracking-wider">
               <tr>

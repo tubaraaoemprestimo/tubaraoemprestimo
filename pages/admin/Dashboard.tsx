@@ -228,10 +228,10 @@ export const Dashboard: React.FC = () => {
   const lentTrend = trendPercent(getCurrentMonthTotal(approvedRequests), getLastMonthTotal(approvedRequests));
 
   return (
-    <div className="p-4 md:p-8 bg-black min-h-screen text-white">
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4">
+    <div data-ui="dashboard" className="p-4 md:p-8 bg-black min-h-screen text-white">
+      <div data-ui="page-heading" className="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4">
         <h1 className="text-3xl font-bold text-[#D4AF37]">Visão Geral</h1>
-        <div className="flex items-center gap-3">
+        <div data-ui="dash-tools" className="flex items-center gap-3">
           <div className="flex items-center bg-zinc-900 border border-zinc-800 rounded-lg p-1">
             <button
               onClick={() => setViewMode('standard')}
@@ -259,7 +259,7 @@ export const Dashboard: React.FC = () => {
       </div>
 
       {/* Dashboard Operacional do Dia */}
-      <div className="mb-8">
+      <div data-ui="operation" className="mb-8">
         <TodayFinancialDashboard />
       </div>
 
@@ -267,10 +267,10 @@ export const Dashboard: React.FC = () => {
         <AdvancedKPIs />
       ) : (
         <>
-          <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
+          <div data-ui="dash-grid" className="grid grid-cols-1 lg:grid-cols-4 gap-8">
             <div className="lg:col-span-3 space-y-8">
               {/* KPI Cards - Dados reais */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6">
+              <div data-ui="totals" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6">
                 <KPICard title="Total Emprestado" value={totalLent} prefix="R$" icon={DollarSign} trend={lentTrend} />
                 <KPICard title="Contratos Ativos" value={activeLoansCount} icon={Users} trend={`${pendingRequests.length} pendentes`} />
                 <KPICard title="Inadimplência" value={defaultRate} suffix="%" icon={AlertTriangle} trend={`${defaultedRequests.length} casos`} isBad={defaultRate > 10} />
@@ -331,7 +331,7 @@ export const Dashboard: React.FC = () => {
               )}
 
               {/* Pending Loans Table */}
-              <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6">
+              <div data-ui="requests-board" className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6">
                 <h2 className="text-xl font-bold mb-6 flex items-center gap-2 text-white">
                   <AlertTriangle className="text-[#D4AF37]" /> Solicitações Pendentes
                   {pendingRequests.length > 0 && (
@@ -339,7 +339,7 @@ export const Dashboard: React.FC = () => {
                   )}
                 </h2>
 
-                <div className="overflow-x-auto -mx-6 md:mx-0 px-6 md:px-0">
+                <div data-ui="table" aria-label="Tabela com rolagem horizontal" className="overflow-x-auto -mx-6 md:mx-0 px-6 md:px-0">
                   <table className="w-full text-left min-w-[500px]">
                     <thead className="bg-zinc-950 text-zinc-400 text-sm uppercase tracking-wider">
                       <tr>
@@ -389,7 +389,7 @@ export const Dashboard: React.FC = () => {
               </div>
 
               {/* Charts */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+              <div data-ui="charts" className="grid grid-cols-1 md:grid-cols-2 gap-8">
                 <div className="bg-zinc-900 border border-zinc-800 p-6 rounded-2xl">
                   <h3 className="text-lg font-semibold mb-6">Volume de Empréstimos</h3>
                   <div className="h-[250px] w-full">
@@ -430,7 +430,7 @@ export const Dashboard: React.FC = () => {
 
             {/* Sidebar - Activity Feed */}
             <div className="lg:col-span-1">
-              <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6 h-full">
+              <div data-ui="activity" className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6 h-full">
                 <h3 className="text-lg font-bold mb-6 flex items-center gap-2">
                   <Activity size={20} className="text-[#D4AF37]" /> Feed de Atividade
                 </h3>
