@@ -118,7 +118,7 @@ const ExpandableMenu: React.FC<ExpandableMenuProps> = ({ icon, label, badge, ite
 
 
   return (
-    <div>
+    <div data-ui="nav-group">
       <button
         onClick={() => setIsOpen(!isOpen)}
         className={`w-full flex items-center justify-between px-4 py-2.5 rounded-lg transition-all ${isAnyItemActive ? 'text-[#D4AF37] bg-zinc-800' : 'text-zinc-400 hover:text-white hover:bg-zinc-800/50'
@@ -209,13 +209,13 @@ const AdminLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
 
   const NavContent = () => (
     <>
-      <div className="p-6 border-b border-zinc-800 flex justify-between items-center shrink-0">
+      <div data-ui="nav-id" className="p-6 border-b border-zinc-800 flex justify-between items-center shrink-0">
         <Logo size="sm" />
         <div className="hidden md:block">
           <NotificationCenter />
         </div>
       </div>
-      <nav className="flex-1 p-4 space-y-1 overflow-y-auto text-sm">
+      <nav data-ui="admin-links" className="flex-1 p-4 space-y-1 overflow-y-auto text-sm">
         {/* Principal */}
         <p className="text-[10px] text-zinc-600 uppercase font-bold px-4 pt-2 pb-1">Principal</p>
         <Link to="/admin" onClick={() => setIsMobileMenuOpen(false)} className={`flex items-center gap-3 px-4 py-2.5 rounded-lg transition-all ${isActive('/admin')}`}><LayoutDashboard size={18} /> Dashboard</Link>
@@ -315,21 +315,21 @@ const AdminLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
 
         <Link to="/admin/settings" onClick={() => setIsMobileMenuOpen(false)} className={`flex items-center gap-3 px-4 py-2.5 rounded-lg transition-all ${isActive('/admin/settings')}`}><SettingsIcon size={18} /> Configurações</Link>
       </nav>
-      <div className="p-4 border-t border-zinc-800 shrink-0">
+      <div data-ui="nav-exit" className="p-4 border-t border-zinc-800 shrink-0">
         <Link to="/login" className="flex items-center gap-3 px-4 py-3 text-red-500 hover:bg-red-900/10 rounded-lg transition-all"><LogOut size={20} /> Sair</Link>
       </div>
     </>
   );
 
   return (
-    <div className="flex h-screen bg-black text-white overflow-hidden font-sans">
+    <div data-ui="admin-shell" className="flex h-screen bg-black text-white overflow-hidden font-sans">
       {/* Desktop Sidebar */}
-      <aside className="hidden md:flex w-64 bg-zinc-950 border-r border-zinc-800 flex-col shrink-0">
+      <aside data-ui="admin-side" className="hidden md:flex w-64 bg-zinc-950 border-r border-zinc-800 flex-col shrink-0">
         <NavContent />
       </aside>
 
       {/* Mobile Header & Menu */}
-      <div className="md:hidden fixed top-0 left-0 right-0 bg-zinc-950 border-b border-zinc-800 z-40 p-4 flex justify-between items-center">
+      <div data-ui="admin-top" className="md:hidden fixed top-0 left-0 right-0 bg-zinc-950 border-b border-zinc-800 z-40 p-4 flex justify-between items-center">
         <Logo size="xs" />
         <div className="flex items-center gap-2">
           <NotificationCenter />
@@ -341,13 +341,13 @@ const AdminLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
 
       {/* Mobile Menu Overlay */}
       {isMobileMenuOpen && (
-        <div className="md:hidden fixed inset-0 z-30 bg-black/90 backdrop-blur-sm pt-16 flex flex-col">
+        <div data-ui="admin-drawer" className="md:hidden fixed inset-0 z-30 bg-black/90 backdrop-blur-sm pt-16 flex flex-col">
           <NavContent />
         </div>
       )}
 
       {/* Main Content */}
-      <main className="flex-1 overflow-y-auto pt-16 md:pt-0">
+      <main data-ui="admin-main" className="flex-1 overflow-y-auto pt-16 md:pt-0">
         {children}
       </main>
     </div>
@@ -400,10 +400,10 @@ const ClientLayout: React.FC<{ children: React.ReactNode; showNav?: boolean; sho
 
   const ClientNavContent = () => (
     <>
-      <div className="p-6 border-b border-zinc-800 flex justify-between items-center">
+      <div data-ui="nav-id" className="p-6 border-b border-zinc-800 flex justify-between items-center">
         <Logo size="sm" />
       </div>
-      <nav className="flex-1 p-4 space-y-1 overflow-y-auto">
+      <nav data-ui="client-links" className="flex-1 p-4 space-y-1 overflow-y-auto">
         <Link to="/client/dashboard" onClick={() => setIsMobileMenuOpen(false)} className={`flex items-center gap-3 px-4 py-3 rounded-lg transition-all ${isActive('/client/dashboard')}`}>
           <HomeIcon size={20} /> Início
         </Link>
@@ -432,7 +432,7 @@ const ClientLayout: React.FC<{ children: React.ReactNode; showNav?: boolean; sho
           <Handshake size={20} /> Parceiro
         </Link>
       </nav>
-      <div className="p-4 border-t border-zinc-800">
+      <div data-ui="nav-exit" className="p-4 border-t border-zinc-800">
         <Link to="/login" className="flex items-center gap-3 px-4 py-3 text-red-500 hover:bg-red-900/10 rounded-lg transition-all">
           <LogOut size={20} /> Sair
         </Link>
@@ -441,17 +441,17 @@ const ClientLayout: React.FC<{ children: React.ReactNode; showNav?: boolean; sho
   );
 
   return (
-    <div className="flex flex-col min-h-screen bg-black text-white font-sans">
+    <div data-ui="client-shell" className="flex flex-col min-h-screen bg-black text-white font-sans">
       {/* Header para mobile ou sidebar para desktop */}
       {showNav && (
         <>
           {/* Desktop Sidebar */}
-          <aside className="hidden md:flex w-64 fixed inset-y-0 left-0 bg-zinc-950 border-r border-zinc-800 flex-col z-40">
+          <aside data-ui="client-side" className="hidden md:flex w-64 fixed inset-y-0 left-0 bg-zinc-950 border-r border-zinc-800 flex-col z-40">
             <ClientNavContent />
           </aside>
 
           {/* Mobile Header */}
-          <header className="md:hidden fixed top-0 left-0 right-0 bg-zinc-950 border-b border-zinc-800 z-40 p-4 flex justify-between items-center">
+          <header data-ui="client-top" className="md:hidden fixed top-0 left-0 right-0 bg-zinc-950 border-b border-zinc-800 z-40 p-4 flex justify-between items-center">
             <Logo size="xs" />
             <button onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)} aria-label={isMobileMenuOpen ? "Fechar menu" : "Abrir menu"} aria-expanded={isMobileMenuOpen} className="p-2 text-zinc-400 hover:text-white">
               {isMobileMenuOpen ? <X size={24} /> : <Menu size={24} />}
@@ -460,14 +460,14 @@ const ClientLayout: React.FC<{ children: React.ReactNode; showNav?: boolean; sho
 
           {/* Mobile Menu Overlay */}
           {isMobileMenuOpen && (
-            <div className="md:hidden fixed inset-0 z-30 bg-black/90 backdrop-blur-sm pt-16 flex flex-col">
+            <div data-ui="client-drawer" className="md:hidden fixed inset-0 z-30 bg-black/90 backdrop-blur-sm pt-16 flex flex-col">
               <ClientNavContent />
             </div>
           )}
         </>
       )}
       {/* Main Content */}
-      <main className={`flex-1 ${showNav ? 'md:ml-64' : ''} ${showNav ? 'pt-16 md:pt-0' : ''} ${showBottomNav ? 'pb-20' : ''}`}>
+      <main data-ui="client-main" className={`flex-1 ${showNav ? 'md:ml-64' : ''} ${showNav ? 'pt-16 md:pt-0' : ''} ${showBottomNav ? 'pb-20' : ''}`}>
         {children}
       </main>
 

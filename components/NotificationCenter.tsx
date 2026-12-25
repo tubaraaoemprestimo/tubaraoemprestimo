@@ -108,7 +108,7 @@ export const NotificationCenter: React.FC = () => {
     };
 
     return (
-        <div className="relative" ref={dropdownRef}>
+        <div data-ui="bell" className="relative" ref={dropdownRef}>
             {/* Bell Button */}
             <button
                 onClick={() => setIsOpen(!isOpen)}

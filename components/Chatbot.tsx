@@ -134,9 +134,9 @@ export const Chatbot: React.FC = () => {
   }
 
   return (
-    <div className="fixed bottom-24 md:bottom-6 right-6 z-50 flex flex-col items-end">
+    <div data-ui="chat" className="fixed bottom-24 md:bottom-6 right-6 z-50 flex flex-col items-end">
       {isOpen && (
-        <div className="mb-4 w-[350px] h-[500px] bg-black border border-[#D4AF37] rounded-2xl shadow-2xl flex flex-col overflow-hidden animate-in slide-in-from-bottom-10 fade-in">
+        <div data-ui="chat-panel" className="mb-4 w-[350px] h-[500px] bg-black border border-[#D4AF37] rounded-2xl shadow-2xl flex flex-col overflow-hidden animate-in slide-in-from-bottom-10 fade-in">
           {/* Header */}
           <div className="bg-gradient-to-r from-[#D4AF37] to-[#B5942F] p-4 flex justify-between items-center text-black">
             <div className="flex items-center gap-2">
@@ -157,7 +157,7 @@ export const Chatbot: React.FC = () => {
               >
                 <RefreshCw size={16} />
               </button>
-              <button
+              <button aria-label="Fechar conversa"
                 onClick={() => setIsOpen(false)}
                 className="hover:bg-black/10 rounded-full p-1.5 transition-colors"
               >
@@ -209,7 +209,7 @@ export const Chatbot: React.FC = () => {
               disabled={isTyping || isConfigLoading}
               className="flex-1 bg-zinc-900 border border-zinc-700 rounded-lg px-4 py-2 text-white text-sm focus:outline-none focus:border-[#D4AF37] disabled:opacity-50"
             />
-            <button
+            <button aria-label="Enviar mensagem"
               onClick={handleSend}
               disabled={isTyping || isConfigLoading || !input.trim()}
               className="bg-[#D4AF37] text-black p-2 rounded-lg hover:bg-[#B5942F] transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
@@ -220,7 +220,7 @@ export const Chatbot: React.FC = () => {
         </div>
       )}
 
-      <Button
+      <Button aria-label="Atendimento"
         onClick={() => setIsOpen(!isOpen)}
         className="rounded-full w-14 h-14 shadow-xl shadow-[#D4AF37]/20 p-0 flex items-center justify-center bg-[#D4AF37] text-black hover:bg-[#B5942F] relative"
       >

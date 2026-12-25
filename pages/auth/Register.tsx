@@ -113,8 +113,8 @@ const Register: React.FC = () => {
     };
 
     return (
-        <div className="min-h-screen bg-black flex items-center justify-center p-4">
-            <div className="w-full max-w-md">
+        <div data-ui="access" className="min-h-screen bg-black flex items-center justify-center p-4">
+            <div data-ui="access-card" className="w-full max-w-md">
                 {/* Logo */}
                 <div className="text-center mb-8">
                     <div className="w-20 h-20 mx-auto mb-4 bg-gradient-to-br from-[#D4AF37] to-[#B8860B] rounded-2xl flex items-center justify-center shadow-[0_0_40px_rgba(212,175,55,0.3)]">

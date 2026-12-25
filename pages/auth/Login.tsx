@@ -274,7 +274,7 @@ export const Login: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-black flex flex-col items-center justify-center p-4 relative overflow-hidden">
+    <div data-ui="access" className="min-h-screen bg-black flex flex-col items-center justify-center p-4 relative overflow-hidden">
       {/* Background Ambience */}
       <div className="absolute top-0 left-0 w-full h-full bg-[radial-gradient(circle_at_50%_0,rgba(255,0,0,0.1),transparent_70%)] pointer-events-none"></div>
 
@@ -306,9 +306,9 @@ export const Login: React.FC = () => {
         </div>
       )}
 
-      <div className="w-full max-w-md z-10">
+      <div data-ui="access-card" className="w-full max-w-md z-10">
         {/* Logo */}
-        <div className="flex flex-col items-center justify-center gap-3 mb-8">
+        <div data-ui="access-brand" className="flex flex-col items-center justify-center gap-3 mb-8">
           <Logo size="lg" />
           <p className="text-zinc-500 uppercase tracking-widest text-xs mt-2">Portal de Acesso</p>
 

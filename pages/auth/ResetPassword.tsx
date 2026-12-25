@@ -59,7 +59,7 @@ const ResetPassword: React.FC = () => {
     // Tela de sucesso
     if (success) {
         return (
-            <div className="min-h-screen bg-black flex items-center justify-center p-4">
+            <div data-ui="access" className="min-h-screen bg-black flex items-center justify-center p-4">
                 <div className="w-full max-w-md text-center">
                     <div className="w-24 h-24 mx-auto mb-6 bg-gradient-to-br from-green-500 to-emerald-600 rounded-full flex items-center justify-center shadow-[0_0_60px_rgba(34,197,94,0.3)]">
                         <CheckCircle2 size={48} className="text-white" />
@@ -82,7 +82,7 @@ const ResetPassword: React.FC = () => {
     // Sem token na URL — link inválido, nem tenta mostrar o form
     if (!token) {
         return (
-            <div className="min-h-screen bg-black flex items-center justify-center p-4">
+            <div data-ui="access" className="min-h-screen bg-black flex items-center justify-center p-4">
                 <div className="w-full max-w-md text-center">
                     <div className="w-24 h-24 mx-auto mb-6 bg-gradient-to-br from-red-500 to-red-700 rounded-full flex items-center justify-center shadow-[0_0_60px_rgba(239,68,68,0.3)]">
                         <AlertCircle size={48} className="text-white" />
@@ -104,7 +104,7 @@ const ResetPassword: React.FC = () => {
     }
 
     return (
-        <div className="min-h-screen bg-black flex items-center justify-center p-4">
+        <div data-ui="access" className="min-h-screen bg-black flex items-center justify-center p-4">
             <div className="w-full max-w-md">
                 {/* Header */}
                 <div className="text-center mb-8">
