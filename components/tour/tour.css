@@ -1,0 +1,82 @@
+/* Ajuda guiada. Tudo com prefixo tbt-; nenhuma regra alcança o restante da aplicação. */
+.tbt-ajuda{position:relative;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;min-width:40px;min-height:40px;border:0;border-radius:10px;background:none;color:#a1a1aa;cursor:pointer}
+.tbt-ajuda:hover{color:#fff;background:#27272a}
+.tbt-ajuda-texto{gap:8px;min-height:44px;padding:0 14px;font-size:14px;color:#d4d4d8}
+.tbt-ponto{position:absolute;top:7px;right:7px;width:9px;height:9px;border-radius:50%;background:var(--tbt-cor,#D4AF37);border:2px solid #000}
+
+.tbt-convite{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 20px;padding:12px 16px;background:#18181b;border-bottom:1px solid var(--tbt-cor,#D4AF37);color:#fff;font-size:14px;line-height:1.45}
+.tbt-convite p{margin:0;color:#d4d4d8}
+.tbt-convite strong{color:#fff}
+.tbt-convite div{display:flex;flex-wrap:wrap;gap:8px}
+.tbt-convite .tbt-botao{padding:8px 10px;font-size:13px}
+
+.tbt-fundo,.tbt-protecao{position:fixed;inset:0;z-index:9000;touch-action:none}
+.tbt-fundo{background:rgba(0,0,0,.74)}
+.tbt-fundo-claro{background:transparent}
+.tbt-foco{position:fixed;z-index:9001;box-sizing:border-box;pointer-events:none;border:2px solid var(--tbt-cor,#D4AF37);border-radius:14px;box-shadow:0 0 0 200vmax rgba(0,0,0,.74);transition:left .18s ease,top .18s ease,width .18s ease,height .18s ease}
+
+.tbt-cartao,.tbt-painel{position:fixed;z-index:9002;display:flex;flex-direction:column;box-sizing:border-box;background:#18181b;color:#fff;border:1px solid var(--tbt-cor,#D4AF37);border-radius:16px;box-shadow:0 18px 50px rgba(0,0,0,.6);font-family:inherit;text-align:left}
+.tbt-cartao{width:360px;max-width:calc(100vw - 32px);max-height:calc(100dvh - 32px);padding:14px 16px 12px}
+.tbt-painel{left:50%;top:50%;transform:translate(-50%,-50%);width:540px;max-width:calc(100vw - 32px);max-height:min(720px,calc(100dvh - 48px))}
+.tbt-cartao header,.tbt-painel header{display:flex;align-items:center;gap:8px;flex-shrink:0}
+.tbt-cartao header{justify-content:space-between;margin:-6px -8px 0 0}
+.tbt-painel header{padding:10px 10px 10px 20px;border-bottom:1px solid #3f3f46}
+.tbt-painel header h2{flex:1}
+.tbt-painel header .tbt-icone:first-child{margin-left:-10px}
+.tbt-cartao h2,.tbt-painel h2{margin:0;font-size:18px;line-height:1.3;font-weight:700;color:#fff;outline:none}
+.tbt-cartao p{margin:6px 0 0;font-size:15px;line-height:1.5;color:#e4e4e7}
+.tbt-etapa{font-size:13px;font-weight:600;color:#d4d4d8}
+.tbt-rolagem{min-height:0;overflow-y:auto;overscroll-behavior:contain;overflow-wrap:anywhere}
+.tbt-painel .tbt-rolagem{padding:16px 20px 20px}
+.tbt-progresso{flex-shrink:0;height:4px;margin:14px 0 10px;border-radius:4px;background:#3f3f46;overflow:hidden}
+.tbt-progresso i{display:block;height:100%;background:var(--tbt-cor,#D4AF37)}
+.tbt-cartao footer{display:grid;grid-template-columns:1fr 1fr;gap:4px 8px;flex-shrink:0}
+
+.tbt-botao{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:8px 14px;border:1px solid #52525b;border-radius:10px;background:#27272a;color:#fff;font:inherit;font-size:14px;font-weight:600;cursor:pointer}
+.tbt-botao:hover{background:#3f3f46}
+.tbt-botao:disabled{opacity:.45;cursor:default}
+.tbt-botao.tbt-principal{border-color:transparent;background:var(--tbt-cor,#D4AF37);color:var(--tbt-tinta,#000)}
+.tbt-botao.tbt-principal:hover{filter:brightness(1.1)}
+.tbt-botao.tbt-discreto{border-color:transparent;background:none;color:#d4d4d8}
+.tbt-botao.tbt-discreto:hover{background:#27272a}
+.tbt-linha{width:100%;margin-top:12px}
+.tbt-icone{display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;width:44px;height:44px;border:0;border-radius:10px;background:none;color:#d4d4d8;cursor:pointer}
+.tbt-icone:hover{background:#27272a;color:#fff}
+
+.tbt-item{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;margin:0 0 8px;padding:10px 12px;border:1px solid #3f3f46;border-radius:12px;background:#09090b;color:#fff;font:inherit;text-align:left;cursor:pointer}
+.tbt-item:hover{border-color:#71717a}
+.tbt-item-principal{border-color:var(--tbt-cor,#D4AF37)}
+.tbt-item>svg{flex-shrink:0;color:var(--tbt-cor,#D4AF37)}
+.tbt-item>svg:last-child{color:#a1a1aa}
+.tbt-item span{flex:1;min-width:0}
+.tbt-item b{display:block;font-size:15px;font-weight:600}
+.tbt-item small{display:block;margin-top:2px;font-size:13px;color:#a1a1aa}
+.tbt-modulo h3,.tbt-janelas h3{margin:18px 0 8px;font-size:14px;font-weight:700;color:#d4d4d8}
+.tbt-painel .tbt-estado{display:inline-flex;align-items:center;gap:5px;margin-top:3px;font-size:12px;color:#d4d4d8}
+.tbt-painel .tbt-done{color:#86efac}
+.tbt-busca{display:flex;align-items:center;gap:10px;min-height:48px;padding:0 12px;border:1px solid #52525b;border-radius:12px;background:#09090b;color:#a1a1aa}
+.tbt-busca:focus-within{border-color:var(--tbt-cor,#D4AF37)}
+.tbt-busca input{flex:1;min-width:0;height:46px;border:0;outline:none;background:none;color:#fff;font:inherit;font-size:16px}
+.tbt-nota{margin:12px 0;font-size:14px;line-height:1.5;color:#d4d4d8}
+.tbt-caminho{margin:0 0 8px;padding:10px 12px;border-radius:10px;background:#09090b;font-size:14px;line-height:1.5;color:#d4d4d8}
+.tbt-passos{margin:12px 0;padding-left:22px;list-style:decimal;color:#a1a1aa}
+.tbt-passos li{margin-bottom:12px;font-size:15px}
+.tbt-passos b{color:#fff}
+.tbt-passos p{margin:2px 0 0;font-size:14px;line-height:1.5;color:#d4d4d8}
+.tbt-janelas details{border-bottom:1px solid #3f3f46}
+.tbt-janelas summary{display:list-item;padding:12px 0;font-size:14px;line-height:20px;font-weight:600;cursor:pointer}
+.tbt-janelas details p{margin:0 0 12px;font-size:14px;line-height:1.5;color:#d4d4d8}
+.tbt-aviso{position:fixed;z-index:9002;left:50%;top:max(72px,calc(env(safe-area-inset-top,0px) + 12px));transform:translateX(-50%);display:flex;align-items:center;gap:14px;box-sizing:border-box;width:460px;max-width:calc(100vw - 32px);padding:12px 14px 12px 16px;border:1px solid var(--tbt-cor,#D4AF37);border-radius:14px;background:#18181b;color:#fff;font-size:14px;line-height:1.45}
+.tbt-aviso p{margin:0;flex:1}
+.tbt-oculto{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+.tbt-ajuda:focus-visible,.tbt-botao:focus-visible,.tbt-icone:focus-visible,.tbt-item:focus-visible,.tbt-janelas summary:focus-visible{outline:3px solid #fff;outline-offset:2px}
+
+@media (max-width:767px){
+  .tbt-cartao{width:100vw;max-width:none;max-height:62dvh;border-width:1px 0 0;border-radius:16px 16px 0 0;padding-bottom:max(12px,env(safe-area-inset-bottom,0px))}
+  .tbt-cartao[data-tb-place="sheet-top"]{border-width:0 0 1px;border-radius:0 0 16px 16px;padding-top:max(14px,env(safe-area-inset-top,0px))}
+  .tbt-painel{top:auto;bottom:0;left:0;transform:none;width:100%;max-width:none;max-height:86dvh;border-width:1px 0 0;border-radius:16px 16px 0 0}
+  .tbt-painel .tbt-rolagem{padding:16px 16px max(20px,env(safe-area-inset-bottom,0px))}
+}
+@media (max-width:359px){.tbt-cartao{padding-inline:12px}.tbt-botao{padding-inline:8px}}
+@media (prefers-reduced-motion:reduce){.tbt-foco{transition:none}}
