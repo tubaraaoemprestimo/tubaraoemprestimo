@@ -19,11 +19,11 @@ export const Statement: React.FC = () => {
   }, []);
 
   return (
-    <div className="min-h-screen bg-black text-white p-6 pb-24 font-sans">
+    <div data-ui="statement" className="min-h-screen bg-black text-white p-6 pb-24 font-sans">
       <div className="max-w-xl mx-auto">
-        <div className="flex items-center justify-between mb-8">
+        <div data-ui="page-heading" className="flex items-center justify-between mb-8">
            <div className="flex items-center gap-4">
-               <button onClick={() => navigate('/client/dashboard')} className="p-2 hover:bg-zinc-900 rounded-full text-zinc-400 hover:text-white transition-colors">
+               <button aria-label="Voltar ao início" onClick={() => navigate('/client/dashboard')} className="p-2 hover:bg-zinc-900 rounded-full text-zinc-400 hover:text-white transition-colors">
                   <ChevronLeft size={24} />
                </button>
                <h1 className="text-2xl font-bold text-[#D4AF37]">Extrato</h1>

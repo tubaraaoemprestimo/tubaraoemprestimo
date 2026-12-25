@@ -251,3 +251,206 @@ body {
     :is([data-ui="access"], [data-ui="admin-links"], [data-ui="client-links"], [data-ui="bottom-nav"], [data-ui="chat"]) :is(button, a, svg) { transition: none; animation: none; }
   }
 }
+
+/* Área do cliente. O mesmo formulário e os mesmos controles em todas as larguras. */
+@media screen {
+  [data-ui="home"] { background: var(--page); padding-bottom: 24px; min-height: 100dvh; }
+  [data-ui="home-top"] {
+    min-height: var(--top); padding-inline: max(16px, calc((100% - 1100px)/2)); padding-bottom: 8px;
+    background: var(--rail); border-color: var(--line); backdrop-filter: none;
+  }
+  [data-ui="home-top"] > div:first-child img { max-height: 52px; max-width: 144px; }
+  [data-ui="home-top"] > div:last-child { gap: 4px; }
+  [data-ui="home-top"] button { min-width: 44px; min-height: 44px; display: grid; place-items: center; }
+  [data-ui="home-top"] > div:last-child > div:last-child { margin-left: 6px; color: var(--gold); }
+  [data-ui="home-grid"] {
+    width: min(calc(100% - 2 * var(--gutter)),1100px); max-width: none; margin: 0 auto;
+    padding: clamp(16px,2.4vw,34px) 0 16px; display:grid; grid-template-columns: minmax(0,1fr); gap: var(--gap);
+  }
+  [data-ui="home-grid"] > [data-ui] { min-width:0; margin:0; }
+  [data-ui="home-grid"] > :is([data-ui="greeting"],[data-ui="request"],[data-ui="service-title"],[data-ui="opportunity-title"],[data-ui="course"]) { padding: 0; }
+  [data-ui="greeting"] h2 { font-size: clamp(23px,2.4vw,32px); line-height: 1.2; letter-spacing: -.035em; overflow-wrap:anywhere; }
+  [data-ui="home-grid"] > [data-ui="offer"] {
+    background: linear-gradient(115deg,color-mix(in srgb,var(--gold) 18%,var(--panel)),var(--panel));
+    border: 1px solid color-mix(in srgb,var(--gold) 34%,var(--panel)); border-radius: 15px; padding: 16px;
+  }
+  [data-ui="offer"] > .absolute { top: 10px; left: 14px; width: 16px; color: var(--gold); opacity: .8; }
+  [data-ui="offer"] > .absolute svg { width: 15px; height: 20px; }
+  [data-ui="offer"] > .text-black { display:grid; grid-template-columns:minmax(0,1fr) auto; gap: 6px 12px; align-items:center; color: var(--ink); }
+  [data-ui="offer"] p:first-child { margin:0; font-size:11px; padding-left: 20px; color: var(--gold); }
+  [data-ui="offer"] p:nth-child(2) { font-size:clamp(16px,1.45vw,21px); letter-spacing:-.02em; line-height:1.3; margin:0; text-wrap:balance; }
+  [data-ui="offer"] button { grid-column:2; grid-row:1/3; position:relative; background:var(--gold); color:#141210; padding:10px 14px; font-size:13px; min-height:44px; border-radius:10px; }
+  [data-ui="home-grid"] :is([data-ui="balance"],[data-ui="timeline"],[data-ui="services"]),
+  [data-ui="contract-summary"], [data-ui="personal"], [data-ui="profile-settings"] {
+    border:1px solid var(--line); background:var(--panel); border-radius:16px; padding:clamp(16px,1.7vw,24px); box-shadow:none;
+  }
+  [data-ui="request"] [data-ui="timeline"] { margin:0; height:100%; }
+  [data-ui="timeline"] > div:first-child { gap: 10px; flex-wrap:wrap; margin-bottom:14px; }
+  [data-ui="timeline"] > div:first-child > div { display:flex; flex-wrap:wrap; gap:8px 16px; align-items:center; }
+  [data-ui="timeline"] > div:first-child p, [data-ui="balance"] > div:first-child span.uppercase,
+  :is([data-ui="service-title"],[data-ui="opportunity-title"]) > p, [data-ui="profile-settings"] h3 {
+    margin:0; text-transform:none; color:var(--ink); font-size:17px; letter-spacing:-.02em; font-weight:650; line-height:1.4;
+  }
+  [data-ui="timeline"] h3 { font-size:14px; line-height:1.4; }
+  [data-ui="timeline"] > div:first-child > span { color:var(--muted); border:0; padding:4px 8px; }
+  :is([data-ui="request-amount"],[data-ui="contract-total"],[data-ui="today-charge"]) {
+    isolation:isolate; position:relative; background:linear-gradient(115deg,#21181d 10%,#35151f 64%,#700c1c);
+    border:1px solid #773044; border-radius:13px; padding:18px; color:#fff;
+  }
+  :is([data-ui="request-amount"],[data-ui="contract-total"],[data-ui="today-charge"])::before {
+    content:''; position:absolute; inset:0 0 0 auto; width:45%; border-radius:inherit; pointer-events:none; z-index:-1;
+    background: url('./assets/tubarao-emblema.webp') right center / contain no-repeat; mix-blend-mode: screen;
+  }
+  [data-ui="request-amount"] { margin-bottom:18px; min-height:105px; display:grid; align-content:center; }
+  [data-ui="request-amount"] p, [data-ui="contract-total"] p { text-transform:none; font-size:13px; letter-spacing:0; color:#f2d9df; }
+  [data-ui="request-amount"] span, [data-ui="contract-total"] h2 { font-size:clamp(20px,2.2vw,30px); line-height:1.25; text-shadow:0 1px 8px #17090d; }
+  [data-ui="timeline"] [data-ui="steps"] { padding:0; margin:0 0 14px; }
+  [data-ui="steps"] > .relative { min-width:0; flex:1; }
+  [data-ui="steps"] > .relative > div { height:36px; width:36px; box-shadow:none; }
+  [data-ui="steps"] > .relative > span { text-align:center; letter-spacing:-.01em; text-transform:none; font-size:clamp(11px,1vw,13px); line-height:1.3; max-width:95%; overflow-wrap:anywhere; }
+  [data-ui="steps"] > .relative .text-zinc-600 { color:var(--muted); }
+  [data-ui="steps"] > .absolute { top:18px; }
+  [data-ui="timeline"] > div:last-child:not([data-ui]) { font-size:13px; line-height:1.45; text-align:left; margin-top:10px; }
+  [data-ui="balance"] { display:flex; flex-direction:column; justify-content:space-between; gap:16px; }
+  [data-ui="balance"] > div:first-child { padding:0; }
+  [data-ui="balance"] > div:first-child > .flex { flex-direction:row-reverse; justify-content:space-between; margin-bottom:12px; }
+  [data-ui="balance"] .flex > svg { color:var(--gold); }
+  [data-ui="balance"] > div:first-child svg { width:32px; height:32px; padding:7px; color:var(--positive); background:color-mix(in srgb,var(--positive) 10%,transparent); border-radius:9px; }
+  [data-ui="balance-amount"] { font-size:clamp(25px, 7.1vw, 34px); letter-spacing:-.035em; line-height:1.25; }
+  [data-ui="balance-amount"] > span { font-size:.8em; color:inherit; }
+  [data-ui="due"] { padding:14px 0; border-block:1px solid var(--line); border-radius:0; background:none; margin:0; flex-wrap:wrap; gap:8px; }
+  [data-ui="due"] p { font-size:12px; text-transform:none; letter-spacing:0; color:var(--muted); }
+  [data-ui="due"] > div:last-child { margin-left:auto; }
+  [data-ui="pay"] { min-height:46px; border-radius:10px; padding:12px; font-size:14px; letter-spacing:.015em; background:linear-gradient(120deg,color-mix(in srgb,var(--ruby) 80%,#770021),color-mix(in srgb,var(--ruby) 65%,#45001e)); }
+  [data-ui="pay"]:disabled { background:color-mix(in srgb,var(--ruby) 12%, var(--panel)); color:var(--muted); border:1px solid color-mix(in srgb,var(--ruby) 24%, var(--panel)); }
+  [data-ui="home-grid"] > [data-ui="services"] { padding:6px; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); }
+  [data-ui="services"] > button { flex-direction:column; justify-content:flex-start; text-align:center; gap:8px; padding:12px 2px; border:0; min-width:0; border-radius:10px; }
+  [data-ui="services"] > button > div { background:color-mix(in srgb,var(--gold) 12%,var(--panel)); border-radius:12px; }
+  [data-ui="services"] > button > div svg { color:var(--gold); }
+  [data-ui="services"] > button > span { font-size:13px; text-align:center; text-wrap:balance; line-height:1.3; }
+  [data-ui="services"] > button > svg { display:none; }
+  [data-ui="opportunities"], [data-ui="benefits"] > div { display:grid; gap:8px; }
+  [data-ui="home-grid"] > [data-ui="benefits"] { background:none; border:0; border-radius:0; overflow:visible; }
+  [data-ui="home-grid"] :is([data-ui="opportunities"],[data-ui="benefits"]) button {
+    flex-direction:column; align-items:center; justify-content:center; min-width:0; min-height:68px; gap:6px;
+    padding:8px 2px; border-radius:12px; background:var(--panel); border:1px solid var(--line);
+  }
+  :is([data-ui="opportunities"],[data-ui="benefits"]) button > span:not(.absolute) { font-size:clamp(11px,3.1vw,13px); text-align:center; line-height:1.3; }
+  [data-ui="gold-info"] { background:var(--rail); border-color:var(--line); }
+  [data-ui="gold-info"] p { font-size:13px; }
+  [data-ui="counter"] { animation:none; }
+  :is([data-ui="contracts"],[data-ui="documents"],[data-ui="profile"],[data-ui="statement"],[data-ui="help"]) {
+    width:min(100%,1150px); margin-inline:auto; padding:clamp(16px,2.5vw,36px); min-height:0; background:var(--page);
+  }
+  :is([data-ui="contracts"],[data-ui="profile"]) > div.max-w-xl { max-width:none; }
+  [data-ui="client-main"] [data-ui="page-heading"] { gap:10px; margin-bottom:20px; }
+  [data-ui="client-main"] [data-ui="page-heading"] h1 { font-size:clamp(22px,2.35vw,32px); line-height:1.2; color:var(--ink); letter-spacing:-.035em; }
+  [data-ui="client-main"] [data-ui="page-heading"] button { display:grid; place-items:center; width:44px; height:44px; background:var(--panel); border-radius:12px; }
+  [data-ui="switcher"] { flex-wrap:wrap; padding:6px; border-radius:14px; border:1px solid var(--line); background:var(--rail); }
+  [data-ui="switcher"] > button { min-height:44px; padding:8px 12px; font-size:13px; border-radius:9px; flex:1 1 auto; }
+  [data-ui="contract-grid"] { display:grid; min-width:0; gap:12px; }
+  [data-ui="contract-grid"] > h3 { margin:0; padding:0; }
+  [data-ui="contract-grid"] > [data-ui="contract-summary"] { min-width:0; margin:0; }
+  [data-ui="contract-total"] { flex-wrap:wrap; gap:12px; margin-bottom:14px; min-height:110px; }
+  [data-ui="contract-total"]::before { background-position: right bottom; opacity:.62; }
+  [data-ui="contract-data"] { gap:10px; }
+  [data-ui="contract-data"] > div { min-width:0; padding:12px; background:var(--rail); overflow-wrap:anywhere; border-color:var(--line); border-radius:12px; }
+  [data-ui="contract-data"] p { color:var(--muted); }
+  [data-ui="payment-options"] button, [data-ui="charges"] button { min-height:44px; padding:10px; }
+  [data-ui="charges"] > div { flex-wrap:wrap; gap:12px; padding:16px; }
+  [data-ui="charges"] > div > .flex:last-child { margin-left:auto; }
+  [data-ui="doc-stats"] { gap:10px; margin-bottom:16px; }
+  [data-ui="doc-stats"] > div { display:grid; align-items:center; text-align:left; background:var(--panel); border-color:var(--line); padding:14px; grid-template-columns:40px 1fr; column-gap:12px; }
+  [data-ui="doc-stats"] svg { grid-row:1/3; margin:0; width:40px; height:40px; border-radius:10px; padding:9px; background:var(--line); }
+  [data-ui="doc-stats"] p:last-child { grid-row:1; grid-column:2; }
+  [data-ui="doc-list"] { border-radius:16px; border:1px solid var(--line); background:var(--panel); padding:0 16px; }
+  [data-ui="doc-list"] > div { margin:0; border:0; background:transparent; border-radius:0; padding:16px 0; }
+  [data-ui="doc-list"] > div+div { border-top:1px solid var(--line); margin:0; }
+  [data-ui="doc-row"] { gap:12px; }
+  [data-ui="doc-content"] { min-width:0; overflow-wrap:anywhere; }
+  [data-ui="doc-content"] > div:first-child { flex-wrap:wrap; }
+  [data-ui="doc-content"] code { color:var(--muted); }
+  [data-ui="doc-actions"] { flex-wrap:wrap; }
+  [data-ui="doc-actions"] button { min-height:44px; padding:8px 10px; flex:1 1 auto; white-space:nowrap; }
+  [data-ui="doc-actions"] button svg { flex:none; }
+  [data-ui="contract-total"] > div:last-child { background:var(--rail); }
+  [data-ui="contract-total"]::before { right:15%; width:32%; }
+  [data-ui="contract-data"] > div > p:not(:first-child) { color:var(--ink); font-size:clamp(15px,1.48vw,20px); }
+  [data-ui="home-top"] > div:first-child img { max-height:62px; }
+  @media (min-width:768px) {
+    [data-ui="client-shell"]:has([data-ui="chat"]) [data-ui="client-main"].pb-20 { padding-right:56px; }
+    [data-ui="client-shell"]:has([data-ui="home"]) [data-ui="client-main"].pb-20 { padding-right:0; }
+    [data-ui="client-shell"]:has([data-ui="chat"]) [data-ui="home-grid"] { max-width:calc(100% - 136px); }
+    [data-ui="doc-content"] { overflow-wrap:break-word; }
+  }
+  [data-ui="profile-grid"] { display:grid; gap:var(--gap); align-items:start; }
+  [data-ui="profile-grid"] > [data-ui] { margin:0; min-width:0; }
+  [data-ui="personal"] { display:grid; grid-template-columns:auto 1fr; column-gap:16px; }
+  [data-ui="personal"] > .group { grid-row:1/3; }
+  [data-ui="personal"] > .group > :is(img,div):first-child { width:68px; height:68px; font-size:22px; box-shadow:none; }
+  [data-ui="personal"] h2 { margin:0; align-self:end; overflow-wrap:anywhere; }
+  [data-ui="personal"] > p { margin:0; align-self:start; color:var(--muted); }
+  [data-ui="personal"] > div:last-child { grid-column:1/-1; margin-top:18px; }
+  [data-ui="profile-settings"] > button { padding-inline:0; border:none; }
+  [data-ui="profile-settings"] > button > .flex-1 > div:last-child { color:var(--muted); }
+  [data-ui="logout"] { padding:0; }
+  @media (min-width:801px) {
+    [data-ui="home-grid"] { grid-template-columns:minmax(0,1.12fr) minmax(0,.88fr); }
+    [data-ui="home-grid"]:has(> [data-ui="request"]):not(:has(:is([data-ui="pending-docs"],[data-ui="counter"],[data-ui="contract-file"],[data-ui="transfer"]))) > [data-ui="request"] { grid-row:2 / span 2; }
+    [data-ui="home-grid"]:not(:has(> [data-ui="request"])) > [data-ui="service-title"] { grid-row:2; }
+    [data-ui="home-grid"]:not(:has(> [data-ui="request"])) > [data-ui="services"] { grid-row:3; }
+    [data-ui="home-grid"]:not(:has(> [data-ui="request"])) > [data-ui="balance"] { grid-row:2 / span 2; }
+    [data-ui="home-grid"]:has(> [data-ui="offer"]):not(:has(> [data-ui="request"])) > [data-ui="balance"] { grid-row:3; }
+    [data-ui="home-grid"]:has(> [data-ui="request"]):not(:has(> [data-ui="offer"])) > [data-ui="balance"] { grid-row:2 / span 4; }
+    [data-ui="home-grid"] > * { grid-column:1/-1; min-width:0; }
+    [data-ui="home-grid"] > [data-ui="offer"] { grid-column:2; }
+    [data-ui="home-grid"] > [data-ui="request"] { grid-column:1; grid-row:span 2; }
+    [data-ui="home-grid"] > [data-ui="balance"] { grid-column:2; grid-row:span 3; }
+    [data-ui="home-grid"] > :is([data-ui="service-title"],[data-ui="services"]) { grid-column:1; }
+    [data-ui="home-grid"] > [data-ui="opportunities"] { grid-column:1; }
+    [data-ui="home-grid"] > [data-ui="benefits"] { grid-column:2; }
+    [data-ui="home-grid"] :is([data-ui="benefits"],[data-ui="opportunities"]) button { flex-direction:row; min-height:48px; gap:6px; }
+    [data-ui="home"] [data-ui="home-grid"]:has(:is([data-ui="pending-docs"],[data-ui="counter"],[data-ui="contract-file"],[data-ui="transfer"])) > [data-ui]:is([data-ui="request"],[data-ui="offer"],[data-ui="balance"],[data-ui="service-title"],[data-ui="services"]) { grid-column:1/-1; grid-row:auto; }
+    [data-ui="home-grid"] > [data-ui="greeting"] { grid-row:1; }
+    [data-ui="home-grid"]:has(> [data-ui="request"]):has(> [data-ui="offer"]) > [data-ui="balance"] { grid-row:3 / span 3; }
+    [data-ui="home-grid"]:has(> [data-ui="request"]) > [data-ui="service-title"] { grid-row:4; }
+    [data-ui="home-grid"]:has(> [data-ui="request"]) > [data-ui="services"] { grid-row:5; }
+  }
+  @media (min-width:1060px) {
+    [data-ui="contract-grid"] { grid-template-columns:minmax(0,1.12fr) minmax(0,1fr); grid-template-rows:auto 1fr; gap:14px 20px; }
+    [data-ui="contract-summary"], [data-ui="personal"] { grid-row:1/3; }
+    [data-ui="charges"] { grid-column:2; }
+    [data-ui="profile-grid"] { grid-template-columns:1fr 1fr; grid-template-rows:auto 1fr; }
+    [data-ui="doc-content"] { display:grid; grid-template-columns:minmax(0,1fr) minmax(210px,auto); column-gap:18px; }
+    [data-ui="doc-actions"] { grid-column:2; grid-row:1/3; align-items:center; }
+    [data-ui="doc-content"] > div:nth-child(2) { margin:0; }
+  }
+  @media (max-width:1059px) {
+    [data-ui="home-top"] > div:first-child img { max-width:105px; }
+    [data-ui="doc-stats"] > div { display:flex; flex-direction:column; text-align:center; padding:12px 4px; gap:4px; }
+    [data-ui="doc-stats"] svg { width:30px; height:30px; padding:6px; }
+    [data-ui="doc-row"] > div:first-child { padding:7px; }
+    [data-ui="doc-content"] > div:first-child > span { padding:4px 8px; }
+    [data-ui="doc-actions"] button { font-size:13px; }
+  }
+  @media (max-width:520px) {
+    [data-ui="contract-data"], [data-ui="payment-options"] { grid-template-columns:repeat(auto-fit,minmax(min(100%,152px),1fr)); }
+    [data-ui="home-grid"] { gap:12px; }
+    [data-ui="home-grid"] > [data-ui="offer"] { padding:14px; }
+    [data-ui="offer"] > .text-black { gap:6px 8px; }
+    [data-ui="offer"] button { padding:8px; font-size:12px; }
+    [data-ui="steps"] > .relative > div { width:30px; height:30px; }
+    [data-ui="steps"] > .absolute { top:15px; }
+    [data-ui="request-amount"] { padding:14px; min-height:94px; }
+    [data-ui="request-amount"] span { font-size:clamp(19px,5.2vw,25px); }
+    [data-ui="profile"] > div.fixed:not(:has(canvas)) > div { max-height:calc(100dvh - 32px); overflow-y:auto; }
+    [data-ui="home"] > div.fixed > div { max-height:calc(100dvh - 32px); overflow-y:auto; }
+  }
+  @media (max-width:359px) {
+    [data-ui="offer"] button { grid-column:1; grid-row:auto; }
+    [data-ui="steps"] > .relative > span { font-size:10px; }
+    [data-ui="doc-row"] { gap:6px; }
+    [data-ui="doc-row"] > div:first-child { padding:4px; }
+    [data-ui="doc-list"] { padding:0 10px; }
+  }
+}

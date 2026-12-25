@@ -115,19 +115,19 @@ export const Profile: React.FC = () => {
   const userInitials = (user.name || 'CL').substring(0, 2).toUpperCase();
 
   return (
-    <div className="min-h-screen bg-black text-white p-6 pb-24">
+    <div data-ui="profile" className="min-h-screen bg-black text-white p-6 pb-24">
       <div className="max-w-xl mx-auto">
-        <div className="flex items-center gap-4 mb-8">
-          <button onClick={() => navigate('/client/dashboard')} className="p-2 hover:bg-zinc-900 rounded-full text-zinc-400 hover:text-white transition-colors">
+        <div data-ui="page-heading" className="flex items-center gap-4 mb-8">
+          <button aria-label="Voltar ao início" onClick={() => navigate('/client/dashboard')} className="p-2 hover:bg-zinc-900 rounded-full text-zinc-400 hover:text-white transition-colors">
             <ChevronLeft size={24} />
           </button>
           <h1 className="text-2xl font-bold text-[#D4AF37]">Meu Perfil</h1>
         </div>
 
-        <div className="space-y-6 animate-in slide-in-from-bottom-4">
+        <div data-ui="profile-grid" className="space-y-6 animate-in slide-in-from-bottom-4">
 
           {/* User Info Card */}
-          <div className="bg-zinc-900 border border-zinc-800 rounded-3xl p-6 flex flex-col items-center">
+          <div data-ui="personal" className="bg-zinc-900 border border-zinc-800 rounded-3xl p-6 flex flex-col items-center">
             <div className="relative group cursor-pointer">
               {user.avatarUrl ? (
                 <img
@@ -193,7 +193,7 @@ export const Profile: React.FC = () => {
           </div>
 
           {/* Settings Section */}
-          <div className="space-y-4">
+          <div data-ui="profile-settings" className="space-y-4">
             <h3 className="text-zinc-500 text-sm uppercase tracking-widest pl-2">Configurações</h3>
 
             <button onClick={() => setIsPasswordModalOpen(true)} className="w-full bg-zinc-900 border border-zinc-800 p-4 rounded-xl flex items-center gap-4 hover:border-[#D4AF37]/50 transition-colors group">
@@ -219,7 +219,7 @@ export const Profile: React.FC = () => {
             </button>
           </div>
 
-          <div className="pt-8">
+          <div data-ui="logout" className="pt-8">
             <Button variant="danger" onClick={handleLogout} className="w-full bg-red-900/20 text-red-500 border border-red-900/50 hover:bg-red-900/40">
               <LogOut size={18} /> Sair do App
             </Button>

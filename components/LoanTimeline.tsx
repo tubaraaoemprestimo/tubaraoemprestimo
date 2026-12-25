@@ -49,7 +49,7 @@ export const LoanTimeline: React.FC<LoanTimelineProps> = ({ status, date, amount
   const StatusIcon = statusInfo.icon;
 
   return (
-    <div className={`${statusInfo.bgColor} border ${statusInfo.borderColor} rounded-2xl p-6 mb-6 relative overflow-hidden`}>
+    <div data-ui="timeline" className={`${statusInfo.bgColor} border ${statusInfo.borderColor} rounded-2xl p-6 mb-6 relative overflow-hidden`}>
       {/* Top bar with status */}
       <div className="flex justify-between items-start mb-6">
         <div>
@@ -66,7 +66,7 @@ export const LoanTimeline: React.FC<LoanTimelineProps> = ({ status, date, amount
 
       {/* Amount requested */}
       {amount && (
-        <div className="bg-black/30 rounded-xl p-4 mb-6 border border-zinc-800/50">
+        <div data-ui="request-amount" className="bg-black/30 rounded-xl p-4 mb-6 border border-zinc-800/50">
           <p className="text-xs text-zinc-500 uppercase mb-1">Valor Solicitado</p>
           <div className="flex items-center justify-between">
             <span className="text-2xl font-bold text-white">
@@ -77,7 +77,7 @@ export const LoanTimeline: React.FC<LoanTimelineProps> = ({ status, date, amount
       )}
 
       {/* Timeline */}
-      <div className="relative flex justify-between px-2 mb-4">
+      <div data-ui="steps" className="relative flex justify-between px-2 mb-4">
         {/* Connecting Line background */}
         <div className="absolute top-5 left-0 w-full h-0.5 bg-zinc-800 z-0"></div>
         {/* Connecting Line progress */}

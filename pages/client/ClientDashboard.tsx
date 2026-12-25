@@ -324,10 +324,10 @@ if (user) {
   };
 
   return (
-    <div className="min-h-screen bg-black text-white pb-24 font-sans">
+    <div data-ui="home" className="min-h-screen bg-black text-white pb-24 font-sans">
       <MarketingPopup />
 
-      <header
+      <header data-ui="home-top"
         className="sticky top-0 z-20 bg-black/80 backdrop-blur-md border-b border-zinc-900 px-6 pb-4 flex items-center justify-between"
         style={{ paddingTop: 'max(1rem, calc(env(safe-area-inset-top, 0px) + 0.5rem))' }}
       >
@@ -336,7 +336,7 @@ if (user) {
         </div>
 
         <div className="flex items-center gap-4">
-          <button
+          <button aria-label="Alternar visibilidade dos valores"
             onClick={() => setIsPrivacyEnabled(!isPrivacyEnabled)}
             className="text-zinc-400 hover:text-white transition-colors"
           >
@@ -344,7 +344,7 @@ if (user) {
           </button>
 
           <div className="relative">
-            <button
+            <button aria-label="Notificações"
               onClick={() => setIsNotifOpen(!isNotifOpen)}
               className={`relative p-2 rounded-full transition-colors ${isNotifOpen || notifications.length > 1 ? 'text-[#D4AF37] bg-zinc-900' : 'text-zinc-400 hover:text-white'}`}
             >
@@ -359,7 +359,7 @@ if (user) {
               >
                 <div className="flex items-center justify-between p-4 border-b border-zinc-900 bg-zinc-900/50 sticky top-0">
                   <span className="font-bold text-[#D4AF37] text-sm">Notificações</span>
-                  <button onClick={() => setIsNotifOpen(false)}><X size={16} /></button>
+                  <button aria-label="Fechar notificações" onClick={() => setIsNotifOpen(false)}><X size={16} /></button>
                 </div>
                 <div className="overflow-y-auto max-h-[calc(70vh-60px)]">
                   {notifications.map((notif) => (
@@ -383,10 +383,10 @@ if (user) {
         </div>
       </header>
 
-      <main className="max-w-lg mx-auto animate-in slide-in-from-bottom-4 duration-500">
+      <main data-ui="home-grid" className="max-w-lg mx-auto animate-in slide-in-from-bottom-4 duration-500">
 
         {/* Saudação */}
-        <div className="px-5 pt-5 pb-3">
+        <div data-ui="greeting" className="px-5 pt-5 pb-3">
           {loading ? <Skeleton className="h-7 w-44" /> : (
             <h2 className="text-2xl font-bold text-white">Bem-vindo, {userData.name.split(' ')[0]}</h2>
           )}
@@ -394,7 +394,7 @@ if (user) {
 
         {/* Alerts dinâmicos */}
         {preApprovedAmount && (
-          <div className="mx-4 mb-3 bg-gradient-to-r from-[#D4AF37] to-[#FDB931] rounded-xl p-3.5 relative overflow-hidden">
+          <div data-ui="offer" className="mx-4 mb-3 bg-gradient-to-r from-[#D4AF37] to-[#FDB931] rounded-xl p-3.5 relative overflow-hidden">
             <div className="absolute right-3 top-2 opacity-20"><Sparkles size={40} className="text-black" /></div>
             <div className="text-black">
               <p className="text-[10px] font-bold uppercase tracking-wider mb-0.5">Oferta Especial</p>
@@ -408,7 +408,7 @@ if (user) {
 
         {pendingRequest && (pendingRequest.status === LoanStatus.WAITING_DOCS ||
           (pendingRequest.status === LoanStatus.PENDING && pendingRequest.supplementalInfo?.uploadedAt)) && (
-          <section role="status" className="mx-4 mb-3 rounded-xl border border-blue-500/40 bg-blue-900/20 p-4 text-sm text-zinc-200">
+          <section data-ui="pending-docs" role="status" className="mx-4 mb-3 rounded-xl border border-blue-500/40 bg-blue-900/20 p-4 text-sm text-zinc-200">
             <h3 className="font-bold text-white">{pendingRequest.supplementalInfo?.reviewStatus === 'REJECTED' ? 'Documentos reprovados — reenvio necessário'
               : pendingRequest.status === LoanStatus.WAITING_DOCS ? 'Documento pendente'
               : pendingRequest.supplementalInfo?.reviewStatus === 'APPROVED' ? 'Documentos aprovados. Sua solicitação continua em análise.'
@@ -423,7 +423,7 @@ if (user) {
 
         {/* Card de Contraproposta Aguardando Aceite */}
         {pendingRequest && pendingRequest.status === 'PENDING_ACCEPTANCE' && !pendingRequest.counterOfferAccepted && (
-          <div className="mx-4 mb-4 bg-gradient-to-br from-[#D4AF37]/20 to-orange-500/20 border-2 border-[#D4AF37] rounded-2xl p-6 shadow-2xl animate-pulse">
+          <div data-ui="counter" className="mx-4 mb-4 bg-gradient-to-br from-[#D4AF37]/20 to-orange-500/20 border-2 border-[#D4AF37] rounded-2xl p-6 shadow-2xl animate-pulse">
             <div className="text-center mb-4">
               <div className="inline-block bg-[#D4AF37] text-black px-4 py-2 rounded-full font-bold text-sm mb-3">
                 🎉 CRÉDITO PRÉ-APROVADO!
@@ -507,7 +507,7 @@ if (user) {
         {pendingRequest &&
          (pendingRequest.status === LoanStatus.PENDING || pendingRequest.status === LoanStatus.WAITING_DOCS || pendingRequest.status === LoanStatus.PENDING_ACCEPTANCE) &&
          pendingRequest.amount > 0 && (
-          <div className="px-4 mb-3">
+          <div data-ui="request" className="px-4 mb-3">
             <LoanTimeline
               status={pendingRequest.status}
               date={pendingRequest.date}
@@ -518,7 +518,7 @@ if (user) {
         )}
 
         {contractPdfUrl && (
-          <div className="mx-4 mb-3 bg-zinc-900 border border-green-500/30 rounded-xl p-3 flex items-center gap-3">
+          <div data-ui="contract-file" className="mx-4 mb-3 bg-zinc-900 border border-green-500/30 rounded-xl p-3 flex items-center gap-3">
             <div className="bg-green-500/20 p-2 rounded-lg"><FileText size={18} className="text-green-400" /></div>
             <p className="flex-1 text-xs font-bold text-white">Contrato disponível em PDF</p>
             <a href={contractPdfUrl} target="_blank" rel="noopener noreferrer" className="text-xs font-bold bg-green-600 text-white px-3 py-1.5 rounded-lg shrink-0 flex items-center gap-1">
@@ -529,7 +529,7 @@ if (user) {
 
         {/* ── COMPROVANTE PIX DO ADMIN ── */}
         {pixReceiptUrl && (
-          <div className="mx-4 mb-3 bg-zinc-900 border border-[#D4AF37]/30 rounded-xl p-3 flex items-center gap-3">
+          <div data-ui="transfer" className="mx-4 mb-3 bg-zinc-900 border border-[#D4AF37]/30 rounded-xl p-3 flex items-center gap-3">
             <div className="bg-[#D4AF37]/20 p-2 rounded-lg">
               <Wallet size={18} className="text-[#D4AF37]" />
             </div>
@@ -547,7 +547,7 @@ if (user) {
         )}
 
         {/* ── CARD SALDO DEVEDOR ── */}
-        <div className="mx-4 mb-4 bg-[#1a1a1a] rounded-2xl overflow-hidden border border-zinc-800 shadow-xl">
+        <div data-ui="balance" className="mx-4 mb-4 bg-[#1a1a1a] rounded-2xl overflow-hidden border border-zinc-800 shadow-xl">
           {/* Topo do card */}
           <div className="p-5 pb-4">
             <div className="flex items-center gap-2 text-zinc-400 mb-2">
@@ -555,7 +555,7 @@ if (user) {
               <span className="text-[10px] font-bold uppercase tracking-widest">Saldo Devedor</span>
             </div>
             {loading ? <Skeleton className="h-10 w-36" /> : (
-              <div className="text-[2.2rem] font-bold text-white leading-none">
+              <div data-ui="balance-amount" className="text-[2.2rem] font-bold text-white leading-none">
                 {isPrivacyEnabled ? 'R$ ••••••' : (
                   <>
                     <span className="text-xl font-semibold text-zinc-300">R$ </span>
@@ -567,7 +567,7 @@ if (user) {
           </div>
 
           {/* Próximo vencimento */}
-          <div className="mx-4 mb-4 bg-black/50 rounded-xl p-3.5 flex items-center justify-between">
+          <div data-ui="due" className="mx-4 mb-4 bg-black/50 rounded-xl p-3.5 flex items-center justify-between">
             <div>
               <p className="text-[9px] text-zinc-500 uppercase tracking-widest mb-1">Próximo Vencimento</p>
               <div className="flex items-center gap-1.5">
@@ -591,7 +591,7 @@ if (user) {
           </div>
 
           {/* Botão Pagar Agora */}
-          <button
+          <button data-ui="pay"
             onClick={() => navigate('/client/contracts')}
             disabled={loading || userData.balance === 0}
             className="w-full bg-[#FF0000] hover:bg-red-700 active:bg-red-800 disabled:opacity-40 disabled:cursor-not-allowed text-white font-bold text-sm tracking-widest uppercase py-4 flex items-center justify-center gap-2 transition-all"
@@ -603,11 +603,11 @@ if (user) {
         <MyInvestments />
 
         {/* ── MEUS SERVIÇOS ── */}
-        <div className="px-4 mb-1">
+        <div data-ui="service-title" className="px-4 mb-1">
           <p className="text-[10px] font-bold uppercase tracking-widest text-zinc-500 mb-2">Meus Serviços</p>
         </div>
 
-        <div className="mx-4 rounded-2xl overflow-hidden border border-zinc-800 bg-[#1a1a1a] mb-4">
+        <div data-ui="services" className="mx-4 rounded-2xl overflow-hidden border border-zinc-800 bg-[#1a1a1a] mb-4">
           {/* Solicitar Crédito */}
           <button onClick={() => navigate('/client/wizard')} className="w-full flex items-center gap-4 px-4 py-3.5 hover:bg-zinc-800/50 active:bg-zinc-800 transition-all border-b border-zinc-800">
             <div className="w-9 h-9 rounded-lg bg-[#FF0000] flex items-center justify-center shrink-0">
@@ -637,12 +637,12 @@ if (user) {
         </div>
 
         {/* ── OPORTUNIDADES ── */}
-        <div className="px-4 mb-1">
+        <div data-ui="opportunity-title" className="px-4 mb-1">
           <p className="text-[10px] font-bold uppercase tracking-widest text-zinc-500 mb-2">Oportunidades</p>
         </div>
 
         {/* Linha 1: Ofertas, Cupons, Campanhas */}
-        <div className="mx-4 grid grid-cols-3 gap-2 mb-2">
+        <div data-ui="opportunities" className="mx-4 grid grid-cols-3 gap-2 mb-2">
           <button onClick={() => setIsOffersModalOpen(true)} className="relative flex items-center gap-2.5 px-3 py-3 rounded-xl bg-[#1a2a1e] border border-emerald-900/60 hover:border-emerald-600 active:scale-95 transition-all">
             <Calculator size={18} className="text-emerald-400 shrink-0" />
             <span className="text-xs font-bold text-white">Ofertas</span>
@@ -669,7 +669,7 @@ if (user) {
         </div>
 
         {/* Linha 2: Nível Ouro, Indicações, Histórico */}
-        <div className="mx-4 bg-[#1a1a1a] border border-zinc-800 rounded-2xl overflow-hidden mb-2">
+        <div data-ui="benefits" className="mx-4 bg-[#1a1a1a] border border-zinc-800 rounded-2xl overflow-hidden mb-2">
           <div className="grid grid-cols-3">
             <button
               onClick={() => {
@@ -698,7 +698,7 @@ if (user) {
 
         {/* Banner Método Tubarão - Apenas para quem tem acesso */}
         {hasCourseAccess && (
-          <div className="mx-4 mb-2">
+          <div data-ui="course" className="mx-4 mb-2">
             <button
               onClick={() => navigate('/acesso')}
               className="w-full flex items-center gap-4 px-4 py-3.5 rounded-2xl bg-gradient-to-r from-[#1a1500] to-[#2a2000] border border-[#D4AF37]/40 hover:border-[#D4AF37] hover:brightness-110 active:scale-[0.98] transition-all"
@@ -717,7 +717,7 @@ if (user) {
 
         {/* Mensagem Fixa do Nível Ouro */}
         {activeLoanId && (
-          <div className="mx-4 mb-6 bg-gradient-to-r from-[#D4AF37]/10 to-[#FDB931]/5 border border-[#D4AF37]/30 rounded-xl p-4">
+          <div data-ui="gold-info" className="mx-4 mb-6 bg-gradient-to-r from-[#D4AF37]/10 to-[#FDB931]/5 border border-[#D4AF37]/30 rounded-xl p-4">
             <div className="flex items-start gap-3">
               <div className="w-8 h-8 rounded-full bg-[#D4AF37]/20 flex items-center justify-center shrink-0 mt-0.5">
                 <span className="text-[#D4AF37] text-lg">🟢</span>

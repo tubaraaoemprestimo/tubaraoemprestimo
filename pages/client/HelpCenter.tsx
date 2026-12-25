@@ -15,7 +15,7 @@ export const HelpCenter: React.FC = () => {
   ];
 
   return (
-    <div className="min-h-screen bg-black text-white p-6 pb-24 font-sans">
+    <div data-ui="help" className="min-h-screen bg-black text-white p-6 pb-24 font-sans">
       <div className="max-w-xl mx-auto">
         <div className="flex items-center gap-4 mb-8">
            <button onClick={() => navigate('/client/dashboard')} className="p-2 hover:bg-zinc-900 rounded-full text-zinc-400 hover:text-white transition-colors">

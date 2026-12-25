@@ -235,9 +235,9 @@ export const MyDocuments: React.FC = () => {
     const pendingCount = documents.filter(d => d.status === 'DRAFT').length;
 
     return (
-        <div className="p-4 md:p-8 bg-black min-h-screen text-white pb-32">
+        <div data-ui="documents" className="p-4 md:p-8 bg-black min-h-screen text-white pb-32">
             {/* Header */}
-            <div className="mb-8">
+            <div data-ui="page-heading" className="mb-8">
                 <h1 className="text-3xl font-bold text-white mb-2">Meus Documentos</h1>
                 <p className="text-zinc-400">Acesse seus contratos, recibos e declarações</p>
             </div>
@@ -257,7 +257,7 @@ export const MyDocuments: React.FC = () => {
             )}
 
             {/* Stats */}
-            <div className="grid grid-cols-3 gap-4 mb-6">
+            <div data-ui="doc-stats" className="grid grid-cols-3 gap-4 mb-6">
                 <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-4 text-center">
                     <FileText className="text-[#D4AF37] mx-auto mb-2" size={24} />
                     <p className="text-2xl font-bold text-white">{documents.filter(d => d.type === 'CONTRACT').length}</p>
@@ -276,7 +276,7 @@ export const MyDocuments: React.FC = () => {
             </div>
 
             {/* Tabs */}
-            <div className="flex gap-2 mb-6 overflow-x-auto pb-2">
+            <div data-ui="tabs" className="flex gap-2 mb-6 overflow-x-auto pb-2">
                 {(['all', 'contracts', 'receipts'] as const).map(tab => (
                     <button
                         key={tab}
@@ -297,13 +297,13 @@ export const MyDocuments: React.FC = () => {
                     <p className="text-sm text-zinc-500">Seus contratos e recibos aparecerão aqui</p>
                 </div>
             ) : (
-                <div className="space-y-4">
+                <div data-ui="doc-list" className="space-y-4">
                     {filteredDocs.map(doc => (
                         <div
                             key={doc.id}
                             className={`border rounded-2xl p-4 transition-all ${getStatusColor(doc.status)}`}
                         >
-                            <div className="flex items-start gap-4">
+                            <div data-ui="doc-row" className="flex items-start gap-4">
                                 <div className={`p-3 rounded-xl ${doc.status === 'SIGNED' ? 'bg-green-900/50' :
                                         doc.status === 'DRAFT' ? 'bg-yellow-900/50' : 'bg-zinc-800'
                                     }`}>
@@ -312,7 +312,7 @@ export const MyDocuments: React.FC = () => {
                                             <Award size={24} className="text-green-400" />}
                                 </div>
 
-                                <div className="flex-1">
+                                <div data-ui="doc-content" className="flex-1">
                                     <div className="flex items-start justify-between gap-2 mb-2">
                                         <div>
                                             <h3 className="font-bold text-white">{doc.title}</h3>
@@ -338,7 +338,7 @@ export const MyDocuments: React.FC = () => {
                                     </div>
 
                                     {/* Actions */}
-                                    <div className="flex gap-2">
+                                    <div data-ui="doc-actions" className="flex gap-2">
                                         <button
                                             onClick={() => handlePreview(doc)}
                                             className="flex-1 bg-zinc-800 hover:bg-zinc-700 text-white py-2 px-4 rounded-lg text-sm font-medium flex items-center justify-center gap-2 transition-colors"

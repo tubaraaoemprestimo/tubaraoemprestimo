@@ -51,7 +51,7 @@ export const ReferralsPage: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen bg-black text-white font-sans pb-20">
+    <div data-ui="referrals" className="min-h-screen bg-black text-white font-sans pb-20">
       {/* Header */}
       <div className="bg-gradient-to-br from-emerald-900/50 to-black border-b border-emerald-900/30 p-6">
         <h1 className="text-2xl font-bold mb-2">Indicacao & Recompensas</h1>

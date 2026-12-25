@@ -161,10 +161,10 @@ export const Contracts: React.FC = () => {
    const selectedLoan = loans.find(l => l.id === selectedLoanId);
 
    return (
-      <div className="min-h-screen bg-black text-white p-6 pb-24">
+      <div data-ui="contracts" className="min-h-screen bg-black text-white p-6 pb-24">
          <div className="max-w-xl mx-auto">
-            <div className="flex items-center gap-4 mb-8">
-               <button onClick={() => navigate('/client/dashboard')} className="p-2 hover:bg-zinc-900 rounded-full text-zinc-400 hover:text-white transition-colors">
+            <div data-ui="page-heading" className="flex items-center gap-4 mb-8">
+               <button aria-label="Voltar ao início" onClick={() => navigate('/client/dashboard')} className="p-2 hover:bg-zinc-900 rounded-full text-zinc-400 hover:text-white transition-colors">
                   <ChevronLeft size={24} />
                </button>
                <h1 className="text-2xl font-bold text-[#D4AF37]">Meus Contratos</h1>
@@ -178,10 +178,10 @@ export const Contracts: React.FC = () => {
                   <Button onClick={() => navigate('/wizard')}>Simular Agora</Button>
                </div>
             ) : (
-               <div className="space-y-6">
+               <div data-ui="contract-content" className="space-y-6">
                   {/* Loan Selector (if multiple) */}
                   {loans.length > 1 && (
-                     <div className="flex gap-2 overflow-x-auto pb-2">
+                     <div data-ui="switcher" className="flex gap-2 overflow-x-auto pb-2">
                         {loans.map(loan => (
                            <button
                               key={loan.id}
@@ -196,9 +196,9 @@ export const Contracts: React.FC = () => {
 
                   {/* Selected Loan Details */}
                   {selectedLoan && (
-                     <div className="animate-in fade-in slide-in-from-bottom-4">
-                        <div className="bg-gradient-to-br from-zinc-900 to-black border border-zinc-800 rounded-3xl p-6 mb-6 shadow-2xl">
-                           <div className="flex justify-between items-start mb-6">
+                     <div data-ui="contract-grid" className="animate-in fade-in slide-in-from-bottom-4">
+                        <div data-ui="contract-summary" className="bg-gradient-to-br from-zinc-900 to-black border border-zinc-800 rounded-3xl p-6 mb-6 shadow-2xl">
+                           <div data-ui="contract-total" className="flex justify-between items-start mb-6">
                               <div>
                                  <p className="text-zinc-500 text-xs uppercase tracking-widest mb-1">Valor Total</p>
                                  <h2 className="text-3xl font-bold text-white">R$ {selectedLoan.amount.toLocaleString()}</h2>
@@ -214,7 +214,7 @@ export const Contracts: React.FC = () => {
                               )}
                            </div>
 
-                           <div className="grid grid-cols-2 gap-4 mb-6">
+                           <div data-ui="contract-data" className="grid grid-cols-2 gap-4 mb-6">
                               <div className="bg-zinc-950 p-4 rounded-2xl border border-zinc-900">
                                  <p className="text-zinc-500 text-xs mb-1">Restante</p>
                                  <p className="text-xl font-bold text-[#D4AF37]">R$ {selectedLoan.remainingAmount.toLocaleString()}</p>
@@ -256,7 +256,7 @@ export const Contracts: React.FC = () => {
 
                            {/* ===== BOTÕES DE PAGAMENTO: só para contratos ATIVOS ===== */}
                            {!['PAID', 'COMPLETED', 'CANCELLED'].includes(selectedLoan.status) && (
-                              <div className="grid grid-cols-2 gap-3">
+                              <div data-ui="payment-options" className="grid grid-cols-2 gap-3">
                                  <button
                                     onClick={() => setIsPaymentChoiceOpen(true)}
                                     className="flex items-center justify-center gap-2 p-3.5 bg-gradient-to-r from-amber-900/40 to-amber-800/20 border border-amber-600/50 rounded-2xl text-amber-400 font-bold text-sm hover:border-amber-400 hover:from-amber-900/60 transition-all active:scale-95"
@@ -290,7 +290,7 @@ export const Contracts: React.FC = () => {
                         </div>
 
                         <h3 className="font-bold text-lg mb-4 pl-2 text-white">Cobranças</h3>
-                        <div className="space-y-3">
+                        <div data-ui="charges" className="space-y-3">
                            {selectedLoan.installments.map((inst, idx) => (
                               <div key={inst.id} className={`bg-zinc-900 border rounded-2xl p-5 flex items-center justify-between group hover:border-[#D4AF37]/30 transition-colors ${inst.status === 'LATE' ? 'border-red-800/50' : inst.status === 'AWAITING_CONFIRMATION' ? 'border-amber-700/50 bg-amber-900/5' : 'border-zinc-800'}`}>
                                  <div className="flex items-center gap-4">
