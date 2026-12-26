@@ -5,7 +5,7 @@
  * ============================================
  */
 
-const CACHE_VERSION = 'v8';
+const CACHE_VERSION = 'v9';
 const CACHE_STATIC = `tubarao-static-${CACHE_VERSION}`;
 const CACHE_DYNAMIC = `tubarao-dynamic-${CACHE_VERSION}`;
 const CACHE_IMAGES = `tubarao-images-${CACHE_VERSION}`;
@@ -199,6 +199,13 @@ self.addEventListener('fetch', (event) => {
 
   // Ignora chrome-extension e outros protocolos
   if (!url.protocol.startsWith('http')) {
+    return;
+  }
+
+  // Dados e documentos de pessoas nunca ficam no aparelho: outra conta no mesmo celular, sem internet, veria os da anterior.
+  // A troca de versão acima apaga o que as versões antigas guardaram.
+  if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/uploads/')) {
+    event.respondWith(networkOnly(request));
     return;
   }
 
