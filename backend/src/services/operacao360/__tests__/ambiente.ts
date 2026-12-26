@@ -54,7 +54,7 @@ export function variaveisDeTeste(evolutionUrl: string) {
     });
 }
 export const CHAVES = ['OPERACAO_360', 'WHATSAPP_360', 'CLIENTE_360_PAINEL', 'PROMESSAS_PAGAMENTO', 'CENTRAL_DO_DIA'] as const;
-export function ligar(...ks: string[]) { for (const k of CHAVES) delete process.env[k]; delete process.env.OPERACAO_360_PILOTO; for (const k of ks) process.env[k] = 'true'; }
+export function ligar(...ks: string[]) { for (const k of CHAVES) delete process.env[k]; delete process.env.OPERACAO_360_PILOTO; delete process.env.OPERACAO_360_TODOS; for (const k of ks) process.env[k] = 'true'; if (ks.length) process.env.OPERACAO_360_TODOS = 'true'; /* os testes abrem de propósito */ }
 
 /** Só as rotas usadas, na mesma ordem do servidor. */
 export async function montarApp() {

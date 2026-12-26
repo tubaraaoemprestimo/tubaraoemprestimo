@@ -64,7 +64,8 @@ a ficha lateral recomeça a cada conversa e o segundo clique em Enviar é ignora
 | `CLIENTE_360_PAINEL` | Ficha na conversa e no cadastro |
 | `PROMESSAS_PAGAMENTO` | Registro e acompanhamento |
 | `CENTRAL_DO_DIA` | Central do dia |
-| `OPERACAO_360_PILOTO` | Opcional. Ids de administradores do piloto, por vírgula |
+| `OPERACAO_360_PILOTO` | Ids dos administradores que usam, por vírgula. Vazio, ausente ou inválido: ninguém |
+| `OPERACAO_360_TODOS` | `true` abre para todos os administradores. Só vale com o piloto vazio |
 
 Só a string exata `true` liga. Mudar exige reiniciar o processo do backend. Desligado: as rotas respondem o 404 padrão, a tela fica como
 antes, nenhum arquivo novo é baixado e nenhuma consulta toca as tabelas novas. O sistema funciona sem a migração enquanto a chave geral

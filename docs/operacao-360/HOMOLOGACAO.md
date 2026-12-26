@@ -90,7 +90,7 @@ Cada passo depende de aprovação separada.
 3. Publicar o backend com as chaves ausentes e validar a experiência antiga. Depois, o frontend.
 4. Piloto: `OPERACAO_360_PILOTO` com um administrador, `OPERACAO_360=true` e `CLIENTE_360_PAINEL=true`.
 5. Ligar `PROMESSAS_PAGAMENTO` e `CENTRAL_DO_DIA`.
-6. Por último, `WHATSAPP_360`. Depois, esvaziar o piloto para liberar a equipe.
+6. Por último, `WHATSAPP_360`. Para liberar a equipe, esvaziar o piloto **e** ligar `OPERACAO_360_TODOS=true`. Esvaziar o piloto sozinho desliga para todos.
 
 Acompanhar por números agregados: divergência entre a Central e o painel, vínculos conferidos, mensagens "a confirmar", respostas 409 e 503, tempo da Central.
 

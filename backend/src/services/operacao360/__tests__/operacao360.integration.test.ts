@@ -112,6 +112,9 @@ describe.skipIf(!URL_TESTE)('Operação 360 — PostgreSQL descartável', () => 
         expect((await api('op-fora', 'GET', '/api/auth/managed-access?email=x')).j).toEqual({ hasAccess: false });
         expect((await api('op-ana', 'GET', `${T}/equipe`)).j.itens.map((u: any) => u.id).sort()).toEqual(['op-ana', 'op-beto']);
         expect(await total()).toBe(1);
+        // Fechado por padrão: sem piloto e sem abertura explícita, ninguém, mesmo com as partes ligadas.
+        for (const v of ['', ' , ', 'nao-existe', '*']) { process.env.OPERACAO_360_PILOTO = v; delete process.env.OPERACAO_360_TODOS; for (const u of ['op-ana', 'op-beto']) { for (const [m, r, b] of rotas) expect((await api(u, m, T + r, b)).s, `"${v}" ${u} ${r}`).toBe(403); expect((await api(u, 'GET', '/api/auth/managed-access?email=x')).j).toEqual({ hasAccess: false }); } }
+        process.env.OPERACAO_360_PILOTO = 'op-ana,op-beto';
         // Escopos misturados: conversa de outra instância e parcela de outro cliente.
         await db.waConversation.create({ data: { id: 'conv-alheia', instance: 'outra-instancia', remoteJid: '5511955550001@s.whatsapp.net', customerId: 'c-aurora' } });
         expect((await api('op-ana', 'POST', `${T}/conversas/conv-alheia/ficha`, {})).s).toBe(404);

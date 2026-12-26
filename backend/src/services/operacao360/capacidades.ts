@@ -4,7 +4,9 @@ import type { AuthUser } from '../../middleware/auth';
 /**
  * Chaves da Operação 360, no mesmo padrão das chaves de celulares: variável do servidor e só a
  * string exata "true" liga. Tudo desligado por padrão. A chave geral desliga todas as extensões.
- * OPERACAO_360_PILOTO (opcional): ids de administradores separados por vírgula; vazio = todos.
+ * Quem usa (fechado por padrão):
+ *  - OPERACAO_360_PILOTO: ids de administradores separados por vírgula. Só eles. Vazio, ausente ou id que não existe = ninguém.
+ *  - OPERACAO_360_TODOS: "true" abre para todos os administradores. Só vale com o piloto vazio: enquanto houver lista, vale a lista.
  */
 export interface Capacidades { whatsapp: boolean; cliente: boolean; promessas: boolean; central: boolean }
 type Env = Record<string, string | undefined>;
@@ -18,7 +20,7 @@ export function chaves(env: Env = process.env): Capacidades {
 
 export const noPiloto = (id: string, env: Env = process.env) => {
     const ids = (env.OPERACAO_360_PILOTO || '').split(',').map(s => s.trim()).filter(Boolean);
-    return !ids.length || ids.includes(id);
+    return ids.length ? ids.includes(id) : env.OPERACAO_360_TODOS === 'true';
 };
 
 export function capacidadesDe(user: Pick<AuthUser, 'id' | 'role'> | undefined, env: Env = process.env): Capacidades {
