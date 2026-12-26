@@ -46,6 +46,8 @@ export interface TourGuide {
   /** Só aparece no índice depois que a própria tela confirmou o acesso da pessoa. */
   onlyInContext?: boolean;
   recurso?: Recurso[];
+  /** Nome quando só uma das partes está liberada. */
+  nomeCom?: Partial<Record<Recurso, string>>;
 }
 
 export type GuideStatus = 'paused' | 'skipped' | 'done';

@@ -337,5 +337,8 @@ test('cada parte libera só o que é dela', () => {
   assert.deepEqual(passos(de('cliente'), 'admin.conversas-360'), ['ficha', 'identidade']);
   assert.deepEqual(passos(de('central'), 'admin.central-dia'), ['filtros', 'cartoes', 'lista']);
   assert.equal(passos(de('central'), 'admin.conversas-360'), undefined);
+  const nome = (tem: string[]) => guiasPermitidos(ADMIN, r => tem.includes(r)).find(g => g.id === 'admin.conversas-360')?.name;
+  assert.equal(nome(['promessas']), 'Promessas na conversa'); assert.equal(nome(['cliente']), 'Cliente 360 na conversa'); assert.equal(nome(['cliente', 'promessas']), 'Cliente 360 e promessas na conversa');
+  assert.doesNotMatch(JSON.stringify(de('promessas').find(g => g.id === 'admin.conversas-360')?.steps) + nome(['promessas']), /Cliente 360/);
   assert.equal(passos(de('whatsapp'), 'admin.central-dia'), undefined);
 });

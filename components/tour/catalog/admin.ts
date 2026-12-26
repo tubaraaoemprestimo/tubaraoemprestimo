@@ -433,7 +433,7 @@ const IA: TourGuide[] = [
     step('promessa', 'Registrar uma promessa', 'Use o botão da ficha ou o calendário ao lado da mensagem. A mensagem sozinha não cria nada: você escolhe contrato, valor e data.', undefined, { recurso: ['promessas'] }),
   ], [
     win('promessa', 'Registrar e acompanhar promessa', 'Mostra um resumo antes de salvar. Salvar não envia mensagem ao cliente e não muda contrato, vencimento nem cobrança.', { recurso: ['promessas'] }),
-  ], { recurso: ['cliente', 'promessas'] }),
+  ], { recurso: ['cliente', 'promessas'], nomeCom: { cliente: 'Cliente 360 na conversa', promessas: 'Promessas na conversa' } }),
   guide('admin.whatsapp', 'Central de IA', 'Central WhatsApp', 'Menu, Central de IA, aba Central WhatsApp', ['admin.ia.inbox-settings'], [
     when('admin.central.historico', 'historico', 'Sincronizar histórico', 'Traz conversas guardadas dos últimos dias. Não envia mensagens.'),
     when('admin.central.atendimento', 'atendimento', 'Regras do atendimento', 'Define para onde vai uma conversa reaberta e se os lembretes pausam durante o atendimento. A mensagem de espera salva ao sair do campo.'),

@@ -50,8 +50,11 @@ export function visitReducer(state: VisitState, action: VisitAction): VisitState
 /** Tira guia, passo e janela de uma parte que a pessoa não tem. Vale para início, índice, busca e leitura. */
 export function guiasPermitidos(guides: TourGuide[], tem: (r: Recurso) => boolean): TourGuide[] {
   const ok = (x: { recurso?: Recurso[] }) => !x.recurso || x.recurso.some(tem);
-  return guides.filter(ok).map(g => (g.steps.every(ok) && (g.windows ?? []).every(ok) ? g
-    : { ...g, steps: g.steps.filter(ok), ...(g.windows ? { windows: g.windows.filter(ok) } : {}) }));
+  return guides.filter(ok).map(g => {
+    const tidos = (g.recurso ?? []).filter(tem), name = tidos.length === 1 && g.nomeCom?.[tidos[0]] || g.name;
+    return name === g.name && g.steps.every(ok) && (g.windows ?? []).every(ok) ? g
+      : { ...g, name, steps: g.steps.filter(ok), ...(g.windows ? { windows: g.windows.filter(ok) } : {}) };
+  });
 }
 
 /** Passos que valem agora. `has` informa se a região está visível no contexto autorizado. */
