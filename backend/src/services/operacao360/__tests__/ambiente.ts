@@ -27,18 +27,21 @@ export function bloquearRede() {
 /** Evolution simulada: aceita, recusa ou aceita e derruba a conexão sem responder. */
 export async function evolutionSimulada() {
     const chamadas: { rota: string; corpo: any }[] = [];
-    const estado = { modo: 'ok' as 'ok' | 'recusa' | 'sem_resposta', atraso: 0 };
+    const estado = { modo: 'ok' as 'ok' | 'recusa' | 'sem_resposta', atraso: 0, resposta: null as null | { status: number; corpo: any }, antesDeResponder: null as null | ((id: string, corpo: any) => Promise<void>) };
     const srv = http.createServer((req, res) => {
         let b = '';
         req.on('data', d => { b += d; }).on('end', () => {
             const rota = req.url || '';
             if (rota.startsWith('/instance/')) { res.setHeader('content-type', 'application/json'); res.end(JSON.stringify({ instance: { state: 'open' } })); return; }
             chamadas.push({ rota, corpo: b ? JSON.parse(b) : null });
-            const responder = () => {
+            const id = `EVO-${chamadas.length}`, corpo = chamadas[chamadas.length - 1].corpo;
+            const responder = async () => {
+                await estado.antesDeResponder?.(id, corpo);
                 if (estado.modo === 'sem_resposta') { req.socket.destroy(); return; }
+                if (estado.resposta) { res.statusCode = estado.resposta.status; res.setHeader('content-type', 'application/json'); res.end(JSON.stringify(estado.resposta.corpo)); return; }
                 res.statusCode = estado.modo === 'recusa' ? 400 : 201;
                 res.setHeader('content-type', 'application/json');
-                res.end(JSON.stringify(estado.modo === 'recusa' ? { message: ['número inválido'] } : { key: { id: `EVO-${chamadas.length}`, fromMe: true } }));
+                res.end(JSON.stringify(estado.modo === 'recusa' ? { message: ['número inválido'] } : { key: { id, fromMe: true } }));
             };
             estado.atraso ? setTimeout(responder, estado.atraso) : responder();
         });

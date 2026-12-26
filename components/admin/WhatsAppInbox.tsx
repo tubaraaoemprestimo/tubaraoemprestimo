@@ -39,6 +39,10 @@ const when = (s?: string | null) => { if (!s) return ''; const d = new Date(s), 
 const reqId = () => (crypto as any).randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`;
 const me = () => { if (import.meta.env.VITE_DEMO_MODE === 'true') return 'admin-demo'; try { const t = JSON.parse(localStorage.getItem('tubarao_auth') || '{}').accessToken; return JSON.parse(atob(t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).id as string; } catch { return ''; } };
 
+/** O que o WhatsApp confirmou desta mensagem. Aceita não é entregue. */
+const SITUACAO: Record<string, string> = { READ: 'Lida', DELIVERED: 'Entregue', SENT: 'Aceita', PENDING: 'Enviando', FAILED: 'Não enviada', UNKNOWN: 'A confirmar' };
+/** Passou do tempo máximo de resposta e ninguém confirmou (servidor reiniciado no meio, por exemplo): não está mais "enviando". */
+const situacaoDe = (m: Msg) => (m.origin === 'HUMANO' && m.status === 'PENDING' && m.externalId.startsWith('local:') && Date.now() - +new Date(m.timestamp) > 90000 ? 'UNKNOWN' : m.status);
 function StatusIcon({ s }: { s: string }) {
   if (s === 'READ') return <CheckCheck size={14} className="text-sky-400" aria-label="Lida" />;
   if (s === 'DELIVERED') return <CheckCheck size={14} className="text-zinc-400" aria-label="Entregue" />;
@@ -230,7 +234,7 @@ export function WhatsAppInbox() {
 
         {/* Coluna 2 — conversa */}
         <section className={`${coluna.chat} min-w-0 flex-1 flex-col min-h-0`} aria-label="Conversa">
-          {sel ? <Chat key={sel.id} conv={sel} allTags={tags} onTagsChanged={loadTags} msgs={msgs} hasMore={hasMore} onOlder={older} myId={myId} act={act} onBack={() => setView('list')} onInfo={() => { setView('info'); setPanel(true); }} panel={panel} togglePanel={() => setPanel(p => !p)} onSent={upsertMsg} notify={notify}
+          {sel ? <Chat key={sel.id} conv={sel} allTags={tags} onTagsChanged={loadTags} msgs={msgs} hasMore={hasMore} onOlder={older} myId={myId} act={act} onBack={() => setView('list')} onInfo={() => { setView('info'); setPanel(true); }} panel={panel} togglePanel={() => setPanel(p => !p)} onSent={upsertMsg} notify={notify} numero={health?.state} onVerificar={loadMeta}
               amplo={amplo} faixa={com360 && caps.promessas ? <Protegido><FaixaPromessas conversaId={sel.id} versao={vinculoDe(sel)} onVer={(ver: any) => setJanela({ ver })} /></Protegido> : null}
               onPrometer={caps.promessas ? m => setJanela({ nova: { mensagem: { id: m.id, texto: m.text, em: m.timestamp } } }) : undefined} />
             : <div className="flex flex-1 items-center justify-center p-6 text-center text-zinc-500">Selecione uma conversa à esquerda.<br />As novas mensagens aparecem aqui sozinhas.</div>}
@@ -252,7 +256,7 @@ function Avatar({ c }: { c: Conv }) {
     : <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#D4AF37] to-yellow-700 font-bold text-black">{(c.customer?.name || c.name || '?').charAt(0).toUpperCase()}</div>;
 }
 
-function Chat({ conv, allTags, onTagsChanged, msgs, hasMore, onOlder, myId, act, onBack, onInfo, panel, togglePanel, onSent, notify, amplo, faixa, onPrometer }: { amplo?: boolean; faixa?: React.ReactNode; onPrometer?: (m: Msg) => void; conv: Conv; allTags: TagT[]; onTagsChanged: () => void; msgs: Msg[]; hasMore: boolean; onOlder: () => void; myId: string; act: (p: string, b?: any) => void; onBack: () => void; onInfo: () => void; panel: boolean; togglePanel: () => void; onSent: (m: Msg, r?: string) => void; notify: (s: string) => void }) {
+function Chat({ conv, allTags, onTagsChanged, msgs, hasMore, onOlder, myId, act, onBack, onInfo, panel, togglePanel, onSent, notify, amplo, faixa, onPrometer, numero, onVerificar }: { numero?: string; onVerificar: () => Promise<void>; amplo?: boolean; faixa?: React.ReactNode; onPrometer?: (m: Msg) => void; conv: Conv; allTags: TagT[]; onTagsChanged: () => void; msgs: Msg[]; hasMore: boolean; onOlder: () => void; myId: string; act: (p: string, b?: any) => void; onBack: () => void; onInfo: () => void; panel: boolean; togglePanel: () => void; onSent: (m: Msg, r?: string) => void; notify: (s: string) => void }) {
   const { whatsapp } = useCapacidades();
   const [text, setText] = useState(() => rascunho.ler(conv.id));
   useEffect(() => { rascunho.guardar(conv.id, text); }, [conv.id, text]);
@@ -288,12 +292,13 @@ function Chat({ conv, allTags, onTagsChanged, msgs, hasMore, onOlder, myId, act,
 
   const mine = conv.mode === 'HUMAN_ACTIVE' && conv.assignedTo === myId;
   const other = conv.mode === 'HUMAN_ACTIVE' && conv.assignedTo && conv.assignedTo !== myId;
+  const desconectado = whatsapp && ['close', 'closed', 'connecting'].includes(numero || ''); // antes de tentar: nada sai e o texto fica
 
   const marcarIncerto = (e: typeof incerto) => envioIncerto.guardar(conv.id, e);
   /** Enviado: some o texto daqui e do rascunho guardado, mesmo se a conversa já não estiver na tela. */
   const enviado = (texto?: string) => { if (texto && rascunho.ler(conv.id) === texto) rascunho.guardar(conv.id, ''); setText(t => (whatsapp && t !== texto ? t : '')); };
   const send = async (payload: { text?: string; media?: any; quotedExternalId?: string }, repetir?: string) => {
-    if (sending || travado.current || (incerto && !repetir)) return;
+    if (sending || travado.current || desconectado || (incerto && !repetir)) return;
     travado.current = true; setSending(true);
     const clientRequestId = repetir || reqId();
     const guardado = { clientRequestId, payload: { quotedExternalId: quote?.externalId, ...payload } };
@@ -318,15 +323,15 @@ function Chat({ conv, allTags, onTagsChanged, msgs, hasMore, onOlder, myId, act,
     const achada = data.items.find((m: Msg) => m.clientRequestId === incerto.clientRequestId);
     if (achada) { marcarIncerto(null); enviado(incerto.payload.text); } else marcarIncerto({ ...incerto, naoRecebido: true });
   };
-  const submit = async (e?: React.FormEvent) => { e?.preventDefault(); if (!text.trim() || incerto) return; if (await send({ text })) enviado(text); };
+  const submit = async (e?: React.FormEvent) => { e?.preventDefault(); if (!text.trim() || incerto || desconectado) return; if (await send({ text })) enviado(text); };
 
   const toB64 = (blob: Blob) => new Promise<string>((ok, ko) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1]); r.onerror = ko; r.readAsDataURL(blob); });
   const onFile = async (f?: File) => {
-    if (!f || incerto) return;
+    if (!f || incerto || desconectado) { if (fileRef.current) fileRef.current.value = ''; return; }
     if (f.size > 16 * 1024 * 1024) { notify('⚠️ Arquivo acima de 16 MB'); return; }
     const kind = f.type.startsWith('image/') ? 'image' : f.type.startsWith('video/') ? 'video' : f.type.startsWith('audio/') ? 'audio' : 'document';
-    await send({ text, media: { base64: await toB64(f), mimetype: f.type || 'application/octet-stream', fileName: f.name, kind } });
-    setText(''); if (fileRef.current) fileRef.current.value = '';
+    const saiu = await send({ text, media: { base64: await toB64(f), mimetype: f.type || 'application/octet-stream', fileName: f.name, kind } });
+    if (saiu || !whatsapp) enviado(text); if (fileRef.current) fileRef.current.value = '';
   };
   const startRec = async () => {
     try {
@@ -345,6 +350,9 @@ function Chat({ conv, allTags, onTagsChanged, msgs, hasMore, onOlder, myId, act,
   const fill = (body: string) => { const n = conv.customer?.name || conv.name || ''; setText(body.replace(/\{nome\}/g, n).replace(/\{primeiro_nome\}/g, n.split(' ')[0]).replace(/\{app\}/g, 'https://www.tubaraoemprestimo.com.br')); setQuick(null); };
   const openTransfer = async () => { const { data } = await api.get<any>('/inbox/operators'); setTransfer((data?.items || []).filter((o: any) => o.id !== conv.assignedTo)); };
   const byExt = useMemo(() => new Map(msgs.map(m => [m.externalId, m])), [msgs]);
+  const hora = (s: string) => new Date(s).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  /** Confirmação que chegou por outro caminho: mesmo texto, depois da tentativa. É pista para a pessoa conferir, não junta sozinho. */
+  const igual = (m: Msg) => (m.text ? msgs.find(o => o.id !== m.id && o.fromMe && o.text === m.text && ['SENT', 'DELIVERED', 'READ'].includes(o.status) && +new Date(o.timestamp) >= +new Date(m.timestamp) - 5000 && +new Date(o.timestamp) - +new Date(m.timestamp) < 600000) : undefined);
 
   let lastDay = '';
   return (
@@ -405,11 +413,11 @@ function Chat({ conv, allTags, onTagsChanged, msgs, hasMore, onOlder, myId, act,
                   <div className="mt-0.5 flex items-center justify-end gap-1 text-[11px] text-zinc-500">
                     {m.imported && <span title="Importada do histórico">hist.</span>}
                     <span>{new Date(m.timestamp).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</span>
-                    {m.fromMe && <StatusIcon s={m.status} />}
+                    {m.fromMe && <span className="inline-flex items-center gap-1" title={SITUACAO[situacaoDe(m)]}><StatusIcon s={whatsapp ? situacaoDe(m) : m.status} />{whatsapp && m.origin === 'HUMANO' && <span>{SITUACAO[situacaoDe(m)]}</span>}</span>}
                     {onPrometer && !m.fromMe && <button onClick={() => onPrometer(m)} aria-label="Registrar promessa a partir desta mensagem" title="Registrar promessa" className="-my-2 -mr-2 inline-flex h-10 w-10 items-center justify-center rounded-full text-[#D4AF37] hover:bg-zinc-800"><CalendarClock size={15} /></button>}
                   </div>
                   {m.status === 'FAILED' && <p className="text-xs text-red-300">{m.error || 'Falha no envio'}</p>}
-                  {m.status === 'UNKNOWN' && m.error && <p className="text-xs text-amber-300">{whatsapp && <strong>Envio a confirmar. </strong>}{m.error}{whatsapp && <button onClick={consultar} className="ml-1 min-h-[36px] font-semibold underline">Consultar estado</button>}</p>}
+                  {(whatsapp ? situacaoDe(m) === 'UNKNOWN' && m.fromMe : m.status === 'UNKNOWN' && m.error) && <p className="text-xs text-amber-300">{whatsapp && <strong>Envio a confirmar. </strong>}{m.error || 'O WhatsApp não confirmou esta mensagem. Ela pode ter saído.'}{whatsapp && igual(m) && <> <strong>Há uma mensagem igual às {hora(igual(m)!.timestamp)}: {SITUACAO[igual(m)!.status]?.toLowerCase()}.</strong> Confira antes de escrever de novo.</>}{whatsapp && <button onClick={consultar} className="ml-1 min-h-[44px] font-semibold underline">Consultar estado</button>}</p>}
                   <button onClick={() => setQuote(m)} aria-label="Responder citando" className="absolute -top-2 right-1 hidden rounded-full bg-zinc-700 p-1 group-hover:block"><Reply size={12} /></button>
                 </div>
               </div>
@@ -424,6 +432,7 @@ function Chat({ conv, allTags, onTagsChanged, msgs, hasMore, onOlder, myId, act,
         {other ? <p className="p-2 text-center text-sm text-zinc-400">{conv.operatorName} está atendendo. Peça a transferência para responder.</p> : <>
           {!mine && conv.mode !== 'CLOSED' && <p className="px-1 pb-1 text-xs text-zinc-400">Ao enviar, você assume o atendimento e a IA para nesta conversa.</p>}
           {whatsapp && <p className="truncate px-1 pb-1 text-xs text-zinc-300">Para: <strong>{(conv.customer?.confirmed && conv.customer.name) || conv.name || 'Contato'}</strong> · {fmtPhone(conv.phone) || 'número oculto pelo WhatsApp'}</p>}
+          {desconectado && <div role="alert" className="mb-2 flex flex-wrap items-center gap-2 rounded-lg border border-red-900 bg-red-950/50 px-3 py-2 text-sm text-red-100"><span className="min-w-0 flex-1"><strong>WhatsApp da empresa desconectado.</strong> Nada foi enviado. O que você escrever fica guardado aqui enquanto o painel estiver aberto.</span><Btn onClick={onVerificar}>Verificar agora</Btn></div>}
           {whatsapp && incerto?.emCurso && !sending && <p role="status" className="mb-2 rounded-lg bg-zinc-900 px-3 py-2 text-sm text-zinc-300">Envio em andamento. Aguarde a resposta antes de mandar outra mensagem.</p>}
           {whatsapp && incerto && !incerto.emCurso && <div role="alert" className="mb-2 flex flex-wrap items-center gap-2 rounded-lg border border-amber-700/50 bg-amber-950/40 px-3 py-2 text-sm text-amber-200"><span className="min-w-0 flex-1"><strong>{incerto.naoRecebido ? 'O servidor não recebeu.' : 'Envio a confirmar.'}</strong> {incerto.naoRecebido ? 'A mensagem não consta na conversa. Você decide se envia de novo.' : 'A conexão caiu antes da resposta. Consulte antes de tentar outra vez.'}</span><Btn onClick={consultar}>Consultar estado</Btn>{incerto.naoRecebido && <><Btn onClick={async () => { const { payload, clientRequestId } = incerto; if (await send(payload, clientRequestId)) enviado(payload.text); }} cls="bg-[#D4AF37] text-black" disabled={sending}>Enviar de novo</Btn><Btn onClick={() => marcarIncerto(null)}>Descartar</Btn></>}</div>}
           {quote && <div className="mb-2 flex items-center justify-between rounded-lg border-l-2 border-[#D4AF37] bg-zinc-900 px-2 py-1 text-xs text-zinc-300"><span className="line-clamp-1">Respondendo: {quote.text || `[${quote.type}]`}</span><button onClick={() => setQuote(null)} aria-label="Cancelar citação"><X size={14} /></button></div>}
@@ -441,7 +450,7 @@ function Chat({ conv, allTags, onTagsChanged, msgs, hasMore, onOlder, myId, act,
               <IconBtn label="Anexar arquivo" onClick={() => fileRef.current?.click()}><Paperclip size={20} /></IconBtn>
               <input ref={fileRef} type="file" hidden accept="image/*,video/*,audio/*,.pdf,.doc,.docx,.xls,.xlsx,.txt,.zip" onChange={e => onFile(e.target.files?.[0])} />
               <textarea value={text} onChange={e => setText(e.target.value)} onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey && window.innerWidth >= 768) { e.preventDefault(); submit(); } }} rows={1} placeholder="Digite uma mensagem" aria-label="Mensagem" className="max-h-32 min-h-[44px] flex-1 resize-none rounded-2xl border border-zinc-700 bg-black px-3 py-2.5 text-base outline-none focus:border-[#D4AF37]" />
-              {text.trim() ? <IconBtn label="Enviar" onClick={() => submit()} gold disabled={sending || !!incerto}><Send size={20} /></IconBtn> : <IconBtn label="Gravar áudio" onClick={startRec} gold><Mic size={20} /></IconBtn>}
+              {text.trim() ? <IconBtn label="Enviar" onClick={() => submit()} gold disabled={sending || !!incerto || desconectado}><Send size={20} /></IconBtn> : <IconBtn label="Gravar áudio" onClick={startRec} gold><Mic size={20} /></IconBtn>}
             </form>
           )}
         </>}

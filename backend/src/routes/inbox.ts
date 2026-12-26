@@ -12,11 +12,12 @@ import { configurePilot, connectPilot, guardNormal, readPilot, sendPilot, pilotO
 import { PilotError } from '../services/pilotDto';
 
 import { tabelaAusente } from '../utils/tabelaAusente';
+import { AVISO_ENVIO, classificarEnvio } from '../services/resultadoEnvio';
 function pilotFailure(res: Response,e: unknown) {
     if (e instanceof PilotError) { res.status(e.status).json({error:e.message}); return; }
     res.status(503).json({error:'Operação indisponível. Consulte o histórico antes de tentar novamente.'});
 }
-import { envioSemResposta, evoButtonsConnect, evoButtonsDownloadMedia, evoButtonsEnabled, evoButtonsInstance, evoButtonsInstanceKey, evoButtonsSend, evoButtonsSendMedia, evoButtonsStatus, isButtonsInstance } from '../services/evoButtons';
+import { evoButtonsConnect, evoButtonsDownloadMedia, evoButtonsEnabled, evoButtonsInstance, evoButtonsInstanceKey, evoButtonsSend, evoButtonsSendMedia, evoButtonsStatus, isButtonsInstance } from '../services/evoButtons';
 
 /**
  * Central WhatsApp (admin). Toda conversa com a Evolution passa por aqui (a chave nunca vai ao navegador).
@@ -238,10 +239,26 @@ inboxRouter.post('/conversations/:id/send', async (req, res) => {
     }
     publish('message.created', { conversationId: conv.id, message: pending });
     if (isButtonsInstance(conv.instance) || process.env.WA_SEND_VIA_EVOLUTION !== 'true') {
+        let r: { messageId: string };
         try {
             const dest = conv.phone || conv.remoteJid;
-            const r = media ? await evoButtonsSendMedia(dest,media,text,quoted ? {id:quoted,remoteJid:conv.remoteJid}:null) : await evoButtonsSend(dest,{text});
-            const sent = await prisma.waMessage.update({ where: { id: pending.id }, data: { status: 'SENT', statusRank: 2, externalId: String(r.messageId) } });
+            r = media ? await evoButtonsSendMedia(dest,media,text,quoted ? {id:quoted,remoteJid:conv.remoteJid}:null) : await evoButtonsSend(dest,{text});
+        } catch (err: any) {
+            const resultado = classificarEnvio(err);
+            if (!capacidadesDe(req.user).whatsapp) { await fail(pending.id, conv.id, err.message); res.status(502).json({ error: err.message }); return; }
+            // Operação 360: sem prova de recusa não é falha. Mesmo tratamento que o número principal já dá abaixo.
+            if (resultado === 'INCERTO') {
+                const u = await prisma.waMessage.update({ where: { id: pending.id }, data: { status: 'UNKNOWN', error: AVISO_ENVIO.INCERTO } });
+                publish('message.updated', { conversationId: conv.id, message: u });
+                res.status(202).json({ message: u, warning: AVISO_ENVIO.INCERTO, resultado });
+                return;
+            }
+            await fail(pending.id, conv.id, AVISO_ENVIO[resultado]); res.status(resultado === 'INDISPONIVEL' ? 503 : 502).json({ error: AVISO_ENVIO[resultado], resultado });
+            return;
+        }
+        // Daqui em diante a mensagem saiu: problema ao gravar não pode virar "falha", senão o atendente manda de novo.
+        try {
+            const sent = await gravarAceita(pending, String(r.messageId), conv.id, req.user!.id, clientRequestId);
             // Atendente respondeu: a sessão do bot deixa de mostrar "aguardando atendente".
             await prisma.waBotSession.updateMany({ where: { phone: conv.phone || '', step: 'HUMAN_WAIT' }, data: { step: 'HUMAN_CHAT' } });
             await prisma.waConversation.update({ where: { id: conv.id }, data: { lastMessageAt: sent.timestamp, lastMessagePreview: preview(sent), lastMessageFromMe: true } });
@@ -249,15 +266,9 @@ inboxRouter.post('/conversations/:id/send', async (req, res) => {
             await prisma.auditLog.create({ data: { userId: req.user!.id, userName: req.user!.name, action: 'WA_MESSAGE_SENT', entity: 'WA_CONVERSATION', entityId: conv.id, details: JSON.stringify({ type, line: 'buttons', engine:'evolution', fromLegacyLine: !isButtonsInstance(conv.instance) }) } }).catch(() => {});
             res.json({ message: sent });
         } catch (err: any) {
-            // Operação 360: sem resposta depois da submissão não é falha. Mesmo tratamento que o número principal já dá abaixo.
-            if (envioSemResposta(err) && capacidadesDe(req.user).whatsapp) {
-                const msg = 'Sem resposta do WhatsApp (pode ter sido enviada). Aguarde a confirmação antes de reenviar.';
-                const u = await prisma.waMessage.update({ where: { id: pending.id }, data: { status: 'UNKNOWN', error: msg } });
-                publish('message.updated', { conversationId: conv.id, message: u });
-                res.status(202).json({ message: u, warning: msg });
-                return;
-            }
-            await fail(pending.id, conv.id, err.message); res.status(502).json({ error: err.message });
+            console.error('[Inbox] mensagem aceita, registro incompleto:', err?.code || err?.name);
+            const u = await prisma.waMessage.findUnique({ where: { id: pending.id } }).catch(() => null);
+            res.json({ message: u || pending });
         }
         return;
     }
@@ -302,6 +313,22 @@ inboxRouter.post('/conversations/:id/send', async (req, res) => {
         } else { await fail(pending.id, conv.id, msg); res.status(502).json({ error: msg }); }
     }
 });
+
+/** O aviso do WhatsApp pode chegar antes desta gravação e já ter criado a mensagem com o mesmo número: fica uma só. */
+async function gravarAceita(pending: { id: string; instance: string }, externalId: string, conversationId: string, senderUserId: string, clientRequestId: string) {
+    const eco = () => prisma.waMessage.findUnique({ where: { instance_externalId: { instance: pending.instance, externalId } } });
+    let anterior = await eco();
+    if (!anterior) {
+        try { return await prisma.waMessage.update({ where: { id: pending.id }, data: { status: 'SENT', statusRank: 2, externalId } }); }
+        catch (e: any) { if (e?.code !== 'P2002' || !(anterior = await eco())) throw e; }
+    }
+    const [, junta] = await prisma.$transaction([
+        prisma.waMessage.delete({ where: { id: pending.id } }),
+        prisma.waMessage.update({ where: { id: anterior.id }, data: { origin: 'HUMANO', senderUserId, clientRequestId, ...(anterior.statusRank < 2 ? { status: 'SENT', statusRank: 2 } : {}) } }),
+    ]);
+    publish('message.updated', { conversationId, message: junta, replaces: pending.id });
+    return junta;
+}
 
 async function fail(id: string, conversationId: string, error: string) {
     const u = await prisma.waMessage.update({ where: { id }, data: { status: 'FAILED', statusRank: 0, error } });
