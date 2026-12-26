@@ -1,5 +1,6 @@
 import { Router, Request, Response } from 'express';
 import { PrismaClient } from '@prisma/client';
+import { authenticate, requireAdmin } from '../middleware/auth';
 
 const router = Router();
 const prisma = new PrismaClient();
@@ -116,10 +117,10 @@ router.post('/purchase', async (req: Request, res: Response) => {
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
-// GET /api/funil/analytics  (admin — sem auth por ora, proteger depois)
+// GET /api/funil/analytics  (admin)
 // Retorna sumário de leads, conversões e receita do funil.
 // ─────────────────────────────────────────────────────────────────────────────
-router.get('/analytics', async (_req: Request, res: Response) => {
+router.get('/analytics', authenticate, requireAdmin, async (_req: Request, res: Response) => {
     try {
         const [totalLeads, totalPurchases, revenueAgg, byStep] = await Promise.all([
             prisma.funnelLead.count(),

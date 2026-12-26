@@ -1,11 +1,11 @@
 import { Router, Request, Response } from 'express';
 import { prisma } from '../services/prisma';
-import { authenticate } from '../middleware/auth';
+import { authenticate, requireAdmin } from '../middleware/auth';
 
 export const referralsRouter = Router();
 
-// GET /api/referrals — Listar indicações
-referralsRouter.get('/', async (req: Request, res: Response) => {
+// GET /api/referrals — Listar indicações (admin: traz nome, e-mail e telefone)
+referralsRouter.get('/', authenticate, requireAdmin, async (req: Request, res: Response) => {
     try {
         const { referrer_customer_id, customer_id, status } = req.query;
         const where: any = {};
@@ -88,7 +88,7 @@ referralsRouter.get('/my', authenticate, async (req: Request, res: Response) => 
 });
 
 // POST /api/referrals — Admin cria indicação manual
-referralsRouter.post('/', authenticate, async (req: Request, res: Response) => {
+referralsRouter.post('/', authenticate, requireAdmin, async (req: Request, res: Response) => {
     try {
         const body = req.body;
         const referral = await prisma.referral.create({
@@ -111,8 +111,8 @@ referralsRouter.post('/', authenticate, async (req: Request, res: Response) => {
     }
 });
 
-// PUT /api/referrals/:id — Atualizar indicação
-referralsRouter.put('/:id', authenticate, async (req: Request, res: Response) => {
+// PUT /api/referrals/:id — Atualizar indicação (admin: muda situação, pontos e bônus)
+referralsRouter.put('/:id', authenticate, requireAdmin, async (req: Request, res: Response) => {
     try {
         const data: any = {};
         if (req.body.status) data.status = req.body.status;
