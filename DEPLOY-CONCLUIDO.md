@@ -38,7 +38,7 @@ git pull origin main
 git stash drop && git reset --hard HEAD
 
 # 3. Migration do banco
-PGPASSWORD=tubarao123 psql -h localhost -U postgres -d tubarao_db -c "
+PGPASSWORD="${POSTGRES_PASSWORD:?defina no servidor}" psql -h localhost -U postgres -d tubarao_db -c "
 ALTER TABLE loan_requests
 ADD COLUMN IF NOT EXISTS reference1_name TEXT,
 ADD COLUMN IF NOT EXISTS reference1_phone TEXT,

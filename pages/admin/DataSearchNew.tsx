@@ -6,9 +6,6 @@ import { api } from '../../services/apiClient';
 import jsPDF from 'jspdf';
 import html2canvas from 'html2canvas';
 
-const TRACKFLOW_TOKEN = '46e3cab6883b9755ce85aed22086f74b182c38415e47f6bd18b28f788f2f914f';
-const TRACKFLOW_BASE_URL = 'https://apis.trackflow.services/api';
-
 type TabType = 'cpf' | 'cnpj' | 'contatos' | 'nome-endereco' | 'veiculo';
 
 interface TrackFlowResponse {

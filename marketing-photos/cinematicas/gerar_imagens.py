@@ -2,7 +2,7 @@ import requests
 import os
 import sys
 
-API_KEY = "sk-KkQu5Da6afz7stxjtQhtUL5XYB2qG2he5ucvXb1ALoDcrAlX"
+API_KEY = os.environ.get("STABILITY_API_KEY") or sys.exit("Defina STABILITY_API_KEY antes de gerar imagens.")
 ENDPOINT = "https://api.stability.ai/v2beta/stable-image/generate/ultra"
 OUTPUT_DIR = os.path.dirname(os.path.abspath(__file__))
 

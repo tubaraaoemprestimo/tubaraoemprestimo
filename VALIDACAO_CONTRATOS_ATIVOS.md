@@ -307,13 +307,13 @@ CREATE INDEX "loans_next_payment_date_idx" ON "loans"("next_payment_date");
 
 2. Verificar banco de dados:
    ```bash
-   PGPASSWORD=tubarao123 psql -U postgres -d tubarao_db
+   PGPASSWORD="${POSTGRES_PASSWORD:?defina no servidor}" psql -U postgres -d tubarao_db
    SELECT * FROM loans WHERE status = 'ACTIVE';
    ```
 
 3. Restaurar backup (se necessário):
    ```bash
-   gunzip -c /home/ubuntu/backups/backup_before_loan_contract_20260314_014800.sql.gz | PGPASSWORD=tubarao123 psql -U postgres -d tubarao_db
+   gunzip -c /home/ubuntu/backups/backup_before_loan_contract_20260314_014800.sql.gz | PGPASSWORD="${POSTGRES_PASSWORD:?defina no servidor}" psql -U postgres -d tubarao_db
    ```
 
 ---

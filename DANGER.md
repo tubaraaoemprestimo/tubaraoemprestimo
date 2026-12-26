@@ -46,7 +46,7 @@ npx prisma db pull
 ls -lh ~/backups/
 
 # Restaurar (substitua YYYYMMDD_HHMMSS pela data desejada)
-gunzip -c ~/backups/tubarao_db_YYYYMMDD_HHMMSS.sql.gz | PGPASSWORD=tubarao123 psql -U postgres -h localhost tubarao_db
+gunzip -c ~/backups/tubarao_db_YYYYMMDD_HHMMSS.sql.gz | PGPASSWORD="${POSTGRES_PASSWORD:?defina no servidor}" psql -U postgres -h localhost tubarao_db
 ```
 
 ## 📋 CHECKLIST ANTES DE QUALQUER COMANDO PRISMA:

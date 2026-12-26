@@ -15,7 +15,7 @@ EVOLUTION_INSTANCE_NAME=tubarao_whatsapp
 
 ```bash
 EVOLUTION_API_URL=https://evolution.tubaraoemprestimos.com.br
-EVOLUTION_API_KEY=B6D9F2E1A4C7H8K3M5N9P2Q4R6S8T1V3
+EVOLUTION_API_KEY=<guardada só no servidor>
 EVOLUTION_INSTANCE_NAME=tubarao_vendas
 ```
 

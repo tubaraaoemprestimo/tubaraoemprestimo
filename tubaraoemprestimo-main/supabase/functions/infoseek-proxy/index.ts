@@ -3,7 +3,8 @@
 
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
 
-const INFOSEEK_API_KEY = 'sk_prod_2de8b4cfd0dd8d3c6f575750759b9160bf13dc4806bc85d8a697421dd0e2d4ec'
+const INFOSEEK_API_KEY = Deno.env.get('INFOSEEK_API_KEY')
+if (!INFOSEEK_API_KEY) throw new Error('Defina INFOSEEK_API_KEY nos segredos da função')
 const INFOSEEK_BASE_URL = 'https://api.infoseekdata.com.br/api'
 
 const corsHeaders = {

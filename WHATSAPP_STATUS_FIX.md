@@ -61,7 +61,7 @@ async function postStatusToWhatsApp(
             port: 5432,
             database: 'evolution',
             user: 'evolution',
-            password: 'evolution123'
+            password: process.env.EVOLUTION_DB_PASSWORD
         });
 
         await pgClient.connect();
@@ -190,7 +190,7 @@ Sem erros nos logs após correção
 **Backend:** PM2 process `tubarao-backend` (PID 968030)
 **Evolution API:** Docker container `evolution_api` (v2.3.7)
 **PostgreSQL Evolution:** Docker container `evolution_postgres` (172.18.0.2:5432)
-**Database:** `evolution` (user: evolution, pass: evolution123)
+**Database:** `evolution` (user: evolution, pass: <guardado só no servidor>)
 
 **Contatos disponíveis:** 5+ JIDs válidos no banco Evolution
 **Instance:** `tubarao` (conectada, state: "open")
