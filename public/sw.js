@@ -5,11 +5,11 @@
  * ============================================
  */
 
-const CACHE_VERSION = 'v9';
+const CACHE_VERSION = 'v10';
 const CACHE_STATIC = `tubarao-static-${CACHE_VERSION}`;
 const CACHE_DYNAMIC = `tubarao-dynamic-${CACHE_VERSION}`;
 const CACHE_IMAGES = `tubarao-images-${CACHE_VERSION}`;
-const CACHE_API = `tubarao-api-${CACHE_VERSION}`;
+const CACHES_ATUAIS = [CACHE_STATIC, CACHE_DYNAMIC, CACHE_IMAGES];
 
 // Assets essenciais para funcionar offline
 const STATIC_ASSETS = [
@@ -22,41 +22,25 @@ const STATIC_ASSETS = [
   './badge-72.png'
 ];
 
-// Padrões de URL para diferentes estratégias de cache
-const CACHE_STRATEGIES = {
-  // Assets estáticos - Cache First
-  static: [
-    /\.js$/,
-    /\.css$/,
-    /\.woff2?$/,
-    /\.ttf$/,
-    /\.eot$/
-  ],
-  // Imagens - Cache com expiração
-  images: [
-    /\.png$/,
-    /\.jpg$/,
-    /\.jpeg$/,
-    /\.gif$/,
-    /\.svg$/,
-    /\.webp$/,
-    /\.ico$/
-  ],
-  // APIs que podem ser cacheadas
-  api: [
-    /supabase\.co\/rest/,
-    /fonts\.googleapis\.com/,
-    /fonts\.gstatic\.com/
-  ],
-  // Nunca cachear
-  exclude: [
-    /supabase\.co\/auth/,
-    /supabase\.co\/functions/,
-    /firebase/,
-    /hot-update/,
-    /__vite/
-  ]
-};
+// Só entra no aparelho o que é igual para todo mundo: a página, os arquivos do site e as fontes.
+// Duas pessoas podem usar o mesmo celular: consulta da API, documento enviado e o que não estiver nesta lista nunca é guardado.
+const FONTES = ['https://fonts.googleapis.com', 'https://fonts.gstatic.com'];
+const IMAGEM = /\.(?:png|jpe?g|gif|svg|webp|ico)$/i;
+const ARQUIVO = /\.(?:js|css|woff2?|ttf|eot)$/i;
+const PRIVADO = /^\/(?:api|uploads)(?:\/|$)/i;
+
+const ehPagina = (url) => url.origin === self.location.origin && (url.pathname === '/' || url.pathname === '/index.html');
+
+function ehPublico(url) {
+  if (FONTES.includes(url.origin)) return true;
+  if (url.origin !== self.location.origin || PRIVADO.test(url.pathname)) return false;
+  return IMAGEM.test(url.pathname) || ARQUIVO.test(url.pathname) || url.pathname === '/manifest.json';
+}
+
+// Página no lugar de arquivo (endereço que não existe mais) e resposta marcada como privada também não entram.
+function podeGuardar(resposta) {
+  return resposta.ok && !/no-store|private/i.test(resposta.headers.get('cache-control') || '') && !/text\/html/i.test(resposta.headers.get('content-type') || '');
+}
 
 // ============================================
 // 1. INSTALAÇÃO - Precache de assets essenciais
@@ -66,9 +50,14 @@ self.addEventListener('install', (event) => {
 
   event.waitUntil(
     caches.open(CACHE_STATIC)
-      .then((cache) => {
+      .then(async (cache) => {
         console.log('[SW] Precaching static assets');
-        return cache.addAll(STATIC_ASSETS);
+        await cache.addAll(STATIC_ASSETS);
+        // Os arquivos que a página usa entram junto: sem eles, abrir sem internet logo após instalar ou atualizar dá tela branca.
+        const pagina = await cache.match('./index.html');
+        const html = pagina ? await pagina.text() : '';
+        const arquivos = [...html.matchAll(/(?:src|href)="(\/assets\/[^"]+)"/g)].map((m) => m[1]);
+        await Promise.allSettled(arquivos.map((a) => cache.add(a)));
       })
       .then(() => {
         console.log('[SW] Skip waiting');
@@ -83,54 +72,55 @@ self.addEventListener('install', (event) => {
 // ============================================
 // 2. ATIVAÇÃO - Limpa caches antigos
 // ============================================
+// Passa para a versão nova só o que é público e apaga o resto, inclusive o que as versões antigas guardaram da API e dos documentos.
+// Se o navegador recusar a limpeza, nada privado é reaproveitado (o que é privado nunca consulta cache) e a próxima abertura tenta de novo.
+async function limparAntigos() {
+  const antigos = (await caches.keys()).filter((n) => n.startsWith('tubarao-') && !CACHES_ATUAIS.includes(n));
+  for (const nome of antigos) {
+    try {
+      const velho = await caches.open(nome);
+      const pedidos = await velho.keys();
+      const publico = (pedido) => ehPublico(new URL(pedido.url));
+      await Promise.all(pedidos.filter((q) => !publico(q)).map((q) => velho.delete(q))); // o privado sai primeiro
+      const novo = await caches.open(CACHE_STATIC);
+      for (const pedido of pedidos.filter(publico)) {
+        if (!(await novo.match(pedido))) {
+          const copia = await velho.match(pedido);
+          if (copia) await novo.put(pedido, copia);
+        }
+      }
+    } catch (e) {
+      console.error('[SW] Public copy failed');
+    }
+    try {
+      await caches.delete(nome);
+    } catch (e) {
+      console.error('[SW] Cleanup failed, will retry');
+    }
+  }
+}
+
 self.addEventListener('activate', (event) => {
   console.log('[SW] Activating Service Worker');
-
-  const currentCaches = [CACHE_STATIC, CACHE_DYNAMIC, CACHE_IMAGES, CACHE_API];
-
-  event.waitUntil(
-    caches.keys()
-      .then((cacheNames) => {
-        return Promise.all(
-          cacheNames
-            .filter((name) => name.startsWith('tubarao-') && !currentCaches.includes(name))
-            .map((name) => {
-              console.log('[SW] Deleting old cache:', name);
-              return caches.delete(name);
-            })
-        );
-      })
-      .then(() => {
-        console.log('[SW] Claiming clients');
-        return self.clients.claim();
-      })
-  );
+  event.waitUntil(limparAntigos().catch(() => {}).then(() => self.clients.claim()));
 });
 
 // ============================================
 // 3. ESTRATÉGIAS DE CACHE
 // ============================================
 
-// Network First - Para HTML (sempre busca a versão mais recente)
-async function networkFirst(request) {
+// Página: sempre a mais recente. A cópia guardada é uma só, sem o endereço com parâmetros (que pode trazer código de convite ou de senha).
+async function paginaDaRede(request, url) {
   try {
-    const networkResponse = await fetch(request);
-
-    if (networkResponse.ok) {
-      const cache = await caches.open(CACHE_DYNAMIC);
-      cache.put(request, networkResponse.clone());
+    const resposta = await fetch(request);
+    if (resposta.ok && ehPagina(url)) {
+      const cache = await caches.open(CACHE_STATIC);
+      cache.put('./index.html', resposta.clone()).catch(() => {});
     }
-
-    return networkResponse;
+    return resposta;
   } catch (error) {
-    const cachedResponse = await caches.match(request);
-    if (cachedResponse) {
-      return cachedResponse;
-    }
-    // Fallback para index.html se for navegação
-    if (request.mode === 'navigate') {
-      return caches.match('./index.html');
-    }
+    const pagina = await caches.match('./index.html');
+    if (pagina) return pagina;
     throw error;
   }
 }
@@ -146,9 +136,9 @@ async function cacheFirst(request, cacheName = CACHE_STATIC) {
   try {
     const networkResponse = await fetch(request);
 
-    if (networkResponse.ok) {
+    if (podeGuardar(networkResponse)) {
       const cache = await caches.open(cacheName);
-      cache.put(request, networkResponse.clone());
+      cache.put(request, networkResponse.clone()).catch(() => {});
     }
 
     return networkResponse;
@@ -164,7 +154,7 @@ async function staleWhileRevalidate(request, cacheName = CACHE_IMAGES) {
 
   const fetchPromise = fetch(request)
     .then(async (networkResponse) => {
-      if (networkResponse.ok) {
+      if (podeGuardar(networkResponse)) {
         try {
           const responseClone = networkResponse.clone();
           const cache = await caches.open(cacheName);
@@ -175,14 +165,14 @@ async function staleWhileRevalidate(request, cacheName = CACHE_IMAGES) {
       }
       return networkResponse;
     })
-    .catch(() => cachedResponse);
+    .catch((e) => { if (cachedResponse) return cachedResponse; throw e; });
 
   return cachedResponse || fetchPromise;
 }
 
-// Network Only - Para APIs sensíveis
-async function networkOnly(request) {
-  return fetch(request);
+// Documentos enviados: sempre da rede. O servidor já mandou guardar por um ano no navegador; aqui essa cópia antiga é ignorada.
+function soDaRede(request) {
+  return fetch(request, { cache: 'no-store' });
 }
 
 // ============================================
@@ -202,53 +192,35 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Dados e documentos de pessoas nunca ficam no aparelho: outra conta no mesmo celular, sem internet, veria os da anterior.
-  // A troca de versão acima apaga o que as versões antigas guardaram.
-  if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/uploads/')) {
-    event.respondWith(networkOnly(request));
+  // Vídeo e áudio pedem o arquivo em partes: o navegador cuida, sem passar por aqui.
+  if (request.destination === 'video' || request.destination === 'audio' || request.headers.has('range')) {
     return;
   }
 
-  // Verifica se deve excluir do cache
-  for (const pattern of CACHE_STRATEGIES.exclude) {
-    if (pattern.test(url.href)) {
-      event.respondWith(networkOnly(request));
-      return;
-    }
-  }
-
-  // Navegação HTML - Network First
+  // Página
   if (request.mode === 'navigate') {
-    event.respondWith(networkFirst(request));
+    event.waitUntil(limparAntigos().catch(() => {}));
+    event.respondWith(paginaDaRede(request, url));
     return;
   }
 
-  // Assets estáticos - Cache First
-  for (const pattern of CACHE_STRATEGIES.static) {
-    if (pattern.test(url.pathname)) {
-      event.respondWith(cacheFirst(request, CACHE_STATIC));
-      return;
-    }
+  // Documento ou foto enviada por uma pessoa
+  if (/^\/uploads\//i.test(url.pathname)) {
+    event.respondWith(soDaRede(request));
+    return;
   }
 
-  // Imagens - Stale While Revalidate
-  for (const pattern of CACHE_STRATEGIES.images) {
-    if (pattern.test(url.pathname)) {
-      event.respondWith(staleWhileRevalidate(request, CACHE_IMAGES));
-      return;
-    }
+  // API e qualquer outro endereço fora da lista: direto na rede, sem cópia no aparelho
+  if (!ehPublico(url)) {
+    return;
   }
 
-  // APIs cacheáveis - Stale While Revalidate
-  for (const pattern of CACHE_STRATEGIES.api) {
-    if (pattern.test(url.href)) {
-      event.respondWith(staleWhileRevalidate(request, CACHE_API));
-      return;
-    }
+  // Imagens e fontes do site - Stale While Revalidate. Demais arquivos do site - Cache First
+  if (IMAGEM.test(url.pathname) || url.pathname === '/manifest.json' || FONTES.includes(url.origin)) {
+    event.respondWith(staleWhileRevalidate(request, CACHE_IMAGES));
+  } else {
+    event.respondWith(cacheFirst(request, CACHE_STATIC));
   }
-
-  // Default - Network First
-  event.respondWith(networkFirst(request));
 });
 
 // ============================================

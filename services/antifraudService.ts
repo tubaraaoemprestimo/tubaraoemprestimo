@@ -736,7 +736,7 @@ export const antifraudService = {
     /**
      * Verifica e valida o dispositivo atual no backend
      */
-    async checkDevice(): Promise<{ allowed: boolean; message?: string }> {
+    async checkDevice(): Promise<{ allowed: boolean; message?: string; semResposta?: boolean }> {
         if (IS_DEMO) return { allowed: true };
         try {
             const fingerprint = await this.collectFingerprint();
@@ -751,6 +751,8 @@ export const antifraudService = {
                 longitude: location?.longitude
             });
 
+            // Sem resposta não é aparelho bloqueado: continua sem liberar, mas diz a verdade.
+            if (typeof error === 'string') return { allowed: false, semResposta: true, message: 'Sem conexão com o servidor. Confira a internet e tente de novo.' };
             if (error) {
                 // Return the error message from backend
                 return { allowed: false, message: (error as any).message || (error as any).error || 'Dispositivo bloqueado' };

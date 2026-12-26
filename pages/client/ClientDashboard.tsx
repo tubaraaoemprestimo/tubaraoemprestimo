@@ -15,6 +15,7 @@ import { Logo } from '../../components/Logo';
 import { referralService } from '../../services/referralService';
 import { locationTrackingService } from '../../services/locationTrackingService';
 import { antifraudService } from '../../services/antifraudService';
+import { conexao } from '../../services/conexao';
 import { MyInvestments } from '../../components/MyInvestments';
 import { TourHelpButton, TourInviteSlot } from '../../components/tour';
 
@@ -90,7 +91,8 @@ const [isHistoryModalOpen, setIsHistoryModalOpen] = useState(false);
     locationTrackingService.captureAndSave().catch(() => { });
 
     // Verificar se dispositivo é permitido (max 2 devices)
-    antifraudService.checkDevice().then(({ allowed, message }) => {
+    antifraudService.checkDevice().then(({ allowed, message, semResposta }) => {
+      if (semResposta) { conexao.falhou('conferência do aparelho'); return; } // cobre a tela com o aviso, sem encerrar a sessão
       if (!allowed) {
         addToast(message || 'Acesso bloqueado: Limite de dispositivos atingido.', 'error');
         setTimeout(() => {

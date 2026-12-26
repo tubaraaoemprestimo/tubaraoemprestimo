@@ -77,6 +77,8 @@ import { ToastProvider } from './components/Toast';
 import { NotificationCenter } from './components/NotificationCenter';
 import { PushPermissionBanner } from './components/PushPermissionBanner';
 import { OfflineStatus } from './components/OfflineStatus';
+import { DadosDaTela, SemConexao } from './components/SemConexao';
+import { memoria } from './services/conexao';
 import {
   LayoutDashboard, FileText, Settings as SettingsIcon, LogOut, Users, Bot, Menu, X,
   UserCog, Home as HomeIcon, PieChart, User as UserIcon, Megaphone, BarChart3,
@@ -171,6 +173,7 @@ const AdminLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   };
   const user = apiService.auth.getUser();
   const [accessChecked, setAccessChecked] = useState(IS_DEMO); // Em DEMO, pula verificação
+  const [semServidor, setSemServidor] = useState(false);
 
   useEffect(() => {
     if (IS_DEMO) return; // Em DEMO, não verifica managed access (não há backend)
@@ -184,24 +187,31 @@ const AdminLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
       }
 
       const hasAccess = await apiService.auth.hasManagedAccess(user.id);
+      if (!active) return; // resposta atrasada de uma tela que já saiu não encerra a sessão atual
+      if (hasAccess === null) { setSemServidor(true); return; }
       if (!hasAccess) {
         await apiService.auth.signOut();
         navigate('/login', { replace: true });
         return;
       }
 
-      if (active) setAccessChecked(true);
+      memoria.usada = true;
+      setAccessChecked(true);
     };
 
-    validateManagedAccess();
+    if (!semServidor) validateManagedAccess();
 
     return () => {
       active = false;
     };
-  }, [user?.id]);
+  }, [user?.id, semServidor]);
 
   if (!user || user.role !== 'ADMIN') {
     return <Navigate to="/login" replace />;
+  }
+
+  if (semServidor) {
+    return <div className="min-h-screen bg-black"><SemConexao onTentar={() => setSemServidor(false)} onSair={async () => { await apiService.auth.signOut(); navigate('/login', { replace: true }); }} /></div>;
   }
 
   if (!accessChecked) {
@@ -352,11 +362,14 @@ const AdminLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
       {/* Main Content */}
       <main data-ui="admin-main" className="flex-1 overflow-y-auto pt-16 md:pt-0">
         <TourInviteSlot />
-        {children}
+        <DadosDaTela key={location.pathname}>{children}</DadosDaTela>
       </main>
     </div>
   );
 };
+
+// Só mostram dados da conta: sem resposta do servidor, o aviso entra no lugar da tela. As demais têm formulário e recebem só a faixa.
+const TELAS_DE_DADOS = ['/client/dashboard', '/client/contracts', '/client/statement', '/client/documents', '/client/profile', '/client/referrals', '/client/partner', '/client/financiamento-celulares'];
 
 const ClientLayout: React.FC<{ children: React.ReactNode; showNav?: boolean; showBottomNav?: boolean }> = ({ children, showNav = true, showBottomNav = false }) => {
   const location = useLocation();
@@ -369,6 +382,7 @@ const ClientLayout: React.FC<{ children: React.ReactNode; showNav?: boolean; sho
 
   const user = apiService.auth.getUser();
   const [accessChecked, setAccessChecked] = useState(IS_DEMO); // Em DEMO, pula verificação
+  const [semServidor, setSemServidor] = useState(false);
 
   useEffect(() => {
     if (IS_DEMO) return; // Em DEMO, não verifica managed access (não há backend)
@@ -382,21 +396,31 @@ const ClientLayout: React.FC<{ children: React.ReactNode; showNav?: boolean; sho
       }
 
       const hasAccess = await apiService.auth.hasManagedAccess(user.id);
+      if (!active) return; // resposta atrasada de uma tela que já saiu não encerra a sessão atual
+      if (hasAccess === null) { setSemServidor(true); return; }
       if (!hasAccess) {
         await apiService.auth.signOut();
         window.location.hash = '#/login';
         return;
       }
 
-      if (active) setAccessChecked(true);
+      memoria.usada = true;
+      setAccessChecked(true);
     };
 
-    validateManagedAccess();
+    if (!semServidor) validateManagedAccess();
 
     return () => {
       active = false;
     };
-  }, [user?.id]);
+  }, [user?.id, semServidor]);
+
+  const soDados = TELAS_DE_DADOS.includes(location.pathname);
+  if (!IS_DEMO && !user && soDados) return <Navigate to="/login" replace />;
+
+  if (semServidor) {
+    return <div className="min-h-screen bg-black"><SemConexao onTentar={() => setSemServidor(false)} onSair={async () => { await apiService.auth.signOut(); window.location.hash = '#/login'; }} /></div>;
+  }
 
   if (!accessChecked) {
     return <div className="min-h-screen bg-black" />;
@@ -474,7 +498,7 @@ const ClientLayout: React.FC<{ children: React.ReactNode; showNav?: boolean; sho
       )}
       {/* Main Content */}
       <main data-ui="client-main" className={`flex-1 ${showNav ? 'md:ml-64' : ''} ${showNav ? 'pt-16 md:pt-0' : ''} ${showBottomNav ? 'pb-20' : ''}`}>
-        {children}
+        <DadosDaTela key={location.pathname} cobrir={soDados}>{children}</DadosDaTela>
       </main>
 
       {/* Bottom Navigation for mobile */}

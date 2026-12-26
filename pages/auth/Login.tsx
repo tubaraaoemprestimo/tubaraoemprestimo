@@ -4,6 +4,7 @@ import { User, Lock, ArrowRight, ShieldCheck, ScanFace, AlertCircle, Smartphone,
 import { Button } from '../../components/Button';
 import { Logo } from '../../components/Logo';
 import { apiService } from '../../services/apiService';
+import { memoria } from '../../services/conexao';
 import { InstallPwaButton } from '../../components/InstallPwaButton';
 import { biometricService } from '../../services/biometricService';
 import { antifraudService } from '../../services/antifraudService';
@@ -79,6 +80,8 @@ export const Login: React.FC = () => {
     // Limpar sessão para fresh login (skip em DEMO)
     if (!IS_DEMO) {
       apiService.auth.signOut();
+      // Saiu de uma conta: imagens e telas dela ainda estão na memória desta página. A próxima pessoa começa com a página limpa.
+      if (memoria.usada) window.location.reload();
     }
   }, [IS_DEMO]);
 

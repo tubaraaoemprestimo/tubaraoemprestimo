@@ -259,6 +259,9 @@ export const apiService = {
             localStorage.removeItem(STORAGE_KEYS.USER);
             localStorage.removeItem(STORAGE_KEYS.SESSION);
             limparOperacao360();
+            // Restos da conta que saiu: nome e valor de comprovante e buscas por cliente. Preferências do aparelho ficam.
+            localStorage.removeItem('tubarao_payment_receipts');
+            try { Object.keys(sessionStorage).filter(k => k.startsWith('tubarao.admin.')).forEach(k => sessionStorage.removeItem(k)); } catch { /* modo privado */ }
             await api.auth.signOut();
             return { error: null };
         },
@@ -271,10 +274,11 @@ export const apiService = {
             return api.auth.getSession();
         },
 
-        async hasManagedAccess(email: string) {
-            const { data } = await api.get(`/auth/managed-access?email=${normalizeEmail(email)}`);
-            if (data) definirCapacidades((data as any).operacao360); // só administrador, e só com a chave ligada no servidor
-            return data ? true : false;
+        /** true: tem acesso. false: não tem. null: o servidor não respondeu — não entra, mas também não é motivo para encerrar a sessão. */
+        async hasManagedAccess(email: string): Promise<boolean | null> {
+            const { data, error } = await api.get(`/auth/managed-access?email=${normalizeEmail(email)}`);
+            if (data) { definirCapacidades((data as any).operacao360); return true; } // só administrador, e só com a chave ligada no servidor
+            return typeof error === 'string' ? null : false;
         }
     },
 

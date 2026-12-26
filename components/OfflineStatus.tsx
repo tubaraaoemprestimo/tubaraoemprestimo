@@ -55,7 +55,7 @@ export const OfflineStatus: React.FC = () => {
                 ) : (
                     <>
                         <WifiOff size={16} />
-                        <span>Você está offline. Algumas funcionalidades podem não funcionar.</span>
+                        <span>Você está sem internet. Saldos, contratos e documentos precisam de conexão.</span>
                         <button
                             onClick={() => window.location.reload()}
                             className="ml-2 p-1 hover:bg-white/20 rounded"
