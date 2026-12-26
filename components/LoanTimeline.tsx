@@ -60,7 +60,7 @@ export const LoanTimeline: React.FC<LoanTimelineProps> = ({ status, date, amount
           </div>
         </div>
         <span className="text-xs text-zinc-500 bg-black/30 px-3 py-1 rounded-full border border-zinc-800">
-          {new Date(date).toLocaleDateString('pt-BR')}
+          {date && !Number.isNaN(Date.parse(date)) ? new Date(date).toLocaleDateString('pt-BR') : 'Data não informada'}
         </span>
       </div>
 

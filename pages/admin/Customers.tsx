@@ -535,7 +535,7 @@ export const Customers: React.FC = () => {
       c.status,
       c.internalScore,
       c.totalDebt,
-      new Date(c.joinedAt).toLocaleDateString()
+      c.joinedAt && !Number.isNaN(new Date(c.joinedAt).getTime()) ? new Date(c.joinedAt).toLocaleDateString() : ''
     ]);
 
     let csvContent = "data:text/csv;charset=utf-8,"
@@ -954,7 +954,7 @@ export const Customers: React.FC = () => {
                       )}
                     </td>
                     <td className="p-4 text-zinc-500 text-sm">
-                      {new Date(cust.joinedAt).toLocaleDateString()}
+                      {cust.joinedAt && !Number.isNaN(new Date(cust.joinedAt).getTime()) ? new Date(cust.joinedAt).toLocaleDateString() : '—'}
                     </td>
                     <td className="p-4 text-right">
                       <div className="flex justify-end gap-2">

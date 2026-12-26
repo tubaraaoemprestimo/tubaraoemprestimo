@@ -20,7 +20,8 @@ const card = 'bg-zinc-900 border border-zinc-800 rounded-xl p-4';
 const btn = 'inline-flex items-center justify-center gap-2 rounded-lg px-4 min-h-[44px] font-semibold disabled:opacity-50';
 const CHOICES = [10, 7, 5, 3, 2, 1];
 
-export function CollectionRulesPanel() {
+/** onRegra: avisa a regra gravada no servidor (não a que está sendo editada). */
+export function CollectionRulesPanel({ onRegra }: { onRegra?: (r: { enabled: boolean; sendHour: number }) => void }) {
   const [rules, setRules] = useState<Rules | null>(null);
   const [templates, setTemplates] = useState<{ triggerEvent: string; channel: string; name: string }[]>([]);
   const [waConnected, setWaConnected] = useState(false);
@@ -33,7 +34,7 @@ export function CollectionRulesPanel() {
 
   const load = async () => {
     const r = await api.get<any>('/collection-automation/rules');
-    if (r.data) { setRules(r.data.rules); setTemplates(r.data.templates); setWaConnected(r.data.whatsappConnected); }
+    if (r.data) { setRules(r.data.rules); onRegra?.(r.data.rules); setTemplates(r.data.templates); setWaConnected(r.data.whatsappConnected); }
     const s = await api.get<any>('/collection-automation/scheduled?days=7');
     if (s.data) setScheduled(s.data.items);
   };

@@ -334,9 +334,9 @@ export const AdvancedKPIs: React.FC = () => {
                     <h3 className="text-lg font-bold text-white mb-6">Funil de Conversão</h3>
                     <div className="space-y-4">
                         {emptyFunnelData.map((item, index) => {
-                            const percentage = (item.value / emptyFunnelData[0].value) * 100;
+                            const percentage = emptyFunnelData[0].value > 0 ? (item.value / emptyFunnelData[0].value) * 100 : 0;
                             const conversionRate = index > 0
-                                ? ((item.value / emptyFunnelData[index - 1].value) * 100).toFixed(0)
+                                ? (emptyFunnelData[index - 1].value > 0 ? (item.value / emptyFunnelData[index - 1].value) * 100 : 0).toFixed(0)
                                 : '100';
 
                             return (
@@ -445,7 +445,7 @@ export const AdvancedKPIs: React.FC = () => {
             < div data-tb-tour="admin.painel.metas" className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6" >
                 <h3 className="text-lg font-bold text-white mb-6 flex items-center gap-2">
                     <Target className="text-[#D4AF37]" size={20} />
-                    Meta vs Realizado - {goals?.goalPeriod || 'Dezembro 2024'}
+                    Meta vs Realizado - {goals?.goalPeriod || 'período não definido'}
                 </h3>
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                     <GoalProgress

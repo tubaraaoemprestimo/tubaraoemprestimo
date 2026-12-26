@@ -34,6 +34,7 @@ export function CollectionAutomationPanel() {
   const [loading, setLoading] = useState(true);
   const [running, setRunning] = useState(false);
   const [lastExecution, setLastExecution] = useState<string | null>(null);
+  const [regra, setRegra] = useState<{ enabled: boolean; sendHour: number } | null>(null); // só para mostrar; quem decide é o servidor
 
   const rules: CollectionRule[] = [
     {
@@ -198,7 +199,7 @@ export function CollectionAutomationPanel() {
   return (
     <div data-ui="module" className="min-h-screen bg-black text-white p-4 md:p-6">
       <div className="max-w-7xl mx-auto">
-        <div className="mb-8"><CollectionRulesPanel /></div>
+        <div className="mb-8"><CollectionRulesPanel onRegra={setRegra} /></div>
         {/* Header */}
         <div className="mb-8">
           <div data-ui="page-heading" className="flex flex-wrap items-center justify-between gap-3 mb-4">
@@ -261,7 +262,7 @@ export function CollectionAutomationPanel() {
                 <Calendar className="w-5 h-5 text-blue-500" />
                 <span className="text-sm text-zinc-400">Próxima Execução</span>
               </div>
-              <p className="text-lg font-bold">Amanhã às 9h</p>
+              <p className="text-lg font-bold">{!regra ? '—' : regra.enabled ? `Todo dia às ${regra.sendHour}h` : 'Desligada'}</p>
             </div>
           </div>
 
@@ -271,7 +272,7 @@ export function CollectionAutomationPanel() {
             <div>
               <p className="font-bold text-blue-400">Execução Automática</p>
               <p className="text-sm text-zinc-400 mt-1">
-                As réguas são executadas automaticamente todos os dias às 9h da manhã (horário de São Paulo).
+                {!regra ? 'A régua roda uma vez por dia, no horário definido acima.' : regra.enabled ? `A régua roda sozinha todos os dias às ${regra.sendHour}h (horário de São Paulo).` : 'A régua automática está desligada: nenhuma mensagem sai sozinha.'}
                 Você pode executar manualmente a qualquer momento usando o botão acima.
               </p>
             </div>
