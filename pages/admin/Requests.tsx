@@ -836,7 +836,7 @@ export const Requests: React.FC = () => {
                         <thead className="bg-zinc-950 text-zinc-400">
                             <tr>
                                 <th className="p-4 w-10">
-                                    <button onClick={handleSelectAll} className="text-zinc-400 hover:text-white">
+                                    <button onClick={handleSelectAll} aria-label="Selecionar todas as solicitações" className="alvo-toque text-zinc-400 hover:text-white">
                                         {selectedIds.length === filteredRequests.length && filteredRequests.length > 0
                                             ? <CheckSquare size={18} className="text-[#D4AF37]" />
                                             : <Square size={18} />
@@ -864,7 +864,7 @@ export const Requests: React.FC = () => {
                                                     req.profileType === 'CLT' ? 'border-l-4 border-l-gray-500' : ''
                                         }`}>
                                         <td className="p-4">
-                                            <button onClick={() => handleToggleSelect(req.id)} className="text-zinc-400 hover:text-[#D4AF37]">
+                                            <button onClick={() => handleToggleSelect(req.id)} aria-label={`Selecionar ${req.clientName}`} aria-pressed={selectedIds.includes(req.id)} className="alvo-toque text-zinc-400 hover:text-[#D4AF37]">
                                                 {selectedIds.includes(req.id)
                                                     ? <CheckSquare size={18} className="text-[#D4AF37]" />
                                                     : <Square size={18} />
@@ -956,7 +956,7 @@ export const Requests: React.FC = () => {
                             {/* Header: Nome + Badge */}
                             <div className="flex items-start justify-between gap-2">
                                 <div className="flex items-start gap-2 flex-1 min-w-0">
-                                    <button onClick={() => handleToggleSelect(req.id)} className="mt-1 text-zinc-400 hover:text-[#D4AF37] flex-shrink-0">
+                                    <button onClick={() => handleToggleSelect(req.id)} aria-label={`Selecionar ${req.clientName}`} aria-pressed={selectedIds.includes(req.id)} className="alvo-toque mt-1 text-zinc-400 hover:text-[#D4AF37] flex-shrink-0">
                                         {selectedIds.includes(req.id)
                                             ? <CheckSquare size={18} className="text-[#D4AF37]" />
                                             : <Square size={18} />

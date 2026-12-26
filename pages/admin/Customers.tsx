@@ -806,7 +806,7 @@ export const Customers: React.FC = () => {
           <p className="p-8 text-center text-zinc-500">Nenhum cliente encontrado.</p>
         ) : (
           <>
-            <label className="flex items-center gap-2 text-sm text-zinc-400 px-1 md:col-span-2">
+            <label className="flex min-h-[44px] items-center gap-2 text-sm text-zinc-400 px-1 md:col-span-2">
               <input type="checkbox" checked={selectedIds.length === filteredCustomers.length} onChange={toggleSelectAll}
                 className="h-5 w-5 rounded bg-zinc-800 border-zinc-700 text-[#D4AF37]" />
               Selecionar todos ({filteredCustomers.length})
@@ -814,8 +814,10 @@ export const Customers: React.FC = () => {
             {visibleCustomers.map(cust => (
               <article key={cust.id} className={`bg-zinc-900 border rounded-2xl p-4 space-y-3 ${selectedIds.includes(cust.id) ? 'border-[#D4AF37]/60' : 'border-zinc-800'}`}>
                 <div className="flex items-start gap-3">
-                  <input type="checkbox" checked={selectedIds.includes(cust.id)} onChange={() => toggleSelectOne(cust.id)}
-                    aria-label={`Selecionar ${cust.name}`} className="mt-1 h-5 w-5 shrink-0 rounded bg-zinc-800 border-zinc-700 text-[#D4AF37]" />
+                  <label className="alvo-toque mt-1 h-5 w-5 shrink-0">
+                    <input type="checkbox" checked={selectedIds.includes(cust.id)} onChange={() => toggleSelectOne(cust.id)}
+                      aria-label={`Selecionar ${cust.name}`} className="block h-5 w-5 rounded bg-zinc-800 border-zinc-700 text-[#D4AF37]" />
+                  </label>
                   <div className="min-w-0 flex-1">
                     <p className="font-bold text-white break-words">{cust.name}</p>
                     <p className="text-xs text-zinc-500 break-all">{cust.cpf} • {formatPhone(cust.phone)}</p>
@@ -877,12 +879,15 @@ export const Customers: React.FC = () => {
             <thead className="bg-zinc-950 text-zinc-400 text-sm uppercase tracking-wider">
               <tr>
                 <th className="p-4 w-10">
-                  <input
-                    type="checkbox"
-                    checked={filteredCustomers.length > 0 && selectedIds.length === filteredCustomers.length}
-                    onChange={toggleSelectAll}
-                    className="rounded bg-zinc-800 border-zinc-700 text-[#D4AF37] focus:ring-[#D4AF37]"
-                  />
+                  <label className="alvo-toque inline-block align-middle">
+                    <input
+                      type="checkbox"
+                      checked={filteredCustomers.length > 0 && selectedIds.length === filteredCustomers.length}
+                      onChange={toggleSelectAll}
+                      aria-label="Selecionar todos os clientes"
+                      className="rounded bg-zinc-800 border-zinc-700 text-[#D4AF37] focus:ring-[#D4AF37]"
+                    />
+                  </label>
                 </th>
                 <th className="p-4">Cliente</th>
                 <th className="p-4">Status</th>
@@ -906,12 +911,15 @@ export const Customers: React.FC = () => {
                 visibleCustomers.map((cust) => (
                   <tr key={cust.id} className={`hover:bg-zinc-800/50 transition-colors group ${selectedIds.includes(cust.id) ? 'bg-zinc-800/30' : ''}`}>
                     <td className="p-4">
-                      <input
-                        type="checkbox"
-                        checked={selectedIds.includes(cust.id)}
-                        onChange={() => toggleSelectOne(cust.id)}
-                        className="rounded bg-zinc-800 border-zinc-700 text-[#D4AF37] focus:ring-[#D4AF37]"
-                      />
+                      <label className="alvo-toque inline-block align-middle">
+                        <input
+                          type="checkbox"
+                          checked={selectedIds.includes(cust.id)}
+                          onChange={() => toggleSelectOne(cust.id)}
+                          aria-label={`Selecionar ${cust.name}`}
+                          className="rounded bg-zinc-800 border-zinc-700 text-[#D4AF37] focus:ring-[#D4AF37]"
+                        />
+                      </label>
                     </td>
                     <td className="p-4 sticky left-0 bg-zinc-900 z-[1]">
                       <div className="font-bold text-white flex items-center gap-2">

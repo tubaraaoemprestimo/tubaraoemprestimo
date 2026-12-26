@@ -737,7 +737,7 @@ export const Contracts: React.FC = () => {
           <button
             key={f.value}
             onClick={() => setModalityFilter(f.value)}
-            className={`px-3 py-1 rounded-full text-xs font-semibold transition-all ${
+            className={`alvo-filtro px-3 py-1 rounded-full text-xs font-semibold transition-all ${
               modalityFilter === f.value
                 ? 'bg-[#D4AF37] text-black shadow-md shadow-yellow-500/20'
                 : 'bg-zinc-900 text-zinc-400 hover:text-white border border-zinc-800 hover:border-zinc-600'

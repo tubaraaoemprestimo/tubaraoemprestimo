@@ -197,11 +197,11 @@ export function WhatsAppInbox() {
             <div className="relative"><Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500" />
               <input value={q} onChange={e => setQ(e.target.value)} placeholder="Buscar nome, telefone ou mensagem" aria-label="Buscar conversas" className="w-full min-h-[44px] rounded-lg border border-zinc-700 bg-black pl-9 pr-3 text-base outline-none focus:border-[#D4AF37]" /></div>
             <div className="flex gap-2">
-              <select aria-label="Número" value={line} onChange={e => setLine(e.target.value)} className="min-h-[36px] flex-1 rounded-lg border border-zinc-700 bg-black px-2 text-sm">{LINES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
-              <select aria-label="Etiqueta" value={tag} onChange={e => setTag(e.target.value)} className="min-h-[36px] flex-1 rounded-lg border border-zinc-700 bg-black px-2 text-sm"><option value="">Todas as etiquetas</option>{tags.map(t => <option key={t.id} value={t.id}>{t.name} ({t.count || 0})</option>)}</select>
+              <select aria-label="Número" value={line} onChange={e => setLine(e.target.value)} className="alvo-filtro flex-1 rounded-lg border border-zinc-700 bg-black px-2 text-sm">{LINES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
+              <select aria-label="Etiqueta" value={tag} onChange={e => setTag(e.target.value)} className="alvo-filtro flex-1 rounded-lg border border-zinc-700 bg-black px-2 text-sm"><option value="">Todas as etiquetas</option>{tags.map(t => <option key={t.id} value={t.id}>{t.name} ({t.count || 0})</option>)}</select>
             </div>
             <div className="flex gap-1 overflow-x-auto pb-1" role="tablist">
-              {[...FILTERS, ...(caps.whatsapp ? FILTROS_360.filter(f => caps[f[2]]) : [])].map(([k, l]) => <button key={k} role="tab" aria-selected={filter === k} onClick={() => setFilter(k)} className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold ${filter === k ? 'bg-[#D4AF37] text-black' : 'bg-zinc-800 text-zinc-300'}`}>{l}{k === 'waiting' && dash?.waiting ? ` (${dash.waiting})` : ''}{k === 'unread' && dash?.unread ? ` (${dash.unread})` : ''}</button>)}
+              {[...FILTERS, ...(caps.whatsapp ? FILTROS_360.filter(f => caps[f[2]]) : [])].map(([k, l]) => <button key={k} role="tab" aria-selected={filter === k} onClick={() => setFilter(k)} className={`alvo-filtro shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold ${filter === k ? 'bg-[#D4AF37] text-black' : 'bg-zinc-800 text-zinc-300'}`}>{l}{k === 'waiting' && dash?.waiting ? ` (${dash.waiting})` : ''}{k === 'unread' && dash?.unread ? ` (${dash.unread})` : ''}</button>)}
             </div>
           </div>
           <ul ref={listaRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain">

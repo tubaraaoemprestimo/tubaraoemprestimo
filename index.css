@@ -43,6 +43,30 @@ body {
   padding-top: max(1rem, calc(env(safe-area-inset-top, 0px) + 1rem));
 }
 
+/* Área de toque de 44 px em volta de um controle pequeno, sem mudar o desenho nem o espaço que ele ocupa. */
+.alvo-toque {
+  position: relative;
+}
+.alvo-toque::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: max(100%, 44px);
+  height: max(100%, 44px);
+  transform: translate(-50%, -50%);
+}
+/* Filtros em linha: 44 px no toque; no computador com mouse, mais baixos para não perder densidade. */
+.alvo-filtro {
+  min-height: 44px;
+  min-width: 44px;
+}
+@media (min-width: 1024px) and (pointer: fine) {
+  .alvo-filtro {
+    min-height: 36px;
+  }
+}
+
 /* Custom scrollbar */
 ::-webkit-scrollbar {
   width: 6px;
