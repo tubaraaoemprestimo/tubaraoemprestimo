@@ -6,7 +6,8 @@ import axios from 'axios';
 
 const router = Router();
 
-const INFOSEEK_API_KEY = 'sk_prod_2de8b4cfd0dd8d3c6f575750759b9160bf13dc4806bc85d8a697421dd0e2d4ec';
+const INFOSEEK_API_KEY = process.env.INFOSEEK_API_KEY;
+if (!INFOSEEK_API_KEY) throw new Error('Defina INFOSEEK_API_KEY no servidor');
 const INFOSEEK_BASE_URL = 'https://api.infoseekdata.com.br/api';
 
 // POST /api/infoseek - Proxy para InfoSeek API

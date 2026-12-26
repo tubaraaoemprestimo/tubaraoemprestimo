@@ -274,7 +274,7 @@ EVOLUTION_API_KEY=sua_chave_aqui
 EVOLUTION_INSTANCE=tubarao-instance
 
 # Database (já existente)
-DATABASE_URL=postgresql://postgres:tubarao123@localhost:5432/tubarao_db
+DATABASE_URL=postgresql://postgres:<senha guardada só no servidor>@localhost:5432/tubarao_db
 ```
 
 ---
@@ -404,7 +404,7 @@ pm2 logs tubarao-backend --lines 100
 
 **Banco de dados**:
 ```bash
-PGPASSWORD=tubarao123 psql -h localhost -U postgres -d tubarao_db
+PGPASSWORD="${POSTGRES_PASSWORD:?defina no servidor}" psql -h localhost -U postgres -d tubarao_db
 ```
 
 ---

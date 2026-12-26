@@ -34,7 +34,7 @@ O sistema TrackFlow está **100% implementado** com:
 4. Erros também são salvos no histórico
 ```
 
-**Token:** `46e3cab6883b9755ce85aed22086f74b182c38415e47f6bd18b28f788f2f914f`
+**Token:** `<guardado só no servidor>`
 
 ---
 

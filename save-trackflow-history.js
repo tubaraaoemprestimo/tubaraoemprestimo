@@ -1,8 +1,9 @@
 const { PrismaClient } = require('@prisma/client');
 const axios = require('axios');
-const prisma = new PrismaClient();
 
-const TRACKFLOW_TOKEN = '46e3cab6883b9755ce85aed22086f74b182c38415e47f6bd18b28f788f2f914f';
+const { TRACKFLOW_API_TOKEN: TRACKFLOW_TOKEN, ADMIN_USER_ID } = process.env, phones = process.argv.slice(2);
+if (!TRACKFLOW_TOKEN || !ADMIN_USER_ID || !phones.length) { console.error('Defina TRACKFLOW_API_TOKEN e ADMIN_USER_ID e passe os telefones: node save-trackflow-history.js <telefone>...'); process.exit(1); }
+const prisma = new PrismaClient();
 const TRACKFLOW_BASE_URL = 'https://apis.trackflow.services/api';
 
 async function queryAndSave(phone) {
@@ -28,7 +29,7 @@ async function queryAndSave(phone) {
         queryParams: { telefone: phone },
         response: response.data,
         success: true,
-        userId: '6dea1e7f-2d7e-46cf-85d4-5bc788502764' // Admin user ID
+        userId: ADMIN_USER_ID
       }
     });
 
@@ -48,7 +49,7 @@ async function queryAndSave(phone) {
         response: { error: error.message },
         success: false,
         errorMsg: error.message,
-        userId: '6dea1e7f-2d7e-46cf-85d4-5bc788502764' // Admin user ID
+        userId: ADMIN_USER_ID
       }
     });
 
@@ -57,8 +58,6 @@ async function queryAndSave(phone) {
 }
 
 async function main() {
-  const phones = ['11972258709', '11960304395'];
-
   for (const phone of phones) {
     await queryAndSave(phone);
     await new Promise(resolve => setTimeout(resolve, 2000)); // 2s delay entre consultas

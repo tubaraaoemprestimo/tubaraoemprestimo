@@ -105,7 +105,7 @@ Exit code 28 (timeout)
 
 ## Configuração Atual
 
-**Token**: `46e3cab6883b9755ce85aed22086f74b182c38415e47f6bd18b28f788f2f914f`
+**Token**: `<guardado só no servidor>`
 **Endpoint**: `https://apis.trackflow.services/api/cpf?cpf={cpf}&token={token}`
 **Timeout Backend**: 30000ms (30s)
 **Timeout Frontend**: Padrão axios

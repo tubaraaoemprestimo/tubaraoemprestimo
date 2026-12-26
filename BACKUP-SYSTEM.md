@@ -51,7 +51,7 @@ ssh -i ssh-key-2026-02-12.key ubuntu@150.230.226.76
 ls -lh ~/backups/
 
 # 2. Restaurar (substitua a data)
-gunzip -c ~/backups/tubarao_db_20260311_030420.sql.gz | PGPASSWORD=tubarao123 psql -U postgres -h localhost tubarao_db
+gunzip -c ~/backups/tubarao_db_20260311_030420.sql.gz | PGPASSWORD="${POSTGRES_PASSWORD:?defina no servidor}" psql -U postgres -h localhost tubarao_db
 
 # 3. Reiniciar backend
 pm2 restart tubarao-backend

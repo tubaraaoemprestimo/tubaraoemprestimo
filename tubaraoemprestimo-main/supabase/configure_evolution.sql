@@ -7,7 +7,7 @@
 UPDATE whatsapp_config
 SET 
     api_url = 'https://api.tubaraoemprestimo.com.br',
-    api_key = 'B8959800-F546-407C-99E8-C40306E747F5',
+    api_key = current_setting('app.evolution_api_key'), -- sem padrão: para com erro se não houver SET app.evolution_api_key na mesma sessão
     instance_name = 'tubarao',
     is_connected = false,
     updated_at = NOW()

@@ -1,0 +1,114 @@
+{
+  "DEMO-VERCEL/index-20260316-181644.html": {
+    "quantidade": 2,
+    "motivo": "conta fictícia de demonstração"
+  },
+  "DEMO-VERCEL/index-backup.html": {
+    "quantidade": 2,
+    "motivo": "conta fictícia de demonstração"
+  },
+  "DEMO-VERCEL/index.backup.html": {
+    "quantidade": 2,
+    "motivo": "conta fictícia de demonstração"
+  },
+  "DEMO-VERCEL/index.html": {
+    "quantidade": 2,
+    "motivo": "conta fictícia de demonstração"
+  },
+  "backend.tar.gz": {
+    "quantidade": 1,
+    "motivo": "pacote antigo; nenhum dos valores conhecidos está dentro"
+  },
+  "backend/prisma/migrations/add_comment_ratings.sql": {
+    "quantidade": 1,
+    "motivo": "estrutura ou migração antiga: não pode mudar nesta tarefa"
+  },
+  "backend/prisma/migrations/add_quiz_responses_and_comments.sql": {
+    "quantidade": 1,
+    "motivo": "estrutura ou migração antiga: não pode mudar nesta tarefa"
+  },
+  "backend/scripts/e2e-clientes-legados.ts": {
+    "quantidade": 3,
+    "motivo": "senha de teste em banco descartável"
+  },
+  "backend/src/routes/trackflow.ts": {
+    "quantidade": 1,
+    "motivo": "sai no commit que exige configuração (seguranca/r2-exige-config)"
+  },
+  "backup-tubarao.sh": {
+    "quantidade": 1,
+    "motivo": "sai no commit que exige configuração (seguranca/r2-exige-config)"
+  },
+  "deploy/docker-compose.db.yml": {
+    "quantidade": 1,
+    "motivo": "sai no commit que exige configuração (seguranca/r2-exige-config)"
+  },
+  "deploy/evolution-api/docker-compose.yml": {
+    "quantidade": 3,
+    "motivo": "sai no commit que exige configuração (seguranca/r2-exige-config)"
+  },
+  "dist-demo/assets/index-4Ju6SZoi.js": {
+    "quantidade": 1,
+    "motivo": "configuração pública do Firebase; conferir restrições da chave no painel"
+  },
+  "dist-demo/firebase-messaging-sw.js": {
+    "quantidade": 1,
+    "motivo": "configuração pública do Firebase; conferir restrições da chave no painel"
+  },
+  "dist.tar.gz": {
+    "quantidade": 1,
+    "motivo": "pacote antigo; nenhum dos valores conhecidos está dentro"
+  },
+  "prisma/schema.prisma": {
+    "quantidade": 1,
+    "motivo": "estrutura ou migração antiga: não pode mudar nesta tarefa"
+  },
+  "prisma/seed.ts": {
+    "quantidade": 2,
+    "motivo": "conta fictícia de demonstração"
+  },
+  "public/firebase-messaging-sw.js": {
+    "quantidade": 1,
+    "motivo": "configuração pública do Firebase; conferir restrições da chave no painel"
+  },
+  "services/firebasePushService.ts": {
+    "quantidade": 1,
+    "motivo": "configuração pública do Firebase; conferir restrições da chave no painel"
+  },
+  "tubaraoemprestimo-main/backend/prisma/schema.prisma": {
+    "quantidade": 1,
+    "motivo": "estrutura ou migração antiga: não pode mudar nesta tarefa"
+  },
+  "tubaraoemprestimo-main/deploy/docker-compose.db.yml": {
+    "quantidade": 1,
+    "motivo": "sai no commit que exige configuração (seguranca/r2-exige-config)"
+  },
+  "tubaraoemprestimo-main/deploy/evolution-api/docker-compose.yml": {
+    "quantidade": 3,
+    "motivo": "sai no commit que exige configuração (seguranca/r2-exige-config)"
+  },
+  "tubaraoemprestimo-main/pages/auth/Login.tsx": {
+    "quantidade": 1,
+    "motivo": "conta fictícia de demonstração"
+  },
+  "tubaraoemprestimo-main/prisma/seed.ts": {
+    "quantidade": 2,
+    "motivo": "conta fictícia de demonstração"
+  },
+  "tubaraoemprestimo-main/public/firebase-messaging-sw.js": {
+    "quantidade": 1,
+    "motivo": "configuração pública do Firebase; conferir restrições da chave no painel"
+  },
+  "tubaraoemprestimo-main/services/firebasePushService.ts": {
+    "quantidade": 1,
+    "motivo": "configuração pública do Firebase; conferir restrições da chave no painel"
+  },
+  "tubaraoemprestimo-main/vcards_20260131_134801.vcf": {
+    "quantidade": 1,
+    "motivo": "agenda com contatos de pessoas: decisão do responsável"
+  },
+  "vcards_20260131_134801.vcf": {
+    "quantidade": 1,
+    "motivo": "agenda com contatos de pessoas: decisão do responsável"
+  }
+}

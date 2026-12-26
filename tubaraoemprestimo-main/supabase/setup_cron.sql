@@ -25,7 +25,7 @@ SELECT cron.schedule(
     SELECT
         net.http_post(
             url:='https://cwhiujeragsethxjekkb.supabase.co/functions/v1/auto-notifications',
-            headers:='{"Content-Type": "application/json", "Authorization": "Bearer sb_secret_T2i1wRT0CkjMs0Ow6jh7IQ_4U7Hj5hx"}'::jsonb,
+            headers:=jsonb_build_object('Content-Type', 'application/json', 'Authorization', 'Bearer ' || current_setting('app.supabase_function_key')),
             body:='{}'::jsonb
         ) as request_id;
     $$
@@ -55,7 +55,7 @@ SELECT cron.schedule(
     SELECT
         net.http_post(
             url:='https://cwhiujeragsethxjekkb.supabase.co/functions/v1/post-status',
-            headers:='{"Content-Type": "application/json", "Authorization": "Bearer sb_secret_T2i1wRT0CkjMs0Ow6jh7IQ_4U7Hj5hx"}'::jsonb,
+            headers:=jsonb_build_object('Content-Type', 'application/json', 'Authorization', 'Bearer ' || current_setting('app.supabase_function_key')),
             body:='{}'::jsonb
         ) as request_id;
     $$

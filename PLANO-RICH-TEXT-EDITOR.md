@@ -96,7 +96,7 @@ COMMENT ON COLUMN lessons.attachments IS 'Array de objetos {name, url, type, siz
 ```bash
 ssh -i ssh-key-2026-02-12.key ubuntu@150.230.226.76
 cd /home/ubuntu/backend/backend
-PGPASSWORD='tubarao123' psql -h localhost -U postgres -d tubarao_db -f migrations/add_lesson_rich_content.sql
+PGPASSWORD="${POSTGRES_PASSWORD:?defina no servidor}" psql -h localhost -U postgres -d tubarao_db -f migrations/add_lesson_rich_content.sql
 ```
 
 ---
@@ -473,10 +473,10 @@ mkdir -p migrations
 # Executar no servidor
 ssh -i ../ssh-key-2026-02-12.key ubuntu@150.230.226.76
 cd /home/ubuntu/backend/backend
-PGPASSWORD='tubarao123' psql -h localhost -U postgres -d tubarao_db -f migrations/add_lesson_rich_content.sql
+PGPASSWORD="${POSTGRES_PASSWORD:?defina no servidor}" psql -h localhost -U postgres -d tubarao_db -f migrations/add_lesson_rich_content.sql
 
 # Verificar
-PGPASSWORD='tubarao123' psql -h localhost -U postgres -d tubarao_db -c "\d lessons"
+PGPASSWORD="${POSTGRES_PASSWORD:?defina no servidor}" psql -h localhost -U postgres -d tubarao_db -c "\d lessons"
 ```
 
 ### 2️⃣ FASE 2 — Backend (10 min)
