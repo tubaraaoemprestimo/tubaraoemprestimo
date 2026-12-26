@@ -101,6 +101,9 @@ app.use('/api/sign', signRouter);
 app.use(express.json({ limit: '200mb' }));
 app.use(express.urlencoded({ extended: true, limit: '200mb' }));
 
+// Dado de conta não fica guardado no navegador nem no caminho até ele. Rota que precisar de outra política define a sua.
+app.use(['/api', '/uploads'], (_req, res, next) => { res.setHeader('Cache-Control', 'private, no-store'); next(); });
+
 // Static files (uploads) — detecta MIME type pelo conteúdo do arquivo
 app.get('/uploads/:date/:filename', (req, res) => {
     const filePath = path.join(__dirname, '..', 'uploads', req.params.date, req.params.filename);
@@ -121,10 +124,9 @@ app.get('/uploads/:date/:filename', (req, res) => {
     else if (magic[0] === 0x1A && magic[1] === 0x45 && magic[2] === 0xDF && magic[3] === 0xA3) contentType = 'video/webm';
     else if (magic[0] === 0x25 && magic[1] === 0x50 && magic[2] === 0x44 && magic[3] === 0x46) contentType = 'application/pdf';
     res.setHeader('Content-Type', contentType);
-    res.setHeader('Cache-Control', 'public, max-age=31536000');
     res.sendFile(filePath);
 });
-app.use('/uploads', express.static(path.join(__dirname, '..', 'uploads')));
+app.use('/uploads', express.static(path.join(__dirname, '..', 'uploads'), { cacheControl: false }));
 
 // ============= ROUTES =============
 

@@ -1,13 +1,24 @@
 import axios, { AxiosInstance, AxiosRequestConfig } from 'axios';
 import { getApiBaseUrl } from './runtimeConfig';
+import { conexao } from './conexao';
 
 // URL da API (dev ou prod)
 const API_URL = getApiBaseUrl();
+
+/** Dono do token, só para saber se ainda é a mesma conta. Quem confere o token é o servidor. */
+const donoDe = (token?: string | null): string | null => {
+    try { return JSON.parse(atob(String(token).split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).id || null; } catch { return null; }
+};
+const guardada = (): { accessToken?: string; refreshToken?: string } | null => { try { return JSON.parse(localStorage.getItem('tubarao_auth') || 'null'); } catch { return null; } };
+const consulta = (c: any) => `${c?.url} ${JSON.stringify(c?.params || '')}`;
 
 class ApiClient {
     private client: AxiosInstance;
     private token: string | null = null;
     private refreshToken: string | null = null;
+    /** Muda a cada entrada e saída. Resposta atrasada de uma conta não mexe na sessão da outra. */
+    private sessao = 0;
+    private renovacao: Promise<{ accessToken: string; refreshToken: string }> | null = null;
 
     constructor() {
         this.client = axios.create({
@@ -26,24 +37,39 @@ class ApiClient {
             this.client.defaults.headers.Authorization = `Bearer ${accessToken}`;
         }
 
+        this.client.interceptors.request.use(config => { (config as any)._sessao ??= this.sessao; return config; });
+
+        // Outra aba saiu ou entrou com outra conta, ou o navegador devolveu a página guardada ao voltar: recomeça, sem os dados da anterior na tela.
+        window.addEventListener('storage', e => { if (e.key === 'tubarao_auth' || e.key === null) this.conferirConta(); });
+        window.addEventListener('pageshow', e => { if (e.persisted) this.conferirConta(); });
+
         // Interceptor para refresh token
         this.client.interceptors.response.use(
-            (response) => response,
+            (response) => { if (response.config.method === 'get') conexao.respondeu(consulta(response.config)); return response; },
             async (error) => {
                 const originalRequest = error.config;
+                if (originalRequest?.method === 'get' && !axios.isCancel(error)) {
+                    if (error.response) conexao.respondeu(consulta(originalRequest)); else conexao.falhou(consulta(originalRequest));
+                }
+                const outraConta = () => originalRequest._sessao !== this.sessao || !this.mesmaConta();
 
                 // Se erro 401 e não tentou refresh ainda
-                if (error.response?.status === 401 && !originalRequest._retry && this.refreshToken) {
+                if (error.response?.status === 401 && !originalRequest._retry && this.refreshToken && !outraConta()) {
                     originalRequest._retry = true;
                     try {
-                        const { data } = await axios.post(`${API_URL}/auth/refresh`, {
+                        this.renovacao ??= axios.post(`${API_URL}/auth/refresh`, {
                             refreshToken: this.refreshToken
-                        });
+                        }).then(r => r.data).finally(() => { this.renovacao = null; });
+                        const data = await this.renovacao;
+                        if (outraConta()) return Promise.reject(error);
 
-                        this.setSession(data.accessToken, data.refreshToken);
+                        this.guardar(data.accessToken, data.refreshToken);
                         originalRequest.headers.Authorization = `Bearer ${data.accessToken}`;
                         return this.client(originalRequest);
-                    } catch (refreshError) {
+                    } catch (refreshError: any) {
+                        if (outraConta()) return Promise.reject(error);
+                        // Sem internet não é sessão vencida: não expulsa a pessoa nem mostra dado.
+                        if (!refreshError.response) { conexao.falhou(consulta(originalRequest)); return Promise.reject(refreshError); }
                         // Refresh falhou -> Logout
                         this.clearSession();
                         window.location.href = '/login';
@@ -55,8 +81,27 @@ class ApiClient {
         );
     }
 
+    /** A conta desta aba ainda é a que está guardada no aparelho? */
+    private mesmaConta() {
+        const g = guardada();
+        return !!g && donoDe(g.accessToken) === donoDe(this.token);
+    }
+
+    private conferirConta() {
+        if (!this.token) return;
+        if (!this.mesmaConta()) { window.location.reload(); return; }
+        const g = guardada()!; // a outra aba só renovou a mesma sessão
+        this.token = g.accessToken!; this.refreshToken = g.refreshToken!;
+        this.client.defaults.headers.Authorization = `Bearer ${this.token}`;
+    }
+
     // Gerenciamento de Sessão
     setSession(accessToken: string, refreshToken: string) {
+        this.sessao++; this.renovacao = null;
+        this.guardar(accessToken, refreshToken);
+    }
+
+    private guardar(accessToken: string, refreshToken: string) {
         this.token = accessToken;
         this.refreshToken = refreshToken;
         this.client.defaults.headers.Authorization = `Bearer ${accessToken}`;
@@ -64,6 +109,7 @@ class ApiClient {
     }
 
     clearSession() {
+        this.sessao++; this.renovacao = null;
         this.token = null;
         this.refreshToken = null;
         delete this.client.defaults.headers.Authorization;
