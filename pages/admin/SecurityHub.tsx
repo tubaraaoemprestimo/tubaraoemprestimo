@@ -54,7 +54,7 @@ export const SecurityHub: React.FC = () => {
 
     // Users
     const [users, setUsers] = useState<UserAccess[]>([]);
-    const [biometricCountByUser, setBiometricCountByUser] = useState<Record<string, number>>({});
+    const [biometricCountByUser, setBiometricCountByUser] = useState<Record<string, number> | null>(null); // null: não consultado
     const [customerByEmail, setCustomerByEmail] = useState<Record<string, boolean>>({});
     const [requestCountByEmail, setRequestCountByEmail] = useState<Record<string, number>>({});
     const [isUserModalOpen, setIsUserModalOpen] = useState(false);
@@ -95,7 +95,7 @@ export const SecurityHub: React.FC = () => {
 
             // Mapa de biometria por usuário (WebAuthn) via API
             const { data: biometricMap } = await api.get('/finance/biometrics');
-            setBiometricCountByUser(biometricMap || {});
+            setBiometricCountByUser(biometricMap as Record<string, number> | null);
 
             // Mapa de customers por email via API
             const { data: customersMap } = await api.get('/finance/customers-map');
@@ -535,8 +535,8 @@ export const SecurityHub: React.FC = () => {
                                     </div>
                                     <div className="bg-black/60 border border-zinc-800 rounded-lg p-2">
                                         <p className="text-[10px] text-zinc-500">Biometria</p>
-                                        <p className={`text-xs font-bold ${(biometricCountByUser[user.id] || 0) > 0 ? 'text-green-400' : 'text-zinc-500'}`}>
-                                            {(biometricCountByUser[user.id] || 0) > 0 ? `${biometricCountByUser[user.id]} ativa` : 'Sem cadastro'}
+                                        <p className={`text-xs font-bold ${(biometricCountByUser?.[user.id] || 0) > 0 ? 'text-green-400' : 'text-zinc-500'}`}>
+                                            {!biometricCountByUser ? 'Não consultado' : (biometricCountByUser[user.id] || 0) > 0 ? `${biometricCountByUser[user.id]} ativa` : 'Sem cadastro'}
                                         </p>
                                     </div>
                                 </div>

@@ -11,6 +11,7 @@ import { conversasPorFiltro } from '../services/operacao360/central';
 import { configurePilot, connectPilot, guardNormal, readPilot, sendPilot, pilotOverview, recordEvidence, revertAllPilots } from '../services/inboxPilot';
 import { PilotError } from '../services/pilotDto';
 
+import { tabelaAusente } from '../utils/tabelaAusente';
 function pilotFailure(res: Response,e: unknown) {
     if (e instanceof PilotError) { res.status(e.status).json({error:e.message}); return; }
     res.status(503).json({error:'Operação indisponível. Consulte o histórico antes de tentar novamente.'});
@@ -68,7 +69,11 @@ inboxRouter.param('id', async (req, res, next, id) => {
 const pilotAudit = (req: Request,action: string,details: object) => prisma.auditLog.create({ data: { userId: req.user!.id, userName: req.user!.name, action, entity: 'WA_PILOT', entityId: 'tubarao-tecnico-v2', details: JSON.stringify(details) } }).catch(() => {});
 inboxRouter.get('/pilot-admin', async (_req,res) => {
     res.set('Cache-Control','no-store');
-    try { res.json(await pilotOverview()); } catch (e) { pilotFailure(res,e); }
+    try { res.json(await pilotOverview()); } catch (e) {
+        // "Não configurado" só com a causa comprovada: as tabelas do piloto não existem neste servidor. O resto continua indisponível.
+        if (tabelaAusente(e)) { res.status(503).json({ error: 'Piloto técnico não configurado neste servidor.', code: 'PILOTO_NAO_CONFIGURADO' }); return; }
+        pilotFailure(res,e);
+    }
 });
 inboxRouter.post('/pilot-admin/evidence', async (req,res) => {
     try { const r = await recordEvidence(req.user!.id,req.body); void pilotAudit(req,'WA_PILOT_EVIDENCE',{capability:req.body?.capability,client:req.body?.client,result:req.body?.result}); res.json(r); }

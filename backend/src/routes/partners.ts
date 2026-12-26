@@ -879,17 +879,17 @@ partnersRouter.get('/:id/stats', async (req: Request, res: Response) => {
     // Obter estatísticas do parceiro
     const stats = await prisma.$queryRaw`
       SELECT
-        COUNT(CASE WHEN lr.status = 'APPROVED' THEN 1 END) as approved_loans,
-        COUNT(CASE WHEN lr.status = 'PENDING' THEN 1 END) as pending_loans,
-        COUNT(CASE WHEN lr.status = 'REJECTED' THEN 1 END) as rejected_loans,
+        COUNT(CASE WHEN lr.status = 'APPROVED' THEN 1 END)::int as approved_loans,
+        COUNT(CASE WHEN lr.status = 'PENDING' THEN 1 END)::int as pending_loans,
+        COUNT(CASE WHEN lr.status = 'REJECTED' THEN 1 END)::int as rejected_loans,
         COALESCE(SUM(CASE WHEN lr.status = 'APPROVED' THEN lr.amount END), 0) as total_loan_volume,
-        COALESCE(SUM(pc.commissionAmount), 0) as total_commissions,
-        COALESCE(AVG(pc.commissionAmount), 0) as average_commission,
-        COUNT(DISTINCT c.id) as unique_customers
+        COALESCE(SUM(pc.commission_amount), 0) as total_commissions,
+        COALESCE(AVG(pc.commission_amount), 0) as average_commission,
+        COUNT(DISTINCT c.id)::int as unique_customers
       FROM "users" u
-      LEFT JOIN "loan_requests" lr ON u.id = lr."partnerId"
-      LEFT JOIN "customers" c ON lr."customerId" = c.id
-      LEFT JOIN "partner_commissions" pc ON lr.id = pc."loanRequestId"
+      LEFT JOIN "loan_requests" lr ON u.id = lr.partner_id
+      LEFT JOIN "customers" c ON lr.customer_id = c.id
+      LEFT JOIN "partner_commissions" pc ON lr.id = pc.loan_request_id
       WHERE u.id = ${id}
     ` as any;
 

@@ -356,7 +356,7 @@ financeRouter.get('/risk-logs', requireAdmin, async (req: Request, res: Response
 // GET /api/finance/biometrics - Listar contagem de biometrias por user
 financeRouter.get('/biometrics', requireAdmin, async (_req: Request, res: Response) => {
     try {
-        const creds = await prisma.webauthnCredential.findMany({
+        const creds: { userId: string }[] = await prisma.webAuthnCredential.findMany({
             select: { userId: true }
         });
         const countMap: Record<string, number> = {};

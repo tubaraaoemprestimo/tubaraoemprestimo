@@ -1,9 +1,13 @@
 import { Router } from 'express';
 import { PrismaClient } from '@prisma/client';
 import { authenticate, requireAdmin } from '../middleware/auth';
+import { tabelaAusente } from '../utils/tabelaAusente';
 
 const router = Router();
 const prisma = new PrismaClient();
+
+/** O fluxo antigo nunca teve a tabela criada. Diz isso em vez de erro interno ou lista vazia, que pareceria "nenhum pedido". */
+const fluxoSubstituido = { error: 'Este cadastro foi substituído por Clientes Antigos.', code: 'FLUXO_SUBSTITUIDO', novoCaminho: '/admin/legacy-clients' };
 
 /**
  * POST /api/returning-clients/contact
@@ -202,6 +206,7 @@ router.get('/', authenticate, requireAdmin, async (req, res) => {
 
     res.json({ migrations });
   } catch (error: any) {
+    if (tabelaAusente(error)) { res.status(410).json(fluxoSubstituido); return; }
     console.error('[ReturningClients] Erro ao listar:', error);
     res.status(500).json({ error: 'Erro ao listar solicitações' });
   }
@@ -233,6 +238,7 @@ router.get('/:id', authenticate, requireAdmin, async (req, res) => {
 
     res.json({ migration: (migration as any[])[0] });
   } catch (error: any) {
+    if (tabelaAusente(error)) { res.status(410).json(fluxoSubstituido); return; }
     console.error('[ReturningClients] Erro ao buscar:', error);
     res.status(500).json({ error: 'Erro ao buscar solicitação' });
   }

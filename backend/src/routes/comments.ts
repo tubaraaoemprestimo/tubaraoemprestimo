@@ -236,17 +236,6 @@ commentsRouter.get('/pending', requireAuth, async (req: Request, res: Response) 
             name: true,
             avatarUrl: true
           }
-        },
-        lesson: {
-          select: {
-            id: true,
-            title: true,
-            module: {
-              select: {
-                title: true
-              }
-            }
-          }
         }
       },
       orderBy: {
@@ -255,7 +244,12 @@ commentsRouter.get('/pending', requireAuth, async (req: Request, res: Response) 
       take: 50
     });
 
-    res.json(pendingComments);
+    // O comentário guarda só o número da aula, sem ligação no banco: o título vem de uma segunda leitura.
+    const aulas = await prisma.lesson.findMany({
+      where: { id: { in: [...new Set<string>(pendingComments.map((c: any) => c.lessonId))] } },
+      select: { id: true, title: true, module: { select: { title: true } } }
+    });
+    res.json(pendingComments.map((c: any) => ({ ...c, lesson: aulas.find((a: any) => a.id === c.lessonId) || null })));
 
   } catch (error) {
     console.error('Erro ao listar comentários pendentes:', error);
