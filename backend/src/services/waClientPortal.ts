@@ -3,6 +3,7 @@ import { supplementalUpload } from './supplementalReview';
 import { randomBytes } from 'node:crypto';
 import { saveBufferToStorage } from './storageService';
 import { APP_URL } from './waHelp';
+import { chaveDe, leituraPrivada, linkDoContrato } from './documentosPrivados';
 import type { BotEvent, Button, Card } from './waCard';
 
 /**
@@ -396,7 +397,7 @@ export async function portalStatementAndDocs(owner: VerifiedOwner, s: any, db: a
     const docLines: string[] = [];
     for (const c of reqContracts) {
         if (typeof c.contractPdfUrl === 'string' && /^https:\/\//i.test(c.contractPdfUrl)) {
-            docLines.push(`• Contrato (${dt(c.createdAt)}): ${c.contractPdfUrl}`);
+            docLines.push(`• Contrato (${dt(c.createdAt)}): ${leituraPrivada() && chaveDe(c.contractPdfUrl) ? linkDoContrato(c.id) : c.contractPdfUrl}`);
         }
     }
     for (const d of (genDocs as any[])) {

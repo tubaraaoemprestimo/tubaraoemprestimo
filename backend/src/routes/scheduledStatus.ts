@@ -5,6 +5,7 @@ const router = Router();
 // Status agendado é só do admin (antes: qualquer cliente logado criava/apagava; /ready-to-post era público).
 router.use(authenticate, requireAdmin);
 import { prisma } from '../services/prisma';
+import { bytesDe, chaveDe, leituraPrivada, publicar } from '../services/documentosPrivados';
 
 // Função para gerar legenda com IA usando a imagem
 async function generateCaptionFromImage(imageUrl: string): Promise<string> {
@@ -35,7 +36,8 @@ async function generateCaptionFromImage(imageUrl: string): Promise<string> {
 
     Retorne apenas a legenda, sem explicações adicionais.`;
 
-    const arrayBuffer = await fetch(imageUrl).then(r => r.arrayBuffer());
+    const chave = leituraPrivada() ? chaveDe(imageUrl) : null, nosso = chave ? await bytesDe(chave) : null;
+    const arrayBuffer = nosso ? nosso.dados : await fetch(imageUrl).then(r => r.arrayBuffer());
     const imagePart = {
       inlineData: {
         data: Buffer.from(new Uint8Array(arrayBuffer)).toString('base64'),
@@ -171,7 +173,7 @@ router.post('/', authenticate, async (req, res) => {
         title,
         content,
         mediaType,
-        mediaUrl: mediaUrl || null,
+        mediaUrl: await publicar(mediaUrl) || null,
         caption: caption || null,
         aiGeneratedCaption: false,
         recurrence: recurrence || 'ONCE',

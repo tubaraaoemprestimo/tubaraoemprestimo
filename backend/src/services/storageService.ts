@@ -2,6 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import { S3Client, PutObjectCommand } from '@aws-sdk/client-s3';
 import { v4 as uuidv4 } from 'uuid';
+import { gravacaoPrivada, gravarPrivado } from './documentosPrivados';
 
 const R2_BUCKET_NAME = process.env.R2_BUCKET_NAME || 'videos';
 const R2_PUBLIC_URL = process.env.R2_PUBLIC_URL || '';
@@ -67,6 +68,11 @@ export async function saveBufferToStorage(
 
     if (hasR2Config()) {
         const key = `${folder}/${filename}`;
+        // Falhou, falhou: documento não vai para o armazenamento público como alternativa.
+        if (folder !== 'status' && gravacaoPrivada()) {
+            await gravarPrivado(key, buffer, mimetype);
+            return `${R2_PUBLIC_URL.replace(/\/+$/, '')}/${key}`;
+        }
         await r2Client.send(new PutObjectCommand({
             Bucket: R2_BUCKET_NAME,
             Key: key,

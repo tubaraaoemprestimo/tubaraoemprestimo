@@ -2,6 +2,7 @@ import { Router, Request, Response } from 'express';
 import { prisma } from '../services/prisma';
 import { authenticate, requireAdmin } from '../middleware/auth';
 import axios from 'axios';
+import { publicar } from '../services/documentosPrivados';
 
 export const whatsappStatusRouter = Router();
 
@@ -23,7 +24,7 @@ whatsappStatusRouter.post('/schedule-status', authenticate, requireAdmin, async 
 
         const scheduled = await prisma.scheduledStatus.create({
             data: {
-                imageUrl,
+                imageUrl: await publicar(imageUrl),
                 caption: caption || null,
                 status: 'PENDING',
                 scheduledAt: scheduledDate,
@@ -93,7 +94,7 @@ whatsappStatusRouter.put('/status/:id', authenticate, requireAdmin, async (req: 
         const data: any = {};
         if (status !== undefined) data.status = status;
         if (errorMessage !== undefined) data.errorMessage = errorMessage;
-        if (imageUrl !== undefined) data.imageUrl = imageUrl;
+        if (imageUrl !== undefined) data.imageUrl = await publicar(imageUrl);
         if (caption !== undefined) data.caption = caption;
         if (scheduledAt !== undefined) data.scheduledAt = new Date(scheduledAt);
 
@@ -187,10 +188,10 @@ whatsappStatusRouter.post('/schedule-bulk', authenticate, requireAdmin, async (r
         }
 
         const created = await prisma.scheduledStatus.createMany({
-            data: records.map((r: any) => {
+            data: await Promise.all(records.map(async (r: any) => {
                 const scheduledAt = new Date(r.scheduled_at || r.scheduledAt);
                 return {
-                    imageUrl: r.image_url || r.imageUrl,
+                    imageUrl: await publicar(r.image_url || r.imageUrl),
                     caption: r.caption || null,
                     status: 'PENDING',
                     scheduledAt: scheduledAt,
@@ -201,7 +202,7 @@ whatsappStatusRouter.post('/schedule-bulk', authenticate, requireAdmin, async (r
                     postsPerDay: 1,
                     totalDays: 1
                 };
-            })
+            }))
         });
 
         res.json({ success: true, count: created.count });

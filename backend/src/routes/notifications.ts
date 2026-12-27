@@ -3,6 +3,7 @@ import { Router, Request, Response } from 'express';
 import { randomUUID } from 'crypto';
 import { prisma } from '../services/prisma';
 import { authenticate, requireAdmin } from '../middleware/auth';
+import { publicar } from '../services/documentosPrivados';
 
 export const notificationsRouter = Router();
 notificationsRouter.use(authenticate);
@@ -240,6 +241,7 @@ notificationsRouter.post('/coupons', requireAdmin, async (req: Request, res: Res
     try {
         const data = req.body;
         if (data.expiresAt) data.expiresAt = new Date(data.expiresAt);
+        for (const k of ['imageUrl', 'partnerLogo']) if (data[k]) data[k] = await publicar(data[k]);
 
         if (data.id) {
             await prisma.coupon.update({ where: { id: data.id }, data });

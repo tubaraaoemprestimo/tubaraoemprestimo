@@ -4,6 +4,7 @@ import { prisma } from '../services/prisma';
 import { authenticate, requireAdmin } from '../middleware/auth';
 import { emailService } from '../services/email';
 import { sendWhatsAppMessage, sendWhatsAppImage } from '../services/whatsapp';
+import { chaveDe, leituraPrivada } from '../services/documentosPrivados';
 import { sendPushToUser, sendPushToRole } from './push';
 import axios from 'axios';
 import { canApproveDocuments, documentsCleared, DocumentError, readUpload, reviewSupplemental, supplementalUpload } from '../services/supplementalReview';
@@ -938,7 +939,8 @@ loanRequestsRouter.put('/:id/pix-receipt', requireAdmin, async (req: Request, re
             const caption = `💰 *Comprovante de Transferência PIX*\n\nOlá, ${request.clientName}! Segue o comprovante do PIX do seu empréstimo.\n\n_Tubarão Empréstimos 🦈_`;
 
             // Tenta enviar como imagem (base64 ou URL)
-            const sentAsImage = await sendWhatsAppImage(request.phone, pixReceiptUrl, caption).catch(() => false);
+            // Documento privado não tem endereço para mandar: a mensagem avisa que está no app.
+            const sentAsImage = !(leituraPrivada() && chaveDe(pixReceiptUrl)) && await sendWhatsAppImage(request.phone, pixReceiptUrl, caption).catch(() => false);
 
             // Se falhar (ex: PDF), envia só texto + link app
             if (!sentAsImage) {
@@ -2068,6 +2070,12 @@ loanRequestsRouter.put('/:id/contract', async (req: Request, res: Response) => {
 
         if (!isAdmin && !isOwner) {
             res.status(403).json({ error: 'Acesso negado' });
+            return;
+        }
+        // Citar um arquivo aqui dá acesso a ele: o cliente só pode citar o que ele mesmo enviou.
+        const chave = chaveDe(contractPdfUrl);
+        if (!isAdmin && leituraPrivada() && chave && !chave.startsWith(`solicitacoes/${req.user!.id}/`)) {
+            res.status(400).json({ error: 'Envie o contrato pela sua conta.' });
             return;
         }
 

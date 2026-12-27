@@ -5,6 +5,7 @@ import { Button } from '../../components/Button';
 import { Logo } from '../../components/Logo';
 import { apiService } from '../../services/apiService';
 import { memoria } from '../../services/conexao';
+import { destino } from '../../services/destino';
 import { InstallPwaButton } from '../../components/InstallPwaButton';
 import { biometricService } from '../../services/biometricService';
 import { antifraudService } from '../../services/antifraudService';
@@ -134,20 +135,20 @@ export const Login: React.FC = () => {
           try { skipped = localStorage.getItem(`bio_offer_skip_${result.user.id}`) === '1'; } catch { /* ok */ }
           if (!active && !skipped) {
             if (!IS_DEMO) locationTrackingService.captureAndSave().catch(() => { });
-            setOfferBio({ user: result.user, go: '/client/dashboard' });
+            setOfferBio({ user: result.user, go: destino.tomar('CLIENT') || '/client/dashboard' });
             return;
           }
           if (active) sessionStorage.setItem(`biometric_verified_${result.user.id}`, new Date().toISOString());
         }
 
         if (result.user.role === 'ADMIN') {
-          navigate('/admin');
+          navigate(destino.tomar('ADMIN') || '/admin');
         } else {
           // Salvar localização do cliente após login (background) (skip em DEMO)
           if (!IS_DEMO) {
             locationTrackingService.captureAndSave().catch(() => { });
           }
-          navigate('/client/dashboard');
+          navigate(destino.tomar('CLIENT') || '/client/dashboard');
         }
       } else {
         // Tratar erros específicos
@@ -217,7 +218,7 @@ export const Login: React.FC = () => {
     }
     sessionStorage.setItem(`biometric_verified_${user.id}`, new Date().toISOString());
     setIsScanning(false);
-    navigate(user.role === 'ADMIN' ? '/admin' : '/client/dashboard');
+    navigate(destino.tomar(user.role) || (user.role === 'ADMIN' ? '/admin' : '/client/dashboard'));
   };
 
   const finishBioOffer = (activated: boolean) => {
