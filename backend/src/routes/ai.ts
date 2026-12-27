@@ -1,8 +1,19 @@
 import { Router, Request, Response } from 'express';
 import axios from 'axios';
 import { prisma } from '../services/prisma';
+import { authenticate, requireAdmin } from '../middleware/auth';
 
 const aiRouter = Router();
+// Usa a chave paga da empresa: só o painel.
+aiRouter.use(authenticate, requireAdmin);
+
+/** O servidor só baixa imagem do nosso armazenamento. Endereço livre daria acesso à rede interna. */
+export function imagemPermitida(valor: string, base = process.env.R2_PUBLIC_URL): boolean {
+  try {
+    const u = new URL(valor), b = new URL(String(base));
+    return u.protocol === 'https:' && u.origin === b.origin && !u.username && !u.password && u.pathname.startsWith(b.pathname.replace(/\/?$/, '/'));
+  } catch { return false; }
+}
 
 /**
  * POST /api/ai/generate-caption-from-url
@@ -17,7 +28,9 @@ aiRouter.post('/generate-caption-from-url', async (req: Request, res: Response) 
       return res.status(400).json({ error: 'imageUrl is required' });
     }
 
-    console.log('[AI] Generating caption from URL:', imageUrl);
+    if (!imagemPermitida(imageUrl)) {
+      return res.status(400).json({ error: 'A imagem precisa estar no armazenamento do sistema.' });
+    }
 
     // Get API key from database
     const config = await prisma.aiChatbotConfig.findFirst();
@@ -26,7 +39,6 @@ aiRouter.post('/generate-caption-from-url', async (req: Request, res: Response) 
     console.log('[AI] Config found:', !!config);
     console.log('[AI] Provider:', config?.provider);
     console.log('[AI] API Key exists:', !!apiKey);
-    console.log('[AI] API Key length:', apiKey?.length);
 
     if (!apiKey) {
       console.warn('[AI] No API key configured, using fallback');
@@ -37,10 +49,11 @@ aiRouter.post('/generate-caption-from-url', async (req: Request, res: Response) 
 
     // Download image from R2 (no CORS issues on backend)
     console.log('[AI] Downloading image from R2...');
-    console.log('[AI] Image URL:', imageUrl);
     const imageResponse = await axios.get(imageUrl, {
       responseType: 'arraybuffer',
       timeout: 10000,
+      maxRedirects: 0,
+      maxContentLength: 20 * 1024 * 1024,
       headers: {
         'User-Agent': 'TubaraoBackend/1.0'
       }
@@ -99,8 +112,6 @@ aiRouter.post('/generate-caption-from-url', async (req: Request, res: Response) 
       }
     );
 
-    console.log('[AI] Gemini response:', JSON.stringify(geminiResponse.data, null, 2));
-
     if (geminiResponse.data.candidates &&
         geminiResponse.data.candidates[0].content &&
         geminiResponse.data.candidates[0].content.parts) {
@@ -112,14 +123,7 @@ aiRouter.post('/generate-caption-from-url', async (req: Request, res: Response) 
     throw new Error('Invalid response from Gemini API');
 
   } catch (error: any) {
-    console.error('[AI] Caption generation failed:', error.message);
-    console.error('[AI] Status code:', error.response?.status);
-    console.error('[AI] Response headers:', error.response?.headers);
-    console.error('[AI] Response data (first 500 chars):',
-      typeof error.response?.data === 'string'
-        ? error.response?.data.substring(0, 500)
-        : JSON.stringify(error.response?.data).substring(0, 500)
-    );
+    console.error('[AI] Caption generation failed:', error.response?.status || error.code || error.name);
 
     // Return fallback caption
     return res.json({
@@ -151,8 +155,8 @@ aiRouter.get('/list-models', async (req: Request, res: Response) => {
       }))
     });
   } catch (error: any) {
-    console.error('[AI] List models failed:', error.message);
-    return res.status(500).json({ error: error.message });
+    console.error('[AI] List models failed:', error.response?.status || error.code || error.name);
+    return res.status(500).json({ error: 'Não foi possível consultar os modelos' });
   }
 });
 

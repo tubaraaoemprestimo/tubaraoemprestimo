@@ -247,10 +247,10 @@ cpfLookupRouter.get('/check/:cpf', authenticate, requireAdmin, async (req: Reque
 });
 
 // GET /api/cpf/trackflow/:cpf - Consulta completa TrackFlow (Admin only)
-cpfLookupRouter.get('/trackflow/:cpf', authenticate, async (req, res) => {
+cpfLookupRouter.get('/trackflow/:cpf', authenticate, requireAdmin, async (req, res) => {
     try {
         const cpf = String(req.params.cpf);
-        console.log('[TrackFlow] Requisição recebida para CPF:', cpf);
+        console.log('[TrackFlow] Requisição recebida');
         console.log('[TrackFlow] User:', req.user ? `${req.user.id} (${req.user.role})` : 'null');
 
         // Validar formato
@@ -286,12 +286,11 @@ cpfLookupRouter.get('/trackflow/:cpf', authenticate, async (req, res) => {
         });
 
     } catch (error: any) {
-        console.error('[TrackFlow] Erro ao consultar CPF:', error.message);
+        console.error('[TrackFlow] Erro ao consultar CPF:', error.code || error.name);
 
         // Log detalhado do erro da API externa
         if (error.response) {
             console.error('[TrackFlow] Status:', error.response.status);
-            console.error('[TrackFlow] Response data:', JSON.stringify(error.response.data, null, 2));
         }
 
         // Tratar erros específicos
