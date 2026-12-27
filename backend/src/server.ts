@@ -59,6 +59,8 @@ import { servicesCatalogRouter, phoneProductsRouter, phoneFinancingRouter, phone
 import { appleMdmRouter, mdmWebhookRouter } from './routes/appleMdm';
 import { initCronJobs } from './cron/installmentReminders';
 import { startCollectionCron } from './cron/collectionCron';
+import { arquivosRouter } from './routes/arquivos';
+import { documentosNaApi, uploadsSoPublicos } from './services/documentosPrivados';
 
 const app = express();
 const PORT = process.env.PORT || 3001;
@@ -105,6 +107,10 @@ app.use(express.urlencoded({ extended: true, limit: '200mb' }));
 // Dado de conta não fica guardado no navegador nem no caminho até ele. Rota que precisar de outra política define a sua.
 app.use(['/api', '/uploads'], (_req, res, next) => { res.setHeader('Cache-Control', 'private, no-store'); next(); });
 
+// Documento de pessoa só sai por /api/arquivos, para quem tem acesso. Aqui fica o que a administração já publicou (logo, cupom).
+app.use('/api', documentosNaApi);
+app.use('/uploads', uploadsSoPublicos);
+
 // Static files (uploads) — detecta MIME type pelo conteúdo do arquivo
 app.get('/uploads/:date/:filename', (req, res) => {
     const filePath = path.join(__dirname, '..', 'uploads', req.params.date, req.params.filename);
@@ -131,6 +137,7 @@ app.use('/uploads', express.static(path.join(__dirname, '..', 'uploads'), { cach
 
 // ============= ROUTES =============
 
+app.use('/api/arquivos', arquivosRouter);
 app.use('/api/auth/biometric', webauthnRouter);
 app.use('/api/auth', authRouter);
 app.use('/api/users', usersRouter);

@@ -43,6 +43,9 @@ import { AnalyticsHub } from './pages/admin/AnalyticsHub';
 import { LegacyClients } from './pages/admin/LegacyClients';
 import { ActivateAccount } from './pages/ActivateAccount';
 import { SignByLink } from './pages/public/SignByLink';
+import { DocumentoPorLink } from './pages/public/DocumentoPorLink';
+import { destino } from './services/destino';
+import './services/linksDeDocumento';
 import { CollectionAutomationPanel } from './pages/admin/CollectionAutomationPanel';
 
 // Pages - Admin (mantidas para rotas legadas)
@@ -207,6 +210,7 @@ const AdminLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   }, [user?.id, semServidor]);
 
   if (!user || user.role !== 'ADMIN') {
+    destino.guardar(location.pathname + location.search);
     return <Navigate to="/login" replace />;
   }
 
@@ -587,6 +591,7 @@ function App() {
             <Route path="/reset-password" element={<ResetPassword />} />
             <Route path="/ativar" element={<ActivateAccount />} />
             <Route path="/assinar/:token" element={<SignByLink />} />
+            <Route path="/documento/contrato/:id" element={<DocumentoPorLink />} />
             <Route path="/wizard" element={<BiometricAccessGate><PermissionGate><ClientLayout><Wizard /></ClientLayout></PermissionGate></BiometricAccessGate>} />
             <Route path="/demo" element={<DemoSimulator />} />
 

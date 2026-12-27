@@ -4,6 +4,7 @@ import { whatsappAllowed } from '../services/collectionRules';
 import { authenticate, requireAdmin } from '../middleware/auth';
 import { emailService } from '../services/email';
 import { sendWhatsAppMessage, sendWhatsAppMedia } from '../services/whatsapp';
+import { publicar } from '../services/documentosPrivados';
 import { evoButtonsEnabled } from '../services/evoButtons';
 import webpush from 'web-push';
 
@@ -97,7 +98,7 @@ campaignsRouter.post('/', requireAdmin, async (req: Request, res: Response) => {
     try {
         const { id, title, description, imageUrl, link, startDate, endDate, frequency, priority } = req.body;
 
-        const data: any = { title, description, imageUrl, link, frequency, priority, startDate: new Date(startDate), endDate: new Date(endDate) };
+        const data: any = { title, description, imageUrl: await publicar(imageUrl), link, frequency, priority, startDate: new Date(startDate), endDate: new Date(endDate) };
 
         if (id) {
             await prisma.campaign.update({ where: { id }, data });

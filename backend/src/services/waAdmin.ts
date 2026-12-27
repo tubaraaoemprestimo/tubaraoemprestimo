@@ -3,6 +3,7 @@ import axios from 'axios';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import { prisma } from './prisma';
+import { APP_URL } from './waHelp';
 import type { BotEvent, Button } from './waCard';
 import type { Ctx } from './waBot';
 
@@ -82,14 +83,15 @@ async function showRequest(c: AdminCtx, id: string) {
     let extra: any = {};
     try { extra = JSON.parse(r.supplementalDescription || '{}'); } catch { /* texto livre */ }
     const docs: [string, any][] = [['Selfie', r.selfieUrl], ['Doc. frente', r.idCardUrl], ['Doc. verso', r.idCardBackUrl], ['Comp. endereço', r.proofOfAddressUrl], ['Comp. renda', r.proofIncomeUrl], ['Vídeo aceite', r.videoSelfieUrl], ['Vídeo casa', r.videoHouseUrl], ['Carteira', r.workCardUrl], ['Assinatura', r.signatureUrl]];
-    const links = docs.filter(([, u]) => u).map(([n, u]) => { let first = u; try { const a = JSON.parse(u); if (Array.isArray(a)) first = a[0]; } catch { /* url simples */ } return `• ${n}: ${first}`; });
+    const enviados = docs.filter(([, u]) => u).map(([n]) => n);
     const lines = [
         `📄 *${r.clientName}* — ${r.profileType}`, `Status: ${STATUS_LABEL[r.status] || r.status}`, `CPF: ${mask(r.cpf)} · Tel: ${r.phone || '-'}`,
         `Valor: ${money(r.amount)} em ${recurrenceCount(r.installments)} · Renda: ${money(r.monthlyIncome)}`,
         `Cidade: ${r.city || extra.city || '-'} · Enviado em ${date(r.createdAt)}`,
         r.reference1Name ? `Refs: ${r.reference1Name} (${r.reference1Phone}) · ${r.reference2Name} (${r.reference2Phone})` : '',
         extra.channel === 'WHATSAPP_BUTTONS' ? '📱 Feita pelo WhatsApp' : '',
-        links.length ? `\n*Documentos:*\n${links.join('\n')}` : '',
+        // Endereço de documento não vai para a conversa: abre no painel, com login.
+        enviados.length ? `\n*Documentos:* ${enviados.join(', ')}\nVer no painel: ${APP_URL}/#/admin/requests` : '',
     ].filter(Boolean);
     c.st.step = 'ADM_REQ_ONE'; c.st.data = { id };
     await c.say(lines.join('\n'));
@@ -111,7 +113,7 @@ async function showReceipt(c: AdminCtx, i: number) {
     const r = c.st.data.rows?.[i];
     if (!r) return listReceipts(c);
     c.st.step = 'ADM_RCP_ONE'; c.st.data = { ...c.st.data, id: r.id, cur: r };
-    await c.say(`🧾 *${r.name || 'Cliente'}* — ${money(r.amount)}\nEnviado em ${date(r.at)}\n${r.url || ''}`);
+    await c.say(`🧾 *${r.name || 'Cliente'}* — ${money(r.amount)}\nEnviado em ${date(r.at)}${r.url ? `\nVer no painel: ${APP_URL}/#/admin/finance-hub?tab=receipts` : ''}`);
     await c.ask('Como aprovar?', [{ id: 'rcp:ok', title: '✅ Aprovar recorrência' }, { id: 'rcp:int', title: '💰 Só juros' }, { id: 'rcp:dis', title: '🏁 Quitação' }, { id: 'rcp:no', title: '❌ Recusar' }, { id: 'adm:rcp', title: '⬅️ Voltar' }]);
 }
 

@@ -1,6 +1,7 @@
 import { Router, Request, Response } from 'express';
 import axios from 'axios';
 import { prisma } from '../services/prisma';
+import { bytesDe, chaveDe, leituraPrivada } from '../services/documentosPrivados';
 import { authenticate, requireAdmin } from '../middleware/auth';
 
 const aiRouter = Router();
@@ -49,7 +50,8 @@ aiRouter.post('/generate-caption-from-url', async (req: Request, res: Response) 
 
     // Download image from R2 (no CORS issues on backend)
     console.log('[AI] Downloading image from R2...');
-    const imageResponse = await axios.get(imageUrl, {
+    const chave = leituraPrivada() ? chaveDe(imageUrl) : null, nosso = chave ? await bytesDe(chave) : null;
+    const imageResponse = nosso ? { data: nosso.dados, headers: { 'content-type': nosso.tipo } } : await axios.get(imageUrl, {
       responseType: 'arraybuffer',
       timeout: 10000,
       maxRedirects: 0,

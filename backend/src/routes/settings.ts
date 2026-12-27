@@ -1,6 +1,7 @@
 import { Router, Request, Response } from 'express';
 import { prisma } from '../services/prisma';
 import { authenticate, requireAdmin } from '../middleware/auth';
+import { publicar } from '../services/documentosPrivados';
 
 export const settingsRouter = Router();
 
@@ -56,6 +57,7 @@ settingsRouter.get('/brand', async (_req: Request, res: Response) => {
 settingsRouter.put('/brand', authenticate, requireAdmin, async (req: Request, res: Response) => {
     try {
         const data = req.body;
+        if (data.logoUrl) data.logoUrl = await publicar(data.logoUrl);
         const existing = await prisma.brandSettings.findFirst();
         if (existing) {
             await prisma.brandSettings.update({ where: { id: existing.id }, data });

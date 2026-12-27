@@ -1,6 +1,7 @@
 import { Router, Request, Response, NextFunction } from 'express';
 import { randomUUID } from 'crypto';
 import { prisma } from '../services/prisma';
+import { publicar } from '../services/documentosPrivados';
 import { authenticate, requireAdmin } from '../middleware/auth';
 import { getFlags } from '../services/phoneFinancing/flags';
 import {
@@ -361,13 +362,13 @@ A.post('/products', wrap(async (req, res) => {
     const b = req.body || {};
     if (!str(b.brand, 60) || !str(b.model, 120)) return fail(res, 400, 'Marca e modelo obrigatórios', 'INVALID');
     if (b.imageUrl && !isHttpUrl(b.imageUrl)) return fail(res, 400, 'Imagem inválida', 'INVALID');
-    res.status(201).json({ product: await db.phoneProduct.create({ data: { brand: str(b.brand, 60), line: str(b.line, 60) || null, model: str(b.model, 120), description: str(b.description, 2000) || null, imageUrl: b.imageUrl || null } }) });
+    res.status(201).json({ product: await db.phoneProduct.create({ data: { brand: str(b.brand, 60), line: str(b.line, 60) || null, model: str(b.model, 120), description: str(b.description, 2000) || null, imageUrl: await publicar(b.imageUrl) || null } }) });
 }));
 A.patch('/products/:id', wrap(async (req, res) => {
     const b = req.body || {};
     const data: any = {};
     for (const k of ['brand', 'line', 'model', 'description']) if (b[k] !== undefined) data[k] = str(b[k], 2000) || null;
-    if (b.imageUrl !== undefined) { if (b.imageUrl && !isHttpUrl(b.imageUrl)) return fail(res, 400, 'Imagem inválida', 'INVALID'); data.imageUrl = b.imageUrl || null; }
+    if (b.imageUrl !== undefined) { if (b.imageUrl && !isHttpUrl(b.imageUrl)) return fail(res, 400, 'Imagem inválida', 'INVALID'); data.imageUrl = await publicar(b.imageUrl) || null; }
     if (typeof b.active === 'boolean') data.active = b.active;
     res.json({ product: await db.phoneProduct.update({ where: { id: String(req.params.id) }, data }) });
 }));

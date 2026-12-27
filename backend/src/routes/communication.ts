@@ -2,6 +2,7 @@ import { displayTemplate } from '../services/recurrence';
 import { Router, Request, Response } from 'express';
 import { prisma } from '../services/prisma';
 import { authenticate, requireAdmin } from '../middleware/auth';
+import { publicar } from '../services/documentosPrivados';
 
 export const communicationRouter = Router();
 communicationRouter.use(authenticate);
@@ -104,9 +105,9 @@ communicationRouter.post('/coupons', async (req: Request, res: Response) => {
                 code: code || `TUB${Date.now().toString(36).toUpperCase()}`,
                 discount: discount_percent || 10,
                 description: description || '',
-                imageUrl: image_url || null,
+                imageUrl: await publicar(image_url) || null,
                 partnerName: partner_name || null,
-                partnerLogo: partner_logo || null,
+                partnerLogo: await publicar(partner_logo) || null,
                 expiresAt: expires_at ? new Date(expires_at) : new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
                 usageLimit: usage_limit || 100,
                 usageCount: 0,
@@ -133,9 +134,9 @@ communicationRouter.put('/coupons/:id', async (req: Request, res: Response) => {
         if (expires_at !== undefined) data.expiresAt = new Date(expires_at);
         if (usage_limit !== undefined) data.usageLimit = usage_limit;
         if (active !== undefined) data.active = active;
-        if (image_url !== undefined) data.imageUrl = image_url;
+        if (image_url !== undefined) data.imageUrl = await publicar(image_url);
         if (partner_name !== undefined) data.partnerName = partner_name;
-        if (partner_logo !== undefined) data.partnerLogo = partner_logo;
+        if (partner_logo !== undefined) data.partnerLogo = await publicar(partner_logo);
 
         const coupon = await prisma.coupon.update({ where: { id }, data });
         res.json(coupon);
