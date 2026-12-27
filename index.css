@@ -56,6 +56,11 @@ body {
   height: max(100%, 44px);
   transform: translate(-50%, -50%);
 }
+/* O próprio controle fica por cima da área extra. */
+.alvo-toque > input {
+  position: relative;
+  z-index: 1;
+}
 /* Filtros em linha: 44 px no toque; no computador com mouse, mais baixos para não perder densidade. */
 .alvo-filtro {
   min-height: 44px;
