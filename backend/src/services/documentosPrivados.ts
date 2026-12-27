@@ -145,6 +145,8 @@ function s3() {
     clientes = { a: novo(env('R2_ACCESS_KEY_ID'), env('R2_SECRET_ACCESS_KEY')), b: novo(env('R2_PRIVATE_ACCESS_KEY_ID') || env('R2_ACCESS_KEY_ID'), env('R2_PRIVATE_SECRET_ACCESS_KEY') || env('R2_SECRET_ACCESS_KEY')) };
     return clientes;
 }
+/** Para a mudança do acervo. */
+export const armazenamentos = () => ({ antigo: { s3: s3().a, Bucket: env('R2_BUCKET_NAME') || 'videos' }, privado: { s3: s3().b, Bucket: env('R2_PRIVATE_BUCKET_NAME') } });
 export type Arquivo = { corpo: Readable; tipo: string; tamanho?: number; faixa?: string };
 const ausente = (e: any) => e?.name === 'NoSuchKey' || e?.$metadata?.httpStatusCode === 404;
 
