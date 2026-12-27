@@ -3,7 +3,10 @@
 // Usa fire-and-forget: nunca bloqueia a UX independente de erros de rede.
 // ─────────────────────────────────────────────────────────────────────────────
 
-const API_BASE = import.meta.env.VITE_API_URL ?? 'https://api.tubaraoemprestimo.com.br/api';
+import { getApiBaseUrl } from '../../services/runtimeConfig';
+
+// O endereço api. é o do WhatsApp e responde 404 para o funil; os eventos se perdiam.
+const API_BASE = getApiBaseUrl();
 
 export type FunnelEventType =
   | 'STEP_VIEW'
@@ -39,8 +42,9 @@ export function track(payload: TrackPayload) {
   post('track', payload);
 }
 
-export function trackPurchase(payload: PurchasePayload) {
-  post('purchase', payload);
+/** Chamado no toque em "quero", antes do pagamento. Conta como interesse: registrar como compra somaria receita que não entrou. */
+export function trackPurchase({ sessionId, step, productName, amount }: PurchasePayload) {
+  track({ sessionId, step, eventType: 'CLICK_YES', metadata: { productName, amount } });
 }
 
 export function getOrCreateSessionId(): string {
