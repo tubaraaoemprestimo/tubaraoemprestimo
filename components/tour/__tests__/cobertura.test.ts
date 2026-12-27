@@ -23,6 +23,7 @@ const ROUTES_WITHOUT_GUIDE: Record<string, string> = {
   '/demo': 'simulador comercial público, fora dos perfis',
   '/funil': 'funil comercial público, fora dos perfis',
   '/assinar/:token': 'superfície protegida (localização, assinatura e câmera). Orientação em acesso.assinar-link',
+  '/documento/contrato/:id': 'uma ação só: abrir o contrato citado na mensagem. A orientação sobre documentos está em cliente.documentos-todos',
   '/admin/contract-migrations': 'redireciona para /admin/legacy-clients',
 };
 
