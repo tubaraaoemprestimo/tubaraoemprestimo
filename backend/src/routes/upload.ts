@@ -106,7 +106,7 @@ uploadRouter.post('/multiple', upload.array('files', 10), async (req: Request, r
 // POST /api/upload/base64 — Upload de imagem base64
 uploadRouter.post('/base64', async (req: Request, res: Response) => {
     try {
-        const { base64, filename, folder } = req.body;
+        const { base64, filename } = req.body;
 
         if (!base64) {
             res.status(400).json({ error: 'Base64 é obrigatório' });
@@ -118,7 +118,7 @@ uploadRouter.post('/base64', async (req: Request, res: Response) => {
         const base64Data = base64.replace(/^data:[^;]+;base64,/, '');
         const buffer = Buffer.from(base64Data, 'base64');
         const userId = req.user?.id || 'anonymous';
-        const uploadFolder = folder || `solicitacoes/${userId}`;
+        const uploadFolder = `solicitacoes/${userId}`; // a pasta vem da sessão, nunca do pedido
         const url = await saveBufferToStorage(buffer, mimetype, uploadFolder, filename);
 
         res.json({ success: true, url });

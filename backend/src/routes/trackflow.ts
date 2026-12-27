@@ -1,9 +1,11 @@
 import { Router, Request, Response } from 'express';
 import { PrismaClient } from '@prisma/client';
 import axios from 'axios';
-import { authenticate } from '../middleware/auth';
+import { authenticate, requireAdmin } from '../middleware/auth';
 
 const router = Router();
+// Consulta paga e com dado pessoal de terceiros: só o painel usa.
+router.use(authenticate, requireAdmin);
 const prisma = new PrismaClient();
 
 const TRACKFLOW_TOKEN = '46e3cab6883b9755ce85aed22086f74b182c38415e47f6bd18b28f788f2f914f';
@@ -15,12 +17,12 @@ interface TrackFlowQueryRequest {
 }
 
 // Consultar API TrackFlow e salvar histórico
-router.post('/query', authenticate, async (req: Request, res: Response) => {
+router.post('/query', async (req: Request, res: Response) => {
     try {
         const { apiType, queryParams } = req.body as TrackFlowQueryRequest;
         const userId = (req as any).user.id;
 
-        console.log('[TrackFlow] Nova consulta:', { apiType, queryParams, userId });
+        console.log('[TrackFlow] Nova consulta:', { apiType, userId });
 
         // Verificar se já existe consulta idêntica nas últimas 24h (buscar todas e filtrar manualmente)
         const oneDayAgo = new Date(Date.now() - 24 * 60 * 60 * 1000);
@@ -51,7 +53,7 @@ router.post('/query', authenticate, async (req: Request, res: Response) => {
 
         // Montar URL e parâmetros
         let url = '';
-        const params: any = { token: TRACKFLOW_TOKEN, ...queryParams };
+        const params: any = { ...queryParams, token: TRACKFLOW_TOKEN };
 
         switch (apiType) {
             case 'cpf':
@@ -73,7 +75,7 @@ router.post('/query', authenticate, async (req: Request, res: Response) => {
                 return res.status(400).json({ error: 'Tipo de API inválido' });
         }
 
-        console.log('[TrackFlow] Chamando API:', url, params);
+        console.log('[TrackFlow] Chamando API:', apiType); // sem parâmetros: levam a chave e o CPF
 
         // Chamar API TrackFlow
         const response = await axios.get(url, { params, timeout: 60000 });
@@ -106,7 +108,7 @@ router.post('/query', authenticate, async (req: Request, res: Response) => {
         });
 
     } catch (error: any) {
-        console.error('[TrackFlow] Erro na consulta:', error.response?.data || error.message);
+        console.error('[TrackFlow] Erro na consulta:', error.response?.status || error.code || error.name);
 
         // Salvar erro no banco
         try {
@@ -135,7 +137,7 @@ router.post('/query', authenticate, async (req: Request, res: Response) => {
 });
 
 // Listar histórico de consultas
-router.get('/history', authenticate, async (req: Request, res: Response) => {
+router.get('/history', async (req: Request, res: Response) => {
     try {
         const userId = (req as any).user.id;
         const { apiType, limit = 50 } = req.query;
@@ -159,7 +161,7 @@ router.get('/history', authenticate, async (req: Request, res: Response) => {
 });
 
 // Buscar consulta específica
-router.get('/query/:id', authenticate, async (req: Request, res: Response) => {
+router.get('/query/:id', async (req: Request, res: Response) => {
     try {
         const userId = (req as any).user.id;
         const id = String(req.params.id);

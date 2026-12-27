@@ -8,6 +8,7 @@ import {
   Filter, Hourglass, CheckCircle2, XCircle, Image, ExternalLink, PhoneCall
 } from 'lucide-react';
 import { apiService } from '../../services/apiService';
+import { getApiBaseUrl } from '../../services/runtimeConfig';
 import { Button } from '../../components/Button';
 import { useToast } from '../../components/Toast';
 import {

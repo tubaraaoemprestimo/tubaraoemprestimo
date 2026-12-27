@@ -1,6 +1,7 @@
 // Serviço de IA para análise de mensagens e documentos
 // Usa configurações dinâmicas do banco de dados via aiChatbotService
 import { aiChatbotService } from './aiChatbotService';
+import { api } from './apiClient';
 
 export interface AIResponse {
   intent: 'PAYMENT_PROMISE' | 'REQUEST_BOLETO' | 'SUPPORT' | 'UNKNOWN';
@@ -257,18 +258,8 @@ export const aiService = {
     try {
       console.log("[aiService] Generating caption from URL via backend...");
 
-      const apiUrl = import.meta.env.VITE_API_URL || 'https://app-api.tubaraoemprestimo.com.br/api';
-      const response = await fetch(`${apiUrl}/ai/generate-caption-from-url`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ imageUrl })
-      });
-
-      if (!response.ok) {
-        throw new Error(`Backend error: ${response.status}`);
-      }
-
-      const data = await response.json();
+      const { data, error } = await api.post<{ caption?: string }>('/ai/generate-caption-from-url', { imageUrl });
+      if (error || !data) throw new Error('Backend error');
       return data.caption || "Tubarão Empréstimos - Crédito Rápido e Fácil 🦈💰";
 
     } catch (error) {

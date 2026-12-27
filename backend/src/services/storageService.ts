@@ -72,7 +72,8 @@ export async function saveBufferToStorage(
             Key: key,
             Body: buffer,
             ContentType: mimetype,
-            CacheControl: 'public, max-age=31536000'
+            // Documento de pessoa não fica guardado no navegador nem na CDN. Só a mídia de status é pública.
+            CacheControl: folder === 'status' ? 'public, max-age=31536000' : 'private, no-store'
         }));
         return `${R2_PUBLIC_URL}/${key}`;
     }
