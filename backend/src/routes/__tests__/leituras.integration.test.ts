@@ -72,3 +72,18 @@ describe.skipIf(!URL_TESTE)('Leituras administrativas — PostgreSQL descartáve
         } finally { for (const s of desfazer.splice(0)) await db.$executeRawUnsafe(s); if (falta) await db.$executeRawUnsafe('DROP TABLE wa_pilot_evidence'); }
     });
 });
+
+// O espelho do piloto na estrutura real do banco (o teste em memória usa uma cópia reduzida).
+describe.skipIf(!URL_TESTE)('Piloto técnico na estrutura real', () => {
+    it('envia uma vez, espelha na conversa certa e aplica a confirmação que chegou antes', async () => {
+        const db: any = new PrismaClient(), erros = vi.spyOn(console, 'error').mockImplementation(() => {}); (globalThis as any).prisma = db;
+        const enviado: any[] = []; vi.doMock('../../services/pilotTransport', () => ({ pilotTransport: () => ({ state: async () => 'open', send: async (...a: any[]) => { enviado.push(a); return 'PIL-1'; } }) })); vi.resetModules();
+        await semear(db, 'http://127.0.0.1:9'); await db.$executeRawUnsafe('TRUNCATE wa_pilot_operations, wa_pilot_configs, wa_pilot_events'); await db.waConversation.update({ where: { id: 'conv-dividido' }, data: { mode: 'HUMAN_ACTIVE', assignedTo: 'op-ana', customerId: null } });
+        const piloto = await import('../../services/inboxPilot'), c = await db.waConversation.findUnique({ where: { id: 'conv-dividido' } });
+        await piloto.configurePilot(c.id, { provider: 'evolution', technical: true, features: ['text'] }); await db.$executeRawUnsafe(`INSERT INTO wa_pilot_events(instance,event_key,event_type,external_id,payload) VALUES ('tubarao-tecnico-v2','ack-1','messages.update','PIL-1','{"state":"delivered"}')`);
+        const ordem = { clientRequestId: 'pil-1', kind: 'text', payload: { text: 'Oi' } }, r = await Promise.all([piloto.sendPilot(c.id, 'op-ana', ordem), piloto.sendPilot(c.id, 'op-ana', ordem)]); await piloto.sendPilot(c.id, 'op-ana', ordem);
+        expect(enviado.length).toBe(1); expect(r.filter(x => !x.duplicate).length).toBe(1); const m = await db.waMessage.findMany({ where: { text: { startsWith: '[Teste técnico' } } });
+        expect(m.map((x: any) => [x.conversationId, x.instance, x.status, x.origin, x.senderUserId])).toEqual([[c.id, c.instance, 'DELIVERED', 'HUMANO', 'op-ana']]); expect(erros.mock.calls).toEqual([]);
+        await db.$executeRawUnsafe('TRUNCATE wa_pilot_operations, wa_pilot_configs, wa_pilot_events'); vi.doUnmock('../../services/pilotTransport'); erros.mockRestore(); await db.$disconnect();
+    }, 30000);
+});
