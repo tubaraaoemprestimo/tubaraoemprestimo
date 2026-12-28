@@ -465,7 +465,7 @@ async function callGrokAPI(
 // ============ ROUTES ============
 
 // GET /api/chatbot/config - Buscar configuração do chatbot
-chatbotRouter.get('/config', authenticate, async (_req: Request, res: Response) => {
+chatbotRouter.get('/config', authenticate, async (req: Request, res: Response) => {
     try {
         const config = await prisma.aiChatbotConfig.findFirst();
         if (!config) {
@@ -482,7 +482,8 @@ chatbotRouter.get('/config', authenticate, async (_req: Request, res: Response) 
             return;
         }
 
-        // Retorna config real -- a rota já exige authenticate + requireAdmin
+        // Chaves de provedor e instruções internas: só administração.
+        if (req.user!.role !== 'ADMIN') { const c = config as any; res.json({ enabled: c.enabled, welcomeMessage: c.welcomeMessage, fallbackMessage: c.fallbackMessage, workingHoursStart: c.workingHoursStart, workingHoursEnd: c.workingHoursEnd }); return; }
         res.json(config);
     } catch {
         res.status(500).json({ error: 'Erro ao buscar configuração do chatbot' });
@@ -595,7 +596,7 @@ chatbotRouter.put('/config', authenticate, requireAdmin, async (req: Request, re
 });
 
 // GET /api/chatbot/history/:phone - Buscar histórico de chat por telefone
-chatbotRouter.get('/history/:phone', authenticate, async (req: Request, res: Response) => {
+chatbotRouter.get('/history/:phone', authenticate, requireAdmin, async (req: Request, res: Response) => {
     try {
         const phoneParam = req.params.phone;
         const phone = Array.isArray(phoneParam) ? phoneParam[0] : phoneParam;

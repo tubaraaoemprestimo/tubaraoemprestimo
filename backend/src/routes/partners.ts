@@ -2,32 +2,27 @@ import { Router, Request, Response } from 'express';
 import { prisma } from '../services/prisma';
 import { authenticate, requireAdmin } from '../middleware/auth';
 import { sendWhatsAppMessage } from '../services/whatsapp';
+import { diferencas, registrarMudanca } from '../services/trilhaAdministrativa';
 import { emailService } from '../services/email';
 import { generateUniqueCode } from '../utils/generateUniqueCode';
 
 export const partnersRouter = Router();
 
+// Só o que a tela de parceiros mostra. Senha, identificador de login e endereço nunca saem daqui.
+const CAMPOS_DO_PARCEIRO = { id: true, name: true, email: true, phone: true, city: true, avatarUrl: true, role: true, referralCode: true, createdAt: true, isPartner: true, partnerScore: true } as const;
+const INDICACOES = { select: { loanRequests: { where: { isPartnerReferral: true } } } } as const;
+
 // Middleware de autenticação para todas as rotas
 partnersRouter.use(authenticate);
 
 // GET /api/partners - Listar todos os parceiros
-partnersRouter.get('/', async (req: Request, res: Response) => {
+partnersRouter.get('/', requireAdmin, async (req: Request, res: Response) => {
   try {
     const partners = await prisma.user.findMany({
       where: {
         isPartner: true,
       },
-      include: {
-        _count: {
-          select: {
-            loanRequests: {
-              where: {
-                isPartnerReferral: true
-              }
-            }
-          }
-        }
-      },
+      select: { ...CAMPOS_DO_PARCEIRO, _count: INDICACOES },
       orderBy: {
         createdAt: 'desc'
       }
@@ -231,7 +226,7 @@ partnersRouter.post('/commissions/:commissionId/pay', async (req: Request, res: 
       return res.status(404).json({ error: 'Comissão não encontrada' });
     }
 
-    const updated = await prisma.partnerCommission.update({
+    const updated = await prisma.$transaction(async (tx: any) => { const feito = await tx.partnerCommission.update({
       where: { id: commissionId },
       data: {
         status: 'PAID',
@@ -247,7 +242,7 @@ partnersRouter.post('/commissions/:commissionId/pay', async (req: Request, res: 
         release3Amount: commission.commissionAmount * 0.3,
         release3At: new Date(),
       },
-    });
+    }); await registrarMudanca(tx, req, { acao: 'COMISSAO_PAGA', entidade: 'PARTNER_COMMISSION', alvo: String(commissionId), mudancas: diferencas({ status: commission.status }, { status: 'PAID' }) }, res); return feito; });
 
     res.json({ success: true, data: updated });
   } catch (error: any) {
@@ -277,14 +272,15 @@ partnersRouter.post('/:userId/toggle', async (req: Request, res: Response) => {
       referralCode = await generateUniqueCode('referral', 'referralCode');
     }
 
-    const updated = await prisma.user.update({
+    const updated = await prisma.$transaction(async (tx: any) => { const feito = await tx.user.update({
       where: { id: userId },
       data: {
         isPartner: !!isPartner,
         referralCode,
         partnerScore: isPartner ? (user.partnerScore || 50) : user.partnerScore,
       },
-    });
+      select: CAMPOS_DO_PARCEIRO,
+    }); await registrarMudanca(tx, req, { acao: 'PARCEIRO_ALTERADO', entidade: 'USER', alvo: String(userId), mudancas: diferencas({ isPartner: user.isPartner }, { isPartner: !!isPartner }) }, res); return feito; });
 
     res.json({ success: true, data: updated });
   } catch (error: any) {
@@ -294,23 +290,13 @@ partnersRouter.post('/:userId/toggle', async (req: Request, res: Response) => {
 });
 
 // GET /api/partners/:id - Obter detalhes de um parceiro específico
-partnersRouter.get('/:id', async (req: Request, res: Response) => {
+partnersRouter.get('/:id', requireAdmin, async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
 
     const partner = await prisma.user.findUnique({
       where: { id },
-      include: {
-        _count: {
-          select: {
-            loanRequests: {
-              where: {
-                isPartnerReferral: true
-              }
-            }
-          }
-        }
-      }
+      select: { ...CAMPOS_DO_PARCEIRO, _count: INDICACOES }
     });
 
     if (!partner) {
@@ -385,7 +371,8 @@ partnersRouter.post('/', async (req: Request, res: Response) => {
       data: {
         isPartner: true,
         partnerScore: 0
-      }
+      },
+      select: CAMPOS_DO_PARCEIRO,
     });
 
     res.json({
@@ -452,8 +439,10 @@ partnersRouter.put('/:id', async (req: Request, res: Response) => {
       where: { id },
       data: {
         partnerScore: req.body.partnerScore ?? existingPartner.partnerScore
-      }
+      },
+      select: CAMPOS_DO_PARCEIRO,
     });
+    await registrarMudanca(prisma, req, { acao: 'PARCEIRO_ALTERADO', entidade: 'USER', alvo: String(id), mudancas: diferencas({ ...partnerProgram, partnerScore: existingPartner.partnerScore }, { commissionRate, minimumCommission, maximumCommission, isActive, partnerScore: req.body.partnerScore }) }, res);
 
     res.json({
       success: true,
@@ -847,7 +836,8 @@ partnersRouter.post('/accept-invite/:code', async (req: Request, res: Response) 
       data: {
         isPartner: true,
         partnerScore: 0
-      }
+      },
+      select: CAMPOS_DO_PARCEIRO,
     });
 
     res.json({

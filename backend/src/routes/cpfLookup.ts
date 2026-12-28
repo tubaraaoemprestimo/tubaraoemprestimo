@@ -83,7 +83,7 @@ setInterval(() => {
 // ============ ROUTES ============
 
 // POST /api/cpf/lookup - Validar e consultar CPF
-cpfLookupRouter.post('/lookup', authenticate, async (req: Request, res: Response) => {
+cpfLookupRouter.post('/lookup', authenticate, requireAdmin, async (req: Request, res: Response) => {
     try {
         const { cpf } = req.body;
 

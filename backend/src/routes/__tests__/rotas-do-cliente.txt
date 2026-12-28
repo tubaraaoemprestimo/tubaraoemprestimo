@@ -1,0 +1,190 @@
+# Rotas que respondem a um cliente comum, conferidas uma a uma em 28/12/2026. PUBLICA: também sem login.
+# Rota nova fora desta lista derruba autorizacao.integration.test.ts. Antes de acrescentar, confira papel e titular no servidor.
+DELETE /api/antifraud/biometric
+DELETE /api/comments/:id
+DELETE /api/notifications/:id
+DELETE /api/notifications/clear-all
+DELETE /api/push/subscriptions/:id
+GET /api/antifraud/biometric/check
+GET /api/antifraud/biometric/credentials
+GET /api/antifraud/biometric/verify
+GET /api/antifraud/device/list
+GET /api/antifraud/rejection-cooldown
+GET /api/antifraud/risk-count
+GET /api/antifraud/security-block/check
+GET /api/antifraud/temporary-link/validate
+GET /api/arquivos/-/contrato/:id
+GET /api/auth/biometric/mine
+GET /api/auth/managed-access
+GET /api/auth/me
+GET /api/campaigns/active
+GET /api/chatbot/config
+GET /api/comments/lesson/:lessonId
+GET /api/curso/progress
+GET /api/documents
+GET /api/documents/:id
+GET /api/loan-requests
+GET /api/loan-requests/latest
+GET /api/loan-requests/pending
+GET /api/loans
+GET /api/loans/:loanId/nivel-ouro/eligibility
+GET /api/loans/installment-offer
+GET /api/loans/pre-approval
+GET /api/my-disputes
+GET /api/my-disputes/investments
+GET /api/notifications
+GET /api/notifications/count
+GET /api/notifications/coupons
+GET /api/partners/invite/:code
+GET /api/partners/my-dashboard
+GET /api/payment-receipts
+GET /api/payments/infinitepay/charges/:id
+GET /api/payments/infinitepay/enabled
+GET /api/payments/infinitepay/open/:id/:signature
+GET /api/phone-financing/my-applications
+GET /api/phone-financing/my-contracts
+GET /api/phone-financing/my-installments
+GET /api/phone-financing/offer
+GET /api/phone-financing/payments/:id
+GET /api/phone-products
+GET /api/pix/key
+GET /api/push/subscriptions
+GET /api/push/vapid-key
+GET /api/quiz/check/:courseId
+GET /api/referrals/my
+GET /api/services/catalog
+GET /api/settings
+GET /api/settings/brand
+GET /api/settings/packages
+GET /api/settings/theme
+GET /api/sign/:token
+POST /api/activation/check
+POST /api/activation/complete
+POST /api/admin/mdm/webhook
+POST /api/antifraud/biometric
+POST /api/antifraud/contract-signature
+POST /api/antifraud/device/check
+POST /api/antifraud/device/trust
+POST /api/antifraud/log
+POST /api/antifraud/risk-event
+POST /api/antifraud/security-alerts
+POST /api/antifraud/temporary-link
+POST /api/arquivos/-/renovar
+POST /api/auth/biometric/login
+POST /api/auth/biometric/options
+POST /api/auth/biometric/register
+POST /api/auth/biometric/register-options
+POST /api/auth/confirm-email
+POST /api/auth/forgot-password
+POST /api/auth/login
+POST /api/auth/refresh
+POST /api/auth/register
+POST /api/auth/reset-password
+POST /api/checkout
+POST /api/comments/:id/rate
+POST /api/comments/lesson/:lessonId
+POST /api/cpf/validate
+POST /api/funil/purchase
+POST /api/funil/track
+POST /api/loan-requests
+POST /api/loans/:loanId/generate-payment
+POST /api/loans/:loanId/nivel-ouro
+POST /api/my-disputes
+POST /api/operacao/central
+POST /api/operacao/central/:fila
+POST /api/operacao/clientes/:id/ficha
+POST /api/operacao/clientes/:id/promessas
+POST /api/operacao/clientes/busca
+POST /api/operacao/conversas/:id/conferir
+POST /api/operacao/conversas/:id/ficha
+POST /api/operacao/equipe
+POST /api/operacao/promessas
+POST /api/operacao/promessas/:id
+POST /api/operacao/promessas/:id/cancelar
+POST /api/operacao/promessas/:id/corrigir
+POST /api/operacao/promessas/:id/cumprir
+POST /api/operacao/promessas/:id/nao-cumprida
+POST /api/operacao/promessas/:id/reagendar
+POST /api/operacao/promessas/:id/responsavel
+POST /api/operacao/promessas/indicadores
+POST /api/partners/accept-invite/:code
+POST /api/payment-receipts
+POST /api/payments/infinitepay/charges
+POST /api/phone-financing/applications
+POST /api/phone-financing/installments/:id/pay
+POST /api/phone-financing/simulate
+POST /api/pix/generate/:installmentId
+POST /api/push/register
+POST /api/push/subscriptions
+POST /api/qualification-leads
+POST /api/quiz/submit
+POST /api/returning-clients
+POST /api/returning-clients/contact
+POST /api/sign/:token
+POST /api/upload
+POST /api/upload/base64
+POST /api/upload/multiple
+POST /api/webhooks/infinitepay
+POST /api/webhooks/stripe
+PUT /api/antifraud/biometric/update-count
+PUT /api/antifraud/temporary-link/use
+PUT /api/auth/avatar
+PUT /api/auth/change-password
+PUT /api/auth/me
+PUT /api/auth/update-password
+PUT /api/comments/:id
+PUT /api/customers/location
+PUT /api/loan-requests/:id/accept-counteroffer
+PUT /api/loan-requests/:id/contract
+PUT /api/loan-requests/:id/supplemental-upload
+PUT /api/notifications/:id/read
+PUT /api/notifications/read-all
+
+GET /api/antifraud/biometric/verify PUBLICA
+GET /api/antifraud/risk-count PUBLICA
+GET /api/antifraud/temporary-link/validate PUBLICA
+GET /api/arquivos/-/contrato/:id PUBLICA
+GET /api/auth/managed-access PUBLICA
+GET /api/payments/infinitepay/open/:id/:signature PUBLICA
+GET /api/push/vapid-key PUBLICA
+GET /api/settings/brand PUBLICA
+GET /api/settings/theme PUBLICA
+GET /api/sign/:token PUBLICA
+POST /api/activation/check PUBLICA
+POST /api/activation/complete PUBLICA
+POST /api/admin/mdm/webhook PUBLICA
+POST /api/antifraud/risk-event PUBLICA
+POST /api/arquivos/-/renovar PUBLICA
+POST /api/auth/biometric/login PUBLICA
+POST /api/auth/biometric/options PUBLICA
+POST /api/auth/confirm-email PUBLICA
+POST /api/auth/forgot-password PUBLICA
+POST /api/auth/login PUBLICA
+POST /api/auth/refresh PUBLICA
+POST /api/auth/register PUBLICA
+POST /api/auth/reset-password PUBLICA
+POST /api/checkout PUBLICA
+POST /api/funil/purchase PUBLICA
+POST /api/funil/track PUBLICA
+POST /api/operacao/central PUBLICA
+POST /api/operacao/central/:fila PUBLICA
+POST /api/operacao/clientes/:id/ficha PUBLICA
+POST /api/operacao/clientes/:id/promessas PUBLICA
+POST /api/operacao/clientes/busca PUBLICA
+POST /api/operacao/conversas/:id/conferir PUBLICA
+POST /api/operacao/conversas/:id/ficha PUBLICA
+POST /api/operacao/equipe PUBLICA
+POST /api/operacao/promessas PUBLICA
+POST /api/operacao/promessas/:id PUBLICA
+POST /api/operacao/promessas/:id/cancelar PUBLICA
+POST /api/operacao/promessas/:id/corrigir PUBLICA
+POST /api/operacao/promessas/:id/cumprir PUBLICA
+POST /api/operacao/promessas/:id/nao-cumprida PUBLICA
+POST /api/operacao/promessas/:id/reagendar PUBLICA
+POST /api/operacao/promessas/:id/responsavel PUBLICA
+POST /api/operacao/promessas/indicadores PUBLICA
+POST /api/qualification-leads PUBLICA
+POST /api/sign/:token PUBLICA
+POST /api/webhooks/infinitepay PUBLICA
+POST /api/webhooks/stripe PUBLICA
+PUT /api/antifraud/temporary-link/use PUBLICA
