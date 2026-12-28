@@ -6,6 +6,7 @@ import { prisma } from './prisma';
 import { APP_URL } from './waHelp';
 import type { BotEvent, Button } from './waCard';
 import type { Ctx } from './waBot';
+import { segredo } from './segredos';
 
 /**
  * Admin pelo WhatsApp de botões. Não reimplementa regra de negócio: cada ação chama
@@ -32,7 +33,7 @@ export async function adminFor(phone: string, db: any = prisma): Promise<Admin |
 export async function panel(userId: string, method: 'get' | 'post' | 'put' | 'patch' | 'delete', path: string, data?: any, db: any = prisma) {
     const u = await db.user.findUnique({ where: { id: userId }, select: { id: true, email: true, name: true, role: true } });
     if (u?.role !== 'ADMIN') throw new Error('Sem permissão de administrador');
-    const token = jwt.sign({ id: u.id, email: u.email, name: u.name, role: u.role }, process.env.JWT_SECRET || 'default-secret', { expiresIn: '2m' });
+    const token = jwt.sign({ id: u.id, email: u.email, name: u.name, role: u.role }, segredo('JWT_SECRET'), { expiresIn: '2m' });
     try {
         return (await axios.request({ method, url: `${API}${path}`, data, timeout: 30000, headers: { Authorization: `Bearer ${token}`, 'x-wa-admin': '1' } })).data;
     } catch (e: any) {

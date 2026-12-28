@@ -3,6 +3,7 @@ import { prisma } from '../prisma';
 import { instanceName } from '../inbox';
 import { evoButtonsEnabled, evoButtonsInstanceKey } from '../evoButtons';
 import { ErroOperacao } from './erro';
+import { segredo as segredoDeSessao } from '../segredos';
 
 /**
  * De quem é a conversa. Telefone igual só sugere candidatos. Dados do cliente pela conversa exigem:
@@ -12,7 +13,7 @@ import { ErroOperacao } from './erro';
  */
 export const mascararTelefone = (p?: string | null) => { const d = String(p || '').replace(/\D/g, ''); return d.length >= 8 ? `(${d.slice(-11, -9) || '••'}) •••••-${d.slice(-4)}` : null; };
 export const mascararCpf = (c?: string | null) => (/^\d{11}$/.test(c || '') ? `•••.${c!.slice(3, 6)}.•••-••` : null);
-const segredo = () => `${process.env.JWT_SECRET || 'default-secret'}:operacao360`;
+const segredo = () => `${segredoDeSessao('JWT_SECRET')}:operacao360`;
 
 /** Instâncias da Central (mesma regra da rota /inbox). */
 export async function instancias(): Promise<string[]> { return [await instanceName(), 'whaileys:tubarao-botoes', ...(evoButtonsEnabled() ? [evoButtonsInstanceKey()] : [])]; }

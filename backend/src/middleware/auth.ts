@@ -2,6 +2,7 @@ import { Request, Response, NextFunction } from 'express';
 import jwt from 'jsonwebtoken';
 import { prisma } from '../services/prisma';
 import { acompanharAcao, registrarRecusa } from '../services/trilhaAdministrativa';
+import { segredo } from '../services/segredos';
 
 export interface AuthUser {
     id: string;
@@ -34,7 +35,7 @@ export const authenticate = async (req: Request, res: Response, next: NextFuncti
         }
 
         const token = authHeader.split(' ')[1];
-        const secret = process.env.JWT_SECRET || 'default-secret';
+        const secret = segredo('JWT_SECRET');
 
         const decoded = jwt.verify(token, secret) as AuthUser;
 
@@ -88,7 +89,7 @@ export const optionalAuth = async (req: Request, _res: Response, next: NextFunct
         const authHeader = req.headers.authorization;
         if (authHeader && authHeader.startsWith('Bearer ')) {
             const token = authHeader.split(' ')[1];
-            const secret = process.env.JWT_SECRET || 'default-secret';
+            const secret = segredo('JWT_SECRET');
             const decoded = jwt.verify(token, secret) as AuthUser;
             const user = await prisma.user.findUnique({
                 where: { id: decoded.id },
@@ -108,7 +109,7 @@ export const optionalAuth = async (req: Request, _res: Response, next: NextFunct
 export function generateAccessToken(user: AuthUser): string {
     return jwt.sign(
         { id: user.id, email: user.email, name: user.name, role: user.role },
-        process.env.JWT_SECRET || 'default-secret',
+        segredo('JWT_SECRET'),
         { expiresIn: (process.env.JWT_EXPIRES_IN || '7d') as any }
     );
 }
@@ -119,7 +120,7 @@ export function generateAccessToken(user: AuthUser): string {
 export function generateRefreshToken(user: AuthUser): string {
     return jwt.sign(
         { id: user.id },
-        process.env.JWT_REFRESH_SECRET || 'default-refresh-secret',
+        segredo('JWT_REFRESH_SECRET'),
         { expiresIn: (process.env.JWT_REFRESH_EXPIRES_IN || '30d') as any }
     );
 }

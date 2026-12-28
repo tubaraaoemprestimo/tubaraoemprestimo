@@ -1,5 +1,6 @@
 import jwt from 'jsonwebtoken';
 import type { AuthUser } from '../../middleware/auth';
+import { segredo } from '../segredos';
 
 /**
  * Chaves da Operação 360, no mesmo padrão das chaves de celulares: variável do servidor e só a
@@ -36,7 +37,7 @@ export const algumaLigada = (c: Capacidades) => c.whatsapp || c.cliente || c.pro
 export function capacidadesDaSessao(authorization: string | undefined): { operacao360?: Capacidades } {
     if (!algumaLigada(chaves()) || !authorization?.startsWith('Bearer ')) return {};
     try {
-        const c = capacidadesDe(jwt.verify(authorization.slice(7), process.env.JWT_SECRET || 'default-secret') as AuthUser);
+        const c = capacidadesDe(jwt.verify(authorization.slice(7), segredo('JWT_SECRET')) as AuthUser);
         return algumaLigada(c) ? { operacao360: c } : {};
     } catch { return {}; }
 }

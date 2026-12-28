@@ -2,9 +2,11 @@ import express from 'express';
 import cors from 'cors';
 import path from 'path';
 import dotenv from 'dotenv';
+import { exigirSegredos } from './services/segredos';
 
 // Load env
 dotenv.config();
+exigirSegredos(); // antes de abrir a porta e de iniciar qualquer tarefa agendada
 
 // Import routes
 import { authRouter } from './routes/auth';

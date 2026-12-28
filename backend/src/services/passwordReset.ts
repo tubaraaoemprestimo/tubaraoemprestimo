@@ -3,6 +3,7 @@ import jwt from 'jsonwebtoken';
 import { createHash } from 'node:crypto';
 import { prisma } from './prisma';
 import { emailService } from './email';
+import { segredo } from './segredos';
 
 /**
  * "Esqueci minha senha" — usado pelo app (/auth/forgot-password) e pelo WhatsApp de botões.
@@ -10,7 +11,7 @@ import { emailService } from './email';
  * - Link vale 1 h e é de uso único: o token carrega uma impressão do hash da senha atual;
  *   quando a senha muda, todos os links antigos param de funcionar (sem tabela nova).
  */
-const SECRET = () => process.env.JWT_SECRET || 'default-secret';
+const SECRET = () => segredo('JWT_SECRET');
 export const MIN_PASSWORD = 6;
 const WINDOW_MS = 15 * 60_000;
 const MAX_PER_WINDOW = 3;

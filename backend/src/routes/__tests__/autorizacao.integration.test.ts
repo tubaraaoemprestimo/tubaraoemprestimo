@@ -11,6 +11,8 @@ import { limpar } from '../../services/operacao360/__tests__/cenario';
 import { bloquearRede, evolutionSimulada, exigirBancoDescartavel, URL_TESTE, variaveisDeTeste } from '../../services/operacao360/__tests__/ambiente';
 import { rotasPublicadas } from './varredura';
 
+// Cada recusa compara o banco inteiro, tabela por tabela; em máquina ocupada passa dos 5 s padrão.
+vi.setConfig({ testTimeout: 60000 });
 const ACESSO = '/api/admin/send-access';
 type Quem = 'adm' | 'titular' | 'outro' | null;
 /** O que um cliente comum pode chamar. Rota nova que responda a ele fora desta lista derruba o teste. */

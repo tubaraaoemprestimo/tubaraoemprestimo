@@ -10,6 +10,7 @@ import { sendPushToRole } from './push';
 import { allowRequest, requestPasswordReset, resetPassword, ResetError } from '../services/passwordReset';
 import { enforceLoginLocation } from '../services/loginLocation';
 import { capacidadesDaSessao } from '../services/operacao360/capacidades';
+import { segredo } from '../services/segredos';
 
 export const authRouter = Router();
 
@@ -437,7 +438,7 @@ authRouter.post('/refresh', async (req: Request, res: Response) => {
 
         const decoded = jwt.verify(
             refreshToken,
-            process.env.JWT_REFRESH_SECRET || 'default-refresh-secret'
+            segredo('JWT_REFRESH_SECRET')
         ) as { id: string };
 
         const user = await prisma.user.findUnique({
