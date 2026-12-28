@@ -1,6 +1,6 @@
 import { Router, Request, Response } from 'express';
 import { prisma } from '../services/prisma';
-import { authenticate, requireAdmin } from '../middleware/auth';
+import { authenticate, negar, podeUsar, requireAdmin } from '../middleware/auth';
 import { getLoanPayoffBalance } from '../services/loanPayoffService';
 
 export const financeRouter = Router();
@@ -143,6 +143,12 @@ financeRouter.get('/receipts', requireAdmin, async (req: Request, res: Response)
 financeRouter.post('/receipts', async (req: Request, res: Response) => {
     try {
         const body = req.body || {};
+        // Só comprovante da própria recorrência, com a identidade da sessão.
+        if (req.user!.role !== 'ADMIN') {
+            const alvo = String(body.installment_id || body.installmentId || ''), i = alvo ? await prisma.installment.findUnique({ where: { id: alvo }, select: { loanId: true, loan: { select: { customer: { select: { id: true, name: true, userId: true } } } } } }) : null, dono = i?.loan?.customer;
+            if (!i || !dono || !podeUsar(req, dono.userId)) { negar(req, res); return; }
+            Object.assign(body, { id: undefined, installment_id: alvo, loan_id: i.loanId, customer_id: dono.id, customer_name: dono.name });
+        }
         const data = await loadReceipts();
 
         const row: ReceiptRow = {

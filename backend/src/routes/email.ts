@@ -88,7 +88,8 @@ async function sendViaSMTP(to: string, subject: string, html: string, text?: str
 // ============ ROUTES ============
 
 // POST /api/email/send - Enviar email
-emailRouter.post('/send', async (req: Request, res: Response) => {
+// Envio livre, com a marca da empresa: só administração. O aviso de pedido recebido sai do próprio servidor, ao gravar o pedido.
+emailRouter.post('/send', requireAdmin, async (req: Request, res: Response) => {
     try {
         const { to, subject, html, text, useTemplate } = req.body;
 

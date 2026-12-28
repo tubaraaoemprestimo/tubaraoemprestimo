@@ -1,6 +1,7 @@
 import { Router, Request, Response } from 'express';
 import { prisma } from '../services/prisma';
-import { authenticate, requireAdmin } from '../middleware/auth';
+import { authenticate, negar, podeUsar, requireAdmin } from '../middleware/auth';
+import { diferencas, registrarMudanca } from '../services/trilhaAdministrativa';
 import { generateInstallmentPixData, saveInstallmentQRCode } from '../services/pix';
 
 export const pixRouter = Router();
@@ -28,6 +29,8 @@ pixRouter.post('/generate/:installmentId', async (req: Request, res: Response) =
             res.status(404).json({ error: 'Recorrência não encontrada' });
             return;
         }
+
+        if (!podeUsar(req, installment.loan?.customer?.userId)) { negar(req, res); return; }
 
         if (installment.status !== 'OPEN') {
             res.status(400).json({ error: 'Recorrência não está mais pendente' });
@@ -100,26 +103,13 @@ pixRouter.put('/key', authenticate, requireAdmin, async (req: Request, res: Resp
     try {
         const { key, type } = req.body;
 
-        await prisma.systemSetting.upsert({
-            where: { key: 'pix_key' },
-            update: {
-                value: key,
-                key: 'pix_key'
-            },
-            create: {
-                key: 'pix_key',
-                value: key
-            }
+        const novas: Record<string, string> = { pix_key: String(key), ...(type && { pix_key_type: String(type) }) };
+        await prisma.$transaction(async (tx: any) => {
+            const antes = Object.fromEntries((await tx.systemSetting.findMany({ where: { key: { in: Object.keys(novas) } } })).map((s: any) => [s.key, s.value]));
+            for (const [k, value] of Object.entries(novas)) await tx.systemSetting.upsert({ where: { key: k }, update: { value }, create: { key: k, value } });
+            const mudancas = diferencas(antes, novas);
+            if (mudancas.length) await registrarMudanca(tx, req, { acao: 'CHAVE_PIX_ALTERADA', entidade: 'SETTINGS', alvo: 'pix_key', mudancas }, res);
         });
-
-        // Se especificado, salva o tipo também
-        if (type) {
-            await prisma.systemSetting.upsert({
-                where: { key: 'pix_key_type' },
-                update: { value: type, key: 'pix_key_type' },
-                create: { key: 'pix_key_type', value: type }
-            });
-        }
 
         res.json({ success: true });
     } catch {

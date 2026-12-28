@@ -508,7 +508,8 @@ export async function submitLoanRequest(data: any, user: Submitter): Promise<{ s
 
         // Email para o Admin notificando nova solicitação
         try {
-            const adminEmail = process.env.ADMIN_EMAIL;
+            // Antes o navegador do cliente mandava este aviso quando faltava a variável; agora só o servidor manda, uma vez.
+            const adminEmail = process.env.ADMIN_EMAIL || (await prisma.systemSetting.findFirst({ where: { key: 'admin_email' } }).catch(() => null))?.value || 'tubaraao.emprestimo@gmail.com';
             if (adminEmail) {
                 const adminBody = '<div style="font-family:Arial,sans-serif;background:#000;color:#fff;padding:30px;border-radius:12px">'
                     + '<h2 style="color:#D4AF37">📋 Nova Solicitação Recebida</h2>'

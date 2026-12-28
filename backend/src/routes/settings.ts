@@ -2,15 +2,19 @@ import { Router, Request, Response } from 'express';
 import { prisma } from '../services/prisma';
 import { authenticate, requireAdmin } from '../middleware/auth';
 import { publicar } from '../services/documentosPrivados';
+import { diferencas, registrarMudanca } from '../services/trilhaAdministrativa';
 
 export const settingsRouter = Router();
 
 // ============ SYSTEM SETTINGS ============
 
+// O que a tela do cliente precisa para simular e pagar. Chave nova só aparece para o cliente se entrar aqui.
+const DO_CLIENTE = ['monthlyInterestRate', 'lateFeeRate', 'lateInterestMonthlyType', 'lateInterestYearlyType', 'lateFixedFee', 'lateFixedFeeType', 'lateInterestDaily', 'lateInterestDailyType', 'lateInterestMonthly', 'lateInterestYearly', 'pixKey', 'pixKeyType', 'pixReceiverName', 'pix_key', 'pix_key_type', 'companyName', 'cnpj'];
+
 // GET /api/settings — Configurações do sistema
-settingsRouter.get('/', authenticate, async (_req: Request, res: Response) => {
+settingsRouter.get('/', authenticate, async (req: Request, res: Response) => {
     try {
-        const settings = await prisma.systemSetting.findMany();
+        const settings = await prisma.systemSetting.findMany(req.user!.role === 'ADMIN' ? undefined : { where: { key: { in: DO_CLIENTE } } });
         const result: Record<string, string> = {};
         settings.forEach(s => { result[s.key] = s.value; });
         res.json(result);
@@ -22,14 +26,19 @@ settingsRouter.get('/', authenticate, async (_req: Request, res: Response) => {
 // PUT /api/settings — Salvar configurações
 settingsRouter.put('/', authenticate, requireAdmin, async (req: Request, res: Response) => {
     try {
-        const settings = req.body;
-        for (const [key, value] of Object.entries(settings)) {
-            await prisma.systemSetting.upsert({
-                where: { key },
-                update: { value: String(value) },
-                create: { key, value: String(value) }
-            });
-        }
+        const { motivo: _motivo, ...settings } = req.body || {};
+        await prisma.$transaction(async (tx: any) => {
+            const antes = Object.fromEntries((await tx.systemSetting.findMany({ where: { key: { in: Object.keys(settings) } } })).map((s: any) => [s.key, s.value]));
+            for (const [key, value] of Object.entries(settings)) {
+                await tx.systemSetting.upsert({
+                    where: { key },
+                    update: { value: String(value) },
+                    create: { key, value: String(value) }
+                });
+            }
+            const mudancas = diferencas(antes, Object.fromEntries(Object.entries(settings).map(([k, v]) => [k, String(v)])));
+            if (mudancas.length) await registrarMudanca(tx, req, { acao: 'CONFIG_ALTERADA', entidade: 'SETTINGS', alvo: mudancas.map(m => m.campo).join(','), mudancas }, res);
+        });
         res.json({ success: true });
     } catch (error) {
         res.status(500).json({ error: 'Erro ao salvar configurações' });
@@ -58,12 +67,14 @@ settingsRouter.put('/brand', authenticate, requireAdmin, async (req: Request, re
     try {
         const data = req.body;
         if (data.logoUrl) data.logoUrl = await publicar(data.logoUrl);
-        const existing = await prisma.brandSettings.findFirst();
-        if (existing) {
-            await prisma.brandSettings.update({ where: { id: existing.id }, data });
-        } else {
-            await prisma.brandSettings.create({ data });
-        }
+        delete data.motivo;
+        await prisma.$transaction(async (tx: any) => {
+            const existing = await tx.brandSettings.findFirst();
+            if (existing) await tx.brandSettings.update({ where: { id: existing.id }, data });
+            else await tx.brandSettings.create({ data });
+            const mudancas = diferencas(existing || {}, data);
+            if (mudancas.length) await registrarMudanca(tx, req, { acao: 'EMPRESA_ALTERADA', entidade: 'BRAND', alvo: existing?.id, mudancas }, res);
+        });
         res.json({ success: true });
     } catch (error) {
         res.status(500).json({ error: 'Erro ao salvar marca' });
@@ -168,11 +179,12 @@ settingsRouter.put('/whatsapp', authenticate, requireAdmin, async (req: Request,
             instanceName
         };
 
-        if (existingConfig) {
-            await prisma.whatsappConfig.update({ where: { id: existingConfig.id }, data });
-        } else {
-            await prisma.whatsappConfig.create({ data });
-        }
+        await prisma.$transaction(async (tx: any) => {
+            if (existingConfig) await tx.whatsappConfig.update({ where: { id: existingConfig.id }, data });
+            else await tx.whatsappConfig.create({ data });
+            const mudancas = diferencas(existingConfig || {}, data);
+            if (mudancas.length) await registrarMudanca(tx, req, { acao: 'WHATSAPP_CONFIG_ALTERADA', entidade: 'WHATSAPP_CONFIG', alvo: existingConfig?.id, mudancas }, res);
+        });
         res.json({ success: true });
     } catch (error) {
         res.status(500).json({ error: 'Erro' });
@@ -181,8 +193,8 @@ settingsRouter.put('/whatsapp', authenticate, requireAdmin, async (req: Request,
 
 // ============ GOALS ============
 
-// GET /api/settings/goals
-settingsRouter.get('/goals', authenticate, async (_req: Request, res: Response) => {
+// GET /api/settings/goals — metas internas, só administração
+settingsRouter.get('/goals', authenticate, requireAdmin, async (_req: Request, res: Response) => {
     try {
         const goals = await prisma.goalsSetting.findFirst();
         res.json(goals || {
@@ -230,11 +242,13 @@ settingsRouter.get('/packages', authenticate, async (_req: Request, res: Respons
 settingsRouter.post('/packages', authenticate, requireAdmin, async (req: Request, res: Response) => {
     try {
         const data = req.body;
-        if (data.id) {
-            await prisma.loanPackage.update({ where: { id: data.id }, data });
-        } else {
-            await prisma.loanPackage.create({ data });
-        }
+        delete data.motivo;
+        await prisma.$transaction(async (tx: any) => {
+            const antes = data.id ? await tx.loanPackage.findUnique({ where: { id: data.id } }) : null;
+            const salvo = data.id ? await tx.loanPackage.update({ where: { id: data.id }, data }) : await tx.loanPackage.create({ data });
+            const mudancas = diferencas(antes || {}, data);
+            if (mudancas.length) await registrarMudanca(tx, req, { acao: 'PACOTE_DE_CREDITO_ALTERADO', entidade: 'LOAN_PACKAGE', alvo: salvo.id, mudancas }, res);
+        });
         res.json({ success: true });
     } catch (error) {
         res.status(500).json({ error: 'Erro' });
@@ -244,7 +258,10 @@ settingsRouter.post('/packages', authenticate, requireAdmin, async (req: Request
 // DELETE /api/settings/packages/:id
 settingsRouter.delete('/packages/:id', authenticate, requireAdmin, async (req: Request, res: Response) => {
     try {
-        await prisma.loanPackage.delete({ where: { id: req.params.id as string } });
+        await prisma.$transaction(async (tx: any) => {
+            const antes = await tx.loanPackage.delete({ where: { id: req.params.id as string } });
+            await registrarMudanca(tx, req, { acao: 'PACOTE_DE_CREDITO_EXCLUIDO', entidade: 'LOAN_PACKAGE', alvo: antes.id, mudancas: diferencas(antes, { name: null, interestRate: null, minValue: null, maxValue: null }) }, res);
+        });
         res.json({ success: true });
     } catch (error) {
         res.status(500).json({ error: 'Erro' });
@@ -254,7 +271,7 @@ settingsRouter.delete('/packages/:id', authenticate, requireAdmin, async (req: R
 // ============ COLLECTION RULES ============
 
 // GET /api/settings/collection-rules
-settingsRouter.get('/collection-rules', authenticate, async (_req: Request, res: Response) => {
+settingsRouter.get('/collection-rules', authenticate, requireAdmin, async (_req: Request, res: Response) => {
     try {
         const rules = await prisma.collectionRule.findMany({ orderBy: { daysOffset: 'asc' } });
         res.json(rules);

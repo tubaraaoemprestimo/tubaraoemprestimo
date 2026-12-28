@@ -1,19 +1,13 @@
 import { Router, Request, Response } from 'express';
 import { prisma } from '../services/prisma';
-import { authenticate } from '../middleware/auth';
+import { authenticate, requireAdmin } from '../middleware/auth';
 import bcrypt from 'bcryptjs';
 import { sendWhatsAppMessage } from '../services/whatsapp';
 
 export const adminRouter = Router();
 
 // Middleware para garantir que é admin
-const isAdmin = async (req: Request, res: Response, next: Function) => {
-    if (req.user?.role !== 'ADMIN') {
-        res.status(403).json({ error: 'Acesso negado. Apenas administradores.' });
-        return;
-    }
-    next();
-};
+const isAdmin = requireAdmin;
 
 // =============================================
 // BLACKLIST
@@ -201,8 +195,10 @@ adminRouter.post('/send-access', authenticate, isAdmin, async (req: Request, res
 
         // Verifica se já existe usuário com esse telefone ou email
         let user = await prisma.user.findFirst({
-            where: email ? { email } : undefined
+            // Sem e-mail, procura a conta criada por este telefone. Antes pegava a primeira conta do sistema e trocava a senha dela.
+            where: { email: email || `${cleanPhone}@tubarao.app` }
         });
+        if (user && user.role !== 'CLIENT') return res.status(409).json({ error: 'Este e-mail é de uma conta da equipe. A senha dela não é trocada por aqui.' });
 
         let customer = customerId
             ? await prisma.customer.findUnique({ where: { id: customerId } })

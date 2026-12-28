@@ -21,6 +21,8 @@ import { defineConfig } from 'vitest/config';
 export default defineConfig({
   root: __dirname,
   test: {
+    // Segredos fictícios: o código não tem mais valor padrão.
+    env: { JWT_SECRET: 'segredo-ficticio-da-suite-0123456789-abcdef', JWT_REFRESH_SECRET: 'renovacao-ficticia-da-suite-0123456789-abc' },
     environment: 'node',
     include: ['src/**/*.{test,spec}.ts'],
     // Expõe um global `require` no contexto ESM dos testes para que o "seam"

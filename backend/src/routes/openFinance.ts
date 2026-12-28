@@ -1,9 +1,16 @@
 import { Router, Request, Response } from 'express';
 import { prisma } from '../services/prisma';
-import { authenticate } from '../middleware/auth';
+import { authenticate, negar, podeUsar, requireAdmin } from '../middleware/auth';
 import { externalScoreService } from '../services/externalScoreService';
 
 export const openFinanceRouter = Router();
+
+/** O cliente vê o próprio histórico e consentimentos. Consultar, analisar e gravar score é da administração. */
+const doTitular = async (req: Request, res: Response, next: () => void) => {
+    const alvo = String(req.params.customerId || req.body?.customerId || ''), dono = alvo ? await prisma.customer.findUnique({ where: { id: alvo }, select: { userId: true } }).catch(() => null) : null;
+    if (!podeUsar(req, dono?.userId)) { negar(req, res); return; }
+    next();
+};
 
 // Score classification based on value
 const getScoreClassification = (score: number): string => {
@@ -15,7 +22,7 @@ const getScoreClassification = (score: number): string => {
 };
 
 // POST /api/open-finance/score/:customerId — Consultar/gerar score de crédito
-openFinanceRouter.post('/score/:customerId', authenticate, async (req: Request, res: Response) => {
+openFinanceRouter.post('/score/:customerId', authenticate, requireAdmin, async (req: Request, res: Response) => {
     try {
         const { customerId } = req.params;
         const { source, useExternalAPI } = req.body; // 'INTERNAL', 'SERASA', 'SPC', useExternalAPI: true/false
@@ -161,7 +168,7 @@ openFinanceRouter.post('/score/:customerId', authenticate, async (req: Request, 
 });
 
 // GET /api/open-finance/scores/:customerId — Histórico de scores
-openFinanceRouter.get('/scores/:customerId', authenticate, async (req: Request, res: Response) => {
+openFinanceRouter.get('/scores/:customerId', authenticate, doTitular, async (req: Request, res: Response) => {
     try {
         const scores = await prisma.creditScore.findMany({
             where: { customerId: req.params.customerId },
@@ -186,7 +193,7 @@ openFinanceRouter.get('/scores/:customerId', authenticate, async (req: Request, 
 });
 
 // POST /api/open-finance/income-analysis/:customerId — Análise de renda
-openFinanceRouter.post('/income-analysis/:customerId', authenticate, async (req: Request, res: Response) => {
+openFinanceRouter.post('/income-analysis/:customerId', authenticate, requireAdmin, async (req: Request, res: Response) => {
     try {
         const { customerId } = req.params;
         const { declaredIncome } = req.body;
@@ -253,7 +260,7 @@ openFinanceRouter.post('/income-analysis/:customerId', authenticate, async (req:
 });
 
 // GET /api/open-finance/analyses/:customerId — Histórico de análises
-openFinanceRouter.get('/analyses/:customerId', authenticate, async (req: Request, res: Response) => {
+openFinanceRouter.get('/analyses/:customerId', authenticate, doTitular, async (req: Request, res: Response) => {
     try {
         const analyses = await prisma.incomeAnalysis.findMany({
             where: { customerId: req.params.customerId },
@@ -281,7 +288,7 @@ openFinanceRouter.get('/analyses/:customerId', authenticate, async (req: Request
 });
 
 // POST /api/open-finance/full-analysis/:customerId — Análise completa
-openFinanceRouter.post('/full-analysis/:customerId', authenticate, async (req: Request, res: Response) => {
+openFinanceRouter.post('/full-analysis/:customerId', authenticate, requireAdmin, async (req: Request, res: Response) => {
     try {
         const { customerId } = req.params;
         const { declaredIncome } = req.body;
@@ -338,7 +345,7 @@ openFinanceRouter.post('/full-analysis/:customerId', authenticate, async (req: R
 });
 
 // POST /api/open-finance/consent — Criar consentimento
-openFinanceRouter.post('/consent', authenticate, async (req: Request, res: Response) => {
+openFinanceRouter.post('/consent', authenticate, doTitular, async (req: Request, res: Response) => {
     try {
         const { customerId, scope } = req.body;
 
@@ -366,7 +373,7 @@ openFinanceRouter.post('/consent', authenticate, async (req: Request, res: Respo
 });
 
 // GET /api/open-finance/consents/:customerId — Listar consentimentos
-openFinanceRouter.get('/consents/:customerId', authenticate, async (req: Request, res: Response) => {
+openFinanceRouter.get('/consents/:customerId', authenticate, doTitular, async (req: Request, res: Response) => {
     try {
         const consents = await prisma.openFinanceConsent.findMany({
             where: { customerId: req.params.customerId },
@@ -391,6 +398,9 @@ openFinanceRouter.get('/consents/:customerId', authenticate, async (req: Request
 // PUT /api/open-finance/consent/:id/revoke — Revogar consentimento
 openFinanceRouter.put('/consent/:id/revoke', authenticate, async (req: Request, res: Response) => {
     try {
+        const atual = await prisma.openFinanceConsent.findUnique({ where: { id: req.params.id }, select: { customerId: true } });
+        const dono = atual && await prisma.customer.findUnique({ where: { id: atual.customerId }, select: { userId: true } });
+        if (!podeUsar(req, dono?.userId)) { negar(req, res); return; }
         await prisma.openFinanceConsent.update({
             where: { id: req.params.id },
             data: { status: 'REVOKED', revokedAt: new Date() }
@@ -403,7 +413,7 @@ openFinanceRouter.put('/consent/:id/revoke', authenticate, async (req: Request, 
 });
 
 // POST /api/open-finance/consult-cpf — Consultar CPF via API externa (ReceitaWS)
-openFinanceRouter.post('/consult-cpf', authenticate, async (req: Request, res: Response) => {
+openFinanceRouter.post('/consult-cpf', authenticate, requireAdmin, async (req: Request, res: Response) => {
     try {
         const { cpf } = req.body;
 
@@ -412,7 +422,7 @@ openFinanceRouter.post('/consult-cpf', authenticate, async (req: Request, res: R
             return;
         }
 
-        console.log(`[OpenFinance] Consultando CPF ${cpf} via API externa...`);
+        console.log('[OpenFinance] Consultando CPF via API externa...');
 
         // Validar CPF
         const isValid = await externalScoreService.validateCPFBrasilAPI(cpf);
@@ -447,7 +457,7 @@ openFinanceRouter.post('/consult-cpf', authenticate, async (req: Request, res: R
 });
 
 // POST /api/open-finance/external-analysis/:customerId — Análise completa via APIs externas
-openFinanceRouter.post('/external-analysis/:customerId', authenticate, async (req: Request, res: Response) => {
+openFinanceRouter.post('/external-analysis/:customerId', authenticate, requireAdmin, async (req: Request, res: Response) => {
     try {
         const { customerId } = req.params;
 
@@ -462,7 +472,7 @@ openFinanceRouter.post('/external-analysis/:customerId', authenticate, async (re
             return;
         }
 
-        console.log(`[OpenFinance] Análise externa completa para ${customer.name}...`);
+        console.log('[OpenFinance] Análise externa completa...');
 
         // Buscar dados do cliente
         const hasLoans = await prisma.loan.count({ where: { customerId } });

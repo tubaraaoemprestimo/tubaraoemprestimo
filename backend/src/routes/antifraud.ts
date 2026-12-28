@@ -1,8 +1,11 @@
 import { Router, Request, Response } from 'express';
 import { prisma } from '../services/prisma';
-import { authenticate, requireAdmin } from '../middleware/auth';
+import { authenticate, negar, podeUsar, requireAdmin } from '../middleware/auth';
+import { diferencas, registrarMudanca } from '../services/trilhaAdministrativa';
 
 export const antifraudRouter = Router();
+
+const CHAVES_DE_SEGURANCA = ['block_new_devices', 'require_verification_new_device', 'max_devices_per_user', 'block_different_model', 'notify_admin_new_device', 'auto_block_high_risk'];
 
 // =============================================
 // RISK EVENTS
@@ -25,7 +28,7 @@ antifraudRouter.get('/risk-count', async (req: Request, res: Response) => {
 });
 
 // GET /api/antifraud/risk-logs - Listar logs de risco (admin)
-antifraudRouter.get('/risk-logs', authenticate, async (req: Request, res: Response) => {
+antifraudRouter.get('/risk-logs', authenticate, requireAdmin, async (req: Request, res: Response) => {
     try {
         const { start, end, limit: limitParam } = req.query;
         const limit = Math.min(parseInt(String(limitParam || '200')), 500);
@@ -127,7 +130,7 @@ antifraudRouter.post('/log', authenticate, async (req: Request, res: Response) =
 // =============================================
 
 // GET /api/antifraud/blacklist/:cpf - Verificar CPF na blacklist
-antifraudRouter.get('/blacklist/:cpf', async (req: Request, res: Response) => {
+antifraudRouter.get('/blacklist/:cpf', authenticate, requireAdmin, async (req: Request, res: Response) => {
     try {
         const cpf = (req.params.cpf as string).replace(/\D/g, '');
         const blocked = await prisma.blacklist.findFirst({
@@ -152,6 +155,7 @@ antifraudRouter.get('/blacklist/:cpf', async (req: Request, res: Response) => {
 antifraudRouter.get('/device/list', authenticate, async (req: Request, res: Response) => {
     try {
         const userId = String(req.query.user_id || req.user!.id);
+        if (!podeUsar(req, userId)) { negar(req, res); return; }
 
         const devices = await prisma.trustedDevice.findMany({
             where: { userId },
@@ -190,10 +194,12 @@ antifraudRouter.get('/device/list', authenticate, async (req: Request, res: Resp
 antifraudRouter.post('/device/trust', authenticate, async (req: Request, res: Response) => {
     try {
         const body = req.body;
+        const userId = body.user_id || req.user!.id, admin = req.user!.role === 'ADMIN';
+        if (!podeUsar(req, userId)) { negar(req, res); return; }
 
         const device = await prisma.trustedDevice.create({
             data: {
-                userId: body.user_id || req.user!.id,
+                userId,
                 deviceFingerprint: body.device_fingerprint,
                 deviceName: body.device_name || 'Dispositivo',
                 deviceModel: body.device_model || null,
@@ -201,9 +207,9 @@ antifraudRouter.post('/device/trust', authenticate, async (req: Request, res: Re
                 browser: body.browser || null,
                 screenResolution: body.screen_resolution || null,
                 lastIp: body.last_ip || req.ip || null,
-                isVerified: body.is_verified || false,
+                isVerified: admin && !!body.is_verified, // só a administração confirma um aparelho
                 isPrimary: body.is_primary || false,
-                trustScore: body.trust_score || 50,
+                trustScore: (admin && body.trust_score) || 50,
                 loginCount: body.login_count || 1,
             },
         });
@@ -229,6 +235,8 @@ antifraudRouter.put('/device/:id/activity', authenticate, async (req: Request, r
     try {
         const id = String(req.params.id);
         const { last_ip, last_seen_at } = req.body;
+        const dono = await prisma.trustedDevice.findUnique({ where: { id }, select: { userId: true } });
+        if (!podeUsar(req, dono?.userId)) { negar(req, res); return; }
 
         await prisma.trustedDevice.update({
             where: { id },
@@ -272,7 +280,7 @@ antifraudRouter.delete('/device/:id', authenticate, requireAdmin, async (req: Re
 });
 
 // PUT /api/antifraud/device/:id/verify - Verificar dispositivo
-antifraudRouter.put('/device/:id/verify', authenticate, async (req: Request, res: Response) => {
+antifraudRouter.put('/device/:id/verify', authenticate, requireAdmin, async (req: Request, res: Response) => {
     try {
         const id = String(req.params.id);
         await prisma.trustedDevice.update({
@@ -295,6 +303,8 @@ antifraudRouter.put('/device/:id/set-primary', authenticate, async (req: Request
         const id = String(req.params.id);
         const { user_id } = req.body;
         const targetUserId = user_id || req.user!.id;
+        const dono = await prisma.trustedDevice.findUnique({ where: { id }, select: { userId: true } });
+        if (!dono || dono.userId !== targetUserId || !podeUsar(req, targetUserId)) { negar(req, res); return; }
 
         // Remove primary flag from all other devices of this user
         await prisma.trustedDevice.updateMany({
@@ -416,6 +426,7 @@ antifraudRouter.post('/device/check', authenticate, async (req: Request, res: Re
 antifraudRouter.post('/security-block', authenticate, async (req: Request, res: Response) => {
     try {
         const body = req.body;
+        if (!podeUsar(req, body.user_id)) { negar(req, res); return; }
 
         await prisma.securityBlock.create({
             data: {
@@ -441,6 +452,7 @@ antifraudRouter.post('/security-block', authenticate, async (req: Request, res: 
 antifraudRouter.get('/security-block/check', authenticate, async (req: Request, res: Response) => {
     try {
         const userId = String(req.query.user_id || req.user!.id);
+        if (!podeUsar(req, userId)) { negar(req, res); return; }
 
         const block = await prisma.securityBlock.findFirst({
             where: { userId, isResolved: false },
@@ -541,7 +553,7 @@ antifraudRouter.put('/security-block/unblock-user', authenticate, requireAdmin, 
 });
 
 // GET /api/antifraud/security-blocks?resolved=false - Listar bloqueios
-antifraudRouter.get('/security-blocks', authenticate, async (req: Request, res: Response) => {
+antifraudRouter.get('/security-blocks', authenticate, requireAdmin, async (req: Request, res: Response) => {
     try {
         const resolved = req.query.resolved === 'true';
 
@@ -577,13 +589,13 @@ antifraudRouter.get('/security-blocks', authenticate, async (req: Request, res: 
 // POST /api/antifraud/security-alerts - Criar alerta
 antifraudRouter.post('/security-alerts', authenticate, async (req: Request, res: Response) => {
     try {
-        const body = req.body;
+        const body = req.body, admin = req.user!.role === 'ADMIN'; // cliente só registra alerta da própria conta
 
         await prisma.securityAlert.create({
             data: {
-                userId: body.user_id,
-                userName: body.user_name,
-                userEmail: body.user_email,
+                userId: admin ? body.user_id : req.user!.id,
+                userName: admin ? body.user_name : req.user!.name,
+                userEmail: admin ? body.user_email : req.user!.email,
                 alertType: body.alert_type,
                 severity: body.severity,
                 title: body.title,
@@ -603,7 +615,7 @@ antifraudRouter.post('/security-alerts', authenticate, async (req: Request, res:
 });
 
 // GET /api/antifraud/security-alerts - Listar alertas
-antifraudRouter.get('/security-alerts', authenticate, async (req: Request, res: Response) => {
+antifraudRouter.get('/security-alerts', authenticate, requireAdmin, async (req: Request, res: Response) => {
     try {
         const { is_read, limit: limitParam } = req.query;
         const limit = Math.min(parseInt(String(limitParam || '50')), 200);
@@ -642,7 +654,7 @@ antifraudRouter.get('/security-alerts', authenticate, async (req: Request, res: 
 });
 
 // PUT /api/antifraud/security-alerts/:id/read - Marcar alerta como lido
-antifraudRouter.put('/security-alerts/:id/read', authenticate, async (req: Request, res: Response) => {
+antifraudRouter.put('/security-alerts/:id/read', authenticate, requireAdmin, async (req: Request, res: Response) => {
     try {
         const id = String(req.params.id);
         await prisma.securityAlert.update({
@@ -657,7 +669,7 @@ antifraudRouter.put('/security-alerts/:id/read', authenticate, async (req: Reque
 });
 
 // GET /api/antifraud/security-alerts/count - Contar alertas não lidos
-antifraudRouter.get('/security-alerts/count', authenticate, async (req: Request, res: Response) => {
+antifraudRouter.get('/security-alerts/count', authenticate, requireAdmin, async (req: Request, res: Response) => {
     try {
         const isRead = req.query.is_read === 'false' ? false : req.query.is_read === 'true' ? true : false;
         const count = await prisma.securityAlert.count({ where: { isRead } });
@@ -672,19 +684,12 @@ antifraudRouter.get('/security-alerts/count', authenticate, async (req: Request,
 // =============================================
 
 // GET /api/antifraud/security-settings - Obter configurações de segurança
-antifraudRouter.get('/security-settings', authenticate, async (req: Request, res: Response) => {
+antifraudRouter.get('/security-settings', authenticate, requireAdmin, async (req: Request, res: Response) => {
     try {
         const settings = await prisma.systemSetting.findMany({
             where: {
                 key: {
-                    in: [
-                        'block_new_devices',
-                        'require_verification_new_device',
-                        'max_devices_per_user',
-                        'block_different_model',
-                        'notify_admin_new_device',
-                        'auto_block_high_risk'
-                    ]
+                    in: CHAVES_DE_SEGURANCA
                 }
             }
         });
@@ -702,14 +707,17 @@ antifraudRouter.get('/security-settings', authenticate, async (req: Request, res
 });
 
 // PUT /api/antifraud/security-settings - Atualizar configuração de segurança
-antifraudRouter.put('/security-settings', authenticate, async (req: Request, res: Response) => {
+antifraudRouter.put('/security-settings', authenticate, requireAdmin, async (req: Request, res: Response) => {
     try {
         const { setting_key, setting_value } = req.body;
+        // Esta rota é só das seis políticas de segurança. Pix, taxas e dados da empresa têm rota própria.
+        if (!CHAVES_DE_SEGURANCA.includes(setting_key) || !['string', 'number', 'boolean'].includes(typeof setting_value)) { res.status(400).json({ error: 'Configuração de segurança inválida' }); return; }
+        const value = String(setting_value);
 
-        await prisma.systemSetting.upsert({
-            where: { key: setting_key },
-            update: { value: setting_value },
-            create: { key: setting_key, value: setting_value },
+        await prisma.$transaction(async (tx: any) => {
+            const antes = await tx.systemSetting.findUnique({ where: { key: setting_key } });
+            await tx.systemSetting.upsert({ where: { key: setting_key }, update: { value }, create: { key: setting_key, value } });
+            await registrarMudanca(tx, req, { acao: 'CONFIG_SEGURANCA_ALTERADA', entidade: 'SETTINGS', alvo: setting_key, mudancas: diferencas({ [setting_key]: antes?.value }, { [setting_key]: value }) }, res);
         });
 
         res.json({ success: true });
@@ -724,7 +732,7 @@ antifraudRouter.put('/security-settings', authenticate, async (req: Request, res
 // =============================================
 
 // GET /api/antifraud/rejection-cooldown?cpf=... - Verificar cooldown de CPF
-antifraudRouter.get('/rejection-cooldown', async (req: Request, res: Response) => {
+antifraudRouter.get('/rejection-cooldown', authenticate, async (req: Request, res: Response) => {
     try {
         const cpf = String(req.query.cpf || '').replace(/\D/g, '');
         if (!cpf || cpf.length < 11) {
@@ -843,6 +851,8 @@ antifraudRouter.put('/temporary-link/use', async (req: Request, res: Response) =
 antifraudRouter.post('/contract-signature', authenticate, async (req: Request, res: Response) => {
     try {
         const body = req.body;
+        const pedido = body.contract_id ? await prisma.loanRequest.findUnique({ where: { id: String(body.contract_id) }, select: { userId: true, customer: { select: { userId: true } } } }) : null;
+        if (pedido && !podeUsar(req, pedido.userId) && !podeUsar(req, pedido.customer?.userId)) { negar(req, res); return; }
 
         await prisma.contractSignature.create({
             data: {
@@ -856,7 +866,7 @@ antifraudRouter.post('/contract-signature', authenticate, async (req: Request, r
         // Also log as risk event for audit trail
         await prisma.riskEvent.create({
             data: {
-                userId: body.user_id || req.user?.id || null,
+                userId: req.user!.id,
                 eventType: 'CONTRACT_SIGNED',
                 details: {
                     contractId: body.contract_id,

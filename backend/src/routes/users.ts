@@ -2,6 +2,7 @@ import { Router, Request, Response } from 'express';
 import bcrypt from 'bcryptjs';
 import { prisma } from '../services/prisma';
 import { authenticate, requireAdmin } from '../middleware/auth';
+import { diferencas, registrarMudanca } from '../services/trilhaAdministrativa';
 
 export const usersRouter = Router();
 
@@ -88,9 +89,11 @@ usersRouter.put('/:id', requireAdmin, async (req: Request, res: Response) => {
         const id = req.params.id as string;
         const { name, role, phone, address, city, neighborhood } = req.body;
 
-        await prisma.user.update({
-            where: { id },
-            data: { name, role, phone, address, city, neighborhood }
+        const data = { name, role, phone, address, city, neighborhood };
+        await prisma.$transaction(async (tx: any) => {
+            const antes = await tx.user.findUnique({ where: { id }, select: { name: true, role: true, phone: true, address: true, city: true, neighborhood: true } });
+            await tx.user.update({ where: { id }, data });
+            await registrarMudanca(tx, req, { acao: 'USUARIO_ALTERADO', entidade: 'USER', alvo: id, mudancas: diferencas(antes || {}, data) }, res);
         });
 
         res.json({ success: true });
