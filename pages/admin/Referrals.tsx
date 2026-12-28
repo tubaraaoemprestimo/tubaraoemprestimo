@@ -123,13 +123,13 @@ export const Referrals: React.FC = () => {
     const getStatusBadge = (status: string) => {
         switch (status) {
             case 'PENDING':
-                return <span className="px-3 py-1 bg-yellow-900/30 text-yellow-400 border border-yellow-700/50 rounded-full text-xs font-bold flex items-center gap-1"><Clock size={12} /> Pendente</span>;
+                return <span className="px-3 py-1 bg-sinal-yellow-900/30 text-sinal-yellow-400 border border-sinal-yellow-700/50 rounded-full text-xs font-bold flex items-center gap-1"><Clock size={12} /> Pendente</span>;
             case 'APPROVED':
-                return <span className="px-3 py-1 bg-green-900/30 text-green-400 border border-green-700/50 rounded-full text-xs font-bold flex items-center gap-1"><CheckCircle2 size={12} /> Aprovado</span>;
+                return <span className="px-3 py-1 bg-sinal-green-900/30 text-sinal-green-400 border border-sinal-green-700/50 rounded-full text-xs font-bold flex items-center gap-1"><CheckCircle2 size={12} /> Aprovado</span>;
             case 'REJECTED':
-                return <span className="px-3 py-1 bg-red-900/30 text-red-400 border border-red-700/50 rounded-full text-xs font-bold flex items-center gap-1"><XCircle size={12} /> Rejeitado</span>;
+                return <span className="px-3 py-1 bg-sinal-red-900/30 text-sinal-red-400 border border-sinal-red-700/50 rounded-full text-xs font-bold flex items-center gap-1"><XCircle size={12} /> Rejeitado</span>;
             case 'BONUS_PAID':
-                return <span className="px-3 py-1 bg-purple-900/30 text-purple-400 border border-purple-700/50 rounded-full text-xs font-bold flex items-center gap-1"><DollarSign size={12} /> Bônus Pago</span>;
+                return <span className="px-3 py-1 bg-sinal-purple-900/30 text-sinal-purple-400 border border-sinal-purple-700/50 rounded-full text-xs font-bold flex items-center gap-1"><DollarSign size={12} /> Bônus Pago</span>;
             default:
                 return null;
         }
@@ -153,13 +153,13 @@ export const Referrals: React.FC = () => {
     };
 
     return (
-        <div className="p-4 md:p-8 bg-black min-h-screen text-white">
+        <div className="p-4 md:p-8 bg-base-fundo min-h-screen text-tinta">
             <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4">
                 <div>
-                    <h1 className="text-3xl font-bold text-purple-400 flex items-center gap-2">
+                    <h1 className="text-3xl font-bold text-sinal-purple-400 flex items-center gap-2">
                         <Gift size={32} /> Indique e Ganhe
                     </h1>
-                    <p className="text-zinc-400 text-sm mt-1">Gerencie indicações e aprove bônus para clientes</p>
+                    <p className="text-z-secundario text-sm mt-1">Gerencie indicações e aprove bônus para clientes</p>
                 </div>
 
                 <Button onClick={loadReferrals} variant="secondary">
@@ -169,38 +169,38 @@ export const Referrals: React.FC = () => {
 
             {/* Stats */}
             <div className="grid grid-cols-2 md:grid-cols-5 gap-4 mb-8">
-                <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-4">
-                    <p className="text-zinc-500 text-xs uppercase">Total</p>
-                    <p className="text-2xl font-bold text-white">{stats.total}</p>
+                <div className="bg-z-cartao border border-z-divisoria rounded-xl p-4">
+                    <p className="text-z-apagado text-xs uppercase">Total</p>
+                    <p className="text-2xl font-bold text-tinta">{stats.total}</p>
                 </div>
-                <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-4">
-                    <p className="text-zinc-500 text-xs uppercase">Pendentes</p>
-                    <p className="text-2xl font-bold text-yellow-400">{stats.pending}</p>
+                <div className="bg-z-cartao border border-z-divisoria rounded-xl p-4">
+                    <p className="text-z-apagado text-xs uppercase">Pendentes</p>
+                    <p className="text-2xl font-bold text-sinal-yellow-400">{stats.pending}</p>
                 </div>
-                <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-4">
-                    <p className="text-zinc-500 text-xs uppercase">Aprovados</p>
-                    <p className="text-2xl font-bold text-green-400">{stats.approved}</p>
+                <div className="bg-z-cartao border border-z-divisoria rounded-xl p-4">
+                    <p className="text-z-apagado text-xs uppercase">Aprovados</p>
+                    <p className="text-2xl font-bold text-sinal-green-400">{stats.approved}</p>
                 </div>
-                <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-4">
-                    <p className="text-zinc-500 text-xs uppercase">Bônus Pagos</p>
-                    <p className="text-2xl font-bold text-purple-400">{stats.bonusPaid}</p>
+                <div className="bg-z-cartao border border-z-divisoria rounded-xl p-4">
+                    <p className="text-z-apagado text-xs uppercase">Bônus Pagos</p>
+                    <p className="text-2xl font-bold text-sinal-purple-400">{stats.bonusPaid}</p>
                 </div>
-                <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-4">
-                    <p className="text-zinc-500 text-xs uppercase">Total Pago</p>
-                    <p className="text-2xl font-bold text-[#D4AF37]">R$ {stats.totalBonus.toLocaleString('pt-BR')}</p>
+                <div className="bg-z-cartao border border-z-divisoria rounded-xl p-4">
+                    <p className="text-z-apagado text-xs uppercase">Total Pago</p>
+                    <p className="text-2xl font-bold text-acento-ouro">R$ {stats.totalBonus.toLocaleString('pt-BR')}</p>
                 </div>
             </div>
 
             {/* Filters */}
             <div className="flex flex-col md:flex-row gap-4 mb-6">
                 <div className="relative flex-1">
-                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500" size={20} />
+                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-z-apagado" size={20} />
                     <input
                         type="text"
                         placeholder="Buscar por nome ou código..."
                         value={search}
                         onChange={(e) => setSearch(e.target.value)}
-                        className="w-full bg-zinc-900 border border-zinc-800 rounded-lg pl-10 pr-4 py-2 text-white focus:border-purple-500 outline-none"
+                        className="w-full bg-z-cartao border border-z-campo-800 rounded-lg pl-10 pr-4 py-2 text-tinta focus:border-purple-500 outline-none"
                     />
                 </div>
 
@@ -211,7 +211,7 @@ export const Referrals: React.FC = () => {
                             onClick={() => setFilter(f)}
                             className={`px-4 py-2 rounded-lg text-sm font-bold transition-colors ${filter === f
                                 ? 'bg-purple-600 text-white'
-                                : 'bg-zinc-800 text-zinc-400 hover:bg-zinc-700'
+                                : 'bg-z-apoio text-z-secundario hover:bg-z-trilho'
                                 }`}
                         >
                             {f === 'ALL' ? 'Todos' : f === 'PENDING' ? 'Pendentes' : f === 'APPROVED' ? 'Aprovados' : 'Rejeitados'}
@@ -221,10 +221,10 @@ export const Referrals: React.FC = () => {
             </div>
 
             {/* Table */}
-            <div className="bg-zinc-900 border border-zinc-800 rounded-2xl overflow-hidden">
+            <div className="bg-z-cartao border border-z-divisoria rounded-2xl overflow-hidden">
                 <div className="overflow-x-auto">
                     <table className="w-full text-left min-w-[800px]">
-                        <thead className="bg-zinc-950 text-zinc-400 text-sm uppercase tracking-wider">
+                        <thead className="bg-z-poco-suave text-z-secundario text-sm uppercase tracking-wider">
                             <tr>
                                 <th className="p-4">Indicador</th>
                                 <th className="p-4">Código</th>
@@ -235,28 +235,28 @@ export const Referrals: React.FC = () => {
                                 <th className="p-4 text-right">Ações</th>
                             </tr>
                         </thead>
-                        <tbody className="divide-y divide-zinc-800">
+                        <tbody className="divide-y divide-z-divisoria">
                             {loading ? (
-                                <tr><td colSpan={7} className="p-8 text-center text-zinc-500">Carregando...</td></tr>
+                                <tr><td colSpan={7} className="p-8 text-center text-z-apagado">Carregando...</td></tr>
                             ) : filteredReferrals.length === 0 ? (
-                                <tr><td colSpan={7} className="p-8 text-center text-zinc-500">Nenhuma indicação encontrada.</td></tr>
+                                <tr><td colSpan={7} className="p-8 text-center text-z-apagado">Nenhuma indicação encontrada.</td></tr>
                             ) : (
                                 filteredReferrals.map((ref) => (
-                                    <tr key={ref.id} className="hover:bg-zinc-800/50 transition-colors">
+                                    <tr key={ref.id} className="hover:bg-z-apoio/50 transition-colors">
                                         <td className="p-4">
-                                            <div className="font-bold text-white">{ref.referrerName || 'Anônimo'}</div>
-                                            <div className="text-xs text-zinc-500">{ref.referrerEmail}</div>
+                                            <div className="font-bold text-tinta">{ref.referrerName || 'Anônimo'}</div>
+                                            <div className="text-xs text-z-apagado">{ref.referrerEmail}</div>
                                         </td>
                                         <td className="p-4">
-                                            <span className="font-mono font-bold text-purple-400 bg-purple-900/30 px-2 py-1 rounded">
+                                            <span className="font-mono font-bold text-sinal-purple-400 bg-sinal-purple-900/30 px-2 py-1 rounded">
                                                 {ref.referrerCode}
                                             </span>
                                         </td>
                                         <td className="p-4">
-                                            <div className="font-bold text-white">{ref.referredName}</div>
-                                            <div className="text-xs text-zinc-500">{ref.referredPhone}</div>
+                                            <div className="font-bold text-tinta">{ref.referredName}</div>
+                                            <div className="text-xs text-z-apagado">{ref.referredPhone}</div>
                                         </td>
-                                        <td className="p-4 text-zinc-400 text-sm">
+                                        <td className="p-4 text-z-secundario text-sm">
                                             {new Date(ref.createdAt).toLocaleDateString('pt-BR')}
                                         </td>
                                         <td className="p-4">
@@ -264,7 +264,7 @@ export const Referrals: React.FC = () => {
                                         </td>
                                         <td className="p-4">
                                             {ref.bonusAmount > 0 && (
-                                                <span className="text-[#D4AF37] font-bold">R$ {ref.bonusAmount}</span>
+                                                <span className="text-acento-ouro font-bold">R$ {ref.bonusAmount}</span>
                                             )}
                                         </td>
                                         <td className="p-4 text-right">
@@ -275,7 +275,7 @@ export const Referrals: React.FC = () => {
                                                             size="sm"
                                                             onClick={() => handleApprove(ref)}
                                                             isLoading={processing === ref.id}
-                                                            className="bg-green-600 hover:bg-green-700"
+                                                            className="bg-sinal-green-600 hover:bg-sinal-green-700"
                                                         >
                                                             <Check size={16} />
                                                         </Button>

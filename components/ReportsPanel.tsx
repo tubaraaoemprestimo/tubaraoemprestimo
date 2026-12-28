@@ -36,7 +36,7 @@ export const ReportsPanel: React.FC = () => {
             title: 'Base de Clientes',
             description: 'Relatório de clientes cadastrados com score, status e valores.',
             icon: Users,
-            color: 'from-green-600 to-green-800',
+            color: 'from-sinal-green-600 to-green-800',
             exportFn: reportService.exportCustomers
         },
         {
@@ -44,7 +44,7 @@ export const ReportsPanel: React.FC = () => {
             title: 'Empréstimos Ativos',
             description: 'Visão geral de todos os empréstimos com saldo devedor e recorrências.',
             icon: DollarSign,
-            color: 'from-[#D4AF37] to-yellow-700',
+            color: 'from-acento to-acento-yellow-700',
             exportFn: reportService.exportLoans
         },
         {
@@ -60,7 +60,7 @@ export const ReportsPanel: React.FC = () => {
             title: 'Inadimplência',
             description: 'Relatório detalhado de recorrências em atraso com dias de atraso.',
             icon: AlertTriangle,
-            color: 'from-red-600 to-red-800',
+            color: 'from-sinal-red-600 to-red-800',
             exportFn: reportService.exportDefaultReport
         }
     ];
@@ -82,13 +82,13 @@ export const ReportsPanel: React.FC = () => {
             {/* Header */}
             <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
                 <div>
-                    <h2 className="text-2xl font-bold text-white flex items-center gap-3">
-                        <div className="p-2 bg-[#D4AF37]/20 rounded-lg">
-                            <TrendingUp className="text-[#D4AF37]" size={24} />
+                    <h2 className="text-2xl font-bold text-tinta flex items-center gap-3">
+                        <div className="p-2 bg-acento-marca-suave/20 rounded-lg">
+                            <TrendingUp className="text-acento-marca" size={24} />
                         </div>
                         Central de Relatórios
                     </h2>
-                    <p className="text-zinc-400 mt-1">Exporte dados do sistema em PDF ou Excel</p>
+                    <p className="text-z-secundario mt-1">Exporte dados do sistema em PDF ou Excel</p>
                 </div>
             </div>
 
@@ -102,7 +102,7 @@ export const ReportsPanel: React.FC = () => {
                     return (
                         <div
                             key={report.id}
-                            className="bg-zinc-900 border border-zinc-800 rounded-2xl overflow-hidden hover:border-zinc-700 transition-all group"
+                            className="bg-z-cartao border border-z-divisoria rounded-2xl overflow-hidden hover:border-z-borda transition-all group"
                         >
                             {/* Header Gradient */}
                             <div className={`bg-gradient-to-r ${report.color} p-6`}>
@@ -116,18 +116,18 @@ export const ReportsPanel: React.FC = () => {
 
                             {/* Body */}
                             <div className="p-6">
-                                <p className="text-zinc-400 text-sm mb-6">{report.description}</p>
+                                <p className="text-z-secundario text-sm mb-6">{report.description}</p>
 
                                 {/* Filter for Installments */}
                                 {report.id === 'installments' && (
                                     <div className="mb-4">
-                                        <label className="text-xs text-zinc-500 mb-2 flex items-center gap-1">
+                                        <label className="text-xs text-z-apagado mb-2 flex items-center gap-1">
                                             <Filter size={12} /> Filtrar por Status
                                         </label>
                                         <select
                                             value={installmentFilter}
                                             onChange={(e) => setInstallmentFilter(e.target.value as any)}
-                                            className="w-full bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-[#D4AF37]"
+                                            className="w-full bg-z-apoio border border-z-campo-700 rounded-lg px-3 py-2 text-sm text-tinta focus:outline-none focus:border-acento-foco"
                                         >
                                             <option value="all">Todas as Recorrências</option>
                                             <option value="open">Apenas Abertas</option>
@@ -142,7 +142,7 @@ export const ReportsPanel: React.FC = () => {
                                     <button
                                         onClick={() => handleExport(report, 'excel')}
                                         disabled={loading !== null}
-                                        className="flex-1 flex items-center justify-center gap-2 bg-green-900/30 hover:bg-green-900/50 border border-green-700/50 text-green-400 px-4 py-3 rounded-xl transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                                        className="flex-1 flex items-center justify-center gap-2 bg-sinal-green-900/30 hover:bg-sinal-green-900/50 border border-sinal-green-700/50 text-sinal-green-400 px-4 py-3 rounded-xl transition-all disabled:opacity-50 disabled:cursor-not-allowed"
                                     >
                                         {isLoadingExcel ? (
                                             <Loader2 size={16} className="animate-spin" />
@@ -155,7 +155,7 @@ export const ReportsPanel: React.FC = () => {
                                     <button
                                         onClick={() => handleExport(report, 'pdf')}
                                         disabled={loading !== null}
-                                        className="flex-1 flex items-center justify-center gap-2 bg-red-900/30 hover:bg-red-900/50 border border-red-700/50 text-red-400 px-4 py-3 rounded-xl transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                                        className="flex-1 flex items-center justify-center gap-2 bg-sinal-red-900/30 hover:bg-sinal-red-900/50 border border-sinal-red-700/50 text-sinal-red-400 px-4 py-3 rounded-xl transition-all disabled:opacity-50 disabled:cursor-not-allowed"
                                     >
                                         {isLoadingPdf ? (
                                             <Loader2 size={16} className="animate-spin" />
@@ -172,13 +172,13 @@ export const ReportsPanel: React.FC = () => {
             </div>
 
             {/* Info */}
-            <div className="bg-zinc-800/50 border border-zinc-700 rounded-xl p-4 flex items-start gap-3">
-                <div className="p-2 bg-blue-900/30 rounded-lg">
-                    <FileText size={18} className="text-blue-400" />
+            <div className="bg-z-apoio/50 border border-z-borda rounded-xl p-4 flex items-start gap-3">
+                <div className="p-2 bg-sinal-blue-900/30 rounded-lg">
+                    <FileText size={18} className="text-sinal-blue-400" />
                 </div>
                 <div>
-                    <h4 className="text-white font-semibold text-sm">Dica: Exportação</h4>
-                    <p className="text-zinc-400 text-xs mt-1">
+                    <h4 className="text-tinta font-semibold text-sm">Dica: Exportação</h4>
+                    <p className="text-z-secundario text-xs mt-1">
                         O formato Excel gera um arquivo CSV compatível com Excel e Google Sheets.
                         O formato PDF abre uma janela de impressão onde você pode salvar como PDF ou imprimir diretamente.
                     </p>

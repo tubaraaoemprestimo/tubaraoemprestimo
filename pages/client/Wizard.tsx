@@ -42,23 +42,23 @@ const profileOptions = [
     label: 'CLT / Assalariado',
     icon: Briefcase,
     description: 'Empréstimo pessoal com juros de 30% ao mês',
-    color: 'text-blue-400',
-    adminColor: 'bg-gray-500'
+    color: 'text-sinal-blue-400',
+    adminColor: 'bg-z-trilho-extra-gray'
   },
   {
     id: 'AUTONOMO',
     label: 'Autônomo / Comércio',
     icon: Store,
     description: 'Capital de giro com 30 diárias (seg-sáb)',
-    color: 'text-green-400',
-    adminColor: 'bg-green-500'
+    color: 'text-sinal-green-400',
+    adminColor: 'bg-sinal-green-500'
   },
   {
     id: 'MOTO',
     label: 'Financiamento Moto',
     icon: Bike,
     description: 'Compre sua moto: R$2.000 + 36x R$611',
-    color: 'text-yellow-400',
+    color: 'text-sinal-yellow-400',
     adminColor: 'bg-yellow-500'
   },
   {
@@ -66,7 +66,7 @@ const profileOptions = [
     label: 'Empréstimo c/ Garantia',
     icon: Car,
     description: 'Deixe um bem como garantia (veículo/eletrônico)',
-    color: 'text-orange-400',
+    color: 'text-sinal-orange-400',
     adminColor: 'bg-orange-500'
   },
   {
@@ -74,15 +74,15 @@ const profileOptions = [
     label: 'Limpa Nome',
     icon: CreditCard,
     description: 'Contestação administrativa de negativação',
-    color: 'text-purple-400',
-    adminColor: 'bg-purple-500'
+    color: 'text-sinal-purple-400',
+    adminColor: 'bg-sinal-purple-500'
   },
   {
     id: 'INVESTIDOR',
     label: 'Seja um Investidor',
     icon: Rocket,
     description: 'Invista a partir de R$10.000 e lucre até 6%/mês',
-    color: 'text-cyan-400',
+    color: 'text-sinal-cyan-400',
     adminColor: 'bg-cyan-600'
   },
 ];
@@ -1755,20 +1755,20 @@ export const Wizard: React.FC = () => {
 
   const renderUploadArea = (name: string, label: string, files: string[], isGuarantee = false) => (
     <div className="space-y-3">
-      <label className="text-sm text-zinc-400 font-medium block">{label}</label>
+      <label className="text-sm text-z-secundario font-medium block">{label}</label>
       <div className="grid grid-cols-3 gap-2">
         {files.map((file, idx) => (
-          <div key={idx} className="relative aspect-square rounded-lg overflow-hidden border border-zinc-700 bg-black group">
+          <div key={idx} className="relative aspect-square rounded-lg overflow-hidden border border-z-borda bg-base-poco group">
             <img src={file} alt="" className="w-full h-full object-cover" />
-            <button onClick={() => removeFile(name, idx, isGuarantee)} className="absolute top-1 right-1 bg-red-600 text-white rounded-full p-1 opacity-0 group-hover:opacity-100 transition-opacity">
+            <button onClick={() => removeFile(name, idx, isGuarantee)} className="absolute top-1 right-1 bg-sinal-red-600 text-white rounded-full p-1 opacity-0 group-hover:opacity-100 transition-opacity">
               <X size={12} />
             </button>
           </div>
         ))}
         <div className="relative group">
           <input type="file" id={`${isGuarantee ? 'g-' : ''}${name}`} multiple accept="image/*" onChange={(e) => handleFileChange(e, name, isGuarantee)} className="hidden" />
-          <label htmlFor={`${isGuarantee ? 'g-' : ''}${name}`} className="flex flex-col items-center justify-center w-full aspect-square rounded-lg border border-dashed border-zinc-700 bg-zinc-900/50 hover:border-[#D4AF37] cursor-pointer">
-            <Plus size={24} className="text-zinc-500" />
+          <label htmlFor={`${isGuarantee ? 'g-' : ''}${name}`} className="flex flex-col items-center justify-center w-full aspect-square rounded-lg border border-dashed border-z-borda bg-z-cartao/50 hover:border-acento-ouro cursor-pointer">
+            <Plus size={24} className="text-z-apagado" />
           </label>
         </div>
       </div>
@@ -1778,16 +1778,16 @@ export const Wizard: React.FC = () => {
   // Upload area que aceita APENAS PDF (para CTPS Digital)
   const renderPdfUploadArea = (name: string, label: string, files: string[], isGuarantee = false) => (
     <div className="space-y-3">
-      <label className="text-sm text-zinc-400 font-medium block">{label}</label>
+      <label className="text-sm text-z-secundario font-medium block">{label}</label>
       <div className="grid grid-cols-3 gap-2">
         {files.map((file, idx) => (
-          <div key={idx} className="relative aspect-square rounded-lg overflow-hidden border border-green-700 bg-black group">
-            <div className="w-full h-full flex flex-col items-center justify-center bg-zinc-900">
-              <FileText size={32} className="text-red-500 mb-1" />
-              <span className="text-xs text-zinc-400">PDF</span>
-              <span className="text-[10px] text-green-500 mt-1">✓ Adicionado</span>
+          <div key={idx} className="relative aspect-square rounded-lg overflow-hidden border border-sinal-green-700 bg-base-poco group">
+            <div className="w-full h-full flex flex-col items-center justify-center bg-z-cartao">
+              <FileText size={32} className="text-sinal-red-500 mb-1" />
+              <span className="text-xs text-z-secundario">PDF</span>
+              <span className="text-[10px] text-sinal-green-500 mt-1">✓ Adicionado</span>
             </div>
-            <button onClick={() => removeFile(name, idx, isGuarantee)} className="absolute top-1 right-1 bg-red-600 text-white rounded-full p-1 opacity-0 group-hover:opacity-100 transition-opacity">
+            <button onClick={() => removeFile(name, idx, isGuarantee)} className="absolute top-1 right-1 bg-sinal-red-600 text-white rounded-full p-1 opacity-0 group-hover:opacity-100 transition-opacity">
               <X size={12} />
             </button>
           </div>
@@ -1803,21 +1803,21 @@ export const Wizard: React.FC = () => {
             />
             <label
               htmlFor={`${isGuarantee ? 'g-' : ''}${name}`}
-              className={`flex flex-col items-center justify-center w-full py-8 rounded-xl border-2 border-dashed border-[#D4AF37]/50 bg-zinc-900/50 hover:border-[#D4AF37] hover:bg-zinc-900 transition-all ${
+              className={`flex flex-col items-center justify-center w-full py-8 rounded-xl border-2 border-dashed border-acento-ouro/50 bg-z-cartao/50 hover:border-acento-ouro hover:bg-z-cartao transition-all ${
                 uploadingFile ? 'opacity-60 pointer-events-none' : 'cursor-pointer'
               }`}
             >
               {uploadingFile ? (
                 <>
-                  <Loader2 size={36} className="text-[#D4AF37] mb-2 animate-spin" />
-                  <span className="text-sm font-bold text-white">Enviando PDF...</span>
-                  <span className="text-xs text-zinc-500 mt-1">Aguarde, não feche esta tela</span>
+                  <Loader2 size={36} className="text-acento-marca mb-2 animate-spin" />
+                  <span className="text-sm font-bold text-tinta">Enviando PDF...</span>
+                  <span className="text-xs text-z-apagado mt-1">Aguarde, não feche esta tela</span>
                 </>
               ) : (
                 <>
-                  <FileText size={36} className="text-red-500 mb-2" />
-                  <span className="text-sm font-bold text-white">Selecionar PDF</span>
-                  <span className="text-xs text-zinc-500 mt-1">Apenas arquivo .PDF (máx. 20MB)</span>
+                  <FileText size={36} className="text-sinal-red-500 mb-2" />
+                  <span className="text-sm font-bold text-tinta">Selecionar PDF</span>
+                  <span className="text-xs text-z-apagado mt-1">Apenas arquivo .PDF (máx. 20MB)</span>
                 </>
               )}
             </label>
@@ -1832,9 +1832,9 @@ export const Wizard: React.FC = () => {
               onChange={(e) => handleFileChange(e, name, isGuarantee)}
               className="hidden"
             />
-            <label htmlFor={`${isGuarantee ? 'g-' : ''}${name}-add`} className="flex flex-col items-center justify-center w-full aspect-square rounded-lg border border-dashed border-zinc-700 bg-zinc-900/50 hover:border-[#D4AF37] cursor-pointer">
-              <Plus size={24} className="text-zinc-500" />
-              <span className="text-[10px] text-zinc-600 mt-1">+ PDF</span>
+            <label htmlFor={`${isGuarantee ? 'g-' : ''}${name}-add`} className="flex flex-col items-center justify-center w-full aspect-square rounded-lg border border-dashed border-z-borda bg-z-cartao/50 hover:border-acento-ouro cursor-pointer">
+              <Plus size={24} className="text-z-apagado" />
+              <span className="text-[10px] text-z-sutil mt-1">+ PDF</span>
             </label>
           </div>
         )}
@@ -1844,8 +1844,8 @@ export const Wizard: React.FC = () => {
 
   if (loadingSettings) {
     return (
-      <div className="min-h-screen bg-black flex items-center justify-center">
-        <Loader2 size={48} className="animate-spin text-[#D4AF37]" />
+      <div className="min-h-screen bg-base-fundo flex items-center justify-center">
+        <Loader2 size={48} className="animate-spin text-acento-marca" />
       </div>
     );
   }
@@ -1853,19 +1853,19 @@ export const Wizard: React.FC = () => {
   if (!settings) return null;
 
   return (
-    <div data-tb-ctx={`cliente.solicitar.${currentStep === 1 || !profileType ? 'servico' : `${profileType}.${currentStep}`}`} className="min-h-screen bg-black text-white font-sans pb-32">
+    <div data-tb-ctx={`cliente.solicitar.${currentStep === 1 || !profileType ? 'servico' : `${profileType}.${currentStep}`}`} className="min-h-screen bg-base-fundo text-tinta font-sans pb-32">
       {/* Header */}
       <div
-        className="sticky top-0 z-30 bg-black/80 backdrop-blur-md border-b border-zinc-900 px-4 pb-4 flex items-center justify-between"
+        className="sticky top-0 z-30 bg-base-fundo/80 backdrop-blur-md border-b border-z-linha px-4 pb-4 flex items-center justify-between"
         style={{ paddingTop: 'max(1rem, calc(env(safe-area-inset-top, 0px) + 0.5rem))' }}
       >
         <div className="flex items-center gap-2" onClick={() => navigate('/client/dashboard')}>
-          <ChevronLeft className="text-zinc-400" />
+          <ChevronLeft className="text-z-secundario" />
           <span className="font-bold">{profileType === 'INVESTIDOR' ? 'Área do Investidor' : profileType === 'LIMPA_NOME' ? 'Limpa Nome' : 'Solicitar Empréstimo'}</span>
         </div>
         <div className="flex items-center gap-3">
           <InstallPwaButton className="!py-1.5 !px-3" />
-          <div className="text-sm font-medium text-[#D4AF37]">{currentStep}/{steps.length}</div>
+          <div className="text-sm font-medium text-acento-ouro">{currentStep}/{steps.length}</div>
         </div>
       </div>
 
@@ -1874,28 +1874,28 @@ export const Wizard: React.FC = () => {
         <div data-tb-tour="cliente.solicitar.progresso" ref={stepTopRef} className="mb-6">
           {/* Título do step atual */}
           <div className="text-center mb-4">
-            <p className="text-xs text-zinc-500 uppercase tracking-widest mb-1">Etapa {currentStep} de {steps.length}</p>
-            <h3 className="text-lg font-bold text-white">{steps[currentStep - 1]?.title}</h3>
+            <p className="text-xs text-z-apagado uppercase tracking-widest mb-1">Etapa {currentStep} de {steps.length}</p>
+            <h3 className="text-lg font-bold text-tinta">{steps[currentStep - 1]?.title}</h3>
           </div>
 
           {/* Barra de progresso preenchida */}
-          <div className="w-full h-2 bg-zinc-800 rounded-full mb-4 overflow-hidden">
+          <div className="w-full h-2 bg-z-apoio rounded-full mb-4 overflow-hidden">
             <div
-              className="h-2 bg-[#D4AF37] rounded-full transition-all duration-500"
+              className="h-2 bg-acento rounded-full transition-all duration-500"
               style={{ width: `${((currentStep - 1) / (steps.length - 1)) * 100}%` }}
             />
           </div>
 
           {/* Ícones dos steps */}
           <div className="flex justify-between relative">
-            <div className="absolute top-1/2 left-0 w-full h-0.5 bg-zinc-800 -z-10 -translate-y-1/2"></div>
+            <div className="absolute top-1/2 left-0 w-full h-0.5 bg-z-apoio -z-10 -translate-y-1/2"></div>
             {steps.map((step) => {
               const Icon = step.icon;
               const isActive = step.id === currentStep;
               const isCompleted = step.id < currentStep;
               return (
-                <div key={step.id} className="bg-black px-1 z-10 flex flex-col items-center gap-1">
-                  <div className={`w-9 h-9 rounded-full flex items-center justify-center transition-all ${isActive ? 'bg-[#D4AF37] text-black scale-110 shadow-lg shadow-[#D4AF37]/40' : isCompleted ? 'bg-zinc-800 text-[#D4AF37] border border-[#D4AF37]' : 'bg-zinc-900 text-zinc-600 border border-zinc-800'
+                <div key={step.id} className="bg-base-poco px-1 z-10 flex flex-col items-center gap-1">
+                  <div className={`w-9 h-9 rounded-full flex items-center justify-center transition-all ${isActive ? 'bg-acento text-base-sobre-destaque scale-110 shadow-lg shadow-acento/40' : isCompleted ? 'bg-z-apoio text-acento-ouro border border-acento-ouro' : 'bg-z-cartao text-z-sutil border border-z-divisoria'
                     }`}>
                     {isCompleted ? <Check size={16} /> : <Icon size={16} />}
                   </div>
@@ -1905,14 +1905,14 @@ export const Wizard: React.FC = () => {
           </div>
         </div>
 
-        <div className="bg-zinc-900/50 border border-zinc-800 rounded-3xl p-6 shadow-2xl relative overflow-hidden">
+        <div className="bg-z-cartao/50 border border-z-divisoria rounded-3xl p-6 shadow-2xl relative overflow-hidden">
 
           {/* STEP 1: Perfil (NOVO MULTI SISTEMA) */}
           {currentStep === 1 && (
             <div className="space-y-6 animate-in slide-in-from-right">
               <div className="text-center mb-6">
                 <h2 className="text-2xl font-bold">Qual serviço você precisa?</h2>
-                <p className="text-zinc-400 text-sm mt-2">Selecione a opção que melhor se encaixa.</p>
+                <p className="text-z-secundario text-sm mt-2">Selecione a opção que melhor se encaixa.</p>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -1924,13 +1924,13 @@ export const Wizard: React.FC = () => {
                       key={option.id}
                       onClick={() => handleProfileSelect(option.id as ProfileType)}
                       className={`p-6 rounded-2xl border-2 flex flex-col items-center gap-3 transition-all ${isSelected
-                        ? 'border-[#D4AF37] bg-[#D4AF37]/10 scale-[1.02]'
-                        : 'border-zinc-800 bg-black hover:border-zinc-600'
+                        ? 'border-acento-ouro bg-acento-ouro/10 scale-[1.02]'
+                        : 'border-z-divisoria bg-base-poco hover:border-z-borda-forte'
                         }`}
                     >
-                      <Icon size={36} className={isSelected ? 'text-[#D4AF37]' : option.color} />
+                      <Icon size={36} className={isSelected ? 'text-acento-marca' : option.color} />
                       <span className="font-bold text-lg">{option.label}</span>
-                      <p className={`text-xs ${isSelected ? 'text-[#D4AF37]' : 'text-zinc-500'}`}>
+                      <p className={`text-xs ${isSelected ? 'text-acento-ouro' : 'text-z-apagado'}`}>
                         {option.description}
                       </p>
                     </button>
@@ -1941,11 +1941,11 @@ export const Wizard: React.FC = () => {
                 {phoneOfferAvailable && (
                   <button
                     onClick={() => navigate('/client/financiamento-celulares/solicitar')}
-                    className="p-6 rounded-2xl border-2 flex flex-col items-center gap-3 transition-all border-zinc-800 bg-black hover:border-zinc-600"
+                    className="p-6 rounded-2xl border-2 flex flex-col items-center gap-3 transition-all border-z-divisoria bg-base-poco hover:border-z-borda-forte"
                   >
-                    <Smartphone size={36} className="text-sky-400" />
-                    <span className="font-bold text-lg">Financiamento de Celulares <span className="text-[10px] align-middle bg-[#D4AF37] text-black px-1.5 py-0.5 rounded-full">NOVIDADE</span></span>
-                    <p className="text-xs text-zinc-500">Compre seu celular em recorrências, com análise da Tubarão</p>
+                    <Smartphone size={36} className="text-sinal-sky-400" />
+                    <span className="font-bold text-lg">Financiamento de Celulares <span className="text-[10px] align-middle bg-acento text-base-sobre-destaque px-1.5 py-0.5 rounded-full">NOVIDADE</span></span>
+                    <p className="text-xs text-z-apagado">Compre seu celular em recorrências, com análise da Tubarão</p>
                   </button>
                 )}
               </div>
@@ -1953,18 +1953,18 @@ export const Wizard: React.FC = () => {
               {/* Seta animada guiando o usuário para baixo após selecionar serviço */}
               {profileType && (
                 <div className="flex justify-center animate-bounce mt-1 mb-0">
-                  <ChevronDown size={28} className="text-[#D4AF37] opacity-70" />
+                  <ChevronDown size={28} className="text-acento-marca opacity-70" />
                 </div>
               )}
 
               {/* Campo de Código de Indicação */}
               {profileType && (
-                <div ref={referralSectionRef} className="mt-6 p-5 bg-gradient-to-r from-emerald-900/30 to-zinc-900/50 rounded-2xl border border-emerald-700/50 animate-in fade-in slide-in-from-bottom-2">
-                  <h3 className="font-bold text-emerald-400 mb-3 flex items-center gap-2">
+                <div ref={referralSectionRef} className="mt-6 p-5 bg-gradient-to-r from-sinal-emerald-900/30 to-z-cartao/50 rounded-2xl border border-sinal-emerald-700/50 animate-in fade-in slide-in-from-bottom-2">
+                  <h3 className="font-bold text-sinal-emerald-400 mb-3 flex items-center gap-2">
                     <Gift size={18} />
                     Código de Indicação (Opcional)
                   </h3>
-                  <p className="text-sm text-zinc-400 mb-3">
+                  <p className="text-sm text-z-secundario mb-3">
                     Se você foi indicado por alguém, digite o código para ganhar pontos e descontos!
                   </p>
                   <div className="relative">
@@ -1973,7 +1973,7 @@ export const Wizard: React.FC = () => {
                       value={formData.referredByCode}
                       onChange={(e) => setFormData({ ...formData, referredByCode: e.target.value.toUpperCase() })}
                       placeholder="Ex: IND-JOAO-1234"
-                      className="w-full bg-black border border-emerald-700 rounded-xl px-4 py-3 text-white placeholder:text-zinc-600 focus:border-emerald-500 outline-none uppercase"
+                      className="w-full bg-base-campo border border-sinal-emerald-700 rounded-xl px-4 py-3 text-tinta placeholder:text-z-sutil focus:border-emerald-500 outline-none uppercase"
                     />
                   </div>
                 </div>
@@ -1981,12 +1981,12 @@ export const Wizard: React.FC = () => {
 
               {/* Pergunta sobre cliente recorrente - apenas CLT, AUTONOMO e GARANTIA */}
               {profileType && profileType !== 'MOTO' && profileType !== 'LIMPA_NOME' && profileType !== 'INVESTIDOR' && (
-                <div ref={returningClientSectionRef} className="mt-6 p-5 bg-zinc-800/50 rounded-2xl border border-zinc-700 animate-in fade-in slide-in-from-bottom-2">
-                  <h3 className="font-bold text-white mb-4 flex items-center gap-2">
-                    <Users size={18} className="text-[#D4AF37]" />
+                <div ref={returningClientSectionRef} className="mt-6 p-5 bg-z-apoio/50 rounded-2xl border border-z-borda animate-in fade-in slide-in-from-bottom-2">
+                  <h3 className="font-bold text-tinta mb-4 flex items-center gap-2">
+                    <Users size={18} className="text-acento-marca" />
                     Você já fez empréstimo conosco antes?
                   </h3>
-                  <p className="text-zinc-400 text-sm mb-4">
+                  <p className="text-z-secundario text-sm mb-4">
                     Caso já tenha feito empréstimo antes do sistema existir, nos informe para agilizar o processo.
                   </p>
 
@@ -1994,8 +1994,8 @@ export const Wizard: React.FC = () => {
                     <button
                       onClick={() => setIsReturningClient('sim')}
                       className={`flex-1 p-3 rounded-xl border-2 font-bold transition-all ${isReturningClient === 'sim'
-                        ? 'border-emerald-500 bg-emerald-500/10 text-emerald-400'
-                        : 'border-zinc-700 bg-black text-zinc-400 hover:border-zinc-500'
+                        ? 'border-emerald-500 bg-emerald-500/10 text-sinal-emerald-400'
+                        : 'border-z-borda bg-base-poco text-z-secundario hover:border-z-borda-extra'
                         }`}
                     >
                       ✅ Sim, já sou cliente
@@ -2003,8 +2003,8 @@ export const Wizard: React.FC = () => {
                     <button
                       onClick={() => { setIsReturningClient('nao'); setReturningClientNote(''); }}
                       className={`flex-1 p-3 rounded-xl border-2 font-bold transition-all ${isReturningClient === 'nao'
-                        ? 'border-blue-500 bg-blue-500/10 text-blue-400'
-                        : 'border-zinc-700 bg-black text-zinc-400 hover:border-zinc-500'
+                        ? 'border-blue-500 bg-blue-500/10 text-sinal-blue-400'
+                        : 'border-z-borda bg-base-poco text-z-secundario hover:border-z-borda-extra'
                         }`}
                     >
                       🆕 Primeiro empréstimo
@@ -2014,14 +2014,14 @@ export const Wizard: React.FC = () => {
                   {/* Campo de observação se for cliente recorrente */}
                   {isReturningClient === 'sim' && (
                     <div className="animate-in fade-in slide-in-from-top-2">
-                      <label className="text-sm text-zinc-400 block mb-2">
+                      <label className="text-sm text-z-secundario block mb-2">
                         Observação (opcional) - Ex: data aproximada do último empréstimo
                       </label>
                       <textarea
                         value={returningClientNote}
                         onChange={(e) => setReturningClientNote(e.target.value)}
                         placeholder="Ex: Fiz um empréstimo em dezembro de 2024, valor de R$ 2.000..."
-                        className="w-full bg-black border border-zinc-700 rounded-xl p-3 text-white placeholder:text-zinc-600 focus:border-[#D4AF37] outline-none resize-none"
+                        className="w-full bg-base-campo border border-z-campo-700 rounded-xl p-3 text-tinta placeholder:text-z-sutil focus:border-acento-foco outline-none resize-none"
                         rows={3}
                       />
                     </div>
@@ -2038,51 +2038,51 @@ export const Wizard: React.FC = () => {
             <div className="space-y-6 animate-in slide-in-from-right">
               <div className="text-center mb-4">
                 <div className="inline-flex items-center justify-center p-3 bg-cyan-500/10 rounded-full mb-4">
-                  <Rocket size={32} className="text-cyan-400" />
+                  <Rocket size={32} className="text-sinal-cyan-400" />
                 </div>
                 <h2 className="text-2xl font-bold">Entenda como funciona</h2>
-                <p className="text-zinc-400 text-sm mt-2">Conheça o programa Investidor Tubarão</p>
+                <p className="text-z-secundario text-sm mt-2">Conheça o programa Investidor Tubarão</p>
               </div>
 
               <div className="space-y-4">
                 {(SERVICE_TERMS as any).INVESTIDOR?.infoPage?.sections?.map((section: any, idx: number) => (
-                  <div key={idx} className="bg-black border border-zinc-800 rounded-xl p-4">
-                    <h3 className="font-bold text-cyan-400 mb-2 flex items-center gap-2">
+                  <div key={idx} className="bg-base-poco border border-z-divisoria rounded-xl p-4">
+                    <h3 className="font-bold text-sinal-cyan-400 mb-2 flex items-center gap-2">
                       <Shield size={16} />
                       {section.title}
                     </h3>
-                    <p className="text-sm text-zinc-300 whitespace-pre-line leading-relaxed">{section.content}</p>
+                    <p className="text-sm text-z-tinta-300 whitespace-pre-line leading-relaxed">{section.content}</p>
                   </div>
                 ))}
               </div>
 
               {/* Tabela de remuneração */}
-              <div className="bg-gradient-to-br from-cyan-900/30 to-zinc-900 border border-cyan-600/30 rounded-xl p-5">
-                <h3 className="font-bold text-cyan-400 mb-4 text-center">Tabela de Remuneração</h3>
+              <div className="bg-gradient-to-br from-sinal-cyan-900/30 to-z-cartao border border-cyan-600/30 rounded-xl p-5">
+                <h3 className="font-bold text-sinal-cyan-400 mb-4 text-center">Tabela de Remuneração</h3>
                 <div className="space-y-3 text-sm">
-                  <div className="bg-black/50 rounded-lg p-3">
-                    <p className="font-bold text-white mb-1">R$ 10.000 a R$ 49.999</p>
+                  <div className="bg-base-rebaixo/50 rounded-lg p-3">
+                    <p className="font-bold text-tinta mb-1">R$ 10.000 a R$ 49.999</p>
                     <div className="grid grid-cols-2 gap-2 text-xs">
-                      <div className="bg-zinc-800/50 rounded p-2 text-center">
-                        <p className="text-zinc-400">Mensal</p>
-                        <p className="text-cyan-400 font-bold text-lg">2,5%</p>
+                      <div className="bg-z-apoio/50 rounded p-2 text-center">
+                        <p className="text-z-secundario">Mensal</p>
+                        <p className="text-sinal-cyan-400 font-bold text-lg">2,5%</p>
                       </div>
-                      <div className="bg-zinc-800/50 rounded p-2 text-center">
-                        <p className="text-zinc-400">Anual Acumulado</p>
-                        <p className="text-cyan-400 font-bold text-lg">3,5%</p>
+                      <div className="bg-z-apoio/50 rounded p-2 text-center">
+                        <p className="text-z-secundario">Anual Acumulado</p>
+                        <p className="text-sinal-cyan-400 font-bold text-lg">3,5%</p>
                       </div>
                     </div>
                   </div>
-                  <div className="bg-black/50 rounded-lg p-3">
-                    <p className="font-bold text-white mb-1">R$ 50.000 ou mais</p>
+                  <div className="bg-base-rebaixo/50 rounded-lg p-3">
+                    <p className="font-bold text-tinta mb-1">R$ 50.000 ou mais</p>
                     <div className="grid grid-cols-2 gap-2 text-xs">
-                      <div className="bg-zinc-800/50 rounded p-2 text-center">
-                        <p className="text-zinc-400">Mensal</p>
-                        <p className="text-[#D4AF37] font-bold text-lg">5%</p>
+                      <div className="bg-z-apoio/50 rounded p-2 text-center">
+                        <p className="text-z-secundario">Mensal</p>
+                        <p className="text-acento-ouro font-bold text-lg">5%</p>
                       </div>
-                      <div className="bg-zinc-800/50 rounded p-2 text-center">
-                        <p className="text-zinc-400">Anual Acumulado</p>
-                        <p className="text-[#D4AF37] font-bold text-lg">6%</p>
+                      <div className="bg-z-apoio/50 rounded p-2 text-center">
+                        <p className="text-z-secundario">Anual Acumulado</p>
+                        <p className="text-acento-ouro font-bold text-lg">6%</p>
                       </div>
                     </div>
                   </div>
@@ -2090,10 +2090,10 @@ export const Wizard: React.FC = () => {
               </div>
 
               {/* Checkbox de aceite dos termos */}
-              <label className="flex items-start gap-3 p-4 bg-zinc-900 border border-zinc-800 rounded-xl cursor-pointer hover:border-cyan-500 transition-all">
+              <label className="flex items-start gap-3 p-4 bg-z-cartao border border-z-divisoria rounded-xl cursor-pointer hover:border-cyan-500 transition-all">
                 <input type="checkbox" checked={termsAccepted} onChange={(e) => setTermsAccepted(e.target.checked)}
                   className="w-6 h-6 mt-0.5 accent-cyan-500 shrink-0" />
-                <span className="text-xs text-zinc-300 leading-relaxed">
+                <span className="text-xs text-z-tinta-300 leading-relaxed">
                   Li e aceito os termos e condições do programa de investimento Tubarão. Estou ciente das condições de remuneração, prazo de contrato e aviso prévio para resgate.
                 </span>
               </label>
@@ -2104,9 +2104,9 @@ export const Wizard: React.FC = () => {
           {currentStep === 3 && profileType === 'INVESTIDOR' && (
             <div className="space-y-5 animate-in slide-in-from-right">
               <div className="text-center">
-                <User size={48} className="mx-auto text-cyan-400 mb-3" />
+                <User size={48} className="mx-auto text-sinal-cyan-400 mb-3" />
                 <h2 className="text-xl font-bold">Seus Dados</h2>
-                <p className="text-zinc-400 text-sm mt-1">Preencha seus dados pessoais ou empresariais</p>
+                <p className="text-z-secundario text-sm mt-1">Preencha seus dados pessoais ou empresariais</p>
               </div>
 
               <Input label="Nome Completo / Razão Social" name="investorFullName" value={investorData.fullName}
@@ -2126,11 +2126,11 @@ export const Wizard: React.FC = () => {
                 onChange={(e: any) => setInvestorData({ ...investorData, email: e.target.value })} placeholder="seu@email.com" required />
 
               <div>
-                <label className="block text-sm font-medium text-zinc-300 mb-2">Melhor horário para contato</label>
+                <label className="block text-sm font-medium text-z-tinta-300 mb-2">Melhor horário para contato</label>
                 <select
                   value={investorData.preferredContactTime || ''}
                   onChange={(e: any) => setInvestorData({ ...investorData, preferredContactTime: e.target.value })}
-                  className="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-4 py-3 text-white focus:border-cyan-500 focus:outline-none"
+                  className="w-full bg-z-cartao border border-z-campo-700 rounded-lg px-4 py-3 text-tinta focus:border-cyan-500 focus:outline-none"
                   required
                 >
                   <option value="">Selecione o melhor horário</option>
@@ -2147,21 +2147,21 @@ export const Wizard: React.FC = () => {
           {currentStep === 4 && profileType === 'INVESTIDOR' && (
             <div className="space-y-6 animate-in slide-in-from-right">
               <div className="text-center">
-                <DollarSign size={48} className="mx-auto text-cyan-400 mb-3" />
+                <DollarSign size={48} className="mx-auto text-sinal-cyan-400 mb-3" />
                 <h2 className="text-xl font-bold">Quanto deseja investir?</h2>
-                <p className="text-zinc-400 text-sm mt-1">Mínimo: R$ 10.000,00 | Prazo: 12 meses</p>
+                <p className="text-z-secundario text-sm mt-1">Mínimo: R$ 10.000,00 | Prazo: 12 meses</p>
               </div>
 
               {/* Slider de Valor do Investimento */}
               <div className="space-y-4">
-                <div className="bg-gradient-to-br from-cyan-500/10 to-zinc-900 border border-cyan-600/30 rounded-2xl p-6">
+                <div className="bg-gradient-to-br from-cyan-500/10 to-z-cartao border border-cyan-600/30 rounded-2xl p-6">
                   <div className="text-center mb-6">
-                    <p className="text-sm text-zinc-400 mb-2">Valor do investimento</p>
-                    <p className="text-4xl font-bold text-cyan-400">
+                    <p className="text-sm text-z-secundario mb-2">Valor do investimento</p>
+                    <p className="text-4xl font-bold text-sinal-cyan-400">
                       R$ {investorData.investmentAmount.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                     </p>
-                    <p className="text-xs text-zinc-500 mt-2">
-                      Faixa: <span className={investorData.investmentTier === 'PREMIUM' ? 'text-[#D4AF37] font-bold' : 'text-cyan-400 font-bold'}>
+                    <p className="text-xs text-z-apagado mt-2">
+                      Faixa: <span className={investorData.investmentTier === 'PREMIUM' ? 'text-acento-ouro font-bold' : 'text-sinal-cyan-400 font-bold'}>
                         {investorData.investmentTier === 'PREMIUM' ? 'Premium (≥ R$ 50.000)' : 'Standard (R$ 10.000 - R$ 49.999)'}
                       </span>
                     </p>
@@ -2183,12 +2183,12 @@ export const Wizard: React.FC = () => {
                           : (investorData.payoutMode === 'MONTHLY' ? 2.5 : 3.5);
                         setInvestorData({ ...investorData, investmentAmount: val, customInvestmentAmount: '', investmentTier: tier, monthlyRate: rate });
                       }}
-                      className="w-full h-3 bg-zinc-800 rounded-lg appearance-none cursor-pointer slider-thumb"
+                      className="w-full h-3 bg-z-apoio rounded-lg appearance-none cursor-pointer slider-thumb"
                       style={{
-                        background: `linear-gradient(to right, #06b6d4 0%, #06b6d4 ${(investorData.investmentAmount - 10000) / (500000 - 10000) * 100}%, #27272a ${(investorData.investmentAmount - 10000) / (500000 - 10000) * 100}%, #27272a 100%)`
+                        background: `linear-gradient(to right, #06b6d4 0%, #06b6d4 ${(investorData.investmentAmount - 10000) / (500000 - 10000) * 100}%, rgb(var(--t-grafico-trilho)) ${(investorData.investmentAmount - 10000) / (500000 - 10000) * 100}%, rgb(var(--t-grafico-trilho)) 100%)`
                       }}
                     />
-                    <div className="flex justify-between text-xs text-zinc-500">
+                    <div className="flex justify-between text-xs text-z-apagado">
                       <span>R$ 10.000</span>
                       <span>R$ 500.000</span>
                     </div>
@@ -2197,7 +2197,7 @@ export const Wizard: React.FC = () => {
 
                 {/* Valores Rápidos */}
                 <div>
-                  <p className="text-sm text-zinc-400 mb-3 text-center">Ou escolha um valor rápido:</p>
+                  <p className="text-sm text-z-secundario mb-3 text-center">Ou escolha um valor rápido:</p>
                   <div className="grid grid-cols-3 gap-2">
                     {[10000, 20000, 30000, 50000, 100000, 200000].map((val) => (
                       <button key={val} onClick={() => {
@@ -2209,7 +2209,7 @@ export const Wizard: React.FC = () => {
                       }}
                         className={`p-3 rounded-xl border-2 transition-all ${investorData.investmentAmount === val && !investorData.customInvestmentAmount
                           ? 'border-cyan-500 bg-cyan-500/10 scale-105'
-                          : 'border-zinc-800 bg-black hover:border-zinc-600'
+                          : 'border-z-divisoria bg-base-poco hover:border-z-borda-forte'
                           }`}>
                         <span className="text-sm font-bold">R$ {val.toLocaleString('pt-BR')}</span>
                       </button>
@@ -2220,17 +2220,17 @@ export const Wizard: React.FC = () => {
 
               {/* Modalidade de remuneração */}
               <div className="space-y-3">
-                <h3 className="font-bold text-white">Modalidade de Remuneração</h3>
+                <h3 className="font-bold text-tinta">Modalidade de Remuneração</h3>
                 <div className="grid grid-cols-2 gap-3">
                   <button onClick={() => {
                     const rate = investorData.investmentTier === 'PREMIUM' ? 5.0 : 2.5;
                     setInvestorData({ ...investorData, payoutMode: 'MONTHLY', monthlyRate: rate });
                   }}
-                    className={`p-4 rounded-xl border-2 transition-all text-center ${investorData.payoutMode === 'MONTHLY' ? 'border-cyan-500 bg-cyan-500/10' : 'border-zinc-800 bg-black hover:border-zinc-600'}`}>
-                    <Banknote size={24} className="mx-auto text-cyan-400 mb-2" />
+                    className={`p-4 rounded-xl border-2 transition-all text-center ${investorData.payoutMode === 'MONTHLY' ? 'border-cyan-500 bg-cyan-500/10' : 'border-z-divisoria bg-base-poco hover:border-z-borda-forte'}`}>
+                    <Banknote size={24} className="mx-auto text-sinal-cyan-400 mb-2" />
                     <span className="font-bold block">Mensal</span>
-                    <span className="text-xs text-zinc-400">Receba todo mês</span>
-                    <span className="block text-lg font-bold text-cyan-400 mt-1">
+                    <span className="text-xs text-z-secundario">Receba todo mês</span>
+                    <span className="block text-lg font-bold text-sinal-cyan-400 mt-1">
                       {investorData.investmentTier === 'PREMIUM' ? '5%' : '2,5%'}/mês
                     </span>
                   </button>
@@ -2238,11 +2238,11 @@ export const Wizard: React.FC = () => {
                     const rate = investorData.investmentTier === 'PREMIUM' ? 6.0 : 3.5;
                     setInvestorData({ ...investorData, payoutMode: 'ANNUAL', monthlyRate: rate });
                   }}
-                    className={`p-4 rounded-xl border-2 transition-all text-center ${investorData.payoutMode === 'ANNUAL' ? 'border-[#D4AF37] bg-[#D4AF37]/10' : 'border-zinc-800 bg-black hover:border-zinc-600'}`}>
-                    <Clock size={24} className="mx-auto text-[#D4AF37] mb-2" />
+                    className={`p-4 rounded-xl border-2 transition-all text-center ${investorData.payoutMode === 'ANNUAL' ? 'border-acento-ouro bg-acento-ouro/10' : 'border-z-divisoria bg-base-poco hover:border-z-borda-forte'}`}>
+                    <Clock size={24} className="mx-auto text-acento-marca mb-2" />
                     <span className="font-bold block">Anual Acumulado</span>
-                    <span className="text-xs text-zinc-400">Receba ao final</span>
-                    <span className="block text-lg font-bold text-[#D4AF37] mt-1">
+                    <span className="text-xs text-z-secundario">Receba ao final</span>
+                    <span className="block text-lg font-bold text-acento-ouro mt-1">
                       {investorData.investmentTier === 'PREMIUM' ? '6%' : '3,5%'}/mês
                     </span>
                   </button>
@@ -2256,33 +2256,33 @@ export const Wizard: React.FC = () => {
                 const monthlyReturn = amount * rate;
                 const annualReturn = monthlyReturn * 12;
                 return (
-                  <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-5 space-y-4">
-                    <h3 className="font-bold text-cyan-400 text-center mb-4">Simulação de Rendimento</h3>
+                  <div className="bg-z-cartao border border-z-divisoria rounded-2xl p-5 space-y-4">
+                    <h3 className="font-bold text-sinal-cyan-400 text-center mb-4">Simulação de Rendimento</h3>
 
                     <div className="grid grid-cols-2 gap-4">
-                      <div className="bg-black/50 rounded-xl p-4 text-center">
-                        <p className="text-xs text-zinc-400 mb-1">Rendimento Mensal</p>
-                        <p className="text-2xl font-bold text-green-400">
+                      <div className="bg-base-rebaixo/50 rounded-xl p-4 text-center">
+                        <p className="text-xs text-z-secundario mb-1">Rendimento Mensal</p>
+                        <p className="text-2xl font-bold text-sinal-green-400">
                           R$ {monthlyReturn.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                         </p>
-                        <p className="text-xs text-zinc-500 mt-1">{investorData.monthlyRate}% a.m.</p>
+                        <p className="text-xs text-z-apagado mt-1">{investorData.monthlyRate}% a.m.</p>
                       </div>
 
-                      <div className="bg-black/50 rounded-xl p-4 text-center">
-                        <p className="text-xs text-zinc-400 mb-1">Rendimento em 12 meses</p>
-                        <p className="text-2xl font-bold text-[#D4AF37]">
+                      <div className="bg-base-rebaixo/50 rounded-xl p-4 text-center">
+                        <p className="text-xs text-z-secundario mb-1">Rendimento em 12 meses</p>
+                        <p className="text-2xl font-bold text-acento-ouro">
                           R$ {annualReturn.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                         </p>
-                        <p className="text-xs text-zinc-500 mt-1">Total de juros</p>
+                        <p className="text-xs text-z-apagado mt-1">Total de juros</p>
                       </div>
                     </div>
 
-                    <div className="bg-gradient-to-r from-cyan-900/30 to-blue-900/30 border border-cyan-600/30 rounded-xl p-4 text-center">
-                      <p className="text-xs text-zinc-400 mb-1">Valor Total ao Final</p>
-                      <p className="text-3xl font-bold text-cyan-300">
+                    <div className="bg-gradient-to-r from-sinal-cyan-900/30 to-sinal-blue-900/30 border border-cyan-600/30 rounded-xl p-4 text-center">
+                      <p className="text-xs text-z-secundario mb-1">Valor Total ao Final</p>
+                      <p className="text-3xl font-bold text-sinal-cyan-300">
                         R$ {(amount + annualReturn).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                       </p>
-                      <p className="text-xs text-zinc-500 mt-1">Capital + Rendimentos</p>
+                      <p className="text-xs text-z-apagado mt-1">Capital + Rendimentos</p>
                     </div>
                   </div>
                 );
@@ -2294,40 +2294,40 @@ export const Wizard: React.FC = () => {
           {currentStep === 5 && profileType === 'INVESTIDOR' && (
             <div className="space-y-6 animate-in slide-in-from-right">
               <div className="text-center">
-                <Shield size={48} className="mx-auto text-cyan-400 mb-3" />
+                <Shield size={48} className="mx-auto text-sinal-cyan-400 mb-3" />
                 <h2 className="text-xl font-bold">🔒 Segurança e Transparência</h2>
               </div>
 
-              <div className="bg-cyan-900/20 border border-cyan-600/30 rounded-xl p-6 space-y-4">
-                <p className="text-zinc-300 leading-relaxed">
+              <div className="bg-sinal-cyan-900/20 border border-cyan-600/30 rounded-xl p-6 space-y-4">
+                <p className="text-z-tinta-300 leading-relaxed">
                   Para emissão do contrato oficial, nossos especialistas entram em contato via WhatsApp
                   para validar os dados e enviar o contrato digital com assinatura pelo GOV.BR.
                 </p>
-                <p className="text-zinc-300 leading-relaxed">
+                <p className="text-z-tinta-300 leading-relaxed">
                   Seus dados são tratados conforme a LGPD e só são solicitados após confirmação do investimento.
                 </p>
               </div>
 
-              <div className="bg-gradient-to-r from-green-900/30 to-emerald-900/30 border border-green-600/30 rounded-xl p-4">
+              <div className="bg-gradient-to-r from-sinal-green-900/30 to-sinal-emerald-900/30 border border-green-600/30 rounded-xl p-4">
                 <div className="flex items-center gap-3 mb-3">
-                  <CheckCircle2 size={24} className="text-green-400 shrink-0" />
-                  <h3 className="font-bold text-white">Processo Seguro</h3>
+                  <CheckCircle2 size={24} className="text-sinal-green-400 shrink-0" />
+                  <h3 className="font-bold text-tinta">Processo Seguro</h3>
                 </div>
-                <ul className="space-y-2 text-sm text-zinc-300">
+                <ul className="space-y-2 text-sm text-z-tinta-300">
                   <li className="flex items-start gap-2">
-                    <span className="text-green-400 mt-0.5">✓</span>
+                    <span className="text-sinal-green-400 mt-0.5">✓</span>
                     <span>Validação de dados via WhatsApp</span>
                   </li>
                   <li className="flex items-start gap-2">
-                    <span className="text-green-400 mt-0.5">✓</span>
+                    <span className="text-sinal-green-400 mt-0.5">✓</span>
                     <span>Contrato digital com assinatura GOV.BR</span>
                   </li>
                   <li className="flex items-start gap-2">
-                    <span className="text-green-400 mt-0.5">✓</span>
+                    <span className="text-sinal-green-400 mt-0.5">✓</span>
                     <span>Conformidade total com LGPD</span>
                   </li>
                   <li className="flex items-start gap-2">
-                    <span className="text-green-400 mt-0.5">✓</span>
+                    <span className="text-sinal-green-400 mt-0.5">✓</span>
                     <span>Dados solicitados apenas após confirmação</span>
                   </li>
                 </ul>
@@ -2340,25 +2340,25 @@ export const Wizard: React.FC = () => {
           {currentStep === 6 && profileType === 'INVESTIDOR' && (
             <div className="space-y-6 animate-in slide-in-from-right">
               <div className="text-center">
-                <CheckCircle2 size={48} className="mx-auto text-green-500 mb-3" />
+                <CheckCircle2 size={48} className="mx-auto text-sinal-green-500 mb-3" />
                 <h2 className="text-xl font-bold">Confirme seu Investimento</h2>
               </div>
 
-              <div className="bg-black border border-zinc-800 rounded-xl p-4 space-y-3 text-sm">
-                <div className="flex justify-between"><span className="text-zinc-400">Serviço:</span><span className="font-bold text-cyan-400">Investidor Tubarão</span></div>
-                <div className="flex justify-between"><span className="text-zinc-400">Nome:</span><span className="font-bold">{investorData.fullName}</span></div>
-                <div className="flex justify-between"><span className="text-zinc-400">CPF/CNPJ:</span><span className="font-bold">{investorData.cpfCnpj}</span></div>
-                <div className="flex justify-between"><span className="text-zinc-400">Email:</span><span className="font-bold">{investorData.email}</span></div>
-                <div className="flex justify-between"><span className="text-zinc-400">Telefone:</span><span className="font-bold">{investorData.phone}</span></div>
-                <div className="flex justify-between"><span className="text-zinc-400">Valor:</span><span className="font-bold text-[#D4AF37]">R$ {investorData.investmentAmount.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</span></div>
-                <div className="flex justify-between"><span className="text-zinc-400">Faixa:</span><span className="font-bold">{investorData.investmentTier === 'PREMIUM' ? 'Premium' : 'Standard'}</span></div>
-                <div className="flex justify-between"><span className="text-zinc-400">Modalidade:</span><span className="font-bold">{investorData.payoutMode === 'MONTHLY' ? 'Mensal' : 'Anual Acumulado'}</span></div>
-                <div className="flex justify-between"><span className="text-zinc-400">Taxa:</span><span className="font-bold text-cyan-400">{investorData.monthlyRate}% ao mês</span></div>
-                <div className="flex justify-between"><span className="text-zinc-400">Prazo:</span><span className="font-bold">12 meses</span></div>
+              <div className="bg-base-poco border border-z-divisoria rounded-xl p-4 space-y-3 text-sm">
+                <div className="flex justify-between"><span className="text-z-secundario">Serviço:</span><span className="font-bold text-sinal-cyan-400">Investidor Tubarão</span></div>
+                <div className="flex justify-between"><span className="text-z-secundario">Nome:</span><span className="font-bold">{investorData.fullName}</span></div>
+                <div className="flex justify-between"><span className="text-z-secundario">CPF/CNPJ:</span><span className="font-bold">{investorData.cpfCnpj}</span></div>
+                <div className="flex justify-between"><span className="text-z-secundario">Email:</span><span className="font-bold">{investorData.email}</span></div>
+                <div className="flex justify-between"><span className="text-z-secundario">Telefone:</span><span className="font-bold">{investorData.phone}</span></div>
+                <div className="flex justify-between"><span className="text-z-secundario">Valor:</span><span className="font-bold text-acento-ouro">R$ {investorData.investmentAmount.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</span></div>
+                <div className="flex justify-between"><span className="text-z-secundario">Faixa:</span><span className="font-bold">{investorData.investmentTier === 'PREMIUM' ? 'Premium' : 'Standard'}</span></div>
+                <div className="flex justify-between"><span className="text-z-secundario">Modalidade:</span><span className="font-bold">{investorData.payoutMode === 'MONTHLY' ? 'Mensal' : 'Anual Acumulado'}</span></div>
+                <div className="flex justify-between"><span className="text-z-secundario">Taxa:</span><span className="font-bold text-sinal-cyan-400">{investorData.monthlyRate}% ao mês</span></div>
+                <div className="flex justify-between"><span className="text-z-secundario">Prazo:</span><span className="font-bold">12 meses</span></div>
               </div>
 
-              <div className="bg-cyan-900/20 border border-cyan-600/30 rounded-xl p-4">
-                <p className="text-sm text-zinc-300 text-center">
+              <div className="bg-sinal-cyan-900/20 border border-cyan-600/30 rounded-xl p-4">
+                <p className="text-sm text-z-tinta-300 text-center">
                   Ao confirmar, sua solicitação será enviada para análise pela equipe Tubarão. Você receberá um retorno em até 48 horas.
                 </p>
               </div>
@@ -2368,7 +2368,7 @@ export const Wizard: React.FC = () => {
                 href={`https://wa.me/5511999999999?text=${encodeURIComponent(`Olá! Gostaria de falar sobre meu investimento de R$ ${investorData.investmentAmount.toLocaleString('pt-BR')}`)}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex items-center justify-center gap-3 w-full bg-green-600 hover:bg-green-700 text-white font-bold py-4 rounded-xl transition-all"
+                className="flex items-center justify-center gap-3 w-full bg-sinal-green-600 hover:bg-sinal-green-700 text-white font-bold py-4 rounded-xl transition-all"
               >
                 <Phone size={20} />
                 🟢 Falar no WhatsApp
@@ -2382,11 +2382,11 @@ export const Wizard: React.FC = () => {
           {currentStep === 2 && (profileType === 'CLT' || profileType === 'AUTONOMO' || profileType === 'GARANTIA') && (
             <div className="space-y-6 animate-in slide-in-from-right">
               <div className="text-center mb-6">
-                <div className="inline-flex items-center justify-center p-3 bg-[#D4AF37]/10 rounded-full mb-4">
-                  <Rocket size={32} className="text-[#D4AF37]" />
+                <div className="inline-flex items-center justify-center p-3 bg-acento-marca-suave/10 rounded-full mb-4">
+                  <Rocket size={32} className="text-acento-marca" />
                 </div>
                 <h2 className="text-2xl font-bold">Quanto você precisa?</h2>
-                <p className="text-zinc-400 text-sm mt-2">Simule agora e receba em instantes.</p>
+                <p className="text-z-secundario text-sm mt-2">Simule agora e receba em instantes.</p>
               </div>
 
               {/* Slider de Valor — Simulador Interativo */}
@@ -2409,16 +2409,16 @@ export const Wizard: React.FC = () => {
                   const custoPor7Dias = multaReais + (jurosDiarioFixo * 7);
 
                   return (
-                    <div className={`rounded-3xl border-2 overflow-hidden transition-all duration-300 ${isDraggingSlider ? 'border-[#D4AF37] shadow-[0_0_30px_rgba(212,175,55,0.25)]' : 'border-[#D4AF37]/30'}`} style={{ background: 'linear-gradient(160deg, #0f0f0f 0%, #1a1800 100%)' }}>
+                    <div className={`rounded-3xl border-2 overflow-hidden transition-all duration-300 ${isDraggingSlider ? 'border-acento-ouro shadow-[0_0_30px_rgba(212,175,55,0.25)]' : 'border-acento-ouro/30'}`} style={{ background: 'linear-gradient(160deg, #0f0f0f 0%, #1a1800 100%)' }}>
 
                       {/* Cabeçalho — Valor escolhido */}
                       <div className="px-6 pt-6 pb-4 text-center relative">
-                        <p className="text-xs uppercase tracking-widest text-zinc-500 mb-1">Você quer solicitar</p>
-                        <p className={`font-black text-[#D4AF37] transition-all duration-150 leading-none ${isDraggingSlider ? 'text-6xl' : 'text-5xl'}`}>
+                        <p className="text-xs uppercase tracking-widest text-z-apagado mb-1">Você quer solicitar</p>
+                        <p className={`font-black text-acento-ouro transition-all duration-150 leading-none ${isDraggingSlider ? 'text-6xl' : 'text-5xl'}`}>
                           R$ {fmt(validAmount)}
                         </p>
                         {isDraggingSlider && (
-                          <span className="inline-block mt-2 text-[11px] text-[#D4AF37]/60 animate-pulse">← deslize para ajustar →</span>
+                          <span className="inline-block mt-2 text-[11px] text-acento-ouro/60 animate-pulse">← deslize para ajustar →</span>
                         )}
                       </div>
 
@@ -2441,80 +2441,80 @@ export const Wizard: React.FC = () => {
                           }}
                           className="w-full h-4 rounded-full appearance-none cursor-pointer slider-thumb"
                           style={{
-                            background: `linear-gradient(to right, #D4AF37 0%, #f0d060 ${progress}%, #2a2a2a ${progress}%, #1a1a1a 100%)`,
+                            background: `linear-gradient(to right, #D4AF37 0%, #f0d060 ${progress}%, rgb(var(--t-grafico-trilho-2a)) ${progress}%, rgb(var(--t-grafico-trilho-1a)) 100%)`,
                             boxShadow: isDraggingSlider ? '0 0 12px rgba(212,175,55,0.5)' : 'none'
                           }}
                         />
-                        <div className="flex justify-between text-xs text-zinc-600 mt-1.5 px-0.5">
+                        <div className="flex justify-between text-xs text-z-sutil mt-1.5 px-0.5">
                           <span>R$ {(settings?.minLoanAmount ?? 500).toLocaleString('pt-BR')}</span>
                           <span>R$ {(settings?.maxLoanAmount ?? 10000).toLocaleString('pt-BR')}</span>
                         </div>
                       </div>
 
                       {/* Linha divisória */}
-                      <div className="mx-6 border-t border-zinc-800/80 mb-4" />
+                      <div className="mx-6 border-t border-z-divisoria/80 mb-4" />
 
                       {/* Grid de dados financeiros — atualizam em tempo real */}
                       <div className="px-4 pb-4 grid grid-cols-2 gap-3">
 
                         {/* Taxa mensal */}
-                        <div className={`rounded-2xl p-4 flex flex-col gap-1 transition-all duration-200 ${isDraggingSlider ? 'bg-yellow-500/10 border border-yellow-500/40' : 'bg-zinc-900/80 border border-zinc-800'}`}>
-                          <span className="text-[10px] uppercase tracking-wider text-zinc-500">Taxa mensal</span>
-                          <span className={`text-xl font-black transition-colors ${isDraggingSlider ? 'text-yellow-400' : 'text-yellow-300'}`}>
+                        <div className={`rounded-2xl p-4 flex flex-col gap-1 transition-all duration-200 ${isDraggingSlider ? 'bg-yellow-500/10 border border-yellow-500/40' : 'bg-z-cartao/80 border border-z-divisoria'}`}>
+                          <span className="text-[10px] uppercase tracking-wider text-z-apagado">Taxa mensal</span>
+                          <span className={`text-xl font-black transition-colors ${isDraggingSlider ? 'text-sinal-yellow-400' : 'text-sinal-yellow-300'}`}>
                             {(Number(settings?.interestRateMonthly) ?? 0).toFixed(1)}%
                           </span>
-                          <span className="text-[10px] text-zinc-600">ao mês</span>
+                          <span className="text-[10px] text-z-sutil">ao mês</span>
                         </div>
 
                         {/* Juros do Mês — valor em R$ */}
-                        <div className={`rounded-2xl p-4 flex flex-col gap-1 transition-all duration-200 ${isDraggingSlider ? 'bg-green-500/15 border border-green-500/50' : 'bg-zinc-900/80 border border-zinc-800'}`}>
-                          <span className="text-[10px] uppercase tracking-wider text-zinc-500">Juros mensais</span>
-                          <span className={`text-xl font-black transition-colors ${isDraggingSlider ? 'text-green-300' : 'text-green-400'}`}>
+                        <div className={`rounded-2xl p-4 flex flex-col gap-1 transition-all duration-200 ${isDraggingSlider ? 'bg-green-500/15 border border-green-500/50' : 'bg-z-cartao/80 border border-z-divisoria'}`}>
+                          <span className="text-[10px] uppercase tracking-wider text-z-apagado">Juros mensais</span>
+                          <span className={`text-xl font-black transition-colors ${isDraggingSlider ? 'text-sinal-green-300' : 'text-sinal-green-400'}`}>
                             R$ {fmt(jurosMensais)}
                           </span>
-                          <span className="text-[10px] text-zinc-600">por mês</span>
+                          <span className="text-[10px] text-z-sutil">por mês</span>
                         </div>
 
                         {/* Custo em 3 meses */}
-                        <div className={`rounded-2xl p-4 flex flex-col gap-1 transition-all duration-200 ${isDraggingSlider ? 'bg-orange-500/15 border border-orange-500/50' : 'bg-zinc-900/80 border border-zinc-800'}`}>
-                          <span className="text-[10px] uppercase tracking-wider text-zinc-500">Juros em 3 meses</span>
-                          <span className={`text-xl font-black transition-colors ${isDraggingSlider ? 'text-orange-300' : 'text-orange-400'}`}>
+                        <div className={`rounded-2xl p-4 flex flex-col gap-1 transition-all duration-200 ${isDraggingSlider ? 'bg-orange-500/15 border border-orange-500/50' : 'bg-z-cartao/80 border border-z-divisoria'}`}>
+                          <span className="text-[10px] uppercase tracking-wider text-z-apagado">Juros em 3 meses</span>
+                          <span className={`text-xl font-black transition-colors ${isDraggingSlider ? 'text-sinal-orange-300' : 'text-sinal-orange-400'}`}>
                             R$ {fmt(jurosMensais * 3)}
                           </span>
-                          <span className="text-[10px] text-zinc-600">se renovar 3x</span>
+                          <span className="text-[10px] text-z-sutil">se renovar 3x</span>
                         </div>
 
                         {/* Custo diário equivalente */}
-                        <div className={`rounded-2xl p-4 flex flex-col gap-1 transition-all duration-200 ${isDraggingSlider ? 'bg-purple-500/15 border border-purple-500/50' : 'bg-zinc-900/80 border border-zinc-800'}`}>
-                          <span className="text-[10px] uppercase tracking-wider text-zinc-500">Custo por dia</span>
-                          <span className={`text-xl font-black transition-colors ${isDraggingSlider ? 'text-purple-300' : 'text-purple-400'}`}>
+                        <div className={`rounded-2xl p-4 flex flex-col gap-1 transition-all duration-200 ${isDraggingSlider ? 'bg-purple-500/15 border border-purple-500/50' : 'bg-z-cartao/80 border border-z-divisoria'}`}>
+                          <span className="text-[10px] uppercase tracking-wider text-z-apagado">Custo por dia</span>
+                          <span className={`text-xl font-black transition-colors ${isDraggingSlider ? 'text-sinal-purple-300' : 'text-sinal-purple-400'}`}>
                             R$ {fmt(jurosMensais / 30)}
                           </span>
-                          <span className="text-[10px] text-zinc-600">equivalente diário</span>
+                          <span className="text-[10px] text-z-sutil">equivalente diário</span>
                         </div>
 
                       </div>
 
                       {/* Destaque — 1º Vencimento */}
-                      <div className={`mx-4 mb-4 rounded-2xl p-4 text-center transition-all duration-200 ${isDraggingSlider ? 'bg-cyan-500/20 border-2 border-cyan-400/60 shadow-[0_0_20px_rgba(6,182,212,0.2)]' : 'bg-cyan-900/20 border border-cyan-800/40'}`}>
-                        <p className="text-[10px] uppercase tracking-widest text-zinc-500 mb-1">1º Vencimento</p>
-                        <p className={`font-black leading-none transition-all duration-150 ${isDraggingSlider ? 'text-4xl text-cyan-300' : 'text-3xl text-cyan-400'}`}>
+                      <div className={`mx-4 mb-4 rounded-2xl p-4 text-center transition-all duration-200 ${isDraggingSlider ? 'bg-cyan-500/20 border-2 border-cyan-400/60 shadow-[0_0_20px_rgba(6,182,212,0.2)]' : 'bg-sinal-cyan-900/20 border border-sinal-cyan-800/40'}`}>
+                        <p className="text-[10px] uppercase tracking-widest text-z-apagado mb-1">1º Vencimento</p>
+                        <p className={`font-black leading-none transition-all duration-150 ${isDraggingSlider ? 'text-4xl text-sinal-cyan-300' : 'text-3xl text-sinal-cyan-400'}`}>
                           R$ {fmt(totalWithInterest)}
                         </p>
-                        <p className="text-xs text-zinc-500 mt-1.5">
-                          Capital de <span className="text-white font-semibold">R$ {fmt(validAmount)}</span> + juros de <span className="text-orange-400 font-semibold">R$ {fmt(totalInterest)}</span>
+                        <p className="text-xs text-z-apagado mt-1.5">
+                          Capital de <span className="text-tinta font-semibold">R$ {fmt(validAmount)}</span> + juros de <span className="text-sinal-orange-400 font-semibold">R$ {fmt(totalInterest)}</span>
                         </p>
                       </div>
 
                       {/* Barra de progresso de juros */}
                       <div className="px-4 pb-5">
-                        <div className="flex justify-between text-[10px] text-zinc-500 mb-1.5">
+                        <div className="flex justify-between text-[10px] text-z-apagado mb-1.5">
                           <span>Capital: {validAmount > 0 ? ((validAmount / totalWithInterest) * 100).toFixed(0) : 0}%</span>
                           <span>Juros: {validAmount > 0 ? ((totalInterest / totalWithInterest) * 100).toFixed(0) : 0}%</span>
                         </div>
-                        <div className="h-2 rounded-full overflow-hidden bg-zinc-800 flex">
+                        <div className="h-2 rounded-full overflow-hidden bg-z-apoio flex">
                           <div
-                            className="h-full bg-[#D4AF37] transition-all duration-300"
+                            className="h-full bg-acento transition-all duration-300"
                             style={{ width: validAmount > 0 ? `${(validAmount / totalWithInterest) * 100}%` : '0%' }}
                           />
                           <div
@@ -2523,48 +2523,48 @@ export const Wizard: React.FC = () => {
                           />
                         </div>
                         <div className="flex gap-4 mt-1.5 text-[10px]">
-                          <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-[#D4AF37] inline-block" /> Capital</span>
+                          <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-acento inline-block" /> Capital</span>
                           <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-orange-500 inline-block" /> Juros</span>
                         </div>
                       </div>
 
                       {/* Encargos por Atraso */}
                       {validAmount > 0 && (
-                        <div className="mx-4 mb-5 rounded-2xl border border-red-800/40 bg-red-950/20 p-4">
-                          <p className="text-[10px] uppercase tracking-widest text-red-400/80 mb-3 font-bold flex items-center gap-1.5">
+                        <div className="mx-4 mb-5 rounded-2xl border border-sinal-red-800/40 bg-sinal-red-950/20 p-4">
+                          <p className="text-[10px] uppercase tracking-widest text-sinal-red-400/80 mb-3 font-bold flex items-center gap-1.5">
                             <span>⚠️</span> Encargos por Atraso
                           </p>
                           <div className="grid grid-cols-3 gap-3">
 
                             {/* Multa fixa */}
                             <div className="flex flex-col gap-0.5">
-                              <span className="text-[9px] text-zinc-500 uppercase tracking-wider">Multa</span>
-                              <span className="text-base font-black text-red-400">
+                              <span className="text-[9px] text-z-apagado uppercase tracking-wider">Multa</span>
+                              <span className="text-base font-black text-sinal-red-400">
                                 {multaFixaPct.toFixed(0)}%
                               </span>
-                              <span className="text-[9px] text-zinc-600">= R$ {fmt(multaReais)}</span>
+                              <span className="text-[9px] text-z-sutil">= R$ {fmt(multaReais)}</span>
                             </div>
 
                             {/* Juros por dia */}
                             <div className="flex flex-col gap-0.5">
-                              <span className="text-[9px] text-zinc-500 uppercase tracking-wider">Por dia</span>
-                              <span className="text-base font-black text-red-400">
+                              <span className="text-[9px] text-z-apagado uppercase tracking-wider">Por dia</span>
+                              <span className="text-base font-black text-sinal-red-400">
                                 R$ {fmt(jurosDiarioFixo)}
                               </span>
-                              <span className="text-[9px] text-zinc-600">a cada dia</span>
+                              <span className="text-[9px] text-z-sutil">a cada dia</span>
                             </div>
 
                             {/* Estimativa 7 dias */}
                             <div className="flex flex-col gap-0.5">
-                              <span className="text-[9px] text-zinc-500 uppercase tracking-wider">7 dias</span>
-                              <span className="text-base font-black text-red-300">
+                              <span className="text-[9px] text-z-apagado uppercase tracking-wider">7 dias</span>
+                              <span className="text-base font-black text-sinal-red-300">
                                 R$ {fmt(custoPor7Dias)}
                               </span>
-                              <span className="text-[9px] text-zinc-600">estimado</span>
+                              <span className="text-[9px] text-z-sutil">estimado</span>
                             </div>
 
                           </div>
-                          <p className="text-[9px] text-zinc-600 mt-2.5 leading-relaxed">
+                          <p className="text-[9px] text-z-sutil mt-2.5 leading-relaxed">
                             Juros mensais: {Number(settings?.interestRateMonthly ?? 0).toFixed(0)}% · Multa: {multaFixaPct.toFixed(0)}% · Diário: R$ {fmt(jurosDiarioFixo)}
                           </p>
                         </div>
@@ -2577,13 +2577,13 @@ export const Wizard: React.FC = () => {
                 {/* Pacotes Rápidos */}
                 {profileType !== 'GARANTIA_VEICULO' && (
                   <div>
-                    <p className="text-sm text-zinc-400 mb-3 text-center">Ou escolha um valor rápido:</p>
+                    <p className="text-sm text-z-secundario mb-3 text-center">Ou escolha um valor rápido:</p>
                     <div className="grid grid-cols-3 gap-3">
                       {settings.loanPackages.map((pkg, idx) => (
                         <button
                           key={idx}
                           onClick={() => { setSelectedAmount(pkg); setCustomAmount(''); }}
-                          className={`p-3 rounded-xl border-2 transition-all ${selectedAmount === pkg && !customAmount ? 'border-[#D4AF37] bg-[#D4AF37]/10 scale-105' : 'border-zinc-800 bg-zinc-900 hover:border-zinc-600'
+                          className={`p-3 rounded-xl border-2 transition-all ${selectedAmount === pkg && !customAmount ? 'border-acento-ouro bg-acento-ouro/10 scale-105' : 'border-z-divisoria bg-z-cartao hover:border-z-borda-forte'
                             }`}
                         >
                           <span className="text-sm font-bold">R$ {pkg.toLocaleString('pt-BR')}</span>
@@ -2596,20 +2596,20 @@ export const Wizard: React.FC = () => {
 
               {/* Checkbox Moto */}
               {profileType === 'MOTO' && (
-                <label className="flex items-center gap-3 p-4 bg-zinc-900 border border-zinc-800 rounded-xl cursor-pointer hover:border-[#D4AF37] transition-all">
+                <label className="flex items-center gap-3 p-4 bg-z-cartao border border-z-divisoria rounded-xl cursor-pointer hover:border-acento-ouro transition-all">
                   <input
                     type="checkbox"
                     checked={hasEntryValue}
                     onChange={(e) => setHasEntryValue(e.target.checked)}
-                    className="w-6 h-6 accent-[#D4AF37]"
+                    className="w-6 h-6 accent-acento"
                   />
-                  <span className="font-bold text-white">Tenho R$ 2.000,00 para entrada</span>
+                  <span className="font-bold text-tinta">Tenho R$ 2.000,00 para entrada</span>
                 </label>
               )}
 
               {/* Aviso de análise */}
-              <div className="bg-blue-900/20 border border-blue-600/30 rounded-xl p-4">
-                <p className="text-sm text-blue-400">
+              <div className="bg-sinal-blue-900/20 border border-blue-600/30 rounded-xl p-4">
+                <p className="text-sm text-sinal-blue-400">
                   <AlertCircle size={16} className="inline mr-2" />
                   Todos os valores passam por <strong>análise de crédito</strong> imediata.
                 </p>
@@ -2617,14 +2617,14 @@ export const Wizard: React.FC = () => {
 
               {/* Aviso de garantia (Se não for Perfil Garantia que já tem isso implicito) */}
               {needsGuarantee && profileType !== 'GARANTIA_VEICULO' && (
-                <div className="bg-yellow-900/20 border border-yellow-600/30 rounded-xl p-4 space-y-4 animate-in fade-in">
-                  <p className="text-sm text-yellow-400 flex items-start gap-2">
+                <div className="bg-sinal-yellow-900/20 border border-yellow-600/30 rounded-xl p-4 space-y-4 animate-in fade-in">
+                  <p className="text-sm text-sinal-yellow-400 flex items-start gap-2">
                     <AlertCircle size={18} className="shrink-0 mt-0.5" />
                     <span>Valores acima de <strong>R$ {settings.maxLoanNoGuarantee.toLocaleString('pt-BR')}</strong> precisam de um <strong>bem como garantia</strong>.</span>
                   </p>
 
                   <div className="space-y-3">
-                    <label className="text-sm text-zinc-400">Selecione o tipo de bem:</label>
+                    <label className="text-sm text-z-secundario">Selecione o tipo de bem:</label>
                     <div className="grid grid-cols-3 gap-2">
                       {guaranteeTypes.map((g) => {
                         const Icon = g.icon;
@@ -2632,10 +2632,10 @@ export const Wizard: React.FC = () => {
                           <button
                             key={g.id}
                             onClick={() => setGuarantee(prev => ({ ...prev, type: g.id }))}
-                            className={`p-3 rounded-xl border flex flex-col items-center gap-2 transition-all ${guarantee.type === g.id ? 'border-[#D4AF37] bg-[#D4AF37]/10' : 'border-zinc-700 bg-black hover:border-zinc-500'
+                            className={`p-3 rounded-xl border flex flex-col items-center gap-2 transition-all ${guarantee.type === g.id ? 'border-acento-ouro bg-acento-ouro/10' : 'border-z-borda bg-base-poco hover:border-z-borda-extra'
                               }`}
                           >
-                            <Icon size={24} className={guarantee.type === g.id ? 'text-[#D4AF37]' : 'text-zinc-500'} />
+                            <Icon size={24} className={guarantee.type === g.id ? 'text-acento-marca' : 'text-z-apagado'} />
                             <span className="text-xs">{g.label}</span>
                           </button>
                         );
@@ -2645,7 +2645,7 @@ export const Wizard: React.FC = () => {
 
                   {/* Detalhes do bem (Geral) */}
                   {guarantee.type && (
-                    <div className="space-y-3 pt-3 border-t border-zinc-800">
+                    <div className="space-y-3 pt-3 border-t border-z-divisoria">
                       <Input label="Descrição do Bem" name="description" value={guarantee.description} onChange={(e) => setGuarantee(prev => ({ ...prev, description: e.target.value }))} placeholder="Ex: iPhone 13" />
                       {renderUploadArea('photos', 'Fotos do Bem', guarantee.photos, true)}
                     </div>
@@ -2656,13 +2656,13 @@ export const Wizard: React.FC = () => {
 
               {/* Seção de fotos para Garantia Veículo */}
               {profileType === 'GARANTIA_VEICULO' && (
-                <div className="bg-yellow-900/20 border border-yellow-600/30 rounded-xl p-4 space-y-4 animate-in fade-in">
-                  <p className="text-sm text-yellow-400 flex items-start gap-2">
+                <div className="bg-sinal-yellow-900/20 border border-yellow-600/30 rounded-xl p-4 space-y-4 animate-in fade-in">
+                  <p className="text-sm text-sinal-yellow-400 flex items-start gap-2">
                     <AlertCircle size={18} className="shrink-0 mt-0.5" />
                     <span>Para empréstimo com <strong>veículo como garantia</strong>, envie os dados e fotos abaixo.</span>
                   </p>
 
-                  <div className="space-y-4 pt-3 border-t border-zinc-800">
+                  <div className="space-y-4 pt-3 border-t border-z-divisoria">
                     <Input
                       label="Descrição do Veículo"
                       name="vehicleDescription"
@@ -2685,11 +2685,11 @@ export const Wizard: React.FC = () => {
               {/* Se for Garantia Veículo, mostramos inputs específicos aqui ou no STEP DADOS? */}
               {/* Vamos deixar para STEP DADOS/DOCS para não poluir valores */}
 
-              <div className="bg-black border border-zinc-700 rounded-2xl p-5">
+              <div className="bg-base-poco border border-z-borda rounded-2xl p-5">
                 <div className="text-center space-y-3">
-                  <Clock size={32} className="mx-auto text-[#D4AF37]" />
-                  <h3 className="font-bold text-white">Valor Solicitado</h3>
-                  <p className="text-3xl font-bold text-[#D4AF37]">
+                  <Clock size={32} className="mx-auto text-acento-marca" />
+                  <h3 className="font-bold text-tinta">Valor Solicitado</h3>
+                  <p className="text-3xl font-bold text-acento-ouro">
                     R$ {getAmount().toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
                   </p>
                 </div>
@@ -2702,7 +2702,7 @@ export const Wizard: React.FC = () => {
             ((profileType === 'MOTO' || profileType === 'LIMPA_NOME') && currentStep === 2) ? (
             <div className="space-y-6 animate-in slide-in-from-right">
               <div className="text-center mb-4">
-                <Shield size={48} className="mx-auto text-[#D4AF37] mb-3" />
+                <Shield size={48} className="mx-auto text-acento-marca mb-3" />
                 <h2 className="text-xl font-bold">
                   {profileType === 'CLT' && 'Termos do Empréstimo CLT'}
                   {profileType === 'AUTONOMO' && 'Termos - Capital de Giro'}
@@ -2715,43 +2715,43 @@ export const Wizard: React.FC = () => {
               {/* TERMOS CLT - Empréstimo para CLT */}
               {profileType === 'CLT' && (
                 <>
-                  <div className="bg-blue-900/20 border border-blue-600/30 rounded-xl p-4">
-                    <h3 className="font-bold text-blue-400 mb-3">💼 EMPRÉSTIMO PARA CLT</h3>
-                    <p className="text-sm text-zinc-300">
+                  <div className="bg-sinal-blue-900/20 border border-blue-600/30 rounded-xl p-4">
+                    <h3 className="font-bold text-sinal-blue-400 mb-3">💼 EMPRÉSTIMO PARA CLT</h3>
+                    <p className="text-sm text-z-tinta-300">
                       Destinado a pessoas com registro ativo em carteira, que possuam renda comprovada e vínculo empregatício mínimo para análise de crédito.
                     </p>
                   </div>
 
-                  <div className="bg-zinc-800/50 border border-zinc-700 rounded-xl p-4">
-                    <h3 className="font-bold text-white mb-3">👤 QUEM PODE SOLICITAR</h3>
-                    <ul className="text-sm text-zinc-300 space-y-2">
-                      <li>• Ter <strong className="text-white">registro ativo em carteira (CLT)</strong></li>
-                      <li>• Possuir <strong className="text-yellow-400">mínimo de 3 meses</strong> no emprego atual</li>
+                  <div className="bg-z-apoio/50 border border-z-borda rounded-xl p-4">
+                    <h3 className="font-bold text-tinta mb-3">👤 QUEM PODE SOLICITAR</h3>
+                    <ul className="text-sm text-z-tinta-300 space-y-2">
+                      <li>• Ter <strong className="text-tinta">registro ativo em carteira (CLT)</strong></li>
+                      <li>• Possuir <strong className="text-sinal-yellow-400">mínimo de 3 meses</strong> no emprego atual</li>
                       <li>• Ter renda compatível com o valor solicitado</li>
                     </ul>
                   </div>
 
-                  <div className="bg-orange-900/20 border border-orange-600/30 rounded-xl p-4">
-                    <h3 className="font-bold text-orange-400 mb-3">📄 DOCUMENTOS OBRIGATÓRIOS</h3>
-                    <ul className="text-sm text-zinc-300 space-y-2">
-                      <li>• <strong className="text-white">Carteira de Trabalho Digital em PDF</strong> (arquivo original exportado)</li>
+                  <div className="bg-sinal-orange-900/20 border border-orange-600/30 rounded-xl p-4">
+                    <h3 className="font-bold text-sinal-orange-400 mb-3">📄 DOCUMENTOS OBRIGATÓRIOS</h3>
+                    <ul className="text-sm text-z-tinta-300 space-y-2">
+                      <li>• <strong className="text-tinta">Carteira de Trabalho Digital em PDF</strong> (arquivo original exportado)</li>
                       <li>• Documento com foto (RG ou CNH)</li>
                       <li>• Selfie segurando o documento</li>
                       <li>• Comprovante de residência</li>
                     </ul>
-                    <div className="mt-3 p-2 bg-red-900/30 border border-red-700 rounded-lg">
-                      <p className="text-xs text-red-400">
+                    <div className="mt-3 p-2 bg-sinal-red-900/30 border border-sinal-red-700 rounded-lg">
+                      <p className="text-xs text-sinal-red-400">
                         ⚠️ <strong>NÃO</strong> aceitamos: carteira impressa, fotografada ou print de tela. Apenas <strong>ARQUIVO PDF</strong> da Carteira de Trabalho Digital.
                       </p>
                     </div>
                   </div>
 
-                  <div className="bg-black border border-zinc-800 rounded-xl p-4">
-                    <h3 className="font-bold text-[#D4AF37] mb-3">📌 COMO O VALOR É DEFINIDO</h3>
-                    <p className="text-sm text-zinc-300 mb-2">
+                  <div className="bg-base-poco border border-z-divisoria rounded-xl p-4">
+                    <h3 className="font-bold text-acento-ouro mb-3">📌 COMO O VALOR É DEFINIDO</h3>
+                    <p className="text-sm text-z-tinta-300 mb-2">
                       O valor não é fixo e será definido após análise, considerando:
                     </p>
-                    <ul className="text-sm text-zinc-400 space-y-1 ml-2">
+                    <ul className="text-sm text-z-secundario space-y-1 ml-2">
                       <li>• Salário registrado</li>
                       <li>• Tempo de empresa</li>
                       <li>• Histórico do cliente</li>
@@ -2759,27 +2759,27 @@ export const Wizard: React.FC = () => {
                     </ul>
                   </div>
 
-                  <div className="bg-red-900/20 border border-red-600/30 rounded-xl p-4">
-                    <h3 className="font-bold text-red-400 mb-3">💰 CONDIÇÕES E MULTAS</h3>
+                  <div className="bg-sinal-red-900/20 border border-red-600/30 rounded-xl p-4">
+                    <h3 className="font-bold text-sinal-red-400 mb-3">💰 CONDIÇÕES E MULTAS</h3>
                     <div className="grid grid-cols-2 gap-3 text-sm mb-3">
-                      <div className="bg-black/30 p-3 rounded-lg">
-                        <p className="text-zinc-500 text-xs">Juros ao Mês</p>
-                        <p className="text-white font-bold text-lg">30%</p>
+                      <div className="bg-base-rebaixo/30 p-3 rounded-lg">
+                        <p className="text-z-apagado text-xs">Juros ao Mês</p>
+                        <p className="text-tinta font-bold text-lg">30%</p>
                       </div>
-                      <div className="bg-black/30 p-3 rounded-lg">
-                        <p className="text-zinc-500 text-xs">Multa Inadimplência</p>
-                        <p className="text-red-400 font-bold text-lg">7%</p>
+                      <div className="bg-base-rebaixo/30 p-3 rounded-lg">
+                        <p className="text-z-apagado text-xs">Multa Inadimplência</p>
+                        <p className="text-sinal-red-400 font-bold text-lg">7%</p>
                       </div>
                     </div>
-                    <ul className="text-sm text-zinc-300 space-y-1">
-                      <li>• Multa diária: <strong className="text-red-400">R$ 20,00</strong> por dia de atraso (cumulativo)</li>
+                    <ul className="text-sm text-z-tinta-300 space-y-1">
+                      <li>• Multa diária: <strong className="text-sinal-red-400">R$ 20,00</strong> por dia de atraso (cumulativo)</li>
                       <li>• Atraso caracteriza inadimplência imediata</li>
                     </ul>
                   </div>
 
-                  <div className="bg-yellow-900/20 border border-yellow-600/30 rounded-xl p-4">
-                    <h3 className="font-bold text-yellow-400 mb-3">⚠️ INFORMAÇÕES IMPORTANTES</h3>
-                    <ul className="text-sm text-zinc-300 space-y-1">
+                  <div className="bg-sinal-yellow-900/20 border border-yellow-600/30 rounded-xl p-4">
+                    <h3 className="font-bold text-sinal-yellow-400 mb-3">⚠️ INFORMAÇÕES IMPORTANTES</h3>
+                    <ul className="text-sm text-z-tinta-300 space-y-1">
                       <li>• A aprovação <strong>não é automática</strong></li>
                       <li>• Documento inválido resulta em <strong>reprovação</strong></li>
                       <li>• Informações falsas implicam cancelamento</li>
@@ -2787,33 +2787,33 @@ export const Wizard: React.FC = () => {
                   </div>
 
                   {/* CLT: Confirmação de 3+ meses de vínculo (OBRIGATÓRIO) */}
-                  <div className="bg-amber-900/30 border-2 border-amber-500 rounded-xl p-4 space-y-3">
-                    <p className="text-white font-bold text-sm">⏰ Você possui mais de 3 meses de registro CLT ativo?</p>
-                    <p className="text-xs text-zinc-400">Serão aceitos apenas clientes com <strong>mínimo 3 meses</strong> de vínculo empregatício ativo. Solicitações com menos de 3 meses serão <strong className="text-red-400">rejeitadas automaticamente</strong>.</p>
+                  <div className="bg-sinal-amber-900/30 border-2 border-amber-500 rounded-xl p-4 space-y-3">
+                    <p className="text-tinta font-bold text-sm">⏰ Você possui mais de 3 meses de registro CLT ativo?</p>
+                    <p className="text-xs text-z-secundario">Serão aceitos apenas clientes com <strong>mínimo 3 meses</strong> de vínculo empregatício ativo. Solicitações com menos de 3 meses serão <strong className="text-sinal-red-400">rejeitadas automaticamente</strong>.</p>
                     <div className="flex gap-4">
-                      <label className={`flex-1 flex items-center justify-center gap-2 p-3 rounded-lg border-2 cursor-pointer transition-all ${formData.hasMoreThan3MonthsClt === true ? 'border-green-500 bg-green-900/30 text-green-400' : 'border-zinc-700 bg-zinc-800/50 text-zinc-400 hover:border-zinc-600'}`}>
+                      <label className={`flex-1 flex items-center justify-center gap-2 p-3 rounded-lg border-2 cursor-pointer transition-all ${formData.hasMoreThan3MonthsClt === true ? 'border-green-500 bg-sinal-green-900/30 text-sinal-green-400' : 'border-z-borda bg-z-apoio/50 text-z-secundario hover:border-z-borda-forte'}`}>
                         <input type="radio" name="clt3months" checked={formData.hasMoreThan3MonthsClt === true} onChange={() => setFormData(prev => ({ ...prev, hasMoreThan3MonthsClt: true }))} className="hidden" />
                         ✅ Sim, mais de 3 meses
                       </label>
-                      <label className={`flex-1 flex items-center justify-center gap-2 p-3 rounded-lg border-2 cursor-pointer transition-all ${formData.hasMoreThan3MonthsClt === false ? 'border-red-500 bg-red-900/30 text-red-400' : 'border-zinc-700 bg-zinc-800/50 text-zinc-400 hover:border-zinc-600'}`}>
+                      <label className={`flex-1 flex items-center justify-center gap-2 p-3 rounded-lg border-2 cursor-pointer transition-all ${formData.hasMoreThan3MonthsClt === false ? 'border-red-500 bg-sinal-red-900/30 text-sinal-red-400' : 'border-z-borda bg-z-apoio/50 text-z-secundario hover:border-z-borda-forte'}`}>
                         <input type="radio" name="clt3months" checked={formData.hasMoreThan3MonthsClt === false} onChange={() => setFormData(prev => ({ ...prev, hasMoreThan3MonthsClt: false }))} className="hidden" />
                         ❌ Não, menos de 3 meses
                       </label>
                     </div>
                     {formData.hasMoreThan3MonthsClt === false && (
-                      <div className="bg-red-900/40 border border-red-500 rounded-lg p-3 text-center">
-                        <p className="text-red-400 font-bold text-sm">🚫 Infelizmente não atendemos CLT com menos de 3 meses de vínculo.</p>
-                        <p className="text-xs text-zinc-400 mt-1">Sua solicitação será rejeitada automaticamente.</p>
+                      <div className="bg-sinal-red-900/40 border border-red-500 rounded-lg p-3 text-center">
+                        <p className="text-sinal-red-400 font-bold text-sm">🚫 Infelizmente não atendemos CLT com menos de 3 meses de vínculo.</p>
+                        <p className="text-xs text-z-secundario mt-1">Sua solicitação será rejeitada automaticamente.</p>
                       </div>
                     )}
                   </div>
 
-                  <label className="flex items-start gap-4 p-4 bg-blue-900/30 border-2 border-blue-500 rounded-xl cursor-pointer">
+                  <label className="flex items-start gap-4 p-4 bg-sinal-blue-900/30 border-2 border-blue-500 rounded-xl cursor-pointer">
                     <input type="checkbox" checked={termsAccepted} onChange={(e) => setTermsAccepted(e.target.checked)} className="mt-1 accent-blue-500 w-6 h-6" />
                     <div>
-                      <span className="text-white font-bold">☑️ Declaro que li e compreendi</span>
-                      <p className="text-xs text-zinc-400 mt-1">
-                        Que é obrigatório possuir <strong>mínimo 3 meses de registro ativo</strong>, que devo enviar a Carteira de Trabalho Digital em <strong>ARQUIVO PDF</strong> (não sendo aceitos prints, fotos ou documentos impressos), que o valor varia conforme análise, que os juros são de <strong className="text-red-400">30%</strong>, que em caso de atraso haverá multa de <strong className="text-red-400">7%</strong> sobre o valor mais <strong className="text-red-400">R$ 20,00/dia</strong> de forma cumulativa, e que a liberação depende de análise.
+                      <span className="text-tinta font-bold">☑️ Declaro que li e compreendi</span>
+                      <p className="text-xs text-z-secundario mt-1">
+                        Que é obrigatório possuir <strong>mínimo 3 meses de registro ativo</strong>, que devo enviar a Carteira de Trabalho Digital em <strong>ARQUIVO PDF</strong> (não sendo aceitos prints, fotos ou documentos impressos), que o valor varia conforme análise, que os juros são de <strong className="text-sinal-red-400">30%</strong>, que em caso de atraso haverá multa de <strong className="text-sinal-red-400">7%</strong> sobre o valor mais <strong className="text-sinal-red-400">R$ 20,00/dia</strong> de forma cumulativa, e que a liberação depende de análise.
                       </p>
                     </div>
                   </label>
@@ -2823,15 +2823,15 @@ export const Wizard: React.FC = () => {
               {/* TERMOS AUTÔNOMO - Capital de Giro com Diárias */}
               {profileType === 'AUTONOMO' && (
                 <>
-                  <div className="bg-green-900/20 border border-green-600/30 rounded-xl p-4">
-                    <h3 className="font-bold text-green-400 mb-3">💰 CONDIÇÕES DO EMPRÉSTIMO</h3>
-                    <ul className="text-sm text-zinc-300 space-y-2">
+                  <div className="bg-sinal-green-900/20 border border-green-600/30 rounded-xl p-4">
+                    <h3 className="font-bold text-sinal-green-400 mb-3">💰 CONDIÇÕES DO EMPRÉSTIMO</h3>
+                    <ul className="text-sm text-z-tinta-300 space-y-2">
                       <li>• <strong>Finalidade:</strong> Capital de giro para comércio</li>
                       <li>• <strong>Modalidade:</strong> Pagamento diário</li>
                       <li>• <strong>Prazo:</strong> {getAutonomoPaymentDays()} diárias</li>
                       <li>• <strong>Juros:</strong> 30% ao mês</li>
                       <li>• <strong>Dias de cobrança:</strong> Segunda a Sábado (feriados inclusos)</li>
-                      <li>• <strong className="text-yellow-400">Domingos:</strong> Sem cobrança diária</li>
+                      <li>• <strong className="text-sinal-yellow-400">Domingos:</strong> Sem cobrança diária</li>
                     </ul>
                   </div>
 
@@ -2846,8 +2846,8 @@ export const Wizard: React.FC = () => {
                     const diaria = diasSelecionados > 0 && validValor > 0 ? totalComJuros / diasSelecionados : 0;
                     const fmtR = (v: number) => v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
                     return (
-                      <div className="bg-zinc-950 border-2 border-[#D4AF37]/50 rounded-2xl p-5 space-y-4">
-                        <label className="block text-sm font-bold text-[#D4AF37]">
+                      <div className="bg-z-poco-suave border-2 border-acento-ouro/50 rounded-2xl p-5 space-y-4">
+                        <label className="block text-sm font-bold text-acento-ouro">
                           🗓️ Em quantos dias você vai quitar? *
                         </label>
                         <div className="grid grid-cols-2 gap-3">
@@ -2861,19 +2861,19 @@ export const Wizard: React.FC = () => {
                                 onClick={() => setFormData(prev => ({ ...prev, autonomoPaymentDays: String(dias) }))}
                                 className={`relative p-4 rounded-xl border-2 text-left transition-all ${
                                   selecionado
-                                    ? 'border-[#D4AF37] bg-[#D4AF37]/10 shadow-lg shadow-yellow-500/10'
-                                    : 'border-zinc-700 bg-zinc-900 hover:border-zinc-500'
+                                    ? 'border-acento-ouro bg-acento-ouro/10 shadow-lg shadow-yellow-500/10'
+                                    : 'border-z-borda bg-z-cartao hover:border-z-borda-extra'
                                 }`}
                               >
                                 {selecionado && (
-                                  <span className="absolute top-2 right-2 w-5 h-5 bg-[#D4AF37] rounded-full flex items-center justify-center text-black text-xs font-black">✓</span>
+                                  <span className="absolute top-2 right-2 w-5 h-5 bg-acento rounded-full flex items-center justify-center text-base-sobre-destaque text-xs font-black">✓</span>
                                 )}
-                                <p className="text-2xl font-black text-white">{dias} dias</p>
-                                <p className="text-xs text-zinc-400 mt-0.5">diárias</p>
+                                <p className="text-2xl font-black text-tinta">{dias} dias</p>
+                                <p className="text-xs text-z-secundario mt-0.5">diárias</p>
                                 {validValor > 0 && (
-                                  <div className="mt-3 pt-3 border-t border-zinc-700">
-                                    <p className="text-xs text-zinc-500">Valor da diária</p>
-                                    <p className={`text-lg font-black ${selecionado ? 'text-[#D4AF37]' : 'text-zinc-300'}`}>
+                                  <div className="mt-3 pt-3 border-t border-z-borda">
+                                    <p className="text-xs text-z-apagado">Valor da diária</p>
+                                    <p className={`text-lg font-black ${selecionado ? 'text-acento-ouro' : 'text-z-tinta-300'}`}>
                                       R$ {fmtR(diariaDias)}
                                     </p>
                                   </div>
@@ -2884,27 +2884,27 @@ export const Wizard: React.FC = () => {
                         </div>
                         {/* Resumo em tempo real */}
                         {validValor > 0 && (
-                          <div className="bg-black rounded-xl p-4 border border-zinc-800 space-y-2">
-                            <p className="text-xs text-zinc-500 uppercase tracking-wider font-bold">Resumo do seu plano</p>
+                          <div className="bg-base-poco rounded-xl p-4 border border-z-divisoria space-y-2">
+                            <p className="text-xs text-z-apagado uppercase tracking-wider font-bold">Resumo do seu plano</p>
                             <div className="grid grid-cols-2 gap-3 text-sm">
                               <div>
-                                <p className="text-zinc-500 text-xs">Capital</p>
-                                <p className="font-bold text-white">R$ {fmtR(validValor)}</p>
+                                <p className="text-z-apagado text-xs">Capital</p>
+                                <p className="font-bold text-tinta">R$ {fmtR(validValor)}</p>
                               </div>
                               <div>
-                                <p className="text-zinc-500 text-xs">Juros ({(taxaMensal * 100).toFixed(0)}% mês)</p>
-                                <p className="font-bold text-orange-400">R$ {fmtR(juros)}</p>
+                                <p className="text-z-apagado text-xs">Juros ({(taxaMensal * 100).toFixed(0)}% mês)</p>
+                                <p className="font-bold text-sinal-orange-400">R$ {fmtR(juros)}</p>
                               </div>
                               <div>
-                                <p className="text-zinc-500 text-xs">Total a pagar</p>
-                                <p className="font-bold text-yellow-400">R$ {fmtR(totalComJuros)}</p>
+                                <p className="text-z-apagado text-xs">Total a pagar</p>
+                                <p className="font-bold text-sinal-yellow-400">R$ {fmtR(totalComJuros)}</p>
                               </div>
                               <div>
-                                <p className="text-zinc-500 text-xs">Diária ({diasSelecionados} dias)</p>
-                                <p className="font-black text-[#D4AF37] text-base">R$ {fmtR(diaria)}</p>
+                                <p className="text-z-apagado text-xs">Diária ({diasSelecionados} dias)</p>
+                                <p className="font-black text-acento-ouro text-base">R$ {fmtR(diaria)}</p>
                               </div>
                             </div>
-                            <p className="text-[10px] text-zinc-600 pt-1">
+                            <p className="text-[10px] text-z-sutil pt-1">
                               = (R$ {fmtR(validValor)} + R$ {fmtR(juros)}) ÷ {diasSelecionados} dias
                             </p>
                           </div>
@@ -2913,44 +2913,44 @@ export const Wizard: React.FC = () => {
                     );
                   })()}
 
-                  <div className="bg-red-900/20 border border-red-600/30 rounded-xl p-4">
-                    <h3 className="font-bold text-red-400 mb-3">🚨 MULTA E JUROS POR ATRASO</h3>
-                    <ul className="text-sm text-zinc-300 space-y-2">
-                      <li>• Multa de <strong className="text-red-400">R$ 20,00 por dia</strong> de atraso (cumulativo)</li>
+                  <div className="bg-sinal-red-900/20 border border-red-600/30 rounded-xl p-4">
+                    <h3 className="font-bold text-sinal-red-400 mb-3">🚨 MULTA E JUROS POR ATRASO</h3>
+                    <ul className="text-sm text-z-tinta-300 space-y-2">
+                      <li>• Multa de <strong className="text-sinal-red-400">R$ 20,00 por dia</strong> de atraso (cumulativo)</li>
                       <li>• A contagem ocorre em dias corridos (inclusive domingos e feriados)</li>
                       <li>• O domingo não possui cobrança diária, mas conta para juros e multa se houver inadimplência</li>
                     </ul>
                   </div>
 
-                  <div className="bg-black border border-zinc-800 rounded-xl p-4 space-y-3">
-                    <h3 className="font-bold text-[#D4AF37] text-sm uppercase">O que vamos precisar:</h3>
+                  <div className="bg-base-poco border border-z-divisoria rounded-xl p-4 space-y-3">
+                    <h3 className="font-bold text-acento-ouro text-sm uppercase">O que vamos precisar:</h3>
                     {['CNPJ e RG/CNH', 'Comprovante de Endereço Comercial', 'Vídeo do Estabelecimento', 'Análise do Comércio', 'Selfie com Documento'].map((doc, idx) => (
-                      <div key={idx} className="flex items-start gap-3 py-2 border-b border-zinc-900 last:border-0">
-                        <CheckCircle2 size={16} className="text-green-500 mt-0.5 shrink-0" />
-                        <span className="text-sm text-zinc-300">{doc}</span>
+                      <div key={idx} className="flex items-start gap-3 py-2 border-b border-z-linha last:border-0">
+                        <CheckCircle2 size={16} className="text-sinal-green-500 mt-0.5 shrink-0" />
+                        <span className="text-sm text-z-tinta-300">{doc}</span>
                       </div>
                     ))}
                   </div>
 
                   {/* AUTONOMO: Checkbox obrigatório - Ciência Capital de Giro */}
-                  <div className="bg-yellow-900/30 border-2 border-yellow-500 rounded-xl p-4">
+                  <div className="bg-sinal-yellow-900/30 border-2 border-yellow-500 rounded-xl p-4">
                     <label className="flex items-start gap-4 cursor-pointer">
                       <input type="checkbox" checked={formData.commerceTermsAccepted} onChange={(e) => setFormData(prev => ({ ...prev, commerceTermsAccepted: e.target.checked }))} className="mt-1 accent-yellow-500 w-6 h-6" />
                       <div>
-                        <span className="text-yellow-400 font-bold text-sm">☑️ DECLARO CIÊNCIA — EMPRÉSTIMO PARA COMÉRCIO</span>
-                        <p className="text-xs text-zinc-400 mt-2">
-                          Declaro que este empréstimo será utilizado <strong>exclusivamente como Capital de Giro para meu comércio/negócio</strong>; que a cobrança é <strong>diária (segunda a sábado)</strong>; que domingos e feriados <strong>NÃO possuem cobrança diária</strong>, mas em caso de inadimplência <strong className="text-red-400">a multa de R$ 20,00/dia acumula em dias corridos (inclusive domingos)</strong>; que a análise inclui visita ao estabelecimento; e que informações falsas sobre o comércio resultarão em <strong className="text-red-400">cancelamento imediato e cobrança antecipada da totalidade</strong>.
+                        <span className="text-sinal-yellow-400 font-bold text-sm">☑️ DECLARO CIÊNCIA — EMPRÉSTIMO PARA COMÉRCIO</span>
+                        <p className="text-xs text-z-secundario mt-2">
+                          Declaro que este empréstimo será utilizado <strong>exclusivamente como Capital de Giro para meu comércio/negócio</strong>; que a cobrança é <strong>diária (segunda a sábado)</strong>; que domingos e feriados <strong>NÃO possuem cobrança diária</strong>, mas em caso de inadimplência <strong className="text-sinal-red-400">a multa de R$ 20,00/dia acumula em dias corridos (inclusive domingos)</strong>; que a análise inclui visita ao estabelecimento; e que informações falsas sobre o comércio resultarão em <strong className="text-sinal-red-400">cancelamento imediato e cobrança antecipada da totalidade</strong>.
                         </p>
                       </div>
                     </label>
                   </div>
 
-                  <label className="flex items-start gap-4 p-4 bg-red-900/30 border-2 border-red-500 rounded-xl cursor-pointer">
+                  <label className="flex items-start gap-4 p-4 bg-sinal-red-900/30 border-2 border-red-500 rounded-xl cursor-pointer">
                     <input type="checkbox" checked={termsAccepted} onChange={(e) => setTermsAccepted(e.target.checked)} className="mt-1 accent-red-500 w-6 h-6" />
                     <div>
-                      <span className="text-white font-bold">☑️ Declaro que li e compreendi</span>
-                      <p className="text-xs text-zinc-400 mt-1">
-                        As condições do Empréstimo para Comerciante (Capital de Giro), incluindo análise do comércio, pagamento em <strong>{getAutonomoPaymentDays()} diárias</strong>, juros de <strong className="text-red-400">30% ao mês</strong>, cobrança de segunda a sábado (feriados inclusos), sem cobrança aos domingos, e que em caso de inadimplência o domingo será contado para juros e multa de <strong className="text-red-400">R$ 20,00 por dia</strong> de atraso, de forma cumulativa.
+                      <span className="text-tinta font-bold">☑️ Declaro que li e compreendi</span>
+                      <p className="text-xs text-z-secundario mt-1">
+                        As condições do Empréstimo para Comerciante (Capital de Giro), incluindo análise do comércio, pagamento em <strong>{getAutonomoPaymentDays()} diárias</strong>, juros de <strong className="text-sinal-red-400">30% ao mês</strong>, cobrança de segunda a sábado (feriados inclusos), sem cobrança aos domingos, e que em caso de inadimplência o domingo será contado para juros e multa de <strong className="text-sinal-red-400">R$ 20,00 por dia</strong> de atraso, de forma cumulativa.
                       </p>
                     </div>
                   </label>
@@ -2960,50 +2960,50 @@ export const Wizard: React.FC = () => {
               {/* TERMOS MOTO - Financiamento Próprio */}
               {profileType === 'MOTO' && (
                 <>
-                  <div className="bg-yellow-900/20 border border-yellow-600/30 rounded-xl p-4">
-                    <h3 className="font-bold text-yellow-400 mb-3">💰 CONDIÇÕES FINANCEIRAS</h3>
-                    <ul className="text-sm text-zinc-300 space-y-2">
-                      <li>• <strong className="text-yellow-400">Entrada obrigatória:</strong> R$ 2.000,00 (não reembolsável)</li>
+                  <div className="bg-sinal-yellow-900/20 border border-yellow-600/30 rounded-xl p-4">
+                    <h3 className="font-bold text-sinal-yellow-400 mb-3">💰 CONDIÇÕES FINANCEIRAS</h3>
+                    <ul className="text-sm text-z-tinta-300 space-y-2">
+                      <li>• <strong className="text-sinal-yellow-400">Entrada obrigatória:</strong> R$ 2.000,00 (não reembolsável)</li>
                       <li>• <strong>Financiamento:</strong> 36 prestações mensais de R$ 611,00</li>
                       <li>• <strong>Seguro obrigatório:</strong> R$ 150,00/mês</li>
-                      <li>• <strong className="text-green-400">Valor mensal total:</strong> R$ 761,00</li>
+                      <li>• <strong className="text-sinal-green-400">Valor mensal total:</strong> R$ 761,00</li>
                     </ul>
                   </div>
 
-                  <div className="bg-red-900/20 border border-red-600/30 rounded-xl p-4">
-                    <h3 className="font-bold text-red-400 mb-3">🚨 BUSCA E APREENSÃO</h3>
-                    <ul className="text-sm text-zinc-300 space-y-2">
+                  <div className="bg-sinal-red-900/20 border border-red-600/30 rounded-xl p-4">
+                    <h3 className="font-bold text-sinal-red-400 mb-3">🚨 BUSCA E APREENSÃO</h3>
+                    <ul className="text-sm text-z-tinta-300 space-y-2">
                       <li>• A moto <strong>permanece em nome da empresa</strong> até quitação total</li>
-                      <li>• Atraso autoriza <strong className="text-red-400">busca e apreensão imediata</strong>, sem aviso prévio</li>
+                      <li>• Atraso autoriza <strong className="text-sinal-red-400">busca e apreensão imediata</strong>, sem aviso prévio</li>
                       <li>• Em caso de apreensão, <strong>todos os valores pagos serão perdidos</strong></li>
                       <li>• Toda manutenção é de responsabilidade do cliente</li>
                     </ul>
                   </div>
 
-                  <div className="bg-black border border-zinc-800 rounded-xl p-4 space-y-3">
-                    <h3 className="font-bold text-[#D4AF37] text-sm uppercase">O que vamos precisar:</h3>
+                  <div className="bg-base-poco border border-z-divisoria rounded-xl p-4 space-y-3">
+                    <h3 className="font-bold text-acento-ouro text-sm uppercase">O que vamos precisar:</h3>
                     {['CNH Válida (categoria A)', 'Comprovante de Endereço (água/luz)', 'Foto da Fachada da Casa', 'Selfie do Cliente'].map((doc, idx) => (
-                      <div key={idx} className="flex items-start gap-3 py-2 border-b border-zinc-900 last:border-0">
-                        <CheckCircle2 size={16} className="text-green-500 mt-0.5 shrink-0" />
-                        <span className="text-sm text-zinc-300">{doc}</span>
+                      <div key={idx} className="flex items-start gap-3 py-2 border-b border-z-linha last:border-0">
+                        <CheckCircle2 size={16} className="text-sinal-green-500 mt-0.5 shrink-0" />
+                        <span className="text-sm text-z-tinta-300">{doc}</span>
                       </div>
                     ))}
                   </div>
 
-                  <div className="bg-blue-900/20 border border-blue-600/30 rounded-xl p-4">
-                    <h3 className="font-bold text-blue-400 mb-3">📋 TRANSFERÊNCIA</h3>
-                    <ul className="text-sm text-zinc-300 space-y-2">
-                      <li>• A moto só será transferida para o nome do cliente <strong className="text-blue-400">após a quitação da 36ª prestação</strong></li>
+                  <div className="bg-sinal-blue-900/20 border border-blue-600/30 rounded-xl p-4">
+                    <h3 className="font-bold text-sinal-blue-400 mb-3">📋 TRANSFERÊNCIA</h3>
+                    <ul className="text-sm text-z-tinta-300 space-y-2">
+                      <li>• A moto só será transferida para o nome do cliente <strong className="text-sinal-blue-400">após a quitação da 36ª prestação</strong></li>
                       <li>• Até lá, a moto permanece registrada em nome da empresa</li>
                     </ul>
                   </div>
 
-                  <label className="flex items-start gap-4 p-4 bg-red-900/30 border-2 border-red-500 rounded-xl cursor-pointer">
+                  <label className="flex items-start gap-4 p-4 bg-sinal-red-900/30 border-2 border-red-500 rounded-xl cursor-pointer">
                     <input type="checkbox" checked={termsAccepted} onChange={(e) => setTermsAccepted(e.target.checked)} className="mt-1 accent-red-500 w-6 h-6" />
                     <div>
-                      <span className="text-white font-bold">☑️ Declaro que li e compreendi</span>
-                      <p className="text-xs text-zinc-400 mt-1">
-                        Todas as condições do financiamento próprio de motocicleta, incluindo a entrada obrigatória de <strong>R$ 2.000,00</strong>, o financiamento em <strong>36x de R$ 611,00</strong> + seguro de <strong>R$ 150,00</strong> (total mensal: <strong>R$ 761,00</strong>), a cláusula de <strong className="text-red-400">busca e apreensão imediata</strong> em caso de atraso superior ao contrato com <strong className="text-red-400">perda total dos valores pagos</strong>, e que a transferência do veículo somente ocorrerá após a quitação da 36ª prestação.
+                      <span className="text-tinta font-bold">☑️ Declaro que li e compreendi</span>
+                      <p className="text-xs text-z-secundario mt-1">
+                        Todas as condições do financiamento próprio de motocicleta, incluindo a entrada obrigatória de <strong>R$ 2.000,00</strong>, o financiamento em <strong>36x de R$ 611,00</strong> + seguro de <strong>R$ 150,00</strong> (total mensal: <strong>R$ 761,00</strong>), a cláusula de <strong className="text-sinal-red-400">busca e apreensão imediata</strong> em caso de atraso superior ao contrato com <strong className="text-sinal-red-400">perda total dos valores pagos</strong>, e que a transferência do veículo somente ocorrerá após a quitação da 36ª prestação.
                       </p>
                     </div>
                   </label>
@@ -3013,32 +3013,32 @@ export const Wizard: React.FC = () => {
               {/* TERMOS GARANTIA - Empréstimo com Bem */}
               {profileType === 'GARANTIA' && (
                 <>
-                  <div className="bg-orange-900/20 border border-orange-600/30 rounded-xl p-4">
-                    <h3 className="font-bold text-orange-400 mb-3">📌 REGRA FUNDAMENTAL</h3>
-                    <ul className="text-sm text-zinc-300 space-y-2">
-                      <li>• Garantia deve valer <strong className="text-orange-400">NO MÍNIMO O DOBRO</strong> do valor solicitado</li>
+                  <div className="bg-sinal-orange-900/20 border border-orange-600/30 rounded-xl p-4">
+                    <h3 className="font-bold text-sinal-orange-400 mb-3">📌 REGRA FUNDAMENTAL</h3>
+                    <ul className="text-sm text-z-tinta-300 space-y-2">
+                      <li>• Garantia deve valer <strong className="text-sinal-orange-400">NO MÍNIMO O DOBRO</strong> do valor solicitado</li>
                       <li>• Solicita R$ 2.000 → Garantia mínima de <strong>R$ 4.000</strong></li>
                       <li>• Solicita R$ 5.000 → Garantia mínima de <strong>R$ 10.000</strong></li>
                     </ul>
                   </div>
 
-                  <div className="bg-red-900/30 border-2 border-red-500 rounded-xl p-4">
-                    <h3 className="font-bold text-red-400 mb-3 text-lg">🚨 POSSE DO BEM (PONTO MAIS IMPORTANTE)</h3>
-                    <div className="bg-black/40 p-3 rounded-lg mb-3">
-                      <p className="text-white font-bold text-center">⚠️ TODA GARANTIA FICA EM POSSE DA EMPRESA DURANTE TODO O CONTRATO</p>
+                  <div className="bg-sinal-red-900/30 border-2 border-red-500 rounded-xl p-4">
+                    <h3 className="font-bold text-sinal-red-400 mb-3 text-lg">🚨 POSSE DO BEM (PONTO MAIS IMPORTANTE)</h3>
+                    <div className="bg-base-rebaixo/40 p-3 rounded-lg mb-3">
+                      <p className="text-tinta font-bold text-center">⚠️ TODA GARANTIA FICA EM POSSE DA EMPRESA DURANTE TODO O CONTRATO</p>
                     </div>
-                    <ul className="text-sm text-zinc-300 space-y-2">
+                    <ul className="text-sm text-z-tinta-300 space-y-2">
                       <li>❌ Não existe empréstimo onde o cliente continua usando o bem</li>
                       <li>❌ Não existe "transferir no documento e continuar com o veículo"</li>
                       <li>✅ O bem será <strong>entregue fisicamente</strong> à empresa até quitação total</li>
                     </ul>
                   </div>
 
-                  <div className="bg-zinc-800/50 border border-zinc-700 rounded-xl p-4">
-                    <h3 className="font-bold text-white mb-3">🚗 Garantias Aceitas</h3>
-                    <div className="grid grid-cols-2 gap-2 text-sm text-zinc-300">
+                  <div className="bg-z-apoio/50 border border-z-borda rounded-xl p-4">
+                    <h3 className="font-bold text-tinta mb-3">🚗 Garantias Aceitas</h3>
+                    <div className="grid grid-cols-2 gap-2 text-sm text-z-tinta-300">
                       <div>
-                        <p className="font-bold text-yellow-400">Veículos:</p>
+                        <p className="font-bold text-sinal-yellow-400">Veículos:</p>
                         <ul className="ml-2">
                           <li>• Carro</li>
                           <li>• Moto</li>
@@ -3047,7 +3047,7 @@ export const Wizard: React.FC = () => {
                         </ul>
                       </div>
                       <div>
-                        <p className="font-bold text-blue-400">Eletrônicos:</p>
+                        <p className="font-bold text-sinal-blue-400">Eletrônicos:</p>
                         <ul className="ml-2">
                           <li>• Celular</li>
                           <li>• Notebook</li>
@@ -3057,21 +3057,21 @@ export const Wizard: React.FC = () => {
                     </div>
                   </div>
 
-                  <div className="bg-black border border-zinc-800 rounded-xl p-4">
-                    <h3 className="font-bold text-[#D4AF37] mb-3">💰 Condições Financeiras</h3>
-                    <ul className="text-sm text-zinc-300 space-y-1">
-                      <li>• Juros: <strong className="text-white">30% ao mês</strong></li>
-                      <li>• Multa inadimplência: <strong className="text-red-400">7% sobre valor emprestado</strong></li>
-                      <li>• Multa diária: <strong className="text-red-400">R$ 20,00 por dia</strong> (cumulativo)</li>
+                  <div className="bg-base-poco border border-z-divisoria rounded-xl p-4">
+                    <h3 className="font-bold text-acento-ouro mb-3">💰 Condições Financeiras</h3>
+                    <ul className="text-sm text-z-tinta-300 space-y-1">
+                      <li>• Juros: <strong className="text-tinta">30% ao mês</strong></li>
+                      <li>• Multa inadimplência: <strong className="text-sinal-red-400">7% sobre valor emprestado</strong></li>
+                      <li>• Multa diária: <strong className="text-sinal-red-400">R$ 20,00 por dia</strong> (cumulativo)</li>
                     </ul>
                   </div>
 
-                  <label className="flex items-start gap-4 p-4 bg-orange-900/30 border-2 border-orange-500 rounded-xl cursor-pointer">
+                  <label className="flex items-start gap-4 p-4 bg-sinal-orange-900/30 border-2 border-orange-500 rounded-xl cursor-pointer">
                     <input type="checkbox" checked={termsAccepted} onChange={(e) => setTermsAccepted(e.target.checked)} className="mt-1 accent-orange-500 w-6 h-6" />
                     <div>
-                      <span className="text-white font-bold">☑️ Declaro que li e compreendi</span>
-                      <p className="text-xs text-zinc-400 mt-1">
-                        Que no Empréstimo com Garantia, todo bem ficará <strong>obrigatoriamente em posse física da empresa</strong> durante todo o contrato; que a garantia deve valer <strong>no mínimo o dobro</strong> do valor solicitado; que veículos serão transferidos para nome da empresa; que os juros são de <strong className="text-red-400">30%</strong>, multa de 7% e R$ 20,00/dia de atraso; e que em caso de inadimplência, a garantia será usada como pagamento.
+                      <span className="text-tinta font-bold">☑️ Declaro que li e compreendi</span>
+                      <p className="text-xs text-z-secundario mt-1">
+                        Que no Empréstimo com Garantia, todo bem ficará <strong>obrigatoriamente em posse física da empresa</strong> durante todo o contrato; que a garantia deve valer <strong>no mínimo o dobro</strong> do valor solicitado; que veículos serão transferidos para nome da empresa; que os juros são de <strong className="text-sinal-red-400">30%</strong>, multa de 7% e R$ 20,00/dia de atraso; e que em caso de inadimplência, a garantia será usada como pagamento.
                       </p>
                     </div>
                   </label>
@@ -3081,76 +3081,76 @@ export const Wizard: React.FC = () => {
               {/* TERMOS LIMPA NOME - Serviço de Contestação */}
               {profileType === 'LIMPA_NOME' && (
                 <>
-                  <div className="bg-purple-900/20 border border-purple-600/30 rounded-xl p-4">
-                    <h3 className="font-bold text-purple-400 mb-3">🔒 SOBRE O SERVIÇO LIMPA NOME</h3>
-                    <p className="text-sm text-zinc-300 mb-3">
+                  <div className="bg-sinal-purple-900/20 border border-purple-600/30 rounded-xl p-4">
+                    <h3 className="font-bold text-sinal-purple-400 mb-3">🔒 SOBRE O SERVIÇO LIMPA NOME</h3>
+                    <p className="text-sm text-z-tinta-300 mb-3">
                       Consiste em <strong>análise e contestação administrativa</strong> de negativação indevida junto aos órgãos:
                     </p>
                     <div className="grid grid-cols-2 gap-2 text-sm">
-                      <span className="bg-black/30 px-3 py-1 rounded text-center">Serasa</span>
-                      <span className="bg-black/30 px-3 py-1 rounded text-center">SPC Brasil</span>
-                      <span className="bg-black/30 px-3 py-1 rounded text-center">Boa Vista</span>
-                      <span className="bg-black/30 px-3 py-1 rounded text-center">Cartórios (IEPTB)</span>
+                      <span className="bg-base-rebaixo/30 px-3 py-1 rounded text-center">Serasa</span>
+                      <span className="bg-base-rebaixo/30 px-3 py-1 rounded text-center">SPC Brasil</span>
+                      <span className="bg-base-rebaixo/30 px-3 py-1 rounded text-center">Boa Vista</span>
+                      <span className="bg-base-rebaixo/30 px-3 py-1 rounded text-center">Cartórios (IEPTB)</span>
                     </div>
-                    <p className="text-xs text-zinc-400 mt-3">
+                    <p className="text-xs text-z-secundario mt-3">
                       Atuação mediante assinatura do <strong>Termo de Autorização e Representação</strong>.
                     </p>
                   </div>
 
-                  <div className="bg-red-900/30 border-2 border-red-500 rounded-xl p-4">
-                    <h3 className="font-bold text-red-400 mb-3 text-lg">⚠️ ESCLARECIMENTOS IMPORTANTES</h3>
-                    <ul className="text-sm text-zinc-300 space-y-2">
-                      <li>1. A empresa <strong className="text-red-400">NÃO paga dívidas</strong>, NÃO quita valores e NÃO negocia acordos</li>
+                  <div className="bg-sinal-red-900/30 border-2 border-red-500 rounded-xl p-4">
+                    <h3 className="font-bold text-sinal-red-400 mb-3 text-lg">⚠️ ESCLARECIMENTOS IMPORTANTES</h3>
+                    <ul className="text-sm text-z-tinta-300 space-y-2">
+                      <li>1. A empresa <strong className="text-sinal-red-400">NÃO paga dívidas</strong>, NÃO quita valores e NÃO negocia acordos</li>
                       <li>2. A dívida <strong>continua existindo</strong> junto ao credor original</li>
                       <li>3. O serviço atua sobre a <strong>forma de exposição</strong> da dívida</li>
                     </ul>
                   </div>
 
-                  <div className="bg-green-900/20 border border-green-600/30 rounded-xl p-4">
-                    <h3 className="font-bold text-green-400 mb-3">🛡️ SOBRE A BLINDAGEM DA NEGATIVAÇÃO</h3>
-                    <p className="text-sm text-zinc-300 mb-2">
+                  <div className="bg-sinal-green-900/20 border border-green-600/30 rounded-xl p-4">
+                    <h3 className="font-bold text-sinal-green-400 mb-3">🛡️ SOBRE A BLINDAGEM DA NEGATIVAÇÃO</h3>
+                    <p className="text-sm text-z-tinta-300 mb-2">
                       Desde que <strong>não haja atraso ou novas dívidas</strong>, o CPF pode:
                     </p>
-                    <ul className="text-sm text-zinc-300 space-y-1 ml-2">
-                      <li>• Permanecer sem exposição pública até <strong className="text-green-400">12 meses</strong></li>
+                    <ul className="text-sm text-z-tinta-300 space-y-1 ml-2">
+                      <li>• Permanecer sem exposição pública até <strong className="text-sinal-green-400">12 meses</strong></li>
                       <li>• Apresentar melhora progressiva de score</li>
                       <li>• Ter acesso a crédito em empresas sem histórico negativo</li>
                     </ul>
-                    <div className="mt-3 p-2 bg-yellow-900/30 border border-yellow-700 rounded-lg">
-                      <p className="text-xs text-yellow-400">
+                    <div className="mt-3 p-2 bg-sinal-yellow-900/30 border border-sinal-yellow-700 rounded-lg">
+                      <p className="text-xs text-sinal-yellow-400">
                         ⚠️ A empresa não garante score específico ou aprovação de crédito
                       </p>
                     </div>
                   </div>
 
-                  <div className="bg-orange-900/20 border border-orange-600/30 rounded-xl p-4">
-                    <h3 className="font-bold text-orange-400 mb-3">💳 RESPONSABILIDADE DO CLIENTE</h3>
-                    <p className="text-sm text-zinc-300 mb-2">Durante o processo, qualquer:</p>
-                    <ul className="text-sm text-zinc-300 space-y-1 ml-2">
+                  <div className="bg-sinal-orange-900/20 border border-orange-600/30 rounded-xl p-4">
+                    <h3 className="font-bold text-sinal-orange-400 mb-3">💳 RESPONSABILIDADE DO CLIENTE</h3>
+                    <p className="text-sm text-z-tinta-300 mb-2">Durante o processo, qualquer:</p>
+                    <ul className="text-sm text-z-tinta-300 space-y-1 ml-2">
                       <li>• Atraso ou não pagamento de obrigações</li>
                       <li>• Descumprimento de acordos existentes</li>
                       <li>• Criação de novas dívidas</li>
                     </ul>
-                    <p className="text-sm text-red-400 mt-2">
+                    <p className="text-sm text-sinal-red-400 mt-2">
                       Pode resultar no <strong>retorno imediato</strong> da exposição da dívida.
                     </p>
                   </div>
 
-                  <div className="bg-black border border-zinc-800 rounded-xl p-4">
-                    <h3 className="font-bold text-white mb-3">🔍 VISUALIZAÇÃO DA DÍVIDA</h3>
-                    <ul className="text-sm text-zinc-400 space-y-1">
+                  <div className="bg-base-poco border border-z-divisoria rounded-xl p-4">
+                    <h3 className="font-bold text-tinta mb-3">🔍 VISUALIZAÇÃO DA DÍVIDA</h3>
+                    <ul className="text-sm text-z-secundario space-y-1">
                       <li>• A dívida permanece registrada internamente junto ao credor</li>
                       <li>• Pode ser visualizada em consultas específicas pelo titular</li>
                       <li>• O serviço não elimina a obrigação financeira existente</li>
                     </ul>
                   </div>
 
-                  <label className="flex items-start gap-4 p-4 bg-purple-900/30 border-2 border-purple-500 rounded-xl cursor-pointer">
+                  <label className="flex items-start gap-4 p-4 bg-sinal-purple-900/30 border-2 border-purple-500 rounded-xl cursor-pointer">
                     <input type="checkbox" checked={termsAccepted} onChange={(e) => setTermsAccepted(e.target.checked)} className="mt-1 accent-purple-500 w-6 h-6" />
                     <div>
-                      <span className="text-white font-bold">☑️ Declaro que li e compreendi</span>
-                      <p className="text-xs text-zinc-400 mt-1">
-                        Que o serviço <strong>não paga dívidas</strong>, que a dívida continua existindo, que o processo pode durar até <strong>12 meses</strong>, podendo manter a negativação sem exposição pública enquanto não houver atraso, e que qualquer inadimplência pode fazer a restrição <strong className="text-red-400">retornar imediatamente</strong>.
+                      <span className="text-tinta font-bold">☑️ Declaro que li e compreendi</span>
+                      <p className="text-xs text-z-secundario mt-1">
+                        Que o serviço <strong>não paga dívidas</strong>, que a dívida continua existindo, que o processo pode durar até <strong>12 meses</strong>, podendo manter a negativação sem exposição pública enquanto não houver atraso, e que qualquer inadimplência pode fazer a restrição <strong className="text-sinal-red-400">retornar imediatamente</strong>.
                       </p>
                     </div>
                   </label>
@@ -3190,8 +3190,8 @@ export const Wizard: React.FC = () => {
 
                     {/* Dados Específicos por Perfil */}
                     {profileType === 'AUTONOMO' && (
-                      <div className="pt-4 border-t border-zinc-800 space-y-4">
-                        <h3 className="text-sm font-bold text-[#D4AF37]">Dados do Negócio</h3>
+                      <div className="pt-4 border-t border-z-divisoria space-y-4">
+                        <h3 className="text-sm font-bold text-acento-ouro">Dados do Negócio</h3>
                         <Input label="CNPJ" name="cnpj" value={formData.cnpj} onChange={handleChange} placeholder="00.000.000/0000-00" />
                         <Input label="Endereço Comercial" name="businessAddress" value={formData.businessAddress} onChange={handleChange} />
                         <Input label="Renda Mensal Média" name="income" value={formData.income} onChange={handleChange} placeholder="0,00" />
@@ -3199,8 +3199,8 @@ export const Wizard: React.FC = () => {
                     )}
 
                     {(profileType === 'MOTO' || profileType === 'GARANTIA' || profileType === 'CLT') && (
-                      <div className="pt-4 border-t border-zinc-800 space-y-4">
-                        <h3 className="text-sm font-bold text-[#D4AF37]">Dados Profissionais</h3>
+                      <div className="pt-4 border-t border-z-divisoria space-y-4">
+                        <h3 className="text-sm font-bold text-acento-ouro">Dados Profissionais</h3>
                         <Input label="Profissão" name="occupation" value={formData.occupation} onChange={handleChange} />
                         {(profileType === 'CLT' || profileType === 'MOTO') && (
                           <Input label="Nome da Empresa" name="companyName" value={formData.companyName} onChange={handleChange} placeholder="Empresa onde trabalha" />
@@ -3213,7 +3213,7 @@ export const Wizard: React.FC = () => {
                         {/* Endereço da Empresa */}
                         {(profileType === 'CLT' || profileType === 'MOTO') && (
                           <div className="pt-3 space-y-3">
-                            <h4 className="text-xs font-bold text-zinc-400 uppercase tracking-wide">Endereço da Empresa</h4>
+                            <h4 className="text-xs font-bold text-z-secundario uppercase tracking-wide">Endereço da Empresa</h4>
                             <div className="grid grid-cols-2 gap-3">
                               <Input label="CEP da Empresa" name="companyCep" value={formData.companyCep} onChange={handleChange} placeholder="00000-000" />
                               <Input label="Número" name="companyNumber" value={formData.companyNumber} onChange={handleChange} placeholder="123" />
@@ -3223,9 +3223,9 @@ export const Wizard: React.FC = () => {
                               <Input label="Bairro" name="companyNeighborhood" value={formData.companyNeighborhood} onChange={handleChange} placeholder="Bairro" />
                               <Input label="Cidade" name="companyCity" value={formData.companyCity} onChange={handleChange} placeholder="Cidade" />
                               <div>
-                                <label className="text-sm text-zinc-400 font-medium block mb-1">UF</label>
+                                <label className="text-sm text-z-secundario font-medium block mb-1">UF</label>
                                 <select name="companyState" value={formData.companyState} onChange={handleChange as any}
-                                  className="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2.5 text-white text-sm focus:border-[#D4AF37] outline-none">
+                                  className="w-full bg-z-cartao border border-z-campo-700 rounded-lg px-3 py-2.5 text-tinta text-sm focus:border-acento-foco outline-none">
                                   <option value="">UF</option>
                                   {['AC', 'AL', 'AP', 'AM', 'BA', 'CE', 'DF', 'ES', 'GO', 'MA', 'MT', 'MS', 'MG', 'PA', 'PB', 'PR', 'PE', 'PI', 'RJ', 'RN', 'RS', 'RO', 'RR', 'SC', 'SP', 'SE', 'TO'].map(uf => (
                                     <option key={uf} value={uf}>{uf}</option>
@@ -3238,8 +3238,8 @@ export const Wizard: React.FC = () => {
                       </div>
                     )}
 
-                    <div className="pt-4 border-t border-zinc-800 space-y-4">
-                      <h3 className="text-sm font-bold text-[#D4AF37]">Endereço Residencial</h3>
+                    <div className="pt-4 border-t border-z-divisoria space-y-4">
+                      <h3 className="text-sm font-bold text-acento-ouro">Endereço Residencial</h3>
                       <Input label="CEP" name="cep" value={formData.cep} onChange={handleChange} placeholder="00000-000" />
                       <Input label="Endereço" name="address" value={formData.address} readOnly className="opacity-60" />
                       <Input label="Número" name="number" value={formData.number} onChange={handleChange} placeholder="123" />
@@ -3247,19 +3247,19 @@ export const Wizard: React.FC = () => {
 
                     {/* Referências / Pessoas Próximas */}
                     {profileType !== 'LIMPA_NOME' && (
-                      <div className="pt-4 border-t border-zinc-800 space-y-4">
-                        <h3 className="text-sm font-bold text-[#D4AF37]">👥 Referências (2 pessoas próximas)</h3>
-                        <p className="text-xs text-zinc-500">Informe 2 pessoas que te conhecem bem e que podemos contatar.</p>
+                      <div className="pt-4 border-t border-z-divisoria space-y-4">
+                        <h3 className="text-sm font-bold text-acento-ouro">👥 Referências (2 pessoas próximas)</h3>
+                        <p className="text-xs text-z-apagado">Informe 2 pessoas que te conhecem bem e que podemos contatar.</p>
 
                         {/* Referência 1 */}
-                        <div className="bg-zinc-900/60 border border-zinc-700 rounded-2xl p-4 space-y-3">
-                          <p className="text-xs font-bold text-[#D4AF37] uppercase tracking-wide">Referência 1</p>
+                        <div className="bg-z-cartao/60 border border-z-borda rounded-2xl p-4 space-y-3">
+                          <p className="text-xs font-bold text-acento-ouro uppercase tracking-wide">Referência 1</p>
                           <Input label="Nome completo" name="contactTrust1Name" value={formData.contactTrust1Name} onChange={handleChange} placeholder="Ex: Maria da Silva" />
                           <Input label="WhatsApp (com DDD)" name="contactTrust1" value={formData.contactTrust1} onChange={handleChange} placeholder="(99) 99999-9999" />
                           <div>
-                            <label className="text-xs text-zinc-400 font-medium block mb-1.5 ml-1">Grau de parentesco</label>
+                            <label className="text-xs text-z-secundario font-medium block mb-1.5 ml-1">Grau de parentesco</label>
                             <select name="contactTrust1Relationship" value={formData.contactTrust1Relationship} onChange={handleChange as any}
-                              className="w-full bg-black border border-zinc-700 rounded-lg px-3 py-3 text-white text-sm focus:border-[#D4AF37] outline-none">
+                              className="w-full bg-base-campo border border-z-campo-700 rounded-lg px-3 py-3 text-tinta text-sm focus:border-acento-foco outline-none">
                               <option value="">Selecione o grau de parentesco</option>
                               <option value="pai">Pai</option>
                               <option value="mae">Mãe</option>
@@ -3277,14 +3277,14 @@ export const Wizard: React.FC = () => {
                         </div>
 
                         {/* Referência 2 */}
-                        <div className="bg-zinc-900/60 border border-zinc-700 rounded-2xl p-4 space-y-3">
-                          <p className="text-xs font-bold text-[#D4AF37] uppercase tracking-wide">Referência 2</p>
+                        <div className="bg-z-cartao/60 border border-z-borda rounded-2xl p-4 space-y-3">
+                          <p className="text-xs font-bold text-acento-ouro uppercase tracking-wide">Referência 2</p>
                           <Input label="Nome completo" name="contactTrust2Name" value={formData.contactTrust2Name} onChange={handleChange} placeholder="Ex: João Carlos" />
                           <Input label="WhatsApp (com DDD)" name="contactTrust2" value={formData.contactTrust2} onChange={handleChange} placeholder="(99) 99999-9999" />
                           <div>
-                            <label className="text-xs text-zinc-400 font-medium block mb-1.5 ml-1">Grau de parentesco</label>
+                            <label className="text-xs text-z-secundario font-medium block mb-1.5 ml-1">Grau de parentesco</label>
                             <select name="contactTrust2Relationship" value={formData.contactTrust2Relationship} onChange={handleChange as any}
-                              className="w-full bg-black border border-zinc-700 rounded-lg px-3 py-3 text-white text-sm focus:border-[#D4AF37] outline-none">
+                              className="w-full bg-base-campo border border-z-campo-700 rounded-lg px-3 py-3 text-tinta text-sm focus:border-acento-foco outline-none">
                               <option value="">Selecione o grau de parentesco</option>
                               <option value="pai">Pai</option>
                               <option value="mae">Mãe</option>
@@ -3311,24 +3311,24 @@ export const Wizard: React.FC = () => {
           {currentStep === 4 && profileType === 'MOTO' && (
             <div className="space-y-6 animate-in slide-in-from-right">
               <div className="text-center">
-                <Car size={48} className="mx-auto text-blue-400 mb-3" />
+                <Car size={48} className="mx-auto text-sinal-blue-400 mb-3" />
                 <h2 className="text-xl font-bold">Honda Pop 110i 2026</h2>
-                <p className="text-zinc-400 text-sm mt-2">Financiamento próprio Tubarão</p>
+                <p className="text-z-secundario text-sm mt-2">Financiamento próprio Tubarão</p>
               </div>
 
-              <div className="bg-blue-900/20 border border-blue-600/30 rounded-xl p-6 text-center">
-                <p className="text-blue-400 font-bold text-lg mb-2">🏍️ Honda Pop 110i 2026</p>
-                <p className="text-zinc-300 text-sm mb-4">Cor conforme disponibilidade de estoque</p>
-                <div className="bg-black/30 rounded-lg p-4">
-                  <p className="text-[#D4AF37] font-bold">Entrada: R$ 2.000,00</p>
-                  <p className="text-white font-bold text-lg mt-1">36x R$ 611,00 + Seguro R$ 150,00</p>
-                  <p className="text-zinc-400 text-xs mt-2">Total mensal: R$ 761,00</p>
+              <div className="bg-sinal-blue-900/20 border border-blue-600/30 rounded-xl p-6 text-center">
+                <p className="text-sinal-blue-400 font-bold text-lg mb-2">🏍️ Honda Pop 110i 2026</p>
+                <p className="text-z-tinta-300 text-sm mb-4">Cor conforme disponibilidade de estoque</p>
+                <div className="bg-base-rebaixo/30 rounded-lg p-4">
+                  <p className="text-acento-ouro font-bold">Entrada: R$ 2.000,00</p>
+                  <p className="text-tinta font-bold text-lg mt-1">36x R$ 611,00 + Seguro R$ 150,00</p>
+                  <p className="text-z-secundario text-xs mt-2">Total mensal: R$ 761,00</p>
                 </div>
               </div>
 
-              <div className="bg-zinc-800/50 border border-zinc-700 rounded-xl p-4">
-                <h3 className="font-bold text-white mb-2">📋 Informações Importantes</h3>
-                <ul className="text-sm text-zinc-300 space-y-2">
+              <div className="bg-z-apoio/50 border border-z-borda rounded-xl p-4">
+                <h3 className="font-bold text-tinta mb-2">📋 Informações Importantes</h3>
+                <ul className="text-sm text-z-tinta-300 space-y-2">
                   <li>• A moto será entregue ZERADA, 0km</li>
                   <li>• Cor será definida conforme disponibilidade no estoque</li>
                   <li>• Transferência somente após quitação da 36ª prestação</li>
@@ -3341,36 +3341,36 @@ export const Wizard: React.FC = () => {
           {currentStep === 4 && profileType === 'GARANTIA' && (
             <div className="space-y-6 animate-in slide-in-from-right">
               <div className="text-center">
-                <Car size={48} className="mx-auto text-orange-400 mb-3" />
+                <Car size={48} className="mx-auto text-sinal-orange-400 mb-3" />
                 <h2 className="text-xl font-bold">Dados da Garantia</h2>
-                <p className="text-zinc-400 text-sm mt-2">Cadastre todos os bens que ficam em garantia</p>
+                <p className="text-z-secundario text-sm mt-2">Cadastre todos os bens que ficam em garantia</p>
               </div>
 
               {/* Lembrete importante */}
-              <div className="bg-red-900/30 border border-red-500 rounded-xl p-4">
-                <p className="text-red-400 text-sm font-bold text-center">
+              <div className="bg-sinal-red-900/30 border border-red-500 rounded-xl p-4">
+                <p className="text-sinal-red-400 text-sm font-bold text-center">
                   ⚠️ LEMBRETE: Os bens serão ENTREGUES FISICAMENTE e ficarão em posse da empresa até quitação total
                 </p>
               </div>
 
               {/* Contador de Valor Total */}
-              <div className="bg-gradient-to-r from-[#D4AF37]/20 to-orange-500/20 border-2 border-[#D4AF37] rounded-xl p-4">
+              <div className="bg-gradient-to-r from-acento-ouro/20 to-orange-500/20 border-2 border-acento-ouro rounded-xl p-4">
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-xs text-zinc-400">Valor Total em Garantia</p>
-                    <p className="text-2xl font-bold text-[#D4AF37]">
+                    <p className="text-xs text-z-secundario">Valor Total em Garantia</p>
+                    <p className="text-2xl font-bold text-acento-ouro">
                       R$ {getTotalCollateralValue().toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
                     </p>
                   </div>
                   <div className="text-right">
-                    <p className="text-xs text-zinc-400">Mínimo Necessário</p>
-                    <p className="text-lg font-bold text-white">
+                    <p className="text-xs text-z-secundario">Mínimo Necessário</p>
+                    <p className="text-lg font-bold text-tinta">
                       R$ {(getAmount() * 2).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
                     </p>
                   </div>
                 </div>
                 {getTotalCollateralValue() < (getAmount() * 2) && (
-                  <p className="text-xs text-red-400 mt-2 text-center">
+                  <p className="text-xs text-sinal-red-400 mt-2 text-center">
                     ⚠️ Valor insuficiente. Adicione mais itens ou aumente os valores.
                   </p>
                 )}
@@ -3378,17 +3378,17 @@ export const Wizard: React.FC = () => {
 
               {/* Lista de Itens */}
               {collateralItems.map((item, index) => (
-                <div key={item.id} className="border-2 border-zinc-800 rounded-xl p-5 space-y-4 relative">
+                <div key={item.id} className="border-2 border-z-divisoria rounded-xl p-5 space-y-4 relative">
                   {/* Header do Item */}
                   <div className="flex items-center justify-between mb-4">
-                    <h3 className="font-bold text-[#D4AF37] flex items-center gap-2">
+                    <h3 className="font-bold text-acento-ouro flex items-center gap-2">
                       <Package size={20} />
                       Item {index + 1}
                     </h3>
                     {collateralItems.length > 1 && (
                       <button
                         onClick={() => removeCollateralItem(item.id)}
-                        className="text-red-400 hover:text-red-300 transition-colors"
+                        className="text-sinal-red-400 hover:text-sinal-red-300 transition-colors"
                       >
                         <Trash2 size={20} />
                       </button>
@@ -3397,23 +3397,23 @@ export const Wizard: React.FC = () => {
 
                   {/* Tipo de Garantia */}
                   <div className="space-y-3">
-                    <label className="block text-sm font-bold text-white">Tipo do Bem:</label>
+                    <label className="block text-sm font-bold text-tinta">Tipo do Bem:</label>
                     <div className="grid grid-cols-2 gap-3">
                       {[
-                        { id: 'carro', label: 'Carro', icon: Car, color: 'text-yellow-400' },
-                        { id: 'moto', label: 'Moto', icon: Car, color: 'text-blue-400' },
-                        { id: 'celular', label: 'Celular', icon: Smartphone, color: 'text-green-400' },
-                        { id: 'notebook', label: 'Notebook/Tablet', icon: Tv, color: 'text-purple-400' },
-                        { id: 'tv', label: 'TV', icon: Tv, color: 'text-pink-400' },
-                        { id: 'eletrodomestico', label: 'Eletrodoméstico', icon: Package, color: 'text-orange-400' },
+                        { id: 'carro', label: 'Carro', icon: Car, color: 'text-sinal-yellow-400' },
+                        { id: 'moto', label: 'Moto', icon: Car, color: 'text-sinal-blue-400' },
+                        { id: 'celular', label: 'Celular', icon: Smartphone, color: 'text-sinal-green-400' },
+                        { id: 'notebook', label: 'Notebook/Tablet', icon: Tv, color: 'text-sinal-purple-400' },
+                        { id: 'tv', label: 'TV', icon: Tv, color: 'text-sinal-pink-400' },
+                        { id: 'eletrodomestico', label: 'Eletrodoméstico', icon: Package, color: 'text-sinal-orange-400' },
                       ].map((tipo) => (
                         <button
                           key={tipo.id}
                           onClick={() => updateCollateralItem(item.id, 'type', tipo.id)}
                           className={`p-3 rounded-xl border-2 transition-all flex flex-col items-center gap-2 ${
                             item.type === tipo.id
-                              ? 'border-[#D4AF37] bg-[#D4AF37]/10 ring-2 ring-[#D4AF37]'
-                              : 'border-zinc-700 hover:border-zinc-500'
+                              ? 'border-acento-ouro bg-acento-ouro/10 ring-2 ring-acento'
+                              : 'border-z-borda hover:border-z-borda-extra'
                           }`}
                         >
                           <tipo.icon size={24} className={tipo.color} />
@@ -3427,20 +3427,20 @@ export const Wizard: React.FC = () => {
                     <>
                       {/* Descrição */}
                       <div className="space-y-2">
-                        <label className="block text-sm font-bold text-white">
+                        <label className="block text-sm font-bold text-tinta">
                           Descreva o bem (marca, modelo, ano):
                         </label>
                         <textarea
                           value={item.description}
                           onChange={(e) => updateCollateralItem(item.id, 'description', e.target.value)}
                           placeholder="Ex: iPhone 14 Pro 256GB Preto"
-                          className="w-full bg-black border border-zinc-700 rounded-xl p-3 text-white focus:border-[#D4AF37] outline-none min-h-[60px]"
+                          className="w-full bg-base-campo border border-z-campo-700 rounded-xl p-3 text-tinta focus:border-acento-foco outline-none min-h-[60px]"
                         />
                       </div>
 
                       {/* Valor Estimado */}
                       <div className="space-y-2">
-                        <label className="block text-sm font-bold text-white">
+                        <label className="block text-sm font-bold text-tinta">
                           Valor Estimado (R$):
                         </label>
                         <input
@@ -3448,13 +3448,13 @@ export const Wizard: React.FC = () => {
                           value={item.estimatedValue}
                           onChange={(e) => updateCollateralItem(item.id, 'estimatedValue', e.target.value)}
                           placeholder="Ex: 3.500,00"
-                          className="w-full bg-black border border-zinc-700 rounded-xl p-3 text-white focus:border-[#D4AF37] outline-none"
+                          className="w-full bg-base-campo border border-z-campo-700 rounded-xl p-3 text-tinta focus:border-acento-foco outline-none"
                         />
                       </div>
 
                       {/* Condição */}
                       <div className="space-y-2">
-                        <label className="block text-sm font-bold text-white">Condição:</label>
+                        <label className="block text-sm font-bold text-tinta">Condição:</label>
                         <div className="grid grid-cols-3 gap-2">
                           {['Ótimo', 'Bom', 'Regular'].map((cond) => (
                             <button
@@ -3462,8 +3462,8 @@ export const Wizard: React.FC = () => {
                               onClick={() => updateCollateralItem(item.id, 'condition', cond)}
                               className={`p-3 rounded-lg border text-sm font-bold transition-all ${
                                 item.condition === cond
-                                  ? 'border-[#D4AF37] bg-[#D4AF37]/10 text-[#D4AF37]'
-                                  : 'border-zinc-700 text-zinc-400 hover:border-zinc-500'
+                                  ? 'border-acento-ouro bg-acento-ouro/10 text-acento-ouro'
+                                  : 'border-z-borda text-z-secundario hover:border-z-borda-extra'
                               }`}
                             >
                               {cond}
@@ -3473,7 +3473,7 @@ export const Wizard: React.FC = () => {
                       </div>
 
                       {/* Checkbox Nota Fiscal */}
-                      <div className="bg-zinc-900 border border-zinc-700 rounded-xl p-4 space-y-3">
+                      <div className="bg-z-cartao border border-z-borda rounded-xl p-4 space-y-3">
                         <label className="flex items-center gap-3 cursor-pointer">
                           <input
                             type="checkbox"
@@ -3484,21 +3484,21 @@ export const Wizard: React.FC = () => {
                                 updateCollateralItem(item.id, 'invoiceUrl', null);
                               }
                             }}
-                            className="w-5 h-5 rounded border-zinc-600 text-[#D4AF37] focus:ring-[#D4AF37]"
+                            className="w-5 h-5 rounded border-z-campo-600 text-acento-ouro focus:ring-acento-foco"
                           />
-                          <span className="font-bold text-white">Possuo a Nota Fiscal deste item</span>
+                          <span className="font-bold text-tinta">Possuo a Nota Fiscal deste item</span>
                         </label>
 
                         {item.hasInvoice ? (
-                          <div className="space-y-2 border-t border-zinc-800 pt-3">
-                            <p className="text-xs text-green-400">
+                          <div className="space-y-2 border-t border-z-divisoria pt-3">
+                            <p className="text-xs text-sinal-green-400">
                               ✅ Ótimo! Envie a nota fiscal ou comprovante de compra.
                             </p>
                             {renderUploadArea(`invoice_${item.id}`, 'Nota Fiscal', item.invoiceUrl ? [item.invoiceUrl] : [], true)}
                           </div>
                         ) : (
-                          <div className="bg-yellow-900/20 border border-yellow-600/40 rounded-lg p-3">
-                            <p className="text-xs text-yellow-400">
+                          <div className="bg-sinal-yellow-900/20 border border-yellow-600/40 rounded-lg p-3">
+                            <p className="text-xs text-sinal-yellow-400">
                               ⚠️ Bens sem nota fiscal passarão por uma avaliação de valor mais rigorosa.
                             </p>
                           </div>
@@ -3507,8 +3507,8 @@ export const Wizard: React.FC = () => {
 
                       {/* Fotos (múltiplas) */}
                       <div className="space-y-2">
-                        <h3 className="font-bold text-[#D4AF37]">📷 Fotos do Bem</h3>
-                        <p className="text-xs text-zinc-500">
+                        <h3 className="font-bold text-acento-ouro">📷 Fotos do Bem</h3>
+                        <p className="text-xs text-z-apagado">
                           Envie várias fotos de diferentes ângulos (frente, verso, laterais, detalhes)
                         </p>
                         {renderUploadArea(`photos_${item.id}`, 'Fotos do Item', item.photos, true)}
@@ -3521,7 +3521,7 @@ export const Wizard: React.FC = () => {
               {/* Botão Adicionar Item */}
               <button
                 onClick={addCollateralItem}
-                className="w-full p-4 rounded-xl border-2 border-dashed border-[#D4AF37] bg-[#D4AF37]/5 hover:bg-[#D4AF37]/10 transition-all flex items-center justify-center gap-2 text-[#D4AF37] font-bold"
+                className="w-full p-4 rounded-xl border-2 border-dashed border-acento-ouro bg-acento-ouro/5 hover:bg-acento-ouro/10 transition-all flex items-center justify-center gap-2 text-acento-ouro font-bold"
               >
                 <Plus size={24} />
                 Adicionar outro bem
@@ -3535,10 +3535,10 @@ export const Wizard: React.FC = () => {
             (currentStep === 6 && profileType === 'GARANTIA')) && (
               <div className="space-y-6 animate-in slide-in-from-right">
                 <h2 className="text-xl font-bold">Documentação</h2>
-                <p className="text-zinc-400 text-sm">Envie fotos legíveis para agilizar a aprovação.</p>
+                <p className="text-z-secundario text-sm">Envie fotos legíveis para agilizar a aprovação.</p>
 
                 {/* Obrigatórios para todos */}
-                <div className="bg-black p-4 rounded-xl border border-zinc-800">
+                <div className="bg-base-poco p-4 rounded-xl border border-z-divisoria">
                   <Camera label="Selfie Segurando Documento" onCapture={(img) => setFormData({ ...formData, selfie: img })} />
                 </div>
 
@@ -3551,8 +3551,8 @@ export const Wizard: React.FC = () => {
                   {/* Boleto em nome - não exigido para MOTO */}
                   {profileType !== 'MOTO' && (
                     <>
-                      <div className="bg-red-900/20 border border-red-600/30 rounded-lg p-3">
-                        <p className="text-xs text-red-400">
+                      <div className="bg-sinal-red-900/20 border border-red-600/30 rounded-lg p-3">
+                        <p className="text-xs text-sinal-red-400">
                           <strong>⚠️ OBRIGATÓRIO:</strong> Envie também um boleto (banco, cartão, etc.) <strong>em seu nome</strong> para confirmar o endereço.
                         </p>
                       </div>
@@ -3562,10 +3562,10 @@ export const Wizard: React.FC = () => {
                 </div>
 
                 {/* Comprovante de Renda - OBRIGATÓRIO */}
-                <div className="space-y-2 border-t border-zinc-800 pt-6">
-                  <h3 className="font-bold text-[#D4AF37]">💰 Comprovante de Renda (OBRIGATÓRIO)</h3>
-                  <div className="bg-blue-900/20 border border-blue-600/30 rounded-lg p-3">
-                    <p className="text-xs text-blue-400">
+                <div className="space-y-2 border-t border-z-divisoria pt-6">
+                  <h3 className="font-bold text-acento-ouro">💰 Comprovante de Renda (OBRIGATÓRIO)</h3>
+                  <div className="bg-sinal-blue-900/20 border border-blue-600/30 rounded-lg p-3">
+                    <p className="text-xs text-sinal-blue-400">
                       <strong>📄 Aceitos:</strong> Extrato bancário, holerite, declaração de faturamento, pró-labore, ou comprovante de recebimento de PIX/transferências.
                     </p>
                   </div>
@@ -3574,29 +3574,29 @@ export const Wizard: React.FC = () => {
 
                 {/* CNH - Obrigatório para MOTO, AUTONOMO e GARANTIA_VEICULO */}
                 {(profileType === 'MOTO' || profileType === 'AUTONOMO' || profileType === 'GARANTIA_VEICULO') && (
-                  <div className="space-y-6 border-t border-zinc-800 pt-6">
-                    <h3 className="font-bold text-[#D4AF37]">📄 Habilitação (OBRIGATÓRIO)</h3>
+                  <div className="space-y-6 border-t border-z-divisoria pt-6">
+                    <h3 className="font-bold text-acento-ouro">📄 Habilitação (OBRIGATÓRIO)</h3>
                     {renderUploadArea('cnh', 'Foto da CNH - Frente e Verso (OBRIGATÓRIO)', formData.cnh || [])}
                   </div>
                 )}
 
                 {profileType === 'GARANTIA_VEICULO' && (
-                  <div className="space-y-6 border-t border-zinc-800 pt-6">
-                    <h3 className="font-bold text-[#D4AF37]">🚗 Dados do Veículo (OBRIGATÓRIO)</h3>
+                  <div className="space-y-6 border-t border-z-divisoria pt-6">
+                    <h3 className="font-bold text-acento-ouro">🚗 Dados do Veículo (OBRIGATÓRIO)</h3>
                     {renderUploadArea('vehicleCRLV', 'Documento do Carro - CRLV (OBRIGATÓRIO)', formData.vehicleCRLV)}
                     {renderUploadArea('vehicleFront', 'Fotos do Veículo - Frente, Lateral, Traseira (OBRIGATÓRIO)', formData.vehicleFront)}
                   </div>
                 )}
 
                 {profileType === 'AUTONOMO' && (
-                  <div className="space-y-6 border-t border-zinc-800 pt-6">
-                    <h3 className="font-bold text-[#D4AF37]">💼 Comprovantes do Negócio (OBRIGATÓRIO)</h3>
-                    <div className="bg-black p-4 rounded-xl border border-zinc-800">
+                  <div className="space-y-6 border-t border-z-divisoria pt-6">
+                    <h3 className="font-bold text-acento-ouro">💼 Comprovantes do Negócio (OBRIGATÓRIO)</h3>
+                    <div className="bg-base-poco p-4 rounded-xl border border-z-divisoria">
                       <VideoUpload label="🎥 Vídeo do Estabelecimento (OBRIGATÓRIO)" subtitle="Mostre seu local de trabalho"
                         videoUrl={formData.videoHouse} onUpload={(url) => setFormData({ ...formData, videoHouse: url })}
                         onRemove={() => setFormData({ ...formData, videoHouse: '' })} />
                       {!formData.videoHouse && (
-                        <p className="text-red-500 text-xs mt-2">⚠️ O envio do vídeo do estabelecimento é obrigatório para prosseguir.</p>
+                        <p className="text-sinal-red-500 text-xs mt-2">⚠️ O envio do vídeo do estabelecimento é obrigatório para prosseguir.</p>
                       )}
                     </div>
                   </div>
@@ -3604,16 +3604,16 @@ export const Wizard: React.FC = () => {
 
                 {/* Carteira de Trabalho para CLT - APENAS PDF - OBRIGATÓRIO */}
                 {profileType === 'CLT' && (
-                  <div className="space-y-4 border-t border-zinc-800 pt-6">
-                    <h3 className="font-bold text-[#D4AF37]">📋 Comprovante de Vínculo Empregatício (OBRIGATÓRIO)</h3>
-                    <div className="bg-blue-900/20 border border-blue-600/30 rounded-lg p-4">
-                      <p className="text-sm text-blue-400 mb-2">
+                  <div className="space-y-4 border-t border-z-divisoria pt-6">
+                    <h3 className="font-bold text-acento-ouro">📋 Comprovante de Vínculo Empregatício (OBRIGATÓRIO)</h3>
+                    <div className="bg-sinal-blue-900/20 border border-blue-600/30 rounded-lg p-4">
+                      <p className="text-sm text-sinal-blue-400 mb-2">
                         <strong>📄 Carteira de Trabalho Digital (PDF)</strong>
                       </p>
-                      <p className="text-xs text-zinc-400">
+                      <p className="text-xs text-z-secundario">
                         Exporte sua Carteira de Trabalho Digital pelo app oficial do governo:
                       </p>
-                      <ol className="text-xs text-zinc-500 mt-2 space-y-1 list-decimal list-inside">
+                      <ol className="text-xs text-z-apagado mt-2 space-y-1 list-decimal list-inside">
                         <li>Abra o app "Carteira de Trabalho Digital"</li>
                         <li>Vá em "Contratos de Trabalho"</li>
                         <li>Clique em "Exportar PDF"</li>
@@ -3621,17 +3621,17 @@ export const Wizard: React.FC = () => {
                       </ol>
                     </div>
                     {renderPdfUploadArea('workCard', 'Carteira de Trabalho - PDF (OBRIGATÓRIO)', formData.workCard)}
-                    <p className="text-xs text-red-400">❌ Não aceitamos foto da carteira física. Apenas PDF do app oficial.</p>
+                    <p className="text-xs text-sinal-red-400">❌ Não aceitamos foto da carteira física. Apenas PDF do app oficial.</p>
                   </div>
                 )}
 
                 {/* VÍDEO E FOTOS DA RESIDÊNCIA - OBRIGATÓRIO */}
-                <div className="space-y-4 border-t border-zinc-800 pt-6">
-                  <h3 className="font-bold text-[#D4AF37] flex items-center gap-2">
+                <div className="space-y-4 border-t border-z-divisoria pt-6">
+                  <h3 className="font-bold text-acento-ouro flex items-center gap-2">
                     <Home size={18} /> 🏠 {profileType === 'MOTO' ? 'Foto da Fachada (OBRIGATÓRIO)' : 'Comprovação de Residência (OBRIGATÓRIO)'}
                   </h3>
-                  <div className="bg-red-900/20 border border-red-600/30 rounded-lg p-3">
-                    <p className="text-xs text-red-400">
+                  <div className="bg-sinal-red-900/20 border border-red-600/30 rounded-lg p-3">
+                    <p className="text-xs text-sinal-red-400">
                       <strong>⚠️ OBRIGATÓRIO:</strong> {profileType === 'MOTO'
                         ? 'Envie fotos da fachada da sua casa.'
                         : 'Envie fotos da fachada da sua casa e grave um vídeo mostrando a residência (de fora e de dentro).'
@@ -3643,7 +3643,7 @@ export const Wizard: React.FC = () => {
 
                   {/* Vídeo da residência - não obrigatório para MOTO */}
                   {profileType !== 'MOTO' && profileType !== 'AUTONOMO' && (
-                    <div className="bg-black p-4 rounded-xl border border-zinc-800">
+                    <div className="bg-base-poco p-4 rounded-xl border border-z-divisoria">
                       <VideoUpload
                         label="🎥 Vídeo da sua Residência (OBRIGATÓRIO)"
                         subtitle="Mostre a fachada e entre na casa rapidamente"
@@ -3652,7 +3652,7 @@ export const Wizard: React.FC = () => {
                         onRemove={() => setFormData({ ...formData, videoHouse: '' })}
                       />
                       {!formData.videoHouse && (
-                        <p className="text-red-500 text-xs mt-2">⚠️ O envio do vídeo da residência é obrigatório para prosseguir.</p>
+                        <p className="text-sinal-red-500 text-xs mt-2">⚠️ O envio do vídeo da residência é obrigatório para prosseguir.</p>
                       )}
                     </div>
                   )}
@@ -3660,12 +3660,12 @@ export const Wizard: React.FC = () => {
 
                 {/* VÍDEO DA GARANTIA - OBRIGATÓRIO se tiver garantia */}
                 {needsGuarantee && (
-                  <div className="space-y-4 border-t border-zinc-800 pt-6">
-                    <h3 className="font-bold text-[#D4AF37] flex items-center gap-2">
+                  <div className="space-y-4 border-t border-z-divisoria pt-6">
+                    <h3 className="font-bold text-acento-ouro flex items-center gap-2">
                       <Shield size={18} /> 🔒 Vídeo do Bem em Garantia (OBRIGATÓRIO)
                     </h3>
-                    <div className="bg-red-900/20 border border-red-600/30 rounded-lg p-3">
-                      <p className="text-xs text-red-400">
+                    <div className="bg-sinal-red-900/20 border border-red-600/30 rounded-lg p-3">
+                      <p className="text-xs text-sinal-red-400">
                         <strong>⚠️ OBRIGATÓRIO:</strong> Grave um vídeo mostrando o bem que será usado como garantia (carro, moto, celular, etc). Mostre todos os lados e detalhes.
                       </p>
                     </div>
@@ -3674,7 +3674,7 @@ export const Wizard: React.FC = () => {
                         Antes era 'guaranteePhotos' sem isGuarantee — ia para formData e quebrava. */}
                     {renderUploadArea('photos', 'Fotos do Bem em Garantia (OBRIGATÓRIO)', guarantee.photos, true)}
 
-                    <div className="bg-black p-4 rounded-xl border border-zinc-800">
+                    <div className="bg-base-poco p-4 rounded-xl border border-z-divisoria">
                       <VideoUpload
                         label="🎥 Vídeo do Bem em Garantia (OBRIGATÓRIO)"
                         subtitle="Mostre o bem por completo, frente, lateral, traseira"
@@ -3683,7 +3683,7 @@ export const Wizard: React.FC = () => {
                         onRemove={() => setGuarantee({ ...guarantee, video: '' })}
                       />
                       {!guarantee.video && (
-                        <p className="text-red-500 text-xs mt-2">⚠️ O envio do vídeo do bem em garantia é obrigatório para prosseguir.</p>
+                        <p className="text-sinal-red-500 text-xs mt-2">⚠️ O envio do vídeo do bem em garantia é obrigatório para prosseguir.</p>
                       )}
                     </div>
                   </div>
@@ -3691,14 +3691,14 @@ export const Wizard: React.FC = () => {
 
                 {/* Vídeo de confirmação com declaração de juros - OBRIGATÓRIO (não para MOTO) */}
                 {profileType !== 'MOTO' && (
-                  <div className="space-y-4 border-t border-zinc-800 pt-6">
-                    <h3 className="font-bold text-[#D4AF37]">🎬 Vídeo de Aceite (OBRIGATÓRIO)</h3>
-                    <div className="bg-red-900/20 border border-red-600/30 rounded-lg p-3">
-                      <p className="text-xs text-red-400">
+                  <div className="space-y-4 border-t border-z-divisoria pt-6">
+                    <h3 className="font-bold text-acento-ouro">🎬 Vídeo de Aceite (OBRIGATÓRIO)</h3>
+                    <div className="bg-sinal-red-900/20 border border-red-600/30 rounded-lg p-3">
+                      <p className="text-xs text-sinal-red-400">
                         <strong>⚠️ OBRIGATÓRIO:</strong> Grave um vídeo dizendo seu nome e confirmando que aceita os juros de {settings?.interestRateMonthly || 30}% ao mês.
                       </p>
                     </div>
-                    <div className="bg-black p-4 rounded-xl border border-zinc-800">
+                    <div className="bg-base-poco p-4 rounded-xl border border-z-divisoria">
                       <VideoUpload
                         label="🎥 Vídeo de Aceite (OBRIGATÓRIO)"
                         subtitle={`Diga seu nome e: "Estou ciente do empréstimo e dos juros de ${settings?.interestRateMonthly || 30}%"`}
@@ -3707,7 +3707,7 @@ export const Wizard: React.FC = () => {
                         onRemove={() => setFormData({ ...formData, videoSelfie: '' })}
                       />
                       {!formData.videoSelfie && (
-                        <p className="text-red-500 text-xs mt-2">⚠️ O envio do vídeo de aceite é obrigatório para prosseguir.</p>
+                        <p className="text-sinal-red-500 text-xs mt-2">⚠️ O envio do vídeo de aceite é obrigatório para prosseguir.</p>
                       )}
                     </div>
                   </div>
@@ -3719,28 +3719,28 @@ export const Wizard: React.FC = () => {
           {currentStep === 4 && profileType === 'LIMPA_NOME' && (
             <div className="space-y-6 animate-in slide-in-from-right">
               <div className="text-center">
-                <FileSignature size={48} className="mx-auto text-purple-400 mb-3" />
+                <FileSignature size={48} className="mx-auto text-sinal-purple-400 mb-3" />
                 <h2 className="text-xl font-bold">Termo de Autorização e Representação</h2>
-                <p className="text-zinc-400 text-sm mt-2">Leia e assine o contrato para prosseguir</p>
+                <p className="text-z-secundario text-sm mt-2">Leia e assine o contrato para prosseguir</p>
               </div>
 
               {/* CONTRATO - TERMO DE AUTORIZAÇÃO E REPRESENTAÇÃO */}
-              <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-5 max-h-[450px] overflow-y-auto">
-                <h3 className="font-bold text-purple-400 mb-4 text-center text-lg">TERMO DE AUTORIZAÇÃO E REPRESENTAÇÃO</h3>
+              <div className="bg-z-cartao border border-z-divisoria rounded-xl p-5 max-h-[450px] overflow-y-auto">
+                <h3 className="font-bold text-sinal-purple-400 mb-4 text-center text-lg">TERMO DE AUTORIZAÇÃO E REPRESENTAÇÃO</h3>
 
-                <div className="text-sm text-zinc-300 space-y-3 mb-4">
-                  <p><strong className="text-white">CPF OU CNPJ:</strong> {formData.cpf || '_______________'}</p>
+                <div className="text-sm text-z-tinta-300 space-y-3 mb-4">
+                  <p><strong className="text-tinta">CPF OU CNPJ:</strong> {formData.cpf || '_______________'}</p>
                 </div>
 
-                <div className="text-sm text-zinc-300 space-y-4 whitespace-pre-line leading-relaxed">
+                <div className="text-sm text-z-tinta-300 space-y-4 whitespace-pre-line leading-relaxed">
                   {SERVICE_TERMS.LIMPA_NOME.contractText}
                 </div>
 
-                <div className="mt-6 pt-4 border-t border-zinc-700">
-                  <p className="text-sm text-zinc-300">
-                    <strong className="text-white">ASSINATURA DO CLIENTE:</strong> ___________________________________________
+                <div className="mt-6 pt-4 border-t border-z-borda">
+                  <p className="text-sm text-z-tinta-300">
+                    <strong className="text-tinta">ASSINATURA DO CLIENTE:</strong> ___________________________________________
                   </p>
-                  <div className="text-center text-zinc-500 text-xs mt-3">
+                  <div className="text-center text-z-apagado text-xs mt-3">
                     <p>Data: {new Date().toLocaleDateString('pt-BR')}</p>
                   </div>
                 </div>
@@ -3748,15 +3748,15 @@ export const Wizard: React.FC = () => {
 
               {/* ASSINATURA DO CLIENTE - OBRIGATÓRIO */}
               <div className="space-y-3">
-                <h3 className="font-bold text-purple-400">ASSINATURA DO CLIENTE (OBRIGATÓRIO)</h3>
-                <div className="bg-red-900/20 border border-red-600/30 rounded-lg p-3">
-                  <p className="text-xs text-red-400">
+                <h3 className="font-bold text-sinal-purple-400">ASSINATURA DO CLIENTE (OBRIGATÓRIO)</h3>
+                <div className="bg-sinal-red-900/20 border border-red-600/30 rounded-lg p-3">
+                  <p className="text-xs text-sinal-red-400">
                     <strong>OBRIGATÓRIO:</strong> Assine no campo abaixo para confirmar sua adesão ao serviço. Sem assinatura, não será possível prosseguir.
                   </p>
                 </div>
                 <SignaturePad onSign={(sig) => setFormData({ ...formData, signature: sig })} />
                 {!formData.signature && (
-                  <p className="text-red-500 text-xs mt-1">⚠️ A assinatura é obrigatória para prosseguir.</p>
+                  <p className="text-sinal-red-500 text-xs mt-1">⚠️ A assinatura é obrigatória para prosseguir.</p>
                 )}
               </div>
             </div>
@@ -3767,16 +3767,16 @@ export const Wizard: React.FC = () => {
             (currentStep === 7 && profileType === 'GARANTIA')) && (
               <div className="space-y-6 animate-in slide-in-from-right">
                 <div className="text-center">
-                  <Landmark size={48} className="mx-auto text-[#D4AF37] mb-3" />
+                  <Landmark size={48} className="mx-auto text-acento-marca mb-3" />
                   <h2 className="text-xl font-bold">Onde depositamos o dinheiro?</h2>
                 </div>
 
                 {/* AVISO IMPORTANTE DE TITULARIDADE */}
-                <div className="bg-red-900/30 border-2 border-red-500 rounded-xl p-4">
-                  <p className="text-sm text-red-400 font-bold flex items-start gap-2">
+                <div className="bg-sinal-red-900/30 border-2 border-red-500 rounded-xl p-4">
+                  <p className="text-sm text-sinal-red-400 font-bold flex items-start gap-2">
                     <AlertCircle size={20} className="shrink-0 mt-0.5" />
                     <span>
-                      ⚠️ ATENÇÃO: A conta bancária <strong className="text-white">DEVE SER DO MESMO TITULAR</strong> que está solicitando o empréstimo. Não depositamos em contas de terceiros.
+                      ⚠️ ATENÇÃO: A conta bancária <strong className="text-tinta">DEVE SER DO MESMO TITULAR</strong> que está solicitando o empréstimo. Não depositamos em contas de terceiros.
                     </span>
                   </p>
                 </div>
@@ -3785,7 +3785,7 @@ export const Wizard: React.FC = () => {
                 <div className="grid grid-cols-4 gap-2">
                   {[{ v: 'cpf', l: 'CPF' }, { v: 'phone', l: 'Celular' }, { v: 'email', l: 'Email' }, { v: 'random', l: 'Aleatória' }].map(o => (
                     <button key={o.v} type="button" onClick={() => setFormData({ ...formData, pixKeyType: o.v })}
-                      className={`p-2 rounded-lg border text-sm ${formData.pixKeyType === o.v ? 'border-[#D4AF37] text-[#D4AF37]' : 'border-zinc-700 text-zinc-400'}`}>{o.l}</button>
+                      className={`p-2 rounded-lg border text-sm ${formData.pixKeyType === o.v ? 'border-acento-ouro text-acento-ouro' : 'border-z-borda text-z-secundario'}`}>{o.l}</button>
                   ))}
                 </div>
                 <Input label="Chave PIX (OBRIGATÓRIO)" name="pixKey" value={formData.pixKey} onChange={handleChange}
@@ -3803,24 +3803,24 @@ export const Wizard: React.FC = () => {
             (currentStep === 8 && profileType === 'GARANTIA')) && (
               <div className="space-y-6 animate-in slide-in-from-right">
                 <div className="text-center">
-                  <CheckCircle2 size={48} className="mx-auto text-green-500 mb-3" />
+                  <CheckCircle2 size={48} className="mx-auto text-sinal-green-500 mb-3" />
                   <h2 className="text-xl font-bold">Confirme sua Solicitação</h2>
                 </div>
 
                 {profileType === 'LIMPA_NOME' ? (
                   <>
                     {/* Resumo simplificado para Limpa Nome */}
-                    <div className="bg-black border border-zinc-800 rounded-xl p-4 space-y-3 text-sm">
-                      <div className="flex justify-between"><span className="text-zinc-400">Serviço:</span><span className="font-bold text-purple-400">Limpa Nome</span></div>
-                      <div className="flex justify-between"><span className="text-zinc-400">Nome:</span><span className="font-bold">{formData.name}</span></div>
-                      <div className="flex justify-between"><span className="text-zinc-400">CPF/CNPJ:</span><span className="font-bold">{formData.cpf}</span></div>
-                      <div className="flex justify-between"><span className="text-zinc-400">Telefone:</span><span className="font-bold">{formData.phone}</span></div>
-                      <div className="flex justify-between"><span className="text-zinc-400">Email:</span><span className="font-bold">{formData.email}</span></div>
-                      <div className="flex justify-between"><span className="text-zinc-400">Contrato:</span><span className="font-bold text-green-400">Assinado</span></div>
+                    <div className="bg-base-poco border border-z-divisoria rounded-xl p-4 space-y-3 text-sm">
+                      <div className="flex justify-between"><span className="text-z-secundario">Serviço:</span><span className="font-bold text-sinal-purple-400">Limpa Nome</span></div>
+                      <div className="flex justify-between"><span className="text-z-secundario">Nome:</span><span className="font-bold">{formData.name}</span></div>
+                      <div className="flex justify-between"><span className="text-z-secundario">CPF/CNPJ:</span><span className="font-bold">{formData.cpf}</span></div>
+                      <div className="flex justify-between"><span className="text-z-secundario">Telefone:</span><span className="font-bold">{formData.phone}</span></div>
+                      <div className="flex justify-between"><span className="text-z-secundario">Email:</span><span className="font-bold">{formData.email}</span></div>
+                      <div className="flex justify-between"><span className="text-z-secundario">Contrato:</span><span className="font-bold text-sinal-green-400">Assinado</span></div>
                     </div>
 
-                    <div className="bg-purple-900/20 border border-purple-600/30 rounded-xl p-4">
-                      <p className="text-sm text-zinc-300 text-center">
+                    <div className="bg-sinal-purple-900/20 border border-purple-600/30 rounded-xl p-4">
+                      <p className="text-sm text-z-tinta-300 text-center">
                         Ao confirmar, sua solicitação será enviada para análise. Você receberá um retorno em breve.
                       </p>
                     </div>
@@ -3828,37 +3828,37 @@ export const Wizard: React.FC = () => {
                 ) : profileType === 'MOTO' ? (
                   <>
                     {/* Resumo para Financiamento Moto */}
-                    <div className="bg-black border border-zinc-800 rounded-xl p-4 space-y-3 text-sm">
-                      <div className="flex justify-between"><span className="text-zinc-400">Produto:</span><span className="font-bold text-blue-400">Honda Pop 110i 2026</span></div>
-                      <div className="flex justify-between"><span className="text-zinc-400">Cor:</span><span className="font-bold capitalize">{formData.motoColor}</span></div>
-                      <div className="flex justify-between"><span className="text-zinc-400">Entrada:</span><span className="font-bold">R$ 2.000,00</span></div>
-                      <div className="flex justify-between"><span className="text-zinc-400">Prestações:</span><span className="font-bold">36x R$ 611,00</span></div>
-                      <div className="flex justify-between"><span className="text-zinc-400">Seguro:</span><span className="font-bold">R$ 150,00/mês</span></div>
-                      <div className="flex justify-between"><span className="text-zinc-400">Mensal Total:</span><span className="font-bold text-[#D4AF37]">R$ 761,00</span></div>
-                      <div className="flex justify-between"><span className="text-zinc-400">Nome:</span><span className="font-bold">{formData.name}</span></div>
+                    <div className="bg-base-poco border border-z-divisoria rounded-xl p-4 space-y-3 text-sm">
+                      <div className="flex justify-between"><span className="text-z-secundario">Produto:</span><span className="font-bold text-sinal-blue-400">Honda Pop 110i 2026</span></div>
+                      <div className="flex justify-between"><span className="text-z-secundario">Cor:</span><span className="font-bold capitalize">{formData.motoColor}</span></div>
+                      <div className="flex justify-between"><span className="text-z-secundario">Entrada:</span><span className="font-bold">R$ 2.000,00</span></div>
+                      <div className="flex justify-between"><span className="text-z-secundario">Prestações:</span><span className="font-bold">36x R$ 611,00</span></div>
+                      <div className="flex justify-between"><span className="text-z-secundario">Seguro:</span><span className="font-bold">R$ 150,00/mês</span></div>
+                      <div className="flex justify-between"><span className="text-z-secundario">Mensal Total:</span><span className="font-bold text-acento-ouro">R$ 761,00</span></div>
+                      <div className="flex justify-between"><span className="text-z-secundario">Nome:</span><span className="font-bold">{formData.name}</span></div>
                     </div>
 
-                    <div className="bg-red-900/20 border border-red-600/30 rounded-xl p-4 space-y-2">
-                      <h3 className="font-bold text-red-400 text-xs uppercase">TERMO DE FINANCIAMENTO (OBRIGATÓRIO)</h3>
-                      <p className="text-xs text-zinc-400">Ao assinar, declaro que li e concordo com todas as condições do financiamento próprio, incluindo busca e apreensão em caso de inadimplência e transferência somente após a 36ª prestação.</p>
+                    <div className="bg-sinal-red-900/20 border border-red-600/30 rounded-xl p-4 space-y-2">
+                      <h3 className="font-bold text-sinal-red-400 text-xs uppercase">TERMO DE FINANCIAMENTO (OBRIGATÓRIO)</h3>
+                      <p className="text-xs text-z-secundario">Ao assinar, declaro que li e concordo com todas as condições do financiamento próprio, incluindo busca e apreensão em caso de inadimplência e transferência somente após a 36ª prestação.</p>
                     </div>
 
                     {/* DECLARAÇÃO DE VERACIDADE - OBRIGATÓRIA */}
-                    <label className="flex items-start gap-3 p-4 bg-yellow-900/20 border-2 border-yellow-600/50 rounded-xl cursor-pointer hover:border-[#D4AF37] transition-all">
+                    <label className="flex items-start gap-3 p-4 bg-sinal-yellow-900/20 border-2 border-yellow-600/50 rounded-xl cursor-pointer hover:border-acento-ouro transition-all">
                       <input type="checkbox" checked={formData.declarationAccepted} onChange={(e) => setFormData({ ...formData, declarationAccepted: e.target.checked })}
                         className="w-6 h-6 mt-0.5 accent-yellow-500 shrink-0" />
                       <div>
-                        <span className="text-white font-bold text-sm">📜 DECLARAÇÃO DE VERACIDADE</span>
-                        <p className="text-xs text-zinc-400 mt-1 leading-relaxed">
-                          Declaro que <strong className="text-white">TODAS</strong> as informações fornecidas neste formulário são <strong className="text-white">verdadeiras e corretas</strong>, incluindo dados pessoais, profissionais e documentos. Estou ciente de que a <strong className="text-red-400">falsidade ideológica</strong> configura crime previsto no Art. 299 do Código Penal.
+                        <span className="text-tinta font-bold text-sm">📜 DECLARAÇÃO DE VERACIDADE</span>
+                        <p className="text-xs text-z-secundario mt-1 leading-relaxed">
+                          Declaro que <strong className="text-tinta">TODAS</strong> as informações fornecidas neste formulário são <strong className="text-tinta">verdadeiras e corretas</strong>, incluindo dados pessoais, profissionais e documentos. Estou ciente de que a <strong className="text-sinal-red-400">falsidade ideológica</strong> configura crime previsto no Art. 299 do Código Penal.
                         </p>
                       </div>
                     </label>
 
                     <div className="space-y-2">
-                      <h3 className="font-bold text-[#D4AF37]">Sua Assinatura (OBRIGATÓRIO)</h3>
-                      <div className="bg-red-900/20 border border-red-600/30 rounded-lg p-3">
-                        <p className="text-xs text-red-400">
+                      <h3 className="font-bold text-acento-ouro">Sua Assinatura (OBRIGATÓRIO)</h3>
+                      <div className="bg-sinal-red-900/20 border border-red-600/30 rounded-lg p-3">
+                        <p className="text-xs text-sinal-red-400">
                           <strong>OBRIGATÓRIO:</strong> Assine no campo abaixo para confirmar seu financiamento.
                         </p>
                       </div>
@@ -3867,35 +3867,35 @@ export const Wizard: React.FC = () => {
                   </>
                 ) : (
                   <>
-                    <div className="bg-black border border-zinc-800 rounded-xl p-4 space-y-2 text-sm">
-                      <div className="flex justify-between"><span className="text-zinc-400">Tempo de Análise:</span><span className="font-bold text-[#D4AF37]">Até 72 Horas</span></div>
-                      <div className="flex justify-between"><span className="text-zinc-400">Valor Solicitado:</span><span className="font-bold">R$ {getAmount().toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</span></div>
-                      <div className="flex justify-between"><span className="text-zinc-400">Perfil:</span><span className="font-bold">{profileType}</span></div>
-                      <div className="flex justify-between"><span className="text-zinc-400">Juros Mensais:</span><span className="font-bold text-[#D4AF37]">{settings.interestRateMonthly}% ao mês</span></div>
+                    <div className="bg-base-poco border border-z-divisoria rounded-xl p-4 space-y-2 text-sm">
+                      <div className="flex justify-between"><span className="text-z-secundario">Tempo de Análise:</span><span className="font-bold text-acento-ouro">Até 72 Horas</span></div>
+                      <div className="flex justify-between"><span className="text-z-secundario">Valor Solicitado:</span><span className="font-bold">R$ {getAmount().toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</span></div>
+                      <div className="flex justify-between"><span className="text-z-secundario">Perfil:</span><span className="font-bold">{profileType}</span></div>
+                      <div className="flex justify-between"><span className="text-z-secundario">Juros Mensais:</span><span className="font-bold text-acento-ouro">{settings.interestRateMonthly}% ao mês</span></div>
                     </div>
 
                     {/* DECLARAÇÃO DE VERACIDADE - OBRIGATÓRIA */}
-                    <label className="flex items-start gap-3 p-4 bg-yellow-900/20 border-2 border-yellow-600/50 rounded-xl cursor-pointer hover:border-[#D4AF37] transition-all">
+                    <label className="flex items-start gap-3 p-4 bg-sinal-yellow-900/20 border-2 border-yellow-600/50 rounded-xl cursor-pointer hover:border-acento-ouro transition-all">
                       <input type="checkbox" checked={formData.declarationAccepted} onChange={(e) => setFormData({ ...formData, declarationAccepted: e.target.checked })}
                         className="w-6 h-6 mt-0.5 accent-yellow-500 shrink-0" />
                       <div>
-                        <span className="text-white font-bold text-sm">📜 DECLARAÇÃO DE VERACIDADE</span>
-                        <p className="text-xs text-zinc-400 mt-1 leading-relaxed">
-                          Declaro que <strong className="text-white">TODAS</strong> as informações fornecidas neste formulário são <strong className="text-white">verdadeiras e corretas</strong>, incluindo dados pessoais, profissionais, referências e documentos. Estou ciente de que a <strong className="text-red-400">falsidade ideológica</strong> configura crime previsto no Art. 299 do Código Penal, sujeito a pena de reclusão de 1 a 5 anos, e que informações falsas resultarão no <strong className="text-red-400">cancelamento imediato</strong> da solicitação e possíveis medidas judiciais.
+                        <span className="text-tinta font-bold text-sm">📜 DECLARAÇÃO DE VERACIDADE</span>
+                        <p className="text-xs text-z-secundario mt-1 leading-relaxed">
+                          Declaro que <strong className="text-tinta">TODAS</strong> as informações fornecidas neste formulário são <strong className="text-tinta">verdadeiras e corretas</strong>, incluindo dados pessoais, profissionais, referências e documentos. Estou ciente de que a <strong className="text-sinal-red-400">falsidade ideológica</strong> configura crime previsto no Art. 299 do Código Penal, sujeito a pena de reclusão de 1 a 5 anos, e que informações falsas resultarão no <strong className="text-sinal-red-400">cancelamento imediato</strong> da solicitação e possíveis medidas judiciais.
                         </p>
                       </div>
                     </label>
 
                     {/* TERMO FINAL */}
-                    <div className="bg-red-900/20 border border-red-600/30 rounded-xl p-4 space-y-2">
-                      <h3 className="font-bold text-red-400 text-xs uppercase">TERMO DE COMPROMISSO (OBRIGATÓRIO)</h3>
-                      <p className="text-xs text-zinc-400">Ao assinar, declaro que as informações são verdadeiras e autorizo a emissão de CCB (Cédula de Crédito Bancário).</p>
+                    <div className="bg-sinal-red-900/20 border border-red-600/30 rounded-xl p-4 space-y-2">
+                      <h3 className="font-bold text-sinal-red-400 text-xs uppercase">TERMO DE COMPROMISSO (OBRIGATÓRIO)</h3>
+                      <p className="text-xs text-z-secundario">Ao assinar, declaro que as informações são verdadeiras e autorizo a emissão de CCB (Cédula de Crédito Bancário).</p>
                     </div>
 
                     <div className="space-y-2">
-                      <h3 className="font-bold text-[#D4AF37]">Sua Assinatura (OBRIGATÓRIO)</h3>
-                      <div className="bg-red-900/20 border border-red-600/30 rounded-lg p-3">
-                        <p className="text-xs text-red-400">
+                      <h3 className="font-bold text-acento-ouro">Sua Assinatura (OBRIGATÓRIO)</h3>
+                      <div className="bg-sinal-red-900/20 border border-red-600/30 rounded-lg p-3">
+                        <p className="text-xs text-sinal-red-400">
                           <strong>OBRIGATÓRIO:</strong> Assine no campo abaixo para confirmar sua solicitação. Sem assinatura, não será possível enviar.
                         </p>
                       </div>
@@ -3908,11 +3908,11 @@ export const Wizard: React.FC = () => {
         </div>
 
         {/* Buttons */}
-        <div className="fixed bottom-0 left-0 w-full z-40 bg-black/95 backdrop-blur-md border-t border-zinc-800">
+        <div className="fixed bottom-0 left-0 w-full z-40 bg-base-fundo/95 backdrop-blur-md border-t border-z-divisoria">
           {/* Mini barra de progresso no topo dos botões */}
-          <div className="w-full h-1 bg-zinc-800">
+          <div className="w-full h-1 bg-z-apoio">
             <div
-              className="h-1 bg-[#D4AF37] transition-all duration-500"
+              className="h-1 bg-acento transition-all duration-500"
               style={{ width: `${((currentStep - 1) / Math.max(steps.length - 1, 1)) * 100}%` }}
             />
           </div>
@@ -3933,7 +3933,7 @@ export const Wizard: React.FC = () => {
             ) : (
               <Button
                 onClick={handleSubmit}
-                className="flex-1 bg-green-600 hover:bg-green-700 font-bold text-base py-4 rounded-2xl shadow-lg shadow-green-900/30"
+                className="flex-1 bg-sinal-green-600 hover:bg-sinal-green-700 font-bold text-base py-4 rounded-2xl shadow-lg shadow-green-900/30"
                 isLoading={loading}
                 disabled={
                   profileType === 'INVESTIDOR' ? false :
@@ -3956,11 +3956,11 @@ export const Wizard: React.FC = () => {
 
 const Input = ({ label, error, className = "", required, ...props }: any) => (
   <div>
-    <label className="block text-xs text-zinc-400 mb-1.5 ml-1">
-      {label}{required && <span className="text-red-500 ml-1">*</span>}
+    <label className="block text-xs text-z-secundario mb-1.5 ml-1">
+      {label}{required && <span className="text-sinal-red-500 ml-1">*</span>}
     </label>
-    <input className={`w-full bg-black border rounded-lg p-3 text-white text-sm focus:border-[#D4AF37] outline-none ${error ? 'border-red-900' : 'border-zinc-700'} ${className}`} {...props} />
-    {error && <p className="text-xs text-red-500 mt-1 ml-1">{error}</p>}
+    <input className={`w-full bg-base-campo border rounded-lg p-3 text-tinta text-sm focus:border-acento-foco outline-none ${error ? 'border-sinal-red-900' : 'border-z-campo-700'} ${className}`} {...props} />
+    {error && <p className="text-xs text-sinal-red-500 mt-1 ml-1">{error}</p>}
   </div>
 );
 
@@ -3995,8 +3995,8 @@ const DateInput = ({ label, error, className = "", required, value, onChange, na
 
   return (
     <div>
-      <label className="block text-xs text-zinc-400 mb-1.5 ml-1">
-        {label}{required && <span className="text-red-500 ml-1">*</span>}
+      <label className="block text-xs text-z-secundario mb-1.5 ml-1">
+        {label}{required && <span className="text-sinal-red-500 ml-1">*</span>}
       </label>
       <input
         type="text"
@@ -4005,9 +4005,9 @@ const DateInput = ({ label, error, className = "", required, value, onChange, na
         value={display}
         onChange={handleInput}
         name={name}
-        className={`w-full bg-black border rounded-lg p-3 text-white text-sm focus:border-[#D4AF37] outline-none ${error ? 'border-red-900' : 'border-zinc-700'} ${className}`}
+        className={`w-full bg-base-campo border rounded-lg p-3 text-tinta text-sm focus:border-acento-foco outline-none ${error ? 'border-sinal-red-900' : 'border-z-campo-700'} ${className}`}
       />
-      {error && <p className="text-xs text-red-500 mt-1 ml-1">{error}</p>}
+      {error && <p className="text-xs text-sinal-red-500 mt-1 ml-1">{error}</p>}
     </div>
   );
 };

@@ -46,29 +46,29 @@ export const BiometricAccessGate: React.FC<{ children: React.ReactNode }> = ({ c
   if (state === 'open') return <>{children}</>;
   if (state === 'checking') {
     return (
-      <div className="min-h-screen bg-black flex items-center justify-center">
-        <Loader2 size={32} className="text-[#D4AF37] animate-spin" />
+      <div className="min-h-screen bg-base-fundo flex items-center justify-center">
+        <Loader2 size={32} className="text-acento-marca animate-spin" />
       </div>
     );
   }
   return (
-    <div className="min-h-screen bg-black flex items-center justify-center p-6">
+    <div className="min-h-screen bg-base-fundo flex items-center justify-center p-6">
       <div className="w-full max-w-sm text-center">
         <button onClick={unlock} disabled={busy} aria-label="Desbloquear com biometria"
-          className="w-28 h-28 rounded-full bg-[#D4AF37]/10 border border-[#D4AF37]/40 flex items-center justify-center mx-auto mb-6 active:scale-95 transition-transform">
-          {busy ? <Loader2 size={44} className="text-[#D4AF37] animate-spin" /> : isApple() ? <ScanFace size={52} className="text-[#D4AF37]" /> : <Fingerprint size={52} className="text-[#D4AF37]" />}
+          className="w-28 h-28 rounded-full bg-acento-ouro/10 border border-acento-ouro/40 flex items-center justify-center mx-auto mb-6 active:scale-95 transition-transform">
+          {busy ? <Loader2 size={44} className="text-acento-marca animate-spin" /> : isApple() ? <ScanFace size={52} className="text-acento-marca" /> : <Fingerprint size={52} className="text-acento-marca" />}
         </button>
-        <h2 className="text-white text-2xl font-bold mb-2">Olá{user?.name ? `, ${String(user.name).split(' ')[0]}` : ''}!</h2>
-        <p className="text-zinc-400 text-sm mb-6">Toque para entrar com {isApple() ? 'Face ID ou Touch ID' : 'a digital ou o rosto'}.</p>
+        <h2 className="text-tinta text-2xl font-bold mb-2">Olá{user?.name ? `, ${String(user.name).split(' ')[0]}` : ''}!</h2>
+        <p className="text-z-secundario text-sm mb-6">Toque para entrar com {isApple() ? 'Face ID ou Touch ID' : 'a digital ou o rosto'}.</p>
         {error && (
-          <div className="flex items-center gap-2 text-red-400 text-sm bg-red-900/10 p-3 rounded-lg border border-red-900/50 mb-4 text-left">
+          <div className="flex items-center gap-2 text-sinal-red-400 text-sm bg-sinal-red-900/10 p-3 rounded-lg border border-sinal-red-900/50 mb-4 text-left">
             <AlertCircle size={16} className="flex-shrink-0" /> {error}
           </div>
         )}
         <Button className="w-full py-4 font-bold" onClick={unlock} isLoading={busy}>
           {isApple() ? <ScanFace size={20} /> : <Fingerprint size={20} />} Desbloquear
         </Button>
-        <button onClick={usePassword} className="w-full text-zinc-500 hover:text-white text-sm py-3 mt-2">Entrar com senha</button>
+        <button onClick={usePassword} className="w-full text-z-apagado hover:text-tinta text-sm py-3 mt-2">Entrar com senha</button>
       </div>
     </div>
   );

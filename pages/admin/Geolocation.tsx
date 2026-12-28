@@ -173,10 +173,10 @@ export const GeolocationPage: React.FC = () => {
             {/* Header */}
             <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
                 <div>
-                    <h1 className="text-2xl md:text-3xl font-bold text-[#D4AF37] flex items-center gap-3">
+                    <h1 className="text-2xl md:text-3xl font-bold text-acento-ouro flex items-center gap-3">
                         <MapPin size={32} /> Geolocalização e Rotas
                     </h1>
-                    <p className="text-zinc-400 mt-1">
+                    <p className="text-z-secundario mt-1">
                         Mapa de clientes, análise de inadimplência por região e otimização de rotas de cobrança
                     </p>
                 </div>
@@ -192,59 +192,59 @@ export const GeolocationPage: React.FC = () => {
 
             {/* Stats Cards */}
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-4">
+                <div className="bg-z-cartao border border-z-divisoria rounded-xl p-4">
                     <div className="flex items-center gap-3">
                         <div className="p-2 bg-blue-500/20 rounded-lg">
-                            <Users size={20} className="text-blue-400" />
+                            <Users size={20} className="text-sinal-blue-400" />
                         </div>
                         <div>
-                            <p className="text-2xl font-bold text-white">{customers.length}</p>
-                            <p className="text-xs text-zinc-400">Clientes Mapeados</p>
+                            <p className="text-2xl font-bold text-tinta">{customers.length}</p>
+                            <p className="text-xs text-z-secundario">Clientes Mapeados</p>
                         </div>
                     </div>
                 </div>
 
-                <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-4">
+                <div className="bg-z-cartao border border-z-divisoria rounded-xl p-4">
                     <div className="flex items-center gap-3">
                         <div className="p-2 bg-purple-500/20 rounded-lg">
-                            <Target size={20} className="text-purple-400" />
+                            <Target size={20} className="text-sinal-purple-400" />
                         </div>
                         <div>
-                            <p className="text-2xl font-bold text-white">{clusters.length}</p>
-                            <p className="text-xs text-zinc-400">Bairros</p>
+                            <p className="text-2xl font-bold text-tinta">{clusters.length}</p>
+                            <p className="text-xs text-z-secundario">Bairros</p>
                         </div>
                     </div>
                 </div>
 
-                <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-4">
+                <div className="bg-z-cartao border border-z-divisoria rounded-xl p-4">
                     <div className="flex items-center gap-3">
                         <div className="p-2 bg-orange-500/20 rounded-lg">
-                            <AlertTriangle size={20} className="text-orange-400" />
+                            <AlertTriangle size={20} className="text-sinal-orange-400" />
                         </div>
                         <div>
-                            <p className="text-2xl font-bold text-white">
+                            <p className="text-2xl font-bold text-tinta">
                                 {customers.filter(c => c.totalDebt > 0).length}
                             </p>
-                            <p className="text-xs text-zinc-400">Inadimplentes</p>
+                            <p className="text-xs text-z-secundario">Inadimplentes</p>
                         </div>
                     </div>
                 </div>
 
-                <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-4">
+                <div className="bg-z-cartao border border-z-divisoria rounded-xl p-4">
                     <div className="flex items-center gap-3">
                         <div className="p-2 bg-green-500/20 rounded-lg">
-                            <Route size={20} className="text-green-400" />
+                            <Route size={20} className="text-sinal-green-400" />
                         </div>
                         <div>
-                            <p className="text-2xl font-bold text-white">{routes.length}</p>
-                            <p className="text-xs text-zinc-400">Rotas Criadas</p>
+                            <p className="text-2xl font-bold text-tinta">{routes.length}</p>
+                            <p className="text-xs text-z-secundario">Rotas Criadas</p>
                         </div>
                     </div>
                 </div>
             </div>
 
             {/* Tabs */}
-            <div className="flex gap-2 border-b border-zinc-800 pb-2">
+            <div className="flex gap-2 border-b border-z-divisoria pb-2">
                 {[
                     { id: 'map', label: 'Mapa', icon: MapPin },
                     { id: 'clusters', label: 'Clusters por Bairro', icon: Target },
@@ -254,8 +254,8 @@ export const GeolocationPage: React.FC = () => {
                         key={tab.id}
                         onClick={() => setActiveTab(tab.id as any)}
                         className={`flex items-center gap-2 px-4 py-2 rounded-lg transition-all ${activeTab === tab.id
-                            ? 'bg-[#D4AF37] text-black font-medium'
-                            : 'text-zinc-400 hover:text-white hover:bg-zinc-800'
+                            ? 'bg-acento text-base-sobre-destaque font-medium'
+                            : 'text-z-secundario hover:text-tinta hover:bg-z-apoio'
                             }`}
                     >
                         <tab.icon size={18} />
@@ -266,24 +266,24 @@ export const GeolocationPage: React.FC = () => {
 
             {/* Route Creation Panel */}
             {isCreatingRoute && (
-                <div className="bg-zinc-900 border border-[#D4AF37] rounded-xl p-6 animate-in slide-in-from-top">
-                    <h3 className="text-lg font-bold text-[#D4AF37] mb-4 flex items-center gap-2">
+                <div className="bg-z-cartao border border-acento-ouro rounded-xl p-6 animate-in slide-in-from-top">
+                    <h3 className="text-lg font-bold text-acento-ouro mb-4 flex items-center gap-2">
                         <Navigation size={20} /> Criar Nova Rota de Cobrança
                     </h3>
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
                         <div>
-                            <label className="block text-sm text-zinc-400 mb-2">Nome da Rota</label>
+                            <label className="block text-sm text-z-secundario mb-2">Nome da Rota</label>
                             <input
                                 type="text"
                                 value={routeName}
                                 onChange={(e) => setRouteName(e.target.value)}
-                                className="w-full bg-black border border-zinc-700 rounded-lg p-3 text-white focus:border-[#D4AF37] outline-none"
+                                className="w-full bg-base-campo border border-z-campo-700 rounded-lg p-3 text-tinta focus:border-acento-foco outline-none"
                                 placeholder="Ex: Rota Boa Viagem - Segunda"
                             />
                         </div>
                         <div className="flex items-end">
-                            <p className="text-zinc-400">
-                                <span className="text-[#D4AF37] font-bold">{selectedCustomersForRoute.length}</span> clientes selecionados
+                            <p className="text-z-secundario">
+                                <span className="text-acento-ouro font-bold">{selectedCustomersForRoute.length}</span> clientes selecionados
                             </p>
                         </div>
                         <div className="flex items-end gap-2">
@@ -298,7 +298,7 @@ export const GeolocationPage: React.FC = () => {
                             </Button>
                         </div>
                     </div>
-                    <p className="text-xs text-zinc-500">
+                    <p className="text-xs text-z-apagado">
                         Clique nos clientes no mapa ou na lista abaixo para adicioná-los à rota. O sistema otimizará automaticamente a ordem de visitas.
                     </p>
                 </div>
@@ -308,22 +308,22 @@ export const GeolocationPage: React.FC = () => {
             {activeTab === 'map' && (
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                     {/* Map Container */}
-                    <div className="lg:col-span-2 bg-zinc-900 border border-zinc-800 rounded-xl overflow-hidden">
-                        <div className="bg-zinc-800 p-4 flex justify-between items-center">
-                            <h3 className="text-white font-medium flex items-center gap-2">
-                                <MapPin size={18} className="text-[#D4AF37]" /> Mapa de Clientes
+                    <div className="lg:col-span-2 bg-z-cartao border border-z-divisoria rounded-xl overflow-hidden">
+                        <div className="bg-z-apoio p-4 flex justify-between items-center">
+                            <h3 className="text-tinta font-medium flex items-center gap-2">
+                                <MapPin size={18} className="text-acento-marca" /> Mapa de Clientes
                             </h3>
                             <div className="flex gap-2">
                                 <button
                                     onClick={() => setFilterStatus('all')}
-                                    className={`px-3 py-1 rounded-lg text-sm transition-all ${filterStatus === 'all' ? 'bg-[#D4AF37] text-black' : 'bg-zinc-700 text-zinc-300'
+                                    className={`px-3 py-1 rounded-lg text-sm transition-all ${filterStatus === 'all' ? 'bg-acento text-base-sobre-destaque' : 'bg-z-trilho text-z-tinta-300'
                                         }`}
                                 >
                                     Todos
                                 </button>
                                 <button
                                     onClick={() => setFilterStatus('defaulted')}
-                                    className={`px-3 py-1 rounded-lg text-sm transition-all ${filterStatus === 'defaulted' ? 'bg-red-500 text-white' : 'bg-zinc-700 text-zinc-300'
+                                    className={`px-3 py-1 rounded-lg text-sm transition-all ${filterStatus === 'defaulted' ? 'bg-sinal-red-500 text-white' : 'bg-z-trilho text-z-tinta-300'
                                         }`}
                                 >
                                     Inadimplentes
@@ -334,7 +334,7 @@ export const GeolocationPage: React.FC = () => {
                         {/* Mapa Real com OpenStreetMap */}
                         <div
                             ref={mapRef}
-                            className="h-[500px] bg-zinc-800 relative overflow-hidden"
+                            className="h-[500px] bg-z-apoio relative overflow-hidden"
                         >
                             {/* OpenStreetMap Embed - visão geral da região */}
                             {(() => {
@@ -390,7 +390,7 @@ export const GeolocationPage: React.FC = () => {
                                             title={`${customer.name} - ${customer.neighborhood || ''}`}
                                         >
                                             <div
-                                                className={`w-4 h-4 rounded-full shadow-lg border-2 border-black ${isSelected ? 'ring-2 ring-[#D4AF37] ring-offset-1 ring-offset-black' : ''}`}
+                                                className={`w-4 h-4 rounded-full shadow-lg border-2 border-base-fundo ${isSelected ? 'ring-2 ring-acento ring-offset-1 ring-offset-fundo' : ''}`}
                                                 style={{ backgroundColor: getStatusColor(customer) }}
                                             />
                                             <div className="hidden group-hover:block absolute bottom-full left-1/2 -translate-x-1/2 mb-1 bg-black/90 text-white text-[10px] px-2 py-1 rounded whitespace-nowrap z-20">
@@ -405,7 +405,7 @@ export const GeolocationPage: React.FC = () => {
                             <div className="absolute bottom-4 left-4 bg-black/80 backdrop-blur-sm rounded-lg p-3 text-xs z-10">
                                 <p className="text-zinc-400 mb-2 font-medium">Legenda:</p>
                                 <div className="flex items-center gap-2 mb-1">
-                                    <div className="w-3 h-3 rounded-full bg-green-500" />
+                                    <div className="w-3 h-3 rounded-full bg-sinal-green-500" />
                                     <span className="text-zinc-300">Adimplente</span>
                                 </div>
                                 <div className="flex items-center gap-2 mb-1">
@@ -413,7 +413,7 @@ export const GeolocationPage: React.FC = () => {
                                     <span className="text-zinc-300">Com Débito</span>
                                 </div>
                                 <div className="flex items-center gap-2">
-                                    <div className="w-3 h-3 rounded-full bg-red-500" />
+                                    <div className="w-3 h-3 rounded-full bg-sinal-red-500" />
                                     <span className="text-zinc-300">Bloqueado</span>
                                 </div>
                             </div>
@@ -431,13 +431,13 @@ export const GeolocationPage: React.FC = () => {
                     </div>
 
                     {/* Customer List */}
-                    <div className="bg-zinc-900 border border-zinc-800 rounded-xl overflow-hidden">
-                        <div className="bg-zinc-800 p-4">
-                            <h3 className="text-white font-medium flex items-center gap-2">
-                                <Users size={18} className="text-[#D4AF37]" /> Lista de Clientes
+                    <div className="bg-z-cartao border border-z-divisoria rounded-xl overflow-hidden">
+                        <div className="bg-z-apoio p-4">
+                            <h3 className="text-tinta font-medium flex items-center gap-2">
+                                <Users size={18} className="text-acento-marca" /> Lista de Clientes
                             </h3>
                         </div>
-                        <div className="max-h-[500px] overflow-y-auto divide-y divide-zinc-800">
+                        <div className="max-h-[500px] overflow-y-auto divide-y divide-z-divisoria">
                             {filteredCustomers.map(customer => {
                                 const location = getCustomerLocation(customer.email);
                                 return (
@@ -450,8 +450,8 @@ export const GeolocationPage: React.FC = () => {
                                                 setSelectedCustomer(customer);
                                             }
                                         }}
-                                        className={`p-4 hover:bg-zinc-800/50 transition-all cursor-pointer ${selectedCustomersForRoute.find(c => c.id === customer.id)
-                                            ? 'bg-[#D4AF37]/10 border-l-4 border-[#D4AF37]'
+                                        className={`p-4 hover:bg-z-apoio/50 transition-all cursor-pointer ${selectedCustomersForRoute.find(c => c.id === customer.id)
+                                            ? 'bg-acento-ouro/10 border-l-4 border-acento-ouro'
                                             : ''
                                             }`}
                                     >
@@ -462,37 +462,37 @@ export const GeolocationPage: React.FC = () => {
                                                     style={{ backgroundColor: getStatusColor(customer) }}
                                                 />
                                                 {location && (
-                                                    <MapPin size={12} className="text-green-400" title="Localização GPS ativa" />
+                                                    <MapPin size={12} className="text-sinal-green-400" title="Localização GPS ativa" />
                                                 )}
                                             </div>
                                             <div className="flex-1 min-w-0">
                                                 <div className="flex items-center gap-2">
-                                                    <p className="text-white font-medium truncate">{customer.name}</p>
+                                                    <p className="text-tinta font-medium truncate">{customer.name}</p>
                                                     {location && (
-                                                        <span className="text-[10px] bg-green-500/20 text-green-400 px-1.5 py-0.5 rounded flex items-center gap-1">
+                                                        <span className="text-[10px] bg-green-500/20 text-sinal-green-400 px-1.5 py-0.5 rounded flex items-center gap-1">
                                                             📍 GPS
                                                         </span>
                                                     )}
                                                 </div>
                                                 {/* Endereço atual (GPS ou cadastro) */}
-                                                <p className="text-xs text-zinc-400 mt-0.5">
+                                                <p className="text-xs text-z-secundario mt-0.5">
                                                     {location?.address || customer.neighborhood || 'Sem localização'}
                                                 </p>
                                                 {location?.city && (
-                                                    <p className="text-[10px] text-zinc-500">
+                                                    <p className="text-[10px] text-z-apagado">
                                                         {location.city}{location.state ? `, ${location.state}` : ''}
                                                     </p>
                                                 )}
                                                 {/* Horário da última atualização */}
                                                 {location?.updatedAt && (
-                                                    <p className="text-[10px] text-green-500 mt-1">
+                                                    <p className="text-[10px] text-sinal-green-500 mt-1">
                                                         🕐 {locationTrackingService.formatTimeAgo(location.updatedAt)}
                                                     </p>
                                                 )}
                                             </div>
                                             <div className="flex flex-col items-end gap-2">
                                                 {customer.totalDebt > 0 && (
-                                                    <span className="text-xs bg-red-500/20 text-red-400 px-2 py-1 rounded whitespace-nowrap">
+                                                    <span className="text-xs bg-red-500/20 text-sinal-red-400 px-2 py-1 rounded whitespace-nowrap">
                                                         R$ {customer.totalDebt.toLocaleString()}
                                                     </span>
                                                 )}
@@ -503,7 +503,7 @@ export const GeolocationPage: React.FC = () => {
                                                             e.stopPropagation();
                                                             setSelectedCustomer(customer);
                                                         }}
-                                                        className="flex items-center gap-1 text-[10px] bg-blue-500/20 text-blue-400 px-2 py-1 rounded hover:bg-blue-500/30 transition-colors"
+                                                        className="flex items-center gap-1 text-[10px] bg-blue-500/20 text-sinal-blue-400 px-2 py-1 rounded hover:bg-blue-500/30 transition-colors"
                                                     >
                                                         <Navigation2 size={10} /> Ir até
                                                     </button>
@@ -525,15 +525,15 @@ export const GeolocationPage: React.FC = () => {
                         <div
                             key={cluster.id}
                             onClick={() => setSelectedCluster(selectedCluster?.id === cluster.id ? null : cluster)}
-                            className={`bg-zinc-900 border rounded-xl p-6 cursor-pointer transition-all hover:scale-[1.02] ${selectedCluster?.id === cluster.id
-                                ? 'border-[#D4AF37] ring-2 ring-[#D4AF37]/20'
-                                : 'border-zinc-800 hover:border-zinc-700'
+                            className={`bg-z-cartao border rounded-xl p-6 cursor-pointer transition-all hover:scale-[1.02] ${selectedCluster?.id === cluster.id
+                                ? 'border-acento-ouro ring-2 ring-acento/20'
+                                : 'border-z-divisoria hover:border-z-borda'
                                 }`}
                         >
                             <div className="flex items-start justify-between mb-4">
                                 <div>
-                                    <h3 className="text-lg font-bold text-white">{cluster.neighborhood}</h3>
-                                    <p className="text-sm text-zinc-500">{cluster.city}</p>
+                                    <h3 className="text-lg font-bold text-tinta">{cluster.neighborhood}</h3>
+                                    <p className="text-sm text-z-apagado">{cluster.city}</p>
                                 </div>
                                 <div
                                     className="px-3 py-1 rounded-full text-sm font-medium"
@@ -547,25 +547,25 @@ export const GeolocationPage: React.FC = () => {
                             </div>
 
                             <div className="grid grid-cols-2 gap-4">
-                                <div className="bg-black/30 rounded-lg p-3">
-                                    <p className="text-2xl font-bold text-white">{cluster.customerCount}</p>
-                                    <p className="text-xs text-zinc-500">Clientes</p>
+                                <div className="bg-base-rebaixo/30 rounded-lg p-3">
+                                    <p className="text-2xl font-bold text-tinta">{cluster.customerCount}</p>
+                                    <p className="text-xs text-z-apagado">Clientes</p>
                                 </div>
-                                <div className="bg-black/30 rounded-lg p-3">
-                                    <p className="text-2xl font-bold text-red-400">
+                                <div className="bg-base-rebaixo/30 rounded-lg p-3">
+                                    <p className="text-2xl font-bold text-sinal-red-400">
                                         R$ {(cluster.totalDebt / 1000).toFixed(1)}k
                                     </p>
-                                    <p className="text-xs text-zinc-500">Dívida Total</p>
+                                    <p className="text-xs text-z-apagado">Dívida Total</p>
                                 </div>
                             </div>
 
                             {/* Risk Bar */}
                             <div className="mt-4">
-                                <div className="flex justify-between text-xs text-zinc-500 mb-1">
+                                <div className="flex justify-between text-xs text-z-apagado mb-1">
                                     <span>Risco de Inadimplência</span>
                                     <span>{cluster.defaultRate}%</span>
                                 </div>
-                                <div className="h-2 bg-zinc-800 rounded-full overflow-hidden">
+                                <div className="h-2 bg-z-apoio rounded-full overflow-hidden">
                                     <div
                                         className="h-full rounded-full transition-all"
                                         style={{
@@ -577,16 +577,16 @@ export const GeolocationPage: React.FC = () => {
                             </div>
 
                             {selectedCluster?.id === cluster.id && (
-                                <div className="mt-4 pt-4 border-t border-zinc-800">
-                                    <p className="text-sm text-zinc-400 mb-2">Clientes neste bairro:</p>
+                                <div className="mt-4 pt-4 border-t border-z-divisoria">
+                                    <p className="text-sm text-z-secundario mb-2">Clientes neste bairro:</p>
                                     <div className="flex flex-wrap gap-1">
                                         {cluster.customers.slice(0, 5).map(c => (
-                                            <span key={c.id} className="text-xs bg-zinc-800 text-zinc-300 px-2 py-1 rounded">
+                                            <span key={c.id} className="text-xs bg-z-apoio text-z-tinta-300 px-2 py-1 rounded">
                                                 {c.name.split(' ')[0]}
                                             </span>
                                         ))}
                                         {cluster.customers.length > 5 && (
-                                            <span className="text-xs bg-[#D4AF37]/20 text-[#D4AF37] px-2 py-1 rounded">
+                                            <span className="text-xs bg-acento-ouro/20 text-acento-ouro px-2 py-1 rounded">
                                                 +{cluster.customers.length - 5}
                                             </span>
                                         )}
@@ -602,10 +602,10 @@ export const GeolocationPage: React.FC = () => {
             {activeTab === 'routes' && (
                 <div className="space-y-4">
                     {routes.length === 0 ? (
-                        <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-12 text-center">
-                            <Route size={48} className="text-zinc-600 mx-auto mb-4" />
-                            <h3 className="text-xl font-bold text-zinc-400 mb-2">Nenhuma rota criada</h3>
-                            <p className="text-zinc-500 mb-4">
+                        <div className="bg-z-cartao border border-z-divisoria rounded-xl p-12 text-center">
+                            <Route size={48} className="text-z-sutil mx-auto mb-4" />
+                            <h3 className="text-xl font-bold text-z-secundario mb-2">Nenhuma rota criada</h3>
+                            <p className="text-z-apagado mb-4">
                                 Crie rotas otimizadas para cobrança presencial
                             </p>
                             <Button onClick={() => { setActiveTab('map'); setIsCreatingRoute(true); }}>
@@ -614,34 +614,34 @@ export const GeolocationPage: React.FC = () => {
                         </div>
                     ) : (
                         routes.map(route => (
-                            <div key={route.id} className="bg-zinc-900 border border-zinc-800 rounded-xl overflow-hidden">
-                                <div className="bg-zinc-800 p-4 flex flex-wrap items-center justify-between gap-4">
+                            <div key={route.id} className="bg-z-cartao border border-z-divisoria rounded-xl overflow-hidden">
+                                <div className="bg-z-apoio p-4 flex flex-wrap items-center justify-between gap-4">
                                     <div className="flex items-center gap-4">
                                         <div className={`p-2 rounded-lg ${route.status === 'COMPLETED' ? 'bg-green-500/20' :
-                                            route.status === 'IN_PROGRESS' ? 'bg-yellow-500/20' : 'bg-zinc-700'
+                                            route.status === 'IN_PROGRESS' ? 'bg-yellow-500/20' : 'bg-z-trilho'
                                             }`}>
                                             <Route size={20} className={
-                                                route.status === 'COMPLETED' ? 'text-green-400' :
-                                                    route.status === 'IN_PROGRESS' ? 'text-yellow-400' : 'text-zinc-400'
+                                                route.status === 'COMPLETED' ? 'text-sinal-green-400' :
+                                                    route.status === 'IN_PROGRESS' ? 'text-sinal-yellow-400' : 'text-z-secundario'
                                             } />
                                         </div>
                                         <div>
-                                            <h3 className="text-white font-bold">{route.name}</h3>
-                                            <p className="text-xs text-zinc-500">
+                                            <h3 className="text-tinta font-bold">{route.name}</h3>
+                                            <p className="text-xs text-z-apagado">
                                                 Criada em {new Date(route.date).toLocaleDateString()}
                                             </p>
                                         </div>
                                     </div>
 
                                     <div className="flex items-center gap-6 text-sm">
-                                        <div className="text-zinc-400">
-                                            <span className="text-white font-bold">{route.stops.length}</span> paradas
+                                        <div className="text-z-secundario">
+                                            <span className="text-tinta font-bold">{route.stops.length}</span> paradas
                                         </div>
-                                        <div className="text-zinc-400">
-                                            <span className="text-white font-bold">{route.totalDistance.toFixed(1)}</span> km
+                                        <div className="text-z-secundario">
+                                            <span className="text-tinta font-bold">{route.totalDistance.toFixed(1)}</span> km
                                         </div>
-                                        <div className="text-zinc-400">
-                                            <span className="text-white font-bold">{route.totalTime}</span> min
+                                        <div className="text-z-secundario">
+                                            <span className="text-tinta font-bold">{route.totalTime}</span> min
                                         </div>
 
                                         <div className="flex gap-2">
@@ -659,7 +659,7 @@ export const GeolocationPage: React.FC = () => {
                                                 variant="outline"
                                                 size="sm"
                                                 onClick={() => handleDeleteRoute(route.id)}
-                                                className="text-red-400 border-red-400/50 hover:bg-red-500/10"
+                                                className="text-sinal-red-400 border-red-400/50 hover:bg-red-500/10"
                                             >
                                                 <Trash2 size={14} />
                                             </Button>
@@ -669,33 +669,33 @@ export const GeolocationPage: React.FC = () => {
 
                                 {/* Route Stops */}
                                 <div className="p-4">
-                                    <div className="flex items-center gap-2 text-sm text-zinc-500 mb-4">
+                                    <div className="flex items-center gap-2 text-sm text-z-apagado mb-4">
                                         <Clock size={14} />
                                         <span>Ordem otimizada de visitas:</span>
                                     </div>
 
                                     <div className="space-y-2">
                                         {route.stops.map((stop, index) => (
-                                            <div key={stop.customer.id} className="flex items-center gap-4 p-3 bg-black/30 rounded-lg">
-                                                <div className="w-8 h-8 rounded-full bg-[#D4AF37] flex items-center justify-center text-black font-bold text-sm">
+                                            <div key={stop.customer.id} className="flex items-center gap-4 p-3 bg-base-rebaixo/30 rounded-lg">
+                                                <div className="w-8 h-8 rounded-full bg-acento flex items-center justify-center text-base-sobre-destaque font-bold text-sm">
                                                     {stop.order}
                                                 </div>
                                                 <div className="flex-1">
-                                                    <p className="text-white font-medium">{stop.customer.name}</p>
-                                                    <p className="text-xs text-zinc-500">{stop.customer.neighborhood || 'Sem bairro'}</p>
+                                                    <p className="text-tinta font-medium">{stop.customer.name}</p>
+                                                    <p className="text-xs text-z-apagado">{stop.customer.neighborhood || 'Sem bairro'}</p>
                                                 </div>
                                                 <div className="text-right text-sm">
-                                                    <p className="text-zinc-400">{stop.distance} km</p>
-                                                    <p className="text-xs text-zinc-500">~{stop.estimatedTime} min</p>
+                                                    <p className="text-z-secundario">{stop.distance} km</p>
+                                                    <p className="text-xs text-z-apagado">~{stop.estimatedTime} min</p>
                                                 </div>
                                                 {stop.customer.totalDebt > 0 && (
                                                     <div className="text-right">
-                                                        <p className="text-red-400 font-bold">R$ {stop.customer.totalDebt.toLocaleString()}</p>
-                                                        <p className="text-xs text-zinc-500">a cobrar</p>
+                                                        <p className="text-sinal-red-400 font-bold">R$ {stop.customer.totalDebt.toLocaleString()}</p>
+                                                        <p className="text-xs text-z-apagado">a cobrar</p>
                                                     </div>
                                                 )}
                                                 {index < route.stops.length - 1 && (
-                                                    <ChevronRight size={16} className="text-zinc-600" />
+                                                    <ChevronRight size={16} className="text-z-sutil" />
                                                 )}
                                             </div>
                                         ))}
@@ -717,31 +717,31 @@ export const GeolocationPage: React.FC = () => {
 
                 return (
                     <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-                        <div className="bg-zinc-900 rounded-2xl border border-zinc-800 w-full max-w-2xl max-h-[90vh] overflow-y-auto">
+                        <div className="bg-z-cartao rounded-2xl border border-z-divisoria w-full max-w-2xl max-h-[90vh] overflow-y-auto">
                             {/* Header */}
-                            <div className="bg-zinc-800 p-4 flex items-center justify-between">
+                            <div className="bg-z-apoio p-4 flex items-center justify-between">
                                 <div className="flex items-center gap-3">
-                                    <div className={`p-2 rounded-lg ${hasGPS ? 'bg-green-500/20' : 'bg-zinc-700'}`}>
-                                        <MapPin size={20} className={hasGPS ? 'text-green-400' : 'text-zinc-400'} />
+                                    <div className={`p-2 rounded-lg ${hasGPS ? 'bg-green-500/20' : 'bg-z-trilho'}`}>
+                                        <MapPin size={20} className={hasGPS ? 'text-sinal-green-400' : 'text-z-secundario'} />
                                     </div>
                                     <div>
-                                        <h3 className="text-white font-bold">{selectedCustomer.name}</h3>
-                                        <p className="text-xs text-zinc-400">
+                                        <h3 className="text-tinta font-bold">{selectedCustomer.name}</h3>
+                                        <p className="text-xs text-z-secundario">
                                             {loc?.address || selectedCustomer.neighborhood || selectedCustomer.city || 'Sem endereço registrado'}
                                         </p>
                                     </div>
                                 </div>
                                 <button
                                     onClick={() => setSelectedCustomer(null)}
-                                    className="p-2 hover:bg-zinc-700 rounded-lg transition-colors"
+                                    className="p-2 hover:bg-z-trilho rounded-lg transition-colors"
                                 >
-                                    <X size={20} className="text-zinc-400" />
+                                    <X size={20} className="text-z-secundario" />
                                 </button>
                             </div>
 
                             {/* Mapa Embed (OpenStreetMap) */}
                             {hasCoords && (
-                                <div className="h-[300px] bg-zinc-800">
+                                <div className="h-[300px] bg-z-apoio">
                                     <iframe
                                         width="100%"
                                         height="100%"
@@ -754,8 +754,8 @@ export const GeolocationPage: React.FC = () => {
                             )}
 
                             {!hasCoords && (
-                                <div className="h-[150px] bg-zinc-800 flex items-center justify-center">
-                                    <div className="text-center text-zinc-500">
+                                <div className="h-[150px] bg-z-apoio flex items-center justify-center">
+                                    <div className="text-center text-z-apagado">
                                         <MapPin size={32} className="mx-auto mb-2 opacity-40" />
                                         <p className="text-sm">Localização GPS não disponível</p>
                                         <p className="text-xs mt-1">O cliente ainda não compartilhou a localização</p>
@@ -766,45 +766,45 @@ export const GeolocationPage: React.FC = () => {
                             {/* Informações do Cliente */}
                             <div className="p-4 space-y-4">
                                 <div className="grid grid-cols-2 gap-4 text-sm">
-                                    <div className="bg-zinc-800 rounded-lg p-3">
-                                        <p className="text-zinc-500 text-xs">Nome</p>
-                                        <p className="text-white font-medium">{selectedCustomer.name}</p>
+                                    <div className="bg-z-apoio rounded-lg p-3">
+                                        <p className="text-z-apagado text-xs">Nome</p>
+                                        <p className="text-tinta font-medium">{selectedCustomer.name}</p>
                                     </div>
-                                    <div className="bg-zinc-800 rounded-lg p-3">
-                                        <p className="text-zinc-500 text-xs">CPF</p>
-                                        <p className="text-white font-mono">{selectedCustomer.cpf}</p>
+                                    <div className="bg-z-apoio rounded-lg p-3">
+                                        <p className="text-z-apagado text-xs">CPF</p>
+                                        <p className="text-tinta font-mono">{selectedCustomer.cpf}</p>
                                     </div>
-                                    <div className="bg-zinc-800 rounded-lg p-3">
-                                        <p className="text-zinc-500 text-xs">Telefone</p>
-                                        <p className="text-white font-medium">{selectedCustomer.phone || 'Não informado'}</p>
+                                    <div className="bg-z-apoio rounded-lg p-3">
+                                        <p className="text-z-apagado text-xs">Telefone</p>
+                                        <p className="text-tinta font-medium">{selectedCustomer.phone || 'Não informado'}</p>
                                     </div>
-                                    <div className="bg-zinc-800 rounded-lg p-3">
-                                        <p className="text-zinc-500 text-xs">Status</p>
-                                        <p className={`font-bold ${selectedCustomer.status === 'BLOCKED' ? 'text-red-400' : 'text-green-400'}`}>
+                                    <div className="bg-z-apoio rounded-lg p-3">
+                                        <p className="text-z-apagado text-xs">Status</p>
+                                        <p className={`font-bold ${selectedCustomer.status === 'BLOCKED' ? 'text-sinal-red-400' : 'text-sinal-green-400'}`}>
                                             {selectedCustomer.status === 'BLOCKED' ? 'Bloqueado' : 'Ativo'}
                                         </p>
                                     </div>
                                     {selectedCustomer.totalDebt > 0 && (
-                                        <div className="bg-red-900/20 border border-red-800 rounded-lg p-3">
-                                            <p className="text-zinc-500 text-xs">Dívida</p>
-                                            <p className="text-red-400 font-bold">R$ {selectedCustomer.totalDebt.toLocaleString()}</p>
+                                        <div className="bg-sinal-red-900/20 border border-sinal-red-800 rounded-lg p-3">
+                                            <p className="text-z-apagado text-xs">Dívida</p>
+                                            <p className="text-sinal-red-400 font-bold">R$ {selectedCustomer.totalDebt.toLocaleString()}</p>
                                         </div>
                                     )}
                                     {loc?.address && (
-                                        <div className="bg-zinc-800 rounded-lg p-3">
-                                            <p className="text-zinc-500 text-xs">Endereço (GPS)</p>
-                                            <p className="text-white font-medium">{loc.address}</p>
+                                        <div className="bg-z-apoio rounded-lg p-3">
+                                            <p className="text-z-apagado text-xs">Endereço (GPS)</p>
+                                            <p className="text-tinta font-medium">{loc.address}</p>
                                         </div>
                                     )}
                                     {hasCoords && (
                                         <>
-                                            <div className="bg-zinc-800 rounded-lg p-3">
-                                                <p className="text-zinc-500 text-xs">Coordenadas GPS</p>
-                                                <p className="text-white font-mono text-xs">{lat!.toFixed(6)}, {lng!.toFixed(6)}</p>
+                                            <div className="bg-z-apoio rounded-lg p-3">
+                                                <p className="text-z-apagado text-xs">Coordenadas GPS</p>
+                                                <p className="text-tinta font-mono text-xs">{lat!.toFixed(6)}, {lng!.toFixed(6)}</p>
                                             </div>
-                                            <div className="bg-zinc-800 rounded-lg p-3">
-                                                <p className="text-zinc-500 text-xs">Última Atualização</p>
-                                                <p className="text-green-400 font-medium">
+                                            <div className="bg-z-apoio rounded-lg p-3">
+                                                <p className="text-z-apagado text-xs">Última Atualização</p>
+                                                <p className="text-sinal-green-400 font-medium">
                                                     {loc?.updatedAt ? locationTrackingService.formatTimeAgo(loc.updatedAt) : 'Dados cadastrais'}
                                                 </p>
                                             </div>
@@ -814,8 +814,8 @@ export const GeolocationPage: React.FC = () => {
 
                                 {/* Botões de Navegação */}
                                 {hasCoords && (
-                                    <div className="border-t border-zinc-800 pt-4">
-                                        <p className="text-zinc-400 text-sm mb-3 flex items-center gap-2">
+                                    <div className="border-t border-z-divisoria pt-4">
+                                        <p className="text-z-secundario text-sm mb-3 flex items-center gap-2">
                                             <Navigation2 size={14} /> Ir até o cliente:
                                         </p>
                                         <div className="grid grid-cols-3 gap-3">
@@ -828,17 +828,17 @@ export const GeolocationPage: React.FC = () => {
                                             </button>
                                             <button
                                                 onClick={() => openInWaze(lat!, lng!)}
-                                                className="flex flex-col items-center gap-2 p-4 bg-cyan-600 hover:bg-cyan-700 rounded-xl transition-colors"
+                                                className="flex flex-col items-center gap-2 p-4 bg-sinal-cyan-600 hover:bg-cyan-700 rounded-xl transition-colors"
                                             >
                                                 <span className="text-2xl">🚗</span>
                                                 <span className="text-white text-sm font-medium">Waze</span>
                                             </button>
                                             <button
                                                 onClick={() => openInAppleMaps(lat!, lng!, selectedCustomer.name)}
-                                                className="flex flex-col items-center gap-2 p-4 bg-zinc-700 hover:bg-zinc-600 rounded-xl transition-colors"
+                                                className="flex flex-col items-center gap-2 p-4 bg-z-trilho hover:bg-z-trilho-forte rounded-xl transition-colors"
                                             >
                                                 <span className="text-2xl">🗺️</span>
-                                                <span className="text-white text-sm font-medium">Apple Maps</span>
+                                                <span className="text-tinta text-sm font-medium">Apple Maps</span>
                                             </button>
                                         </div>
                                     </div>

@@ -44,12 +44,12 @@ type InvestorRow = {
 };
 
 const statusStyles: Record<InvestorStatus, string> = {
-  PENDING: 'bg-yellow-500/20 text-yellow-300 border-yellow-600/40',
-  APPROVED: 'bg-blue-500/20 text-blue-300 border-blue-600/40',
-  ACTIVE: 'bg-cyan-500/20 text-cyan-300 border-cyan-600/40',
-  COMPLETED: 'bg-green-500/20 text-green-300 border-green-600/40',
-  REJECTED: 'bg-red-500/20 text-red-300 border-red-600/40',
-  CANCELLED: 'bg-zinc-700/40 text-zinc-300 border-zinc-600/40',
+  PENDING: 'bg-yellow-500/20 text-sinal-yellow-300 border-yellow-600/40',
+  APPROVED: 'bg-blue-500/20 text-sinal-blue-300 border-blue-600/40',
+  ACTIVE: 'bg-cyan-500/20 text-sinal-cyan-300 border-cyan-600/40',
+  COMPLETED: 'bg-green-500/20 text-sinal-green-300 border-green-600/40',
+  REJECTED: 'bg-red-500/20 text-sinal-red-300 border-red-600/40',
+  CANCELLED: 'bg-z-trilho/40 text-z-tinta-300 border-z-borda-forte/40',
 };
 
 const statusLabel: Record<InvestorStatus, string> = {
@@ -220,53 +220,53 @@ export const Investors: React.FC = () => {
   const selectedWhatsApp = selected ? digitsOnly(selected.phone) : "";
 
   return (
-    <div data-ui="module" className="p-4 md:p-8 bg-black min-h-screen text-white">
+    <div data-ui="module" className="p-4 md:p-8 bg-base-fundo min-h-screen text-tinta">
       <div data-ui="page-heading" className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-6">
         <div>
-          <h1 className="text-3xl font-bold text-cyan-400">Solicitações de Investidores</h1>
-          <p className="text-zinc-400 text-sm mt-1">Página administrativa completa para análise, aprovação e acompanhamento do pipeline de captação.</p>
+          <h1 className="text-3xl font-bold text-sinal-cyan-400">Solicitações de Investidores</h1>
+          <p className="text-z-secundario text-sm mt-1">Página administrativa completa para análise, aprovação e acompanhamento do pipeline de captação.</p>
         </div>
         <Button variant="secondary" onClick={loadData} className="w-full md:w-auto">Atualizar Lista</Button>
       </div>
 
       <div data-tb-tour="admin.investidores.totais" data-ui="totals" className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4 mb-5">
-        <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-4">
-          <p className="text-zinc-400 text-xs">Total de solicitações</p>
+        <div className="bg-z-cartao border border-z-divisoria rounded-2xl p-4">
+          <p className="text-z-secundario text-xs">Total de solicitações</p>
           <p className="text-2xl font-bold mt-1">{items.length}</p>
-          <p className="text-xs text-zinc-500 mt-1">{statusTotals.PENDING} pendentes para análise</p>
+          <p className="text-xs text-z-apagado mt-1">{statusTotals.PENDING} pendentes para análise</p>
         </div>
-        <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-4">
-          <p className="text-zinc-400 text-xs">Volume captado (pipeline)</p>
-          <p className="text-2xl font-bold text-[#D4AF37] mt-1">{formatCurrency(metrics.totalVolume)}</p>
-          <p className="text-xs text-zinc-500 mt-1">Inclui todas as fases</p>
+        <div className="bg-z-cartao border border-z-divisoria rounded-2xl p-4">
+          <p className="text-z-secundario text-xs">Volume captado (pipeline)</p>
+          <p className="text-2xl font-bold text-acento-ouro mt-1">{formatCurrency(metrics.totalVolume)}</p>
+          <p className="text-xs text-z-apagado mt-1">Inclui todas as fases</p>
         </div>
-        <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-4">
-          <p className="text-zinc-400 text-xs">Volume aprovado</p>
-          <p className="text-2xl font-bold text-cyan-300 mt-1">{formatCurrency(metrics.approvedVolume)}</p>
-          <p className="text-xs text-zinc-500 mt-1">Aprovado + Ativo + Concluído</p>
+        <div className="bg-z-cartao border border-z-divisoria rounded-2xl p-4">
+          <p className="text-z-secundario text-xs">Volume aprovado</p>
+          <p className="text-2xl font-bold text-sinal-cyan-300 mt-1">{formatCurrency(metrics.approvedVolume)}</p>
+          <p className="text-xs text-z-apagado mt-1">Aprovado + Ativo + Concluído</p>
         </div>
-        <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-4">
-          <p className="text-zinc-400 text-xs">Taxa de conversão</p>
-          <p className="text-2xl font-bold text-green-300 mt-1">{metrics.conversionRate.toFixed(1)}%</p>
-          <p className="text-xs text-zinc-500 mt-1">Rejeitados: {statusTotals.REJECTED}</p>
+        <div className="bg-z-cartao border border-z-divisoria rounded-2xl p-4">
+          <p className="text-z-secundario text-xs">Taxa de conversão</p>
+          <p className="text-2xl font-bold text-sinal-green-300 mt-1">{metrics.conversionRate.toFixed(1)}%</p>
+          <p className="text-xs text-z-apagado mt-1">Rejeitados: {statusTotals.REJECTED}</p>
         </div>
       </div>
 
-      <div data-tb-tour="admin.investidores.filtros" className="bg-zinc-900 border border-zinc-800 rounded-2xl p-4 mb-4">
+      <div data-tb-tour="admin.investidores.filtros" className="bg-z-cartao border border-z-divisoria rounded-2xl p-4 mb-4">
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-5 gap-3">
           <div className="relative md:col-span-2">
-            <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500" />
+            <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-z-apagado" />
             <input
               value={filterText}
               onChange={(e) => setFilterText(e.target.value)}
               placeholder="Buscar por nome, CPF/CNPJ, telefone ou e-mail"
-              className="w-full bg-black border border-zinc-700 rounded-lg pl-9 pr-3 py-2.5 text-sm text-white outline-none focus:border-cyan-500"
+              className="w-full bg-base-campo border border-z-campo-700 rounded-lg pl-9 pr-3 py-2.5 text-sm text-tinta outline-none focus:border-cyan-500"
             />
           </div>
           <select
             value={filterStatus}
             onChange={(e) => setFilterStatus(e.target.value as InvestorStatus | 'ALL')}
-            className="bg-black border border-zinc-700 rounded-lg px-3 py-2.5 text-sm outline-none focus:border-cyan-500"
+            className="bg-base-campo border border-z-campo-700 rounded-lg px-3 py-2.5 text-sm outline-none focus:border-cyan-500"
           >
             <option value="ALL">Todos os status</option>
             <option value="PENDING">Pendente</option>
@@ -279,7 +279,7 @@ export const Investors: React.FC = () => {
           <select
             value={filterTier}
             onChange={(e) => setFilterTier(e.target.value as 'ALL' | 'STANDARD' | 'PREMIUM')}
-            className="bg-black border border-zinc-700 rounded-lg px-3 py-2.5 text-sm outline-none focus:border-cyan-500"
+            className="bg-base-campo border border-z-campo-700 rounded-lg px-3 py-2.5 text-sm outline-none focus:border-cyan-500"
           >
             <option value="ALL">Todas as faixas</option>
             <option value="STANDARD">STANDARD</option>
@@ -288,7 +288,7 @@ export const Investors: React.FC = () => {
           <select
             value={filterPayout}
             onChange={(e) => setFilterPayout(e.target.value as 'ALL' | 'MONTHLY' | 'ANNUAL')}
-            className="bg-black border border-zinc-700 rounded-lg px-3 py-2.5 text-sm outline-none focus:border-cyan-500"
+            className="bg-base-campo border border-z-campo-700 rounded-lg px-3 py-2.5 text-sm outline-none focus:border-cyan-500"
           >
             <option value="ALL">Todos os modelos</option>
             <option value="MONTHLY">Rendimento mensal</option>
@@ -299,24 +299,24 @@ export const Investors: React.FC = () => {
           <select
             value={sortBy}
             onChange={(e) => setSortBy(e.target.value as 'NEWEST' | 'OLDEST' | 'AMOUNT_DESC' | 'AMOUNT_ASC')}
-            className="bg-black border border-zinc-700 rounded-lg px-3 py-2.5 text-sm outline-none focus:border-cyan-500"
+            className="bg-base-campo border border-z-campo-700 rounded-lg px-3 py-2.5 text-sm outline-none focus:border-cyan-500"
           >
             <option value="NEWEST">Mais recentes</option>
             <option value="OLDEST">Mais antigas</option>
             <option value="AMOUNT_DESC">Maior valor</option>
             <option value="AMOUNT_ASC">Menor valor</option>
           </select>
-          <div className="text-xs text-zinc-400 flex items-center justify-end gap-2">
+          <div className="text-xs text-z-secundario flex items-center justify-end gap-2">
             <TrendingUp size={14} />
             {filtered.length} resultado(s) filtrado(s)
           </div>
         </div>
       </div>
 
-      <div data-tb-tour="admin.investidores.lista" className="bg-zinc-900 border border-zinc-800 rounded-2xl overflow-hidden">
+      <div data-tb-tour="admin.investidores.lista" className="bg-z-cartao border border-z-divisoria rounded-2xl overflow-hidden">
         <div data-ui="table" aria-label="Tabela com rolagem horizontal" className="overflow-x-auto">
           <table className="w-full min-w-[1200px]">
-            <thead className="bg-zinc-950 text-zinc-400 text-sm">
+            <thead className="bg-z-poco-suave text-z-secundario text-sm">
               <tr>
                 <th className="p-4 text-left">Investidor</th>
                 <th className="p-4 text-left">Contato</th>
@@ -329,36 +329,36 @@ export const Investors: React.FC = () => {
             <tbody>
               {loading ? (
                 <tr>
-                  <td className="p-6 text-zinc-400" colSpan={6}>Carregando investidores...</td>
+                  <td className="p-6 text-z-secundario" colSpan={6}>Carregando investidores...</td>
                 </tr>
               ) : filtered.length === 0 ? (
                 <tr>
-                  <td className="p-6 text-zinc-400" colSpan={6}>Nenhuma solicitação encontrada com os filtros atuais.</td>
+                  <td className="p-6 text-z-secundario" colSpan={6}>Nenhuma solicitação encontrada com os filtros atuais.</td>
                 </tr>
               ) : (
                 filtered.map((item) => (
-                  <tr key={item.id} className="border-t border-zinc-800 hover:bg-zinc-800/20">
+                  <tr key={item.id} className="border-t border-z-divisoria hover:bg-z-apoio/20">
                     <td className="p-4">
                       <div className="font-semibold">{item.fullName}</div>
-                      <div className="text-xs text-zinc-400">{item.cpfCnpj}</div>
-                      <div className="text-xs text-zinc-500">ID: {item.id.slice(0, 8)}...</div>
+                      <div className="text-xs text-z-secundario">{item.cpfCnpj}</div>
+                      <div className="text-xs text-z-apagado">ID: {item.id.slice(0, 8)}...</div>
                     </td>
                     <td className="p-4">
                       <div className="text-sm">{item.email}</div>
-                      <div className="text-xs text-zinc-400">{item.phone}</div>
+                      <div className="text-xs text-z-secundario">{item.phone}</div>
                     </td>
                     <td className="p-4">
-                      <div className="font-bold text-[#D4AF37]">{formatCurrency(item.investmentAmount)}</div>
-                      <div className="text-xs text-zinc-400">Faixa: {item.investmentTier}</div>
-                      <div className="text-xs text-cyan-300">{item.payoutMode === 'MONTHLY' ? 'Mensal' : 'Anual'} - {item.monthlyRate}% a.m.</div>
+                      <div className="font-bold text-acento-ouro">{formatCurrency(item.investmentAmount)}</div>
+                      <div className="text-xs text-z-secundario">Faixa: {item.investmentTier}</div>
+                      <div className="text-xs text-sinal-cyan-300">{item.payoutMode === 'MONTHLY' ? 'Mensal' : 'Anual'} - {item.monthlyRate}% a.m.</div>
                     </td>
                     <td className="p-4">
                       <span className={`px-2 py-1 rounded-md border text-xs font-bold ${statusStyles[item.status]}`}>
                         {statusLabel[item.status]}
                       </span>
-                      <div className="text-xs text-zinc-500 mt-1">Atualizado: {formatDate(item.updatedAt)}</div>
+                      <div className="text-xs text-z-apagado mt-1">Atualizado: {formatDate(item.updatedAt)}</div>
                     </td>
-                    <td className="p-4 text-sm text-zinc-300">{formatDate(item.createdAt)}</td>
+                    <td className="p-4 text-sm text-z-tinta-300">{formatDate(item.createdAt)}</td>
                     <td className="p-4">
                       <Button size="sm" variant="outline" onClick={() => setSelected(item)}>Gerenciar</Button>
                     </td>
@@ -372,31 +372,31 @@ export const Investors: React.FC = () => {
 
       {selected && (
         <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm p-4 flex items-center justify-center">
-          <div className="w-full max-w-5xl bg-zinc-950 border border-zinc-800 rounded-2xl p-5 max-h-[90vh] overflow-auto">
+          <div className="w-full max-w-5xl bg-z-poco-suave border border-z-divisoria rounded-2xl p-5 max-h-[90vh] overflow-auto">
             <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3 mb-4">
               <div>
-                <h2 className="text-xl font-bold text-cyan-400">Gestão de Investidor</h2>
-                <p className="text-xs text-zinc-500">Protocolo: {selected.id}</p>
+                <h2 className="text-xl font-bold text-sinal-cyan-400">Gestão de Investidor</h2>
+                <p className="text-xs text-z-apagado">Protocolo: {selected.id}</p>
               </div>
               <div className="flex items-center gap-2">
                 <span className={`px-2 py-1 rounded-md border text-xs font-bold ${statusStyles[selected.status]}`}>
                   {statusLabel[selected.status]}
                 </span>
-                <button onClick={() => setSelected(null)} className="text-zinc-400 hover:text-white">Fechar</button>
+                <button onClick={() => setSelected(null)} className="text-z-secundario hover:text-tinta">Fechar</button>
               </div>
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-5 text-sm">
-              <div className="bg-zinc-900 border border-zinc-800 rounded-lg p-3">
-                <p className="text-zinc-400 text-xs mb-1">Dados pessoais</p>
+              <div className="bg-z-cartao border border-z-divisoria rounded-lg p-3">
+                <p className="text-z-secundario text-xs mb-1">Dados pessoais</p>
                 <p className="font-semibold text-base">{selected.fullName}</p>
-                <p className="text-zinc-400">Nascimento: {formatDate(selected.birthDate)}</p>
+                <p className="text-z-secundario">Nascimento: {formatDate(selected.birthDate)}</p>
               </div>
-              <div className="bg-zinc-900 border border-zinc-800 rounded-lg p-3">
-                <p className="text-zinc-400 text-xs mb-1">Contato</p>
-                <p className="text-zinc-200 flex items-center gap-2"><Mail size={14} /> {selected.email}</p>
-                <p className="text-zinc-200 flex items-center gap-2 mt-1"><Phone size={14} /> {selected.phone}</p>
-                <p className="text-zinc-400 text-xs mt-2">
+              <div className="bg-z-cartao border border-z-divisoria rounded-lg p-3">
+                <p className="text-z-secundario text-xs mb-1">Contato</p>
+                <p className="text-z-tinta-200 flex items-center gap-2"><Mail size={14} /> {selected.email}</p>
+                <p className="text-z-tinta-200 flex items-center gap-2 mt-1"><Phone size={14} /> {selected.phone}</p>
+                <p className="text-z-secundario text-xs mt-2">
                   Melhor horário: {
                     selected.preferredContactTime === 'manha' ? 'Manhã (08h - 12h)' :
                     selected.preferredContactTime === 'tarde' ? 'Tarde (12h - 18h)' :
@@ -406,10 +406,10 @@ export const Investors: React.FC = () => {
                   }
                 </p>
                 <div className="mt-3 flex gap-2">
-                  <a href={selectedWhatsApp ? `https://wa.me/55${selectedWhatsApp}` : '#'} target="_blank" rel="noreferrer" className={`text-xs px-2 py-1 rounded border ${selectedWhatsApp ? 'border-green-500/50 text-green-300 hover:bg-green-900/20' : 'border-zinc-700 text-zinc-500 pointer-events-none'}`}>
+                  <a href={selectedWhatsApp ? `https://wa.me/55${selectedWhatsApp}` : '#'} target="_blank" rel="noreferrer" className={`text-xs px-2 py-1 rounded border ${selectedWhatsApp ? 'border-green-500/50 text-sinal-green-300 hover:bg-sinal-green-900/20' : 'border-z-borda text-z-apagado pointer-events-none'}`}>
                     WhatsApp
                   </a>
-                  <a href={selected.email && selected.email !== '-' ? `mailto:${selected.email}` : '#'} className={`text-xs px-2 py-1 rounded border ${selected.email && selected.email !== '-' ? 'border-cyan-500/50 text-cyan-300 hover:bg-cyan-900/20' : 'border-zinc-700 text-zinc-500 pointer-events-none'}`}>
+                  <a href={selected.email && selected.email !== '-' ? `mailto:${selected.email}` : '#'} className={`text-xs px-2 py-1 rounded border ${selected.email && selected.email !== '-' ? 'border-cyan-500/50 text-sinal-cyan-300 hover:bg-sinal-cyan-900/20' : 'border-z-borda text-z-apagado pointer-events-none'}`}>
                     Email
                   </a>
                 </div>
@@ -417,24 +417,24 @@ export const Investors: React.FC = () => {
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-5 text-sm">
-              <div className="bg-zinc-900 border border-zinc-800 rounded-lg p-3">
-                <p className="text-zinc-400 text-xs mb-1">Dados do investimento</p>
-                <p className="font-bold text-[#D4AF37]">{formatCurrency(selected.investmentAmount)}</p>
-                <p className="text-zinc-400">Faixa: {selected.investmentTier}</p>
-                <p className="text-zinc-400">Remuneração: {selected.monthlyRate}% ao mês</p>
-                <p className="text-zinc-400">Modalidade: {selected.payoutMode === 'MONTHLY' ? 'Mensal' : 'Anual acumulado'}</p>
+              <div className="bg-z-cartao border border-z-divisoria rounded-lg p-3">
+                <p className="text-z-secundario text-xs mb-1">Dados do investimento</p>
+                <p className="font-bold text-acento-ouro">{formatCurrency(selected.investmentAmount)}</p>
+                <p className="text-z-secundario">Faixa: {selected.investmentTier}</p>
+                <p className="text-z-secundario">Remuneração: {selected.monthlyRate}% ao mês</p>
+                <p className="text-z-secundario">Modalidade: {selected.payoutMode === 'MONTHLY' ? 'Mensal' : 'Anual acumulado'}</p>
               </div>
-              <div className="bg-zinc-900 border border-zinc-800 rounded-lg p-3">
-                <p className="text-zinc-400 text-xs mb-1">Dados bancários</p>
-                <p className="text-zinc-200">Banco: {selected.bankName}</p>
-                <p className="text-zinc-400">Chave PIX: {selected.pixKey}</p>
-                <p className="text-zinc-400">Tipo da chave: {selected.pixKeyType}</p>
-                <p className="text-zinc-400">Titular: {selected.accountHolderName}</p>
+              <div className="bg-z-cartao border border-z-divisoria rounded-lg p-3">
+                <p className="text-z-secundario text-xs mb-1">Dados bancários</p>
+                <p className="text-z-tinta-200">Banco: {selected.bankName}</p>
+                <p className="text-z-secundario">Chave PIX: {selected.pixKey}</p>
+                <p className="text-z-secundario">Tipo da chave: {selected.pixKeyType}</p>
+                <p className="text-z-secundario">Titular: {selected.accountHolderName}</p>
               </div>
             </div>
 
-            <div className="bg-zinc-900 border border-zinc-800 rounded-lg p-3 mb-5 text-sm">
-              <p className="text-zinc-400 text-xs mb-2">Documentação enviada</p>
+            <div className="bg-z-cartao border border-z-divisoria rounded-lg p-3 mb-5 text-sm">
+              <p className="text-z-secundario text-xs mb-2">Documentação enviada</p>
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2">
                 {[
                   { label: 'Documento frente', url: selected.idCardUrl },
@@ -445,7 +445,7 @@ export const Investors: React.FC = () => {
                 ].map((doc) => {
                   const href = normalizeUrl(doc.url);
                   return (
-                    <a key={doc.label} href={href || '#'} target="_blank" rel="noreferrer" className={`border rounded-lg p-2 flex items-center justify-between gap-2 ${href ? 'border-cyan-500/40 text-cyan-300 hover:bg-cyan-900/10' : 'border-zinc-700 text-zinc-500 pointer-events-none'}`}>
+                    <a key={doc.label} href={href || '#'} target="_blank" rel="noreferrer" className={`border rounded-lg p-2 flex items-center justify-between gap-2 ${href ? 'border-cyan-500/40 text-sinal-cyan-300 hover:bg-sinal-cyan-900/10' : 'border-z-borda text-z-apagado pointer-events-none'}`}>
                       <span className="text-xs">{doc.label}</span>
                       <ExternalLink size={12} />
                     </a>
@@ -455,29 +455,29 @@ export const Investors: React.FC = () => {
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-4 text-sm">
-              <div className="bg-zinc-900 border border-zinc-800 rounded-lg p-3">
-                <p className="text-zinc-400 text-xs mb-1">Condições e aceite</p>
-                <p className="text-zinc-300">Prazo: {selected.contractMonths} meses</p>
-                <p className="text-zinc-300">Renovação automática: {selected.autoRenew ? 'Sim' : 'Não'}</p>
-                <p className="text-zinc-300">Aviso para retirada: {selected.withdrawalNoticeMonths} meses</p>
-                <p className="text-zinc-300">Aceite legal: {selected.termsAccepted ? 'Confirmado' : 'Não confirmado'}</p>
+              <div className="bg-z-cartao border border-z-divisoria rounded-lg p-3">
+                <p className="text-z-secundario text-xs mb-1">Condições e aceite</p>
+                <p className="text-z-tinta-300">Prazo: {selected.contractMonths} meses</p>
+                <p className="text-z-tinta-300">Renovação automática: {selected.autoRenew ? 'Sim' : 'Não'}</p>
+                <p className="text-z-tinta-300">Aviso para retirada: {selected.withdrawalNoticeMonths} meses</p>
+                <p className="text-z-tinta-300">Aceite legal: {selected.termsAccepted ? 'Confirmado' : 'Não confirmado'}</p>
               </div>
-              <div className="bg-zinc-900 border border-zinc-800 rounded-lg p-3">
-                <p className="text-zinc-400 text-xs mb-1">Linha do tempo</p>
-                <p className="text-zinc-300">Cadastro: {formatDateTime(selected.createdAt)}</p>
-                <p className="text-zinc-300">Aprovado em: {formatDateTime(selected.approvedAt)}</p>
-                <p className="text-zinc-300">Última atualização: {formatDateTime(selected.updatedAt)}</p>
-                <p className="text-zinc-300">Aceite dos termos: {formatDateTime(selected.termsAcceptedAt)}</p>
+              <div className="bg-z-cartao border border-z-divisoria rounded-lg p-3">
+                <p className="text-z-secundario text-xs mb-1">Linha do tempo</p>
+                <p className="text-z-tinta-300">Cadastro: {formatDateTime(selected.createdAt)}</p>
+                <p className="text-z-tinta-300">Aprovado em: {formatDateTime(selected.approvedAt)}</p>
+                <p className="text-z-tinta-300">Última atualização: {formatDateTime(selected.updatedAt)}</p>
+                <p className="text-z-tinta-300">Aceite dos termos: {formatDateTime(selected.termsAcceptedAt)}</p>
               </div>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mb-4">
               <div>
-                <label className="block text-xs text-zinc-400 mb-1">Novo status</label>
+                <label className="block text-xs text-z-secundario mb-1">Novo status</label>
                 <select
                   value={nextStatus}
                   onChange={(e) => setNextStatus(e.target.value as InvestorStatus)}
-                  className="w-full bg-black border border-zinc-700 rounded-lg px-3 py-2.5 text-sm outline-none focus:border-cyan-500"
+                  className="w-full bg-base-campo border border-z-campo-700 rounded-lg px-3 py-2.5 text-sm outline-none focus:border-cyan-500"
                 >
                   <option value="PENDING">Pendente</option>
                   <option value="APPROVED">Aprovado</option>
@@ -495,13 +495,13 @@ export const Investors: React.FC = () => {
             </div>
 
             <div className="mb-5">
-              <label className="block text-xs text-zinc-400 mb-1">Observações internas</label>
+              <label className="block text-xs text-z-secundario mb-1">Observações internas</label>
               <textarea
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 rows={4}
                 placeholder="Ex: aprovado mediante validação final de contrato e KYC"
-                className="w-full bg-black border border-zinc-700 rounded-lg px-3 py-2.5 text-sm outline-none focus:border-cyan-500"
+                className="w-full bg-base-campo border border-z-campo-700 rounded-lg px-3 py-2.5 text-sm outline-none focus:border-cyan-500"
               />
             </div>
 

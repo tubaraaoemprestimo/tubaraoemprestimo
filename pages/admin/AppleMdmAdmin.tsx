@@ -26,32 +26,32 @@ const StatusPanel: React.FC<{ status: MdmStatus }> = ({ status: s }) => {
     return (
         <section data-tb-tour="admin.mdm.situacao" className={`${cardCls} grid sm:grid-cols-2 lg:grid-cols-4 gap-4`} aria-label="Status do MDM">
             <div>
-                <p className="text-xs text-zinc-400 mb-1">Adaptador</p>
+                <p className="text-xs text-z-secundario mb-1">Adaptador</p>
                 {s.adapter === 'mock'
                     ? <Badge status="pending">Simulado (mock) — nenhum aparelho real é afetado</Badge>
                     : <Badge status="active">NanoHUB (real)</Badge>}
-                {!s.enabled && <p className="text-xs text-red-300 mt-1">MDM desligado (APPLE_MDM_ENABLED).</p>}
+                {!s.enabled && <p className="text-xs text-sinal-red-300 mt-1">MDM desligado (APPLE_MDM_ENABLED).</p>}
             </div>
             <div>
-                <p className="text-xs text-zinc-400 mb-1">Comandos reais</p>
+                <p className="text-xs text-z-secundario mb-1">Comandos reais</p>
                 <Badge status={s.realCommandsEnabled ? 'failed' : 'zinc'}>{s.realCommandsEnabled ? 'Habilitados' : 'Desabilitados'}</Badge>
-                {s.labMode && <p className="flex items-center gap-1 text-xs text-yellow-300 mt-1"><FlaskConical size={12} aria-hidden="true" /> Modo laboratório</p>}
+                {s.labMode && <p className="flex items-center gap-1 text-xs text-sinal-yellow-300 mt-1"><FlaskConical size={12} aria-hidden="true" /> Modo laboratório</p>}
             </div>
             <div>
-                <p className="flex items-center gap-1 text-xs text-zinc-400 mb-1"><Server size={12} aria-hidden="true" /> Servidor</p>
+                <p className="flex items-center gap-1 text-xs text-z-secundario mb-1"><Server size={12} aria-hidden="true" /> Servidor</p>
                 <Badge status={s.server.reachable ? 'active' : 'failed'}>{s.server.reachable ? 'Acessível' : 'Inacessível'}</Badge>
-                {s.server.version && <p className="text-xs text-zinc-500 mt-1">Versão {s.server.version}</p>}
-                {s.server.error && <p className="text-xs text-red-300 mt-1">{s.server.error}</p>}
+                {s.server.version && <p className="text-xs text-z-apagado mt-1">Versão {s.server.version}</p>}
+                {s.server.error && <p className="text-xs text-sinal-red-300 mt-1">{s.server.error}</p>}
             </div>
             <div>
-                <p className="flex items-center gap-1 text-xs text-zinc-400 mb-1"><KeyRound size={12} aria-hidden="true" /> Certificado push (APNs)</p>
+                <p className="flex items-center gap-1 text-xs text-z-secundario mb-1"><KeyRound size={12} aria-hidden="true" /> Certificado push (APNs)</p>
                 {s.pushCert ? (
                     <>
                         <Badge status={certDays! <= 0 ? 'failed' : certDays! <= 30 ? 'pending' : 'active'}>
                             {certDays! <= 0 ? 'Expirado' : `Válido até ${formatDate(s.pushCert.notAfter)}`}
                         </Badge>
-                        {certDays! > 0 && certDays! <= 30 && <p className="text-xs text-yellow-300 mt-1">Renovar em {certDays} dia(s).</p>}
-                        <p className="text-xs text-zinc-500 mt-1 break-all">{s.pushCert.topic}</p>
+                        {certDays! > 0 && certDays! <= 30 && <p className="text-xs text-sinal-yellow-300 mt-1">Renovar em {certDays} dia(s).</p>}
+                        <p className="text-xs text-z-apagado mt-1 break-all">{s.pushCert.topic}</p>
                     </>
                 ) : <Badge status="zinc">Não configurado</Badge>}
             </div>
@@ -77,19 +77,19 @@ const EnrollPanel: React.FC = () => {
                 <Button size="sm" variant="secondary" isLoading={busy === 'el'} onClick={() => get('el', 'enrollment', true)}><Download size={14} aria-hidden="true" /> Inscrição travada (Configurator)</Button>
                 <Button size="sm" variant="secondary" isLoading={busy === 'r'} onClick={() => get('r', 'restrictions')}><Download size={14} aria-hidden="true" /> Restrições (Configurator)</Button>
             </div>
-            <ol className="list-decimal pl-5 text-sm text-zinc-400 space-y-1">
+            <ol className="list-decimal pl-5 text-sm text-z-secundario space-y-1">
                 <li>Sem Mac: envie o <b>perfil de inscrição</b> ao iPhone (AirDrop ou e-mail) e instale em Ajustes → Perfil baixado. O funcionário consegue remover; se remover, você recebe alerta.</li>
                 <li>Com Mac (Apple Configurator): Preparar → Supervisionar (apaga o aparelho). Depois adicione os perfis <b>Inscrição travada</b> e <b>Restrições</b>. Em aparelho supervisionado o funcionário não remove e não sai do iCloud.</li>
                 <li>Sempre: iCloud da empresa com Buscar iPhone ligado; o funcionário não sabe a senha.</li>
             </ol>
-            <p className="text-xs text-zinc-500">O arquivo de inscrição contém um segredo: não publique nem envie para grupos.</p>
+            <p className="text-xs text-z-apagado">O arquivo de inscrição contém um segredo: não publique nem envie para grupos.</p>
         </section>
     );
 };
 
 const LocationRow: React.FC<{ loc: NonNullable<MdmDevice['lastLocation']> }> = ({ loc }) => (
     <a href={`https://www.google.com/maps?q=${loc.lat},${loc.lng}`} target="_blank" rel="noopener noreferrer"
-        className="inline-flex items-center gap-1 text-sm text-[#D4AF37] underline">
+        className="inline-flex items-center gap-1 text-sm text-acento-ouro underline">
         <MapPin size={14} aria-hidden="true" /> {loc.lat.toFixed(5)}, {loc.lng.toFixed(5)}{loc.accuracy ? ` (±${Math.round(loc.accuracy)} m)` : ''} · {formatDateTime(loc.at)}
     </a>
 );
@@ -149,16 +149,16 @@ const DeviceDetail: React.FC<{ id: string; status: MdmStatus; onClose: () => voi
         <section className={`${cardCls} space-y-5`} aria-label="Detalhe do dispositivo">
             <div className="flex justify-between items-start">
                 <div>
-                    <p className="text-white font-semibold">{device.deviceName || device.model || 'iPhone'}</p>
-                    <p className="font-mono text-sm text-zinc-300">{device.serialMasked}</p>
-                    <p className="text-xs text-zinc-500">Registro {device.enrollmentId || '—'}</p>
+                    <p className="text-tinta font-semibold">{device.deviceName || device.model || 'iPhone'}</p>
+                    <p className="font-mono text-sm text-z-tinta-300">{device.serialMasked}</p>
+                    <p className="text-xs text-z-apagado">Registro {device.enrollmentId || '—'}</p>
                 </div>
-                <button type="button" onClick={onClose} aria-label="Fechar detalhe" className="text-zinc-400 hover:text-white"><X size={20} /></button>
+                <button type="button" onClick={onClose} aria-label="Fechar detalhe" className="text-z-secundario hover:text-tinta"><X size={20} /></button>
             </div>
             {device.unenrolledAt && (
-                <p role="alert" className="flex items-center gap-2 text-sm text-red-300"><AlertTriangle size={16} aria-hidden="true" /> Perfil MDM removido em {formatDateTime(device.unenrolledAt)}. Use o Buscar iPhone (icloud.com/find) e reinscreva.</p>
+                <p role="alert" className="flex items-center gap-2 text-sm text-sinal-red-300"><AlertTriangle size={16} aria-hidden="true" /> Perfil MDM removido em {formatDateTime(device.unenrolledAt)}. Use o Buscar iPhone (icloud.com/find) e reinscreva.</p>
             )}
-            {device.lostMode && <p role="status" className="text-sm font-semibold text-yellow-300">Modo Perdido ATIVO</p>}
+            {device.lostMode && <p role="status" className="text-sm font-semibold text-sinal-yellow-300">Modo Perdido ATIVO</p>}
             {device.lastLocation && <LocationRow loc={device.lastLocation} />}
             <div className="grid sm:grid-cols-2 gap-x-6">
                 <Row label="Propriedade" value={device.corporate ? 'Corporativo (funcionário)' : OWNERSHIP[device.ownership] || device.ownership} />
@@ -192,16 +192,16 @@ const DeviceDetail: React.FC<{ id: string; status: MdmStatus; onClose: () => voi
             </div>
 
             <div>
-                <h3 className="text-sm font-semibold text-zinc-300 mb-2">Capacidades</h3>
+                <h3 className="text-sm font-semibold text-z-tinta-300 mb-2">Capacidades</h3>
                 <ul className="flex flex-wrap gap-2">{caps.map(c => (
                     <li key={c.requestType} title={c.reason}><Badge status={c.allowed ? 'active' : 'zinc'}>{c.requestType}{!c.allowed && c.reason ? ` — ${c.reason}` : ''}</Badge></li>
                 ))}</ul>
             </div>
 
-            <form onSubmit={send} className="space-y-3 pt-3 border-t border-zinc-800">
-                <h3 className="text-sm font-semibold text-zinc-300">Enviar comando</h3>
-                {!orgOwned && <p role="alert" className="text-sm text-yellow-300">Comandos só podem ser enviados para aparelhos da empresa (ORG_OWNED).</p>}
-                {status.adapter === 'mock' && <p className="text-xs text-zinc-400">Adaptador simulado: o comando não chega a nenhum aparelho real.</p>}
+            <form onSubmit={send} className="space-y-3 pt-3 border-t border-z-divisoria">
+                <h3 className="text-sm font-semibold text-z-tinta-300">Enviar comando</h3>
+                {!orgOwned && <p role="alert" className="text-sm text-sinal-yellow-300">Comandos só podem ser enviados para aparelhos da empresa (ORG_OWNED).</p>}
+                {status.adapter === 'mock' && <p className="text-xs text-z-secundario">Adaptador simulado: o comando não chega a nenhum aparelho real.</p>}
                 <Field id="cmd-type" label="Comando">
                     <select id="cmd-type" className={inputCls} disabled={!orgOwned} value={requestType} onChange={e => { setRequestType(e.target.value); setAck(false); }}>
                         <option value="">Selecione</option>
@@ -216,15 +216,15 @@ const DeviceDetail: React.FC<{ id: string; status: MdmStatus; onClose: () => voi
                         <Field id="lost-phone" label="Telefone para contato (opcional)">
                             <input id="lost-phone" type="tel" maxLength={30} className={inputCls} value={lostPhone} onChange={e => setLostPhone(e.target.value)} />
                         </Field>
-                        <p className="text-xs text-zinc-400">Depois de ativado, envie "DeviceLocation" para obter a localização.</p>
+                        <p className="text-xs text-z-secundario">Depois de ativado, envie "DeviceLocation" para obter a localização.</p>
                     </>
                 )}
                 <Field id="cmd-purpose" label="Propósito (obrigatório)" error={purposeError} hint="Ex.: aparelho de estoque extraviado durante transporte.">
                     <textarea id="cmd-purpose" rows={2} className={inputCls} disabled={!orgOwned} value={purpose} aria-invalid={!!purposeError} onChange={e => setPurpose(e.target.value)} />
                 </Field>
                 {sensitive && (
-                    <label className="flex items-start gap-2 text-sm text-yellow-200">
-                        <input type="checkbox" className="mt-1 accent-[#D4AF37]" checked={ack} onChange={e => setAck(e.target.checked)} />
+                    <label className="flex items-start gap-2 text-sm text-sinal-yellow-200">
+                        <input type="checkbox" className="mt-1 accent-acento" checked={ack} onChange={e => setAck(e.target.checked)} />
                         {device.corporate
                             ? 'Confirmo que este aparelho é da empresa e que o comando é por perda, roubo ou segurança.'
                             : 'Confirmo que este aparelho é da empresa e que o comando não tem relação com inadimplência ou cobrança.'}
@@ -233,23 +233,23 @@ const DeviceDetail: React.FC<{ id: string; status: MdmStatus; onClose: () => voi
                 <Button type="submit" size="sm" variant={sensitive ? 'danger' : 'gold'} isLoading={busy === 'cmd'} disabled={!canSend}>Enviar comando</Button>
             </form>
 
-            <div className="pt-3 border-t border-zinc-800">
-                <h3 className="text-sm font-semibold text-zinc-300 mb-2">Histórico de comandos</h3>
-                {!history.length ? <p className="text-sm text-zinc-500">Nenhum comando.</p> : (
+            <div className="pt-3 border-t border-z-divisoria">
+                <h3 className="text-sm font-semibold text-z-tinta-300 mb-2">Histórico de comandos</h3>
+                {!history.length ? <p className="text-sm text-z-apagado">Nenhum comando.</p> : (
                     <ul className="space-y-2">{history.map(c => (
-                        <li key={c.id} className="bg-zinc-900 rounded-xl p-3 text-sm space-y-1">
+                        <li key={c.id} className="bg-z-cartao rounded-xl p-3 text-sm space-y-1">
                             <div className="flex flex-wrap items-center gap-2">
-                                <span className="font-semibold text-white">{c.requestType || '—'}</span>
+                                <span className="font-semibold text-tinta">{c.requestType || '—'}</span>
                                 <Badge status={c.status}>{COMMAND_STATUS[c.status] || c.status}</Badge>
-                                <span className="text-xs text-zinc-500 ml-auto">{formatDateTime(c.createdAt)}</span>
+                                <span className="text-xs text-z-apagado ml-auto">{formatDateTime(c.createdAt)}</span>
                             </div>
-                            {c.purpose && <p className="text-zinc-400">{c.purpose}</p>}
-                            <p className="text-xs text-zinc-500">
+                            {c.purpose && <p className="text-z-secundario">{c.purpose}</p>}
+                            <p className="text-xs text-z-apagado">
                                 {c.requestedBy && <>Solicitado por {c.requestedBy}. </>}
                                 {c.approvedBy && <>Aprovado por {c.approvedBy}. </>}
                                 {c.commandUuid && <span className="font-mono">{c.commandUuid}</span>}
                             </p>
-                            {c.error && <p className="text-xs text-red-300">{c.error}</p>}
+                            {c.error && <p className="text-xs text-sinal-red-300">{c.error}</p>}
                             {c.status === 'requested' && SENSITIVE_MDM_COMMANDS.includes(c.requestType || '') && !c.approvedBy && (
                                 <Button size="sm" variant="outline" isLoading={busy === `ap-${c.id}`}
                                     onClick={() => run(`ap-${c.id}`, () => svc.mdm.approveCommand(c.id), 'Comando aprovado.')}>
@@ -283,18 +283,18 @@ export const AppleMdmAdmin: React.FC = () => {
     useEffect(() => { load(); }, [load]);
 
     return (
-        <div data-ui="module" className="p-4 md:p-8 bg-black min-h-screen text-white space-y-4">
+        <div data-ui="module" className="p-4 md:p-8 bg-base-fundo min-h-screen text-tinta space-y-4">
             <div data-ui="page-heading" className="flex flex-wrap items-center gap-3">
-                <Link to="/admin/phone-financing" aria-label="Voltar ao financiamento de celulares" className="p-2 rounded-full bg-zinc-900 text-zinc-300 hover:text-white focus-visible:ring-2 focus-visible:ring-[#D4AF37]">
+                <Link to="/admin/phone-financing" aria-label="Voltar ao financiamento de celulares" className="p-2 rounded-full bg-z-cartao text-z-tinta-300 hover:text-tinta focus-visible:ring-2 focus-visible:ring-acento-foco">
                     <ChevronLeft size={20} />
                 </Link>
-                <h1 className="flex-1 text-2xl md:text-3xl font-bold text-[#D4AF37]">Apple / MDM</h1>
+                <h1 className="flex-1 text-2xl md:text-3xl font-bold text-acento-ouro">Apple / MDM</h1>
                 <Button size="sm" variant="secondary" onClick={load}><RefreshCw size={16} aria-hidden="true" /> Recarregar</Button>
             </div>
 
-            <div role="note" className="sticky top-0 z-10 flex items-start gap-3 p-4 rounded-2xl border-2 border-red-500/60 bg-red-950/80 backdrop-blur">
-                <ShieldAlert className="text-red-400 shrink-0" aria-hidden="true" />
-                <p className="text-sm font-semibold text-red-100">Comandos de segurança apenas para aparelhos da empresa. Proibido usar por inadimplência.</p>
+            <div role="note" className="sticky top-0 z-10 flex items-start gap-3 p-4 rounded-2xl border-2 border-red-500/60 bg-sinal-red-950/80 backdrop-blur">
+                <ShieldAlert className="text-sinal-red-400 shrink-0" aria-hidden="true" />
+                <p className="text-sm font-semibold text-sinal-red-100">Comandos de segurança apenas para aparelhos da empresa. Proibido usar por inadimplência.</p>
             </div>
 
             {error ? <ErrorBox message={error} onRetry={load} /> : !status || !devices ? <Loading /> : (
@@ -304,19 +304,19 @@ export const AppleMdmAdmin: React.FC = () => {
                     <div className="grid lg:grid-cols-[2fr_3fr] gap-4">
                         <section data-tb-tour="admin.mdm.dispositivos" className={cardCls} aria-label="Dispositivos">
                             <h2 className="text-lg font-bold mb-3">Dispositivos</h2>
-                            {!devices.length ? <p className="text-sm text-zinc-500">Nenhum dispositivo registrado.</p> : (
+                            {!devices.length ? <p className="text-sm text-z-apagado">Nenhum dispositivo registrado.</p> : (
                                 <ul className="space-y-2">{devices.map(d => (
                                     <li key={d.id}>
                                         <button type="button" onClick={() => setSel(d.id)}
-                                            className={`w-full text-left p-3 rounded-xl border focus-visible:ring-2 focus-visible:ring-[#D4AF37] ${sel === d.id ? 'border-[#D4AF37]' : 'border-zinc-800 hover:border-zinc-600'}`}>
+                                            className={`w-full text-left p-3 rounded-xl border focus-visible:ring-2 focus-visible:ring-acento-foco ${sel === d.id ? 'border-acento-ouro' : 'border-z-divisoria hover:border-z-borda-forte'}`}>
                                             <div className="flex justify-between gap-2">
-                                                <span className="text-sm text-white">{d.deviceName || d.model || <span className="font-mono">{d.serialMasked}</span>}</span>
+                                                <span className="text-sm text-tinta">{d.deviceName || d.model || <span className="font-mono">{d.serialMasked}</span>}</span>
                                                 {d.unenrolledAt ? <Badge status="failed">Perfil removido</Badge>
                                                     : d.lostMode ? <Badge status="pending">Modo Perdido</Badge>
                                                     : <Badge status={d.ownership === 'ORG_OWNED' ? 'submitted' : 'zinc'}>{d.corporate ? 'Corporativo' : OWNERSHIP[d.ownership] || d.ownership}</Badge>}
                                             </div>
-                                            {d.assignedTo && <p className="text-xs text-zinc-300">{d.assignedTo}</p>}
-                                            <p className="text-xs text-zinc-400">iOS {d.osVersion || '—'} · {d.supervised ? 'supervisionado' : 'não supervisionado'} · visto {formatDateTime(d.lastSeenAt)}</p>
+                                            {d.assignedTo && <p className="text-xs text-z-tinta-300">{d.assignedTo}</p>}
+                                            <p className="text-xs text-z-secundario">iOS {d.osVersion || '—'} · {d.supervised ? 'supervisionado' : 'não supervisionado'} · visto {formatDateTime(d.lastSeenAt)}</p>
                                         </button>
                                     </li>
                                 ))}</ul>

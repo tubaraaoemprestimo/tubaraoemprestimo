@@ -51,15 +51,15 @@ export const InstallPwaButton: React.FC<{ className?: string }> = ({ className =
   return (
     <button 
       onClick={handleInstall}
-      className={`group flex items-center justify-between gap-3 bg-zinc-900/80 backdrop-blur-md border border-zinc-800 rounded-xl px-4 py-2 hover:border-[#D4AF37] hover:bg-zinc-800 transition-all shadow-lg ${className}`}
+      className={`group flex items-center justify-between gap-3 bg-z-cartao/80 backdrop-blur-md border border-z-divisoria rounded-xl px-4 py-2 hover:border-acento-ouro hover:bg-z-apoio transition-all shadow-lg ${className}`}
     >
       <div className="flex items-center gap-3">
-         <div className="bg-black p-1.5 rounded-lg border border-zinc-800 group-hover:border-[#D4AF37]/50 transition-colors">
+         <div className="bg-base-poco p-1.5 rounded-lg border border-z-divisoria group-hover:border-acento-ouro/50 transition-colors">
             <Logo size="sm" showText={false} />
          </div>
          <div className="text-left">
-            <p className="text-[10px] text-zinc-400 uppercase tracking-wider">Disponível para baixar</p>
-            <p className="text-sm font-bold text-white group-hover:text-[#D4AF37] transition-colors flex items-center gap-2">
+            <p className="text-[10px] text-z-secundario uppercase tracking-wider">Disponível para baixar</p>
+            <p className="text-sm font-bold text-tinta group-hover:text-acento-ouro transition-colors flex items-center gap-2">
                Instalar App <Download size={14} />
             </p>
          </div>

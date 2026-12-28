@@ -44,7 +44,7 @@ export function CollectionAutomationPanel() {
       trigger: 'Vence em 7 dias',
       channels: ['Email', 'WhatsApp', 'Push'],
       icon: <Calendar className="w-5 h-5" />,
-      color: 'text-blue-500'
+      color: 'text-sinal-blue-500'
     },
     {
       id: '9',
@@ -53,7 +53,7 @@ export function CollectionAutomationPanel() {
       trigger: 'Vence em 5 dias',
       channels: ['Email', 'WhatsApp', 'Push'],
       icon: <Calendar className="w-5 h-5" />,
-      color: 'text-sky-500'
+      color: 'text-sinal-sky-500'
     },
     {
       id: '2',
@@ -62,7 +62,7 @@ export function CollectionAutomationPanel() {
       trigger: 'Vence em 3 dias',
       channels: ['Email', 'WhatsApp', 'Push'],
       icon: <Clock className="w-5 h-5" />,
-      color: 'text-cyan-500'
+      color: 'text-sinal-cyan-500'
     },
     {
       id: '3',
@@ -71,7 +71,7 @@ export function CollectionAutomationPanel() {
       trigger: 'Vence hoje',
       channels: ['Email', 'WhatsApp', 'Push'],
       icon: <AlertCircle className="w-5 h-5" />,
-      color: 'text-yellow-500'
+      color: 'text-sinal-yellow-500'
     },
     {
       id: '4',
@@ -80,7 +80,7 @@ export function CollectionAutomationPanel() {
       trigger: '1 dia de atraso',
       channels: ['Email', 'WhatsApp', 'Push'],
       icon: <TrendingUp className="w-5 h-5" />,
-      color: 'text-orange-500'
+      color: 'text-sinal-orange-500'
     },
     {
       id: '5',
@@ -89,7 +89,7 @@ export function CollectionAutomationPanel() {
       trigger: '3 dias de atraso',
       channels: ['Email', 'WhatsApp', 'Push'],
       icon: <DollarSign className="w-5 h-5" />,
-      color: 'text-orange-600'
+      color: 'text-sinal-orange-600'
     },
     {
       id: '6',
@@ -98,7 +98,7 @@ export function CollectionAutomationPanel() {
       trigger: '7 dias de atraso',
       channels: ['Email', 'WhatsApp', 'Push'],
       icon: <AlertCircle className="w-5 h-5" />,
-      color: 'text-red-500'
+      color: 'text-sinal-red-500'
     },
     {
       id: '7',
@@ -107,7 +107,7 @@ export function CollectionAutomationPanel() {
       trigger: '15 dias de atraso',
       channels: ['Email', 'WhatsApp', 'Push'],
       icon: <XCircle className="w-5 h-5" />,
-      color: 'text-red-600'
+      color: 'text-sinal-red-600'
     },
     {
       id: '8',
@@ -190,14 +190,14 @@ export function CollectionAutomationPanel() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-black text-white p-6 flex items-center justify-center">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#D4AF37]"></div>
+      <div className="min-h-screen bg-base-fundo text-tinta p-6 flex items-center justify-center">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-acento"></div>
       </div>
     );
   }
 
   return (
-    <div data-ui="module" className="min-h-screen bg-black text-white p-4 md:p-6">
+    <div data-ui="module" className="min-h-screen bg-base-fundo text-tinta p-4 md:p-6">
       <div className="max-w-7xl mx-auto">
         <div className="mb-8"><CollectionRulesPanel onRegra={setRegra} /></div>
         {/* Header */}
@@ -205,17 +205,17 @@ export function CollectionAutomationPanel() {
           <div data-ui="page-heading" className="flex flex-wrap items-center justify-between gap-3 mb-4">
             <div>
               <h1 className="text-3xl font-bold flex items-center gap-3">
-                <TrendingUp className="w-8 h-8 text-[#D4AF37]" />
+                <TrendingUp className="w-8 h-8 text-acento-marca" />
                 Réguas de Cobrança Automatizadas
               </h1>
-              <p className="text-zinc-400 mt-2">
+              <p className="text-z-secundario mt-2">
                 Sistema automático de lembretes e cobranças multi-canal
               </p>
             </div>
             <button
               onClick={handleRunManually}
               disabled={running}
-              className="bg-[#D4AF37] text-black px-6 py-3 rounded-lg font-bold hover:bg-[#C4A037] transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+              className="bg-acento text-base-sobre-destaque px-6 py-3 rounded-lg font-bold hover:bg-acento-c4a037 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
             >
               {running ? (
                 <>
@@ -233,45 +233,45 @@ export function CollectionAutomationPanel() {
 
           {/* Info Cards */}
           <div data-tb-tour="admin.reguas.execucao" data-ui="totals" className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
-            <div className="bg-zinc-900 rounded-xl p-4">
+            <div className="bg-z-cartao rounded-xl p-4">
               <div className="flex items-center gap-3 mb-2">
-                <Clock className="w-5 h-5 text-[#D4AF37]" />
-                <span className="text-sm text-zinc-400">Última Execução</span>
+                <Clock className="w-5 h-5 text-acento-marca" />
+                <span className="text-sm text-z-secundario">Última Execução</span>
               </div>
               <p className="text-lg font-bold">{formatDate(lastExecution)}</p>
             </div>
 
-            <div className="bg-zinc-900 rounded-xl p-4">
+            <div className="bg-z-cartao rounded-xl p-4">
               <div className="flex items-center gap-3 mb-2">
-                <CheckCircle className="w-5 h-5 text-green-500" />
-                <span className="text-sm text-zinc-400">Total Enviado</span>
+                <CheckCircle className="w-5 h-5 text-sinal-green-500" />
+                <span className="text-sm text-z-secundario">Total Enviado</span>
               </div>
               <p className="text-lg font-bold">{stats?.totalSent || 0}</p>
             </div>
 
-            <div className="bg-zinc-900 rounded-xl p-4">
+            <div className="bg-z-cartao rounded-xl p-4">
               <div className="flex items-center gap-3 mb-2">
-                <XCircle className="w-5 h-5 text-red-500" />
-                <span className="text-sm text-zinc-400">Erros</span>
+                <XCircle className="w-5 h-5 text-sinal-red-500" />
+                <span className="text-sm text-z-secundario">Erros</span>
               </div>
               <p className="text-lg font-bold">{stats?.errors || 0}</p>
             </div>
 
-            <div className="bg-zinc-900 rounded-xl p-4">
+            <div className="bg-z-cartao rounded-xl p-4">
               <div className="flex items-center gap-3 mb-2">
-                <Calendar className="w-5 h-5 text-blue-500" />
-                <span className="text-sm text-zinc-400">Próxima Execução</span>
+                <Calendar className="w-5 h-5 text-sinal-blue-500" />
+                <span className="text-sm text-z-secundario">Próxima Execução</span>
               </div>
               <p className="text-lg font-bold">{!regra ? '—' : regra.enabled ? `Todo dia às ${regra.sendHour}h` : 'Desligada'}</p>
             </div>
           </div>
 
           {/* Alert */}
-          <div className="bg-blue-900/20 border border-blue-500/30 rounded-xl p-4 flex items-start gap-3">
-            <AlertCircle className="w-5 h-5 text-blue-400 mt-0.5" />
+          <div className="bg-sinal-blue-900/20 border border-blue-500/30 rounded-xl p-4 flex items-start gap-3">
+            <AlertCircle className="w-5 h-5 text-sinal-blue-400 mt-0.5" />
             <div>
-              <p className="font-bold text-blue-400">Execução Automática</p>
-              <p className="text-sm text-zinc-400 mt-1">
+              <p className="font-bold text-sinal-blue-400">Execução Automática</p>
+              <p className="text-sm text-z-secundario mt-1">
                 {!regra ? 'A régua roda uma vez por dia, no horário definido acima.' : regra.enabled ? `A régua roda sozinha todos os dias às ${regra.sendHour}h (horário de São Paulo).` : 'A régua automática está desligada: nenhuma mensagem sai sozinha.'}
                 Você pode executar manualmente a qualquer momento usando o botão acima.
               </p>
@@ -287,7 +287,7 @@ export function CollectionAutomationPanel() {
             return (
               <div
                 key={rule.id}
-                className="bg-zinc-900 rounded-xl p-6 hover:bg-zinc-800 transition-colors"
+                className="bg-z-cartao rounded-xl p-6 hover:bg-z-apoio transition-colors"
               >
                 <div className="flex items-start justify-between mb-4">
                   <div className="flex items-center gap-3">
@@ -296,38 +296,38 @@ export function CollectionAutomationPanel() {
                     </div>
                     <div>
                       <h3 className="font-bold text-lg">{rule.name}</h3>
-                      <p className="text-sm text-zinc-400">{rule.description}</p>
+                      <p className="text-sm text-z-secundario">{rule.description}</p>
                     </div>
                   </div>
-                  <div className="bg-black rounded-lg px-3 py-1">
-                    <span className="text-2xl font-bold text-[#D4AF37]">{statValue}</span>
+                  <div className="bg-base-poco rounded-lg px-3 py-1">
+                    <span className="text-2xl font-bold text-acento-ouro">{statValue}</span>
                   </div>
                 </div>
 
                 <div className="space-y-3">
                   <div className="flex items-center gap-2 text-sm">
-                    <Clock className="w-4 h-4 text-zinc-500" />
-                    <span className="text-zinc-400">Trigger:</span>
-                    <span className="text-white font-medium">{rule.trigger}</span>
+                    <Clock className="w-4 h-4 text-z-apagado" />
+                    <span className="text-z-secundario">Trigger:</span>
+                    <span className="text-tinta font-medium">{rule.trigger}</span>
                   </div>
 
                   <div className="flex items-center gap-2 text-sm">
-                    <span className="text-zinc-400">Canais:</span>
+                    <span className="text-z-secundario">Canais:</span>
                     <div className="flex gap-2">
                       {rule.channels.includes('Email') && (
-                        <div className="bg-blue-500/20 text-blue-400 px-2 py-1 rounded flex items-center gap-1">
+                        <div className="bg-blue-500/20 text-sinal-blue-400 px-2 py-1 rounded flex items-center gap-1">
                           <Mail className="w-3 h-3" />
                           <span className="text-xs">Email</span>
                         </div>
                       )}
                       {rule.channels.includes('WhatsApp') && (
-                        <div className="bg-green-500/20 text-green-400 px-2 py-1 rounded flex items-center gap-1">
+                        <div className="bg-green-500/20 text-sinal-green-400 px-2 py-1 rounded flex items-center gap-1">
                           <MessageSquare className="w-3 h-3" />
                           <span className="text-xs">WhatsApp</span>
                         </div>
                       )}
                       {rule.channels.includes('Push') && (
-                        <div className="bg-purple-500/20 text-purple-400 px-2 py-1 rounded flex items-center gap-1">
+                        <div className="bg-purple-500/20 text-sinal-purple-400 px-2 py-1 rounded flex items-center gap-1">
                           <Bell className="w-3 h-3" />
                           <span className="text-xs">Push</span>
                         </div>
@@ -341,33 +341,33 @@ export function CollectionAutomationPanel() {
         </div>
 
         {/* Footer Info */}
-        <div className="mt-8 bg-zinc-900 rounded-xl p-6">
+        <div className="mt-8 bg-z-cartao rounded-xl p-6">
           <h3 className="font-bold text-lg mb-4">Como Funciona</h3>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6 text-sm">
             <div>
               <div className="flex items-center gap-2 mb-2">
-                <div className="w-8 h-8 bg-[#D4AF37] rounded-full flex items-center justify-center text-black font-bold">1</div>
+                <div className="w-8 h-8 bg-acento rounded-full flex items-center justify-center text-base-sobre-destaque font-bold">1</div>
                 <span className="font-bold">Detecção Automática</span>
               </div>
-              <p className="text-zinc-400 ml-10">
+              <p className="text-z-secundario ml-10">
                 O sistema verifica diariamente todas as recorrências e identifica quais estão próximas do vencimento ou atrasadas.
               </p>
             </div>
             <div>
               <div className="flex items-center gap-2 mb-2">
-                <div className="w-8 h-8 bg-[#D4AF37] rounded-full flex items-center justify-center text-black font-bold">2</div>
+                <div className="w-8 h-8 bg-acento rounded-full flex items-center justify-center text-base-sobre-destaque font-bold">2</div>
                 <span className="font-bold">Envio Multi-Canal</span>
               </div>
-              <p className="text-zinc-400 ml-10">
+              <p className="text-z-secundario ml-10">
                 Mensagens são enviadas automaticamente via Email, WhatsApp e Notificações Push para cada cliente.
               </p>
             </div>
             <div>
               <div className="flex items-center gap-2 mb-2">
-                <div className="w-8 h-8 bg-[#D4AF37] rounded-full flex items-center justify-center text-black font-bold">3</div>
+                <div className="w-8 h-8 bg-acento rounded-full flex items-center justify-center text-base-sobre-destaque font-bold">3</div>
                 <span className="font-bold">Registro e Controle</span>
               </div>
-              <p className="text-zinc-400 ml-10">
+              <p className="text-z-secundario ml-10">
                 Todos os envios são registrados no sistema com data, hora e status de entrega para auditoria.
               </p>
             </div>

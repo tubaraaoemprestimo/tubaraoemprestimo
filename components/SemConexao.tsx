@@ -6,13 +6,13 @@ import { conexao } from '../services/conexao';
 export const SemConexao: React.FC<{ onTentar: () => void; onSair?: () => void }> = ({ onTentar, onSair }) => {
   useEffect(() => { window.addEventListener('online', onTentar); return () => window.removeEventListener('online', onTentar); }, [onTentar]);
   return (
-    <div role="alert" className="flex min-h-[70vh] items-center justify-center bg-black p-6 text-center text-white">
+    <div role="alert" className="flex min-h-[70vh] items-center justify-center bg-base-poco p-6 text-center text-tinta">
       <div className="w-full max-w-sm">
-        <WifiOff size={40} aria-hidden="true" className="mx-auto mb-4 text-[#D4AF37]" />
+        <WifiOff size={40} aria-hidden="true" className="mx-auto mb-4 text-acento-marca" />
         <h1 className="mb-2 text-xl font-bold">Sem conexão com o servidor</h1>
-        <p className="mb-6 text-sm text-zinc-400">Saldo, contratos, parcelas e documentos só aparecem com internet. Nada foi alterado na sua conta.</p>
-        <button onClick={onTentar} className="min-h-[48px] w-full rounded-xl bg-[#D4AF37] px-4 font-bold text-black">Tentar de novo</button>
-        {onSair && <button onClick={onSair} className="mt-2 min-h-[44px] w-full text-sm text-zinc-400 hover:text-white">Sair e voltar ao login</button>}
+        <p className="mb-6 text-sm text-z-secundario">Saldo, contratos, parcelas e documentos só aparecem com internet. Nada foi alterado na sua conta.</p>
+        <button onClick={onTentar} className="min-h-[48px] w-full rounded-xl bg-acento px-4 font-bold text-base-sobre-destaque">Tentar de novo</button>
+        {onSair && <button onClick={onSair} className="mt-2 min-h-[44px] w-full text-sm text-z-secundario hover:text-tinta">Sair e voltar ao login</button>}
       </div>
     </div>
   );
@@ -30,7 +30,7 @@ export const DadosDaTela: React.FC<{ cobrir?: boolean; children: React.ReactNode
   return (
     <>
       {falhou && (
-        <div role="alert" className="sticky top-0 z-30 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 bg-amber-950 px-4 py-2 text-center text-sm text-amber-100">
+        <div role="alert" className="sticky top-0 z-30 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 bg-sinal-amber-950 px-4 py-2 text-center text-sm text-sinal-amber-100">
           <span>Uma consulta ficou sem resposta do servidor. Zero ou lista vazia aqui pode não ser verdade.</span>
           <button onClick={tentar} className="min-h-[44px] px-2 font-semibold underline">Recarregar a tela</button>
         </div>

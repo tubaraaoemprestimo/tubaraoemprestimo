@@ -11,6 +11,7 @@ import { biometricService } from '../../services/biometricService';
 import { antifraudService } from '../../services/antifraudService';
 import { locationTrackingService } from '../../services/locationTrackingService';
 import { TourHelpButton } from '../../components/tour';
+import { SeletorDeTema } from '../../components/SeletorDeTema';
 
 export const Login: React.FC = () => {
   const navigate = useNavigate();
@@ -279,15 +280,15 @@ export const Login: React.FC = () => {
   };
 
   return (
-    <div data-ui="access" className="min-h-screen bg-black flex flex-col items-center justify-center p-4 relative overflow-hidden">
+    <div data-ui="access" className="min-h-screen bg-base-fundo flex flex-col items-center justify-center p-4 relative overflow-hidden">
       {/* Background Ambience */}
       <div className="absolute top-0 left-0 w-full h-full bg-[radial-gradient(circle_at_50%_0,rgba(255,0,0,0.1),transparent_70%)] pointer-events-none"></div>
 
       {isScanning && (
         <div className="fixed inset-0 z-50 bg-black/95 flex flex-col items-center justify-center animate-in fade-in">
-          <div className="relative w-64 h-64 border-2 border-zinc-800 rounded-full flex items-center justify-center overflow-hidden mb-8">
+          <div className="relative w-64 h-64 border-2 border-z-divisoria rounded-full flex items-center justify-center overflow-hidden mb-8">
             {/* Scanning Laser */}
-            <div className="absolute top-0 left-0 w-full h-1 bg-[#D4AF37] shadow-[0_0_15px_#D4AF37] animate-[scan_2s_ease-in-out_infinite]"></div>
+            <div className="absolute top-0 left-0 w-full h-1 bg-acento shadow-[0_0_15px_#D4AF37] animate-[scan_2s_ease-in-out_infinite]"></div>
 
             {/* Grid Overlay */}
             <div className="absolute inset-0 bg-[linear-gradient(rgba(212,175,55,0.1)_1px,transparent_1px),linear-gradient(90deg,rgba(212,175,55,0.1)_1px,transparent_1px)] bg-[size:20px_20px]"></div>
@@ -295,10 +296,10 @@ export const Login: React.FC = () => {
             <Fingerprint size={120} className="text-[#D4AF37]/50 animate-pulse" />
 
             {/* Face Corners */}
-            <div className="absolute top-8 left-8 w-8 h-8 border-t-2 border-l-2 border-[#D4AF37] rounded-tl-xl"></div>
-            <div className="absolute top-8 right-8 w-8 h-8 border-t-2 border-r-2 border-[#D4AF37] rounded-tr-xl"></div>
-            <div className="absolute bottom-8 left-8 w-8 h-8 border-b-2 border-l-2 border-[#D4AF37] rounded-bl-xl"></div>
-            <div className="absolute bottom-8 right-8 w-8 h-8 border-b-2 border-r-2 border-[#D4AF37] rounded-br-xl"></div>
+            <div className="absolute top-8 left-8 w-8 h-8 border-t-2 border-l-2 border-acento-ouro rounded-tl-xl"></div>
+            <div className="absolute top-8 right-8 w-8 h-8 border-t-2 border-r-2 border-acento-ouro rounded-tr-xl"></div>
+            <div className="absolute bottom-8 left-8 w-8 h-8 border-b-2 border-l-2 border-acento-ouro rounded-bl-xl"></div>
+            <div className="absolute bottom-8 right-8 w-8 h-8 border-b-2 border-r-2 border-acento-ouro rounded-br-xl"></div>
           </div>
           <h2 className="text-xl font-bold text-[#D4AF37] tracking-widest animate-pulse">VERIFICANDO BIOMETRIA...</h2>
           <p className="text-zinc-500 text-sm mt-3">Use Face ID ou impressão digital</p>
@@ -315,57 +316,58 @@ export const Login: React.FC = () => {
         {/* Logo */}
         <div data-ui="access-brand" className="flex flex-col items-center justify-center gap-3 mb-8">
           <Logo size="lg" />
-          <p className="text-zinc-500 uppercase tracking-widest text-xs mt-2">Portal de Acesso</p>
+          <p className="text-z-apagado uppercase tracking-widest text-xs mt-2">Portal de Acesso</p>
 
           {/* Install App Button */}
           <div data-tb-tour="acesso.entrar.instalar" className="mt-2">
             <InstallPwaButton />
           </div>
           <TourHelpButton text />
+          <SeletorDeTema className="tbr-canto" />
         </div>
 
         {/* Login Form */}
         {/* Banner de Email Confirmado */}
         {emailConfirmed && (
-          <div className="flex items-center gap-3 p-4 bg-green-900/20 border border-green-500/30 rounded-xl mb-4 animate-in fade-in">
-            <CheckCircle2 size={20} className="text-green-400 flex-shrink-0" />
-            <p className="text-green-300 text-sm font-medium">Email confirmado com sucesso! Agora faça login para acessar os serviços.</p>
+          <div className="flex items-center gap-3 p-4 bg-sinal-green-900/20 border border-green-500/30 rounded-xl mb-4 animate-in fade-in">
+            <CheckCircle2 size={20} className="text-sinal-green-400 flex-shrink-0" />
+            <p className="text-sinal-green-300 text-sm font-medium">Email confirmado com sucesso! Agora faça login para acessar os serviços.</p>
           </div>
         )}
 
         {/* Banner de Erro */}
         {error && !locationBlocked && (
-          <div className="flex items-center gap-3 p-4 bg-red-900/20 border border-red-500/30 rounded-xl mb-4">
-            <AlertCircle size={20} className="text-red-400 flex-shrink-0" />
-            <p className="text-red-300 text-sm">{error}</p>
+          <div className="flex items-center gap-3 p-4 bg-sinal-red-900/20 border border-red-500/30 rounded-xl mb-4">
+            <AlertCircle size={20} className="text-sinal-red-400 flex-shrink-0" />
+            <p className="text-sinal-red-300 text-sm">{error}</p>
           </div>
         )}
 
         <form onSubmit={handleSubmit} className="space-y-6">
           <div className="space-y-4">
             <div className="relative group">
-              <div className="absolute left-4 top-1/2 -translate-y-1/2 text-zinc-500 group-focus-within:text-shark transition-colors">
+              <div className="absolute left-4 top-1/2 -translate-y-1/2 text-z-apagado group-focus-within:text-shark transition-colors">
                 <User size={20} />
               </div>
               <input
                 type="email"
                 autoComplete="username"
                 placeholder="Email"
-                className="w-full bg-zinc-900 border border-zinc-800 rounded-xl py-4 pl-12 pr-4 text-white placeholder:text-zinc-600 focus:outline-none focus:border-shark focus:ring-1 focus:ring-shark transition-all"
+                className="w-full bg-z-cartao border border-z-campo-800 rounded-xl py-4 pl-12 pr-4 text-tinta placeholder:text-z-sutil focus:outline-none focus:border-shark focus:ring-1 focus:ring-shark transition-all"
                 value={formData.identifier}
                 onChange={(e) => setFormData({ ...formData, identifier: e.target.value })}
               />
             </div>
 
             <div className="relative group">
-              <div className="absolute left-4 top-1/2 -translate-y-1/2 text-zinc-500 group-focus-within:text-shark transition-colors">
+              <div className="absolute left-4 top-1/2 -translate-y-1/2 text-z-apagado group-focus-within:text-shark transition-colors">
                 <Lock size={20} />
               </div>
               <input
                 type="password"
                 autoComplete="current-password"
                 placeholder="Senha"
-                className="w-full bg-zinc-900 border border-zinc-800 rounded-xl py-4 pl-12 pr-4 text-white placeholder:text-zinc-600 focus:outline-none focus:border-shark focus:ring-1 focus:ring-shark transition-all"
+                className="w-full bg-z-cartao border border-z-campo-800 rounded-xl py-4 pl-12 pr-4 text-tinta placeholder:text-z-sutil focus:outline-none focus:border-shark focus:ring-1 focus:ring-shark transition-all"
                 value={formData.password}
                 onChange={(e) => setFormData({ ...formData, password: e.target.value })}
               />
@@ -373,26 +375,26 @@ export const Login: React.FC = () => {
           </div>
 
           {locationBlocked && (
-            <div className="p-4 rounded-xl border border-blue-500/40 bg-blue-900/15 space-y-2">
-              <p className="text-blue-300 font-bold text-sm flex items-center gap-2">
+            <div className="p-4 rounded-xl border border-blue-500/40 bg-sinal-blue-900/15 space-y-2">
+              <p className="text-sinal-blue-300 font-bold text-sm flex items-center gap-2">
                 <MapPin size={16} /> Localização obrigatória para entrar
               </p>
-              <p className="text-zinc-300 text-sm">{LOCATION_MESSAGES[locationBlocked]}</p>
-              <div className="text-zinc-400 text-xs space-y-1">
-                <p><strong className="text-zinc-300">Android:</strong> ligue a Localização no painel de cima do celular. No Chrome, toque no cadeado 🔒 ao lado do endereço → Permissões → Localização.</p>
-                <p><strong className="text-zinc-300">iPhone:</strong> Ajustes → Privacidade e Segurança → Serviços de Localização → ligado. No Safari, toque em "aA" → Ajustes do Site → Localização → Permitir.</p>
+              <p className="text-z-tinta-300 text-sm">{LOCATION_MESSAGES[locationBlocked]}</p>
+              <div className="text-z-secundario text-xs space-y-1">
+                <p><strong className="text-z-tinta-300">Android:</strong> ligue a Localização no painel de cima do celular. No Chrome, toque no cadeado 🔒 ao lado do endereço → Permissões → Localização.</p>
+                <p><strong className="text-z-tinta-300">iPhone:</strong> Ajustes → Privacidade e Segurança → Serviços de Localização → ligado. No Safari, toque em "aA" → Ajustes do Site → Localização → Permitir.</p>
               </div>
             </div>
           )}
 
           {error && !locationBlocked && (
-            <div className="flex items-center gap-2 text-red-500 text-sm bg-red-900/10 p-3 rounded-lg border border-red-900/50">
+            <div className="flex items-center gap-2 text-sinal-red-500 text-sm bg-sinal-red-900/10 p-3 rounded-lg border border-sinal-red-900/50">
               <AlertCircle size={16} /> {error}
             </div>
           )}
 
           <div data-tb-tour="acesso.entrar.senha" className="flex justify-end">
-            <button type="button" onClick={() => setForgotPasswordOpen(true)} className="text-sm text-zinc-500 hover:text-shark transition-colors">
+            <button type="button" onClick={() => setForgotPasswordOpen(true)} className="text-sm text-z-apagado hover:text-shark transition-colors">
               Esqueceu sua senha?
             </button>
           </div>
@@ -410,9 +412,9 @@ export const Login: React.FC = () => {
               <button
                 type="button"
                 onClick={handleFaceIDLogin}
-                className={`bg-zinc-900 border rounded-xl px-4 flex items-center justify-center transition-all shadow-lg ${biometricHasCredential
-                  ? 'border-[#D4AF37]/50 text-[#D4AF37] hover:border-[#D4AF37] hover:bg-zinc-800/80'
-                  : 'border-zinc-700 text-[#D4AF37] hover:border-[#D4AF37]/50 hover:bg-zinc-800/80'
+                className={`bg-z-cartao border rounded-xl px-4 flex items-center justify-center transition-all shadow-lg ${biometricHasCredential
+                  ? 'border-acento-ouro/50 text-acento-ouro hover:border-acento-ouro hover:bg-z-apoio/80'
+                  : 'border-z-borda text-acento-ouro hover:border-acento-ouro/50 hover:bg-z-apoio/80'
                   }`}
                 title="Entrar com biometria" aria-label="Entrar com biometria"
               >
@@ -427,7 +429,7 @@ export const Login: React.FC = () => {
           <button
             type="button"
             onClick={handleFaceIDLogin}
-            className="mt-4 w-full py-4 rounded-xl border border-[#D4AF37]/50 bg-[#D4AF37]/10 text-[#D4AF37] font-bold flex items-center justify-center gap-3 hover:bg-[#D4AF37]/20 active:scale-[0.98] transition-all"
+            className="mt-4 w-full py-4 rounded-xl border border-acento-ouro/50 bg-acento-ouro/10 text-acento-ouro font-bold flex items-center justify-center gap-3 hover:bg-acento-ouro/20 active:scale-[0.98] transition-all"
           >
             {/iPhone|iPad|Mac/i.test(navigator.userAgent) ? <ScanFace size={24} /> : <Fingerprint size={24} />}
             Entrar com {/iPhone|iPad/i.test(navigator.userAgent) ? 'Face ID / Touch ID' : 'biometria'}
@@ -435,8 +437,8 @@ export const Login: React.FC = () => {
         )}
 
         <div data-tb-tour="acesso.entrar.cadastro" className="mt-8 text-center">
-          <p className="text-zinc-400 text-base">
-            Não tem uma conta? <button onClick={() => navigate('/register')} className="text-[#FFD700] hover:text-[#FFF176] transition-colors font-bold text-lg underline underline-offset-4">Cadastre-se</button>
+          <p className="text-z-secundario text-base">
+            Não tem uma conta? <button onClick={() => navigate('/register')} className="text-acento-ouro-ffd700 hover:text-acento-ouro-fff176 transition-colors font-bold text-lg underline underline-offset-4">Cadastre-se</button>
           </p>
         </div>
       </div>
@@ -452,23 +454,23 @@ export const Login: React.FC = () => {
       {/* Modal Esqueceu Senha */}
       {forgotPasswordOpen && (
         <div className="fixed inset-0 bg-black/90 backdrop-blur-sm flex items-center justify-center z-50 p-4 animate-in fade-in">
-          <div className="bg-zinc-900 border border-zinc-800 rounded-2xl w-full max-w-md p-6 shadow-2xl animate-in zoom-in duration-200">
+          <div className="bg-z-cartao border border-z-divisoria rounded-2xl w-full max-w-md p-6 shadow-2xl animate-in zoom-in duration-200">
             <div className="flex justify-between items-center mb-6">
-              <h2 className="text-xl font-bold text-white flex items-center gap-2">
-                <Mail className="text-[#D4AF37]" size={24} /> Recuperar Senha
+              <h2 className="text-xl font-bold text-tinta flex items-center gap-2">
+                <Mail className="text-acento-marca" size={24} /> Recuperar Senha
               </h2>
-              <button onClick={closeForgotPasswordModal} className="text-zinc-500 hover:text-white">
+              <button onClick={closeForgotPasswordModal} className="text-z-apagado hover:text-tinta">
                 <X size={24} />
               </button>
             </div>
 
             {resetSuccess ? (
               <div className="text-center py-8">
-                <div className="w-16 h-16 rounded-full bg-green-900/20 border border-green-700 flex items-center justify-center mx-auto mb-4">
-                  <CheckCircle2 size={32} className="text-green-500" />
+                <div className="w-16 h-16 rounded-full bg-sinal-green-900/20 border border-sinal-green-700 flex items-center justify-center mx-auto mb-4">
+                  <CheckCircle2 size={32} className="text-sinal-green-500" />
                 </div>
-                <h3 className="text-lg font-bold text-white mb-2">Email Enviado!</h3>
-                <p className="text-zinc-400 text-sm mb-6">
+                <h3 className="text-lg font-bold text-tinta mb-2">Email Enviado!</h3>
+                <p className="text-z-secundario text-sm mb-6">
                   Se o email estiver cadastrado, o link chega em instantes. Veja também a caixa de Spam e Promoções. O link vale 1 hora e funciona uma vez.
                 </p>
                 <Button onClick={closeForgotPasswordModal} className="w-full">
@@ -477,13 +479,13 @@ export const Login: React.FC = () => {
               </div>
             ) : (
               <>
-                <p className="text-zinc-400 text-sm mb-6">
+                <p className="text-z-secundario text-sm mb-6">
                   Digite seu email para receber um link de recuperação de senha.
                 </p>
 
                 <div className="space-y-4">
                   <div className="relative">
-                    <div className="absolute left-4 top-1/2 -translate-y-1/2 text-zinc-500">
+                    <div className="absolute left-4 top-1/2 -translate-y-1/2 text-z-apagado">
                       <Mail size={20} />
                     </div>
                     <input
@@ -492,12 +494,12 @@ export const Login: React.FC = () => {
                       placeholder="Seu email"
                       value={resetEmail}
                       onChange={(e) => setResetEmail(e.target.value)}
-                      className="w-full bg-black border border-zinc-700 rounded-xl py-4 pl-12 pr-4 text-white placeholder:text-zinc-600 focus:outline-none focus:border-[#D4AF37] focus:ring-1 focus:ring-[#D4AF37] transition-all"
+                      className="w-full bg-base-campo border border-z-campo-700 rounded-xl py-4 pl-12 pr-4 text-tinta placeholder:text-z-sutil focus:outline-none focus:border-acento-foco focus:ring-1 focus:ring-acento-foco transition-all"
                     />
                   </div>
 
                   {resetError && (
-                    <div className="flex items-center gap-2 text-red-500 text-sm bg-red-900/10 p-3 rounded-lg border border-red-900/50">
+                    <div className="flex items-center gap-2 text-sinal-red-500 text-sm bg-sinal-red-900/10 p-3 rounded-lg border border-sinal-red-900/50">
                       <AlertCircle size={16} /> {resetError}
                     </div>
                   )}
@@ -518,7 +520,7 @@ export const Login: React.FC = () => {
 
                   <button
                     onClick={closeForgotPasswordModal}
-                    className="w-full text-zinc-500 hover:text-white text-sm py-2 transition-colors"
+                    className="w-full text-z-apagado hover:text-tinta text-sm py-2 transition-colors"
                   >
                     Voltar ao Login
                   </button>
@@ -532,26 +534,26 @@ export const Login: React.FC = () => {
       {/* Convite: ativar a biometria do aparelho (aparece uma vez, logo depois do login com senha) */}
       {offerBio && (
         <div className="fixed inset-0 bg-black/90 backdrop-blur-sm flex items-end sm:items-center justify-center z-50 p-4 animate-in fade-in">
-          <div className="bg-zinc-900 border border-zinc-800 rounded-3xl w-full max-w-md p-6 shadow-2xl animate-in slide-in-from-bottom-4 duration-300">
+          <div className="bg-z-cartao border border-z-divisoria rounded-3xl w-full max-w-md p-6 shadow-2xl animate-in slide-in-from-bottom-4 duration-300">
             <div className="text-center">
-              <div className="w-20 h-20 rounded-full bg-[#D4AF37]/10 border border-[#D4AF37]/30 flex items-center justify-center mx-auto mb-4">
-                {/iPhone|iPad|Mac/i.test(navigator.userAgent) ? <ScanFace size={40} className="text-[#D4AF37]" /> : <Fingerprint size={40} className="text-[#D4AF37]" />}
+              <div className="w-20 h-20 rounded-full bg-acento-ouro/10 border border-acento-ouro/30 flex items-center justify-center mx-auto mb-4">
+                {/iPhone|iPad|Mac/i.test(navigator.userAgent) ? <ScanFace size={40} className="text-acento-marca" /> : <Fingerprint size={40} className="text-acento-marca" />}
               </div>
-              <h2 className="text-xl font-bold text-white mb-2">Entrar só com a biometria?</h2>
-              <p className="text-zinc-400 text-sm mb-6">
+              <h2 className="text-xl font-bold text-tinta mb-2">Entrar só com a biometria?</h2>
+              <p className="text-z-secundario text-sm mb-6">
                 Use a mesma digital ou o rosto que você já usa para desbloquear o celular.
                 Nas próximas vezes é só tocar no ícone — sem digitar senha.
               </p>
             </div>
             {bioActivateError && (
-              <div className="flex items-center gap-2 text-red-400 text-sm bg-red-900/10 p-3 rounded-lg border border-red-900/50 mb-4">
+              <div className="flex items-center gap-2 text-sinal-red-400 text-sm bg-sinal-red-900/10 p-3 rounded-lg border border-sinal-red-900/50 mb-4">
                 <AlertCircle size={16} className="flex-shrink-0" /> {bioActivateError}
               </div>
             )}
-            <Button onClick={activateBio} isLoading={bioActivating} className="w-full py-4 bg-[#D4AF37] hover:bg-[#FFF176] text-black font-bold">
+            <Button onClick={activateBio} isLoading={bioActivating} className="w-full py-4 bg-acento hover:bg-acento-fff176 text-base-sobre-destaque font-bold">
               {bioActivating ? <><Loader2 className="animate-spin mr-2" size={20} /> Aguardando o celular...</> : <><ShieldCheck size={20} className="mr-2" /> Ativar biometria</>}
             </Button>
-            <button onClick={() => finishBioOffer(false)} className="w-full text-zinc-500 hover:text-white text-sm py-3 mt-1 transition-colors">
+            <button onClick={() => finishBioOffer(false)} className="w-full text-z-apagado hover:text-tinta text-sm py-3 mt-1 transition-colors">
               Agora não
             </button>
           </div>

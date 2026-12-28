@@ -37,7 +37,7 @@ const IOSInstallGuide: React.FC<{ onDone: () => void }> = ({ onDone }) => {
             desc: (
                 <span>
                     Na barra inferior do Safari, toque no ícone{' '}
-                    <span className="inline-flex items-center gap-1 bg-zinc-700 px-2 py-0.5 rounded text-white font-bold text-xs">
+                    <span className="inline-flex items-center gap-1 bg-z-trilho px-2 py-0.5 rounded text-tinta font-bold text-xs">
                         <Share2 size={12} /> Compartilhar
                     </span>{' '}
                     (quadrado com seta para cima).
@@ -51,10 +51,10 @@ const IOSInstallGuide: React.FC<{ onDone: () => void }> = ({ onDone }) => {
             desc: (
                 <span>
                     Role a lista para baixo e toque em{' '}
-                    <span className="bg-zinc-700 px-2 py-0.5 rounded text-white font-bold text-xs">
+                    <span className="bg-z-trilho px-2 py-0.5 rounded text-tinta font-bold text-xs">
                         Adicionar à Tela de Início
                     </span>
-                    . Depois toque em <strong className="text-white">Adicionar</strong> no canto superior direito.
+                    . Depois toque em <strong className="text-tinta">Adicionar</strong> no canto superior direito.
                 </span>
             ),
             action: 'Próximo →',
@@ -75,8 +75,8 @@ const IOSInstallGuide: React.FC<{ onDone: () => void }> = ({ onDone }) => {
             <div className="w-full max-w-sm">
                 {/* Logo */}
                 <div className="text-center mb-6">
-                    <div className="w-16 h-16 mx-auto mb-3 bg-gradient-to-br from-[#D4AF37] to-[#B8860B] rounded-2xl flex items-center justify-center shadow-[0_0_30px_rgba(212,175,55,0.3)]">
-                        <Shield size={30} className="text-black" />
+                    <div className="w-16 h-16 mx-auto mb-3 bg-gradient-to-br from-acento to-acento-b8860b rounded-2xl flex items-center justify-center shadow-[0_0_30px_rgba(212,175,55,0.3)]">
+                        <Shield size={30} className="text-base-sobre-destaque" />
                     </div>
                     <p className="text-zinc-500 text-xs uppercase tracking-widest">Tubarão Empréstimos</p>
                 </div>
@@ -87,17 +87,17 @@ const IOSInstallGuide: React.FC<{ onDone: () => void }> = ({ onDone }) => {
                         <div
                             key={i}
                             className={`h-1.5 rounded-full transition-all duration-300 ${
-                                i === step ? 'w-8 bg-[#D4AF37]' : i < step ? 'w-4 bg-green-500' : 'w-4 bg-zinc-700'
+                                i === step ? 'w-8 bg-acento' : i < step ? 'w-4 bg-sinal-green-500' : 'w-4 bg-z-trilho'
                             }`}
                         />
                     ))}
                 </div>
 
                 {/* Card do passo atual */}
-                <div className="bg-zinc-900 border border-zinc-800 rounded-3xl p-6 mb-4 text-center">
+                <div className="bg-z-cartao border border-z-divisoria rounded-3xl p-6 mb-4 text-center">
                     <div className="text-6xl mb-4">{current.emoji}</div>
-                    <h2 className="text-white font-bold text-xl mb-3">{current.title}</h2>
-                    <p className="text-zinc-400 text-sm leading-relaxed">
+                    <h2 className="text-tinta font-bold text-xl mb-3">{current.title}</h2>
+                    <p className="text-z-secundario text-sm leading-relaxed">
                         {typeof current.desc === 'string' ? current.desc : current.desc}
                     </p>
                 </div>
@@ -111,7 +111,7 @@ const IOSInstallGuide: React.FC<{ onDone: () => void }> = ({ onDone }) => {
                             setStep(s => s + 1);
                         }
                     }}
-                    className="w-full py-4 bg-gradient-to-r from-[#D4AF37] to-[#B8860B] text-black font-bold text-base rounded-2xl flex items-center justify-center gap-2 active:scale-[0.98] transition-transform shadow-[0_4px_20px_rgba(212,175,55,0.3)]"
+                    className="w-full py-4 bg-gradient-to-r from-acento to-acento-b8860b text-base-sobre-destaque font-bold text-base rounded-2xl flex items-center justify-center gap-2 active:scale-[0.98] transition-transform shadow-[0_4px_20px_rgba(212,175,55,0.3)]"
                 >
                     {current.action}
                 </button>
@@ -270,8 +270,8 @@ export const PermissionGate: React.FC<PermissionGateProps> = ({ children, requir
     if (locOk && notifOk) return <>{children}</>;
     if (loc === 'checking' || notif === 'checking') {
         return (
-            <div className="fixed inset-0 bg-black flex items-center justify-center z-[9999]">
-                <Loader2 size={36} className="text-[#D4AF37] animate-spin" />
+            <div className="fixed inset-0 bg-base-fundo flex items-center justify-center z-[9999]">
+                <Loader2 size={36} className="text-acento-marca animate-spin" />
             </div>
         );
     }
@@ -291,87 +291,87 @@ export const PermissionGate: React.FC<PermissionGateProps> = ({ children, requir
     const label = step === 'location' ? 'localização' : 'notificações';
 
     return (
-        <div className="fixed inset-0 bg-black z-[9999] overflow-y-auto">
+        <div className="fixed inset-0 bg-base-fundo z-[9999] overflow-y-auto">
             <div className="min-h-full flex items-center justify-center p-4">
                 <div className="w-full max-w-md">
                     <div className="flex items-center justify-center gap-2 mb-6" aria-label={`Passo ${step === 'location' ? 1 : 2} de 2`}>
-                        <div className={`h-1.5 w-10 rounded-full ${locOk ? 'bg-green-500' : 'bg-[#D4AF37]'}`} />
-                        <div className={`h-1.5 w-10 rounded-full ${notifOk ? 'bg-green-500' : step === 'notification' ? 'bg-[#D4AF37]' : 'bg-zinc-700'}`} />
+                        <div className={`h-1.5 w-10 rounded-full ${locOk ? 'bg-sinal-green-500' : 'bg-acento'}`} />
+                        <div className={`h-1.5 w-10 rounded-full ${notifOk ? 'bg-sinal-green-500' : step === 'notification' ? 'bg-acento' : 'bg-z-trilho'}`} />
                     </div>
 
                     <div className="text-center mb-6">
-                        <div className={`w-20 h-20 mx-auto mb-4 rounded-2xl flex items-center justify-center border ${denied ? 'bg-red-500/15 border-red-500/30' : 'bg-[#D4AF37]/15 border-[#D4AF37]/30'}`}>
-                            {denied ? <XCircle size={36} className="text-red-400" /> : <Icon size={36} className="text-[#D4AF37]" />}
+                        <div className={`w-20 h-20 mx-auto mb-4 rounded-2xl flex items-center justify-center border ${denied ? 'bg-red-500/15 border-red-500/30' : 'bg-acento-ouro/15 border-acento-ouro/30'}`}>
+                            {denied ? <XCircle size={36} className="text-sinal-red-400" /> : <Icon size={36} className="text-acento-marca" />}
                         </div>
-                        <p className="text-zinc-500 text-xs uppercase tracking-widest mb-1">Passo {step === 'location' ? 1 : 2} de 2</p>
-                        <h1 className="text-2xl font-bold text-white mb-2">{title}</h1>
-                        <p className="text-zinc-400 text-sm leading-relaxed">{why}</p>
+                        <p className="text-z-apagado text-xs uppercase tracking-widest mb-1">Passo {step === 'location' ? 1 : 2} de 2</p>
+                        <h1 className="text-2xl font-bold text-tinta mb-2">{title}</h1>
+                        <p className="text-z-secundario text-sm leading-relaxed">{why}</p>
                     </div>
 
                     {hint && (
-                        <div role="alert" className="flex items-start gap-2 text-yellow-300 text-sm bg-yellow-900/15 p-3 rounded-xl border border-yellow-700/40 mb-4">
+                        <div role="alert" className="flex items-start gap-2 text-sinal-yellow-300 text-sm bg-sinal-yellow-900/15 p-3 rounded-xl border border-sinal-yellow-700/40 mb-4">
                             <AlertTriangle size={16} className="flex-shrink-0 mt-0.5" /> {hint}
                         </div>
                     )}
 
                     {denied ? (
-                        <div className="bg-zinc-900 border border-red-500/30 rounded-2xl p-5">
-                            <p className="text-red-300 text-sm font-bold flex items-center gap-2">
+                        <div className="bg-z-cartao border border-red-500/30 rounded-2xl p-5">
+                            <p className="text-sinal-red-300 text-sm font-bold flex items-center gap-2">
                                 <Lock size={16} /> Você tocou em "Não permitir". Para liberar:
                             </p>
                             <ol className="mt-4 space-y-2">
                                 {enableSteps(step, p).map((s, i) => (
-                                    <li key={i} className="flex gap-3 items-start text-sm text-zinc-300">
-                                        <span className="w-6 h-6 rounded-full bg-[#D4AF37]/20 text-[#D4AF37] text-xs font-bold flex items-center justify-center flex-shrink-0">{i + 1}</span>
+                                    <li key={i} className="flex gap-3 items-start text-sm text-z-tinta-300">
+                                        <span className="w-6 h-6 rounded-full bg-acento-ouro/20 text-acento-ouro text-xs font-bold flex items-center justify-center flex-shrink-0">{i + 1}</span>
                                         <span className="pt-0.5">{s}</span>
                                     </li>
                                 ))}
                             </ol>
-                            <div className="mt-4 flex items-center justify-center gap-2 text-zinc-500 text-xs">
+                            <div className="mt-4 flex items-center justify-center gap-2 text-z-apagado text-xs">
                                 <Loader2 size={12} className="animate-spin" /> Conferindo automaticamente...
                             </div>
-                            <button onClick={() => window.location.reload()} className="mt-4 w-full py-3 bg-[#D4AF37] text-black rounded-xl font-bold text-sm active:scale-[0.98]">
+                            <button onClick={() => window.location.reload()} className="mt-4 w-full py-3 bg-acento text-base-sobre-destaque rounded-xl font-bold text-sm active:scale-[0.98]">
                                 Já liberei — continuar
                             </button>
                         </div>
                     ) : step === 'location' && status === 'unavailable' ? (
-                        <div className="bg-zinc-900 border border-red-500/30 rounded-2xl p-5 text-center">
-                            <p className="text-red-300 text-sm font-bold">Este navegador não informa a localização.</p>
-                            <p className="text-zinc-400 text-sm mt-2">
-                                Abra o app pelo <strong className="text-white">Chrome</strong> (Android) ou pelo <strong className="text-white">Safari</strong> (iPhone) para continuar.
+                        <div className="bg-z-cartao border border-red-500/30 rounded-2xl p-5 text-center">
+                            <p className="text-sinal-red-300 text-sm font-bold">Este navegador não informa a localização.</p>
+                            <p className="text-z-secundario text-sm mt-2">
+                                Abra o app pelo <strong className="text-tinta">Chrome</strong> (Android) ou pelo <strong className="text-tinta">Safari</strong> (iPhone) para continuar.
                             </p>
                         </div>
                     ) : step === 'notification' && p.ios && !p.standalone ? (
-                        <div className="bg-zinc-900 border border-yellow-500/30 rounded-2xl p-5 text-center">
-                            <p className="text-zinc-300 text-sm">
-                                No iPhone, as notificações funcionam com o app <strong className="text-white">instalado na tela de início</strong>.
+                        <div className="bg-z-cartao border border-yellow-500/30 rounded-2xl p-5 text-center">
+                            <p className="text-z-tinta-300 text-sm">
+                                No iPhone, as notificações funcionam com o app <strong className="text-tinta">instalado na tela de início</strong>.
                             </p>
-                            <button onClick={() => setShowIOSGuide(true)} className="mt-4 w-full py-3 bg-[#D4AF37] text-black rounded-xl font-bold text-sm flex items-center justify-center gap-2">
+                            <button onClick={() => setShowIOSGuide(true)} className="mt-4 w-full py-3 bg-acento text-base-sobre-destaque rounded-xl font-bold text-sm flex items-center justify-center gap-2">
                                 <Share2 size={16} /> Ver como instalar
                             </button>
                         </div>
                     ) : (
                         <>
                             <button onClick={ask} disabled={status === 'asking'}
-                                className="w-full py-4 bg-gradient-to-r from-[#D4AF37] to-[#B8860B] text-black rounded-2xl font-bold text-base flex items-center justify-center gap-2 active:scale-[0.98] disabled:opacity-70">
+                                className="w-full py-4 bg-gradient-to-r from-acento to-acento-b8860b text-base-sobre-destaque rounded-2xl font-bold text-base flex items-center justify-center gap-2 active:scale-[0.98] disabled:opacity-70">
                                 {status === 'asking'
                                     ? <><Loader2 size={18} className="animate-spin" /> Responda o aviso do celular...</>
                                     : <><Icon size={18} /> Permitir {label}</>}
                             </button>
-                            <p className="text-zinc-500 text-xs text-center mt-3">
-                                Vai aparecer um aviso do celular: toque em <strong className="text-zinc-300">Permitir</strong>.
+                            <p className="text-z-apagado text-xs text-center mt-3">
+                                Vai aparecer um aviso do celular: toque em <strong className="text-z-tinta-300">Permitir</strong>.
                             </p>
                         </>
                     )}
 
-                    <div className="mt-6 flex items-start gap-3 bg-zinc-900/50 border border-zinc-800 rounded-xl p-4">
-                        <Shield size={16} className="text-[#D4AF37] flex-shrink-0 mt-0.5" />
-                        <p className="text-zinc-500 text-xs leading-relaxed">
+                    <div className="mt-6 flex items-start gap-3 bg-z-cartao/50 border border-z-divisoria rounded-xl p-4">
+                        <Shield size={16} className="text-acento-marca flex-shrink-0 mt-0.5" />
+                        <p className="text-z-apagado text-xs leading-relaxed">
                             Usamos só para a segurança da sua conta e avisos do seu empréstimo. Não compartilhamos com terceiros.
                         </p>
                     </div>
 
-                    <button onClick={logout} className="w-full text-zinc-500 hover:text-white text-sm py-4 mt-2">
+                    <button onClick={logout} className="w-full text-z-apagado hover:text-tinta text-sm py-4 mt-2">
                         Sair e voltar ao login
                     </button>
                 </div>

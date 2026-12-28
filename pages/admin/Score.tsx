@@ -83,11 +83,11 @@ export const ScorePage: React.FC = () => {
 
     const getScoreColor = (level: ClientScore['level']) => {
         const colors: Record<ClientScore['level'], string> = {
-            EXCELLENT: 'text-green-400 bg-green-900/30',
-            GOOD: 'text-blue-400 bg-blue-900/30',
-            REGULAR: 'text-yellow-400 bg-yellow-900/30',
-            BAD: 'text-orange-400 bg-orange-900/30',
-            CRITICAL: 'text-red-400 bg-red-900/30'
+            EXCELLENT: 'text-sinal-green-400 bg-sinal-green-900/30',
+            GOOD: 'text-sinal-blue-400 bg-sinal-blue-900/30',
+            REGULAR: 'text-sinal-yellow-400 bg-sinal-yellow-900/30',
+            BAD: 'text-sinal-orange-400 bg-sinal-orange-900/30',
+            CRITICAL: 'text-sinal-red-400 bg-sinal-red-900/30'
         };
         return colors[level];
     };
@@ -108,9 +108,9 @@ export const ScorePage: React.FC = () => {
         : [];
 
     return (
-        <div data-tb-ctx={`admin.score.${activeTab}`} data-ui="module" className="p-4 md:p-8 bg-black min-h-screen text-white pb-32">
+        <div data-tb-ctx={`admin.score.${activeTab}`} data-ui="module" className="p-4 md:p-8 bg-base-fundo min-h-screen text-tinta pb-32">
             <div data-ui="page-heading" className="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4">
-                <h1 className="text-3xl font-bold text-[#D4AF37] flex items-center gap-2">
+                <h1 className="text-3xl font-bold text-acento-ouro flex items-center gap-2">
                     <Star size={32} /> Score & Renegociação
                 </h1>
                 {activeTab === 'scores' && (
@@ -121,12 +121,12 @@ export const ScorePage: React.FC = () => {
             </div>
 
             {/* Tabs */}
-            <div data-tb-tour="admin.score.abas" data-ui="tabs" className="flex gap-2 mb-8 bg-zinc-900/50 p-1 rounded-xl w-fit border border-zinc-800">
+            <div data-tb-tour="admin.score.abas" data-ui="tabs" className="flex gap-2 mb-8 bg-z-cartao/50 p-1 rounded-xl w-fit border border-z-divisoria">
                 {(['scores', 'simulator', 'proposals'] as const).map(tab => (
                     <button
                         key={tab}
                         onClick={() => setActiveTab(tab)}
-                        className={`px-4 py-2 rounded-lg text-sm font-bold transition-all ${activeTab === tab ? 'bg-[#D4AF37] text-black' : 'text-zinc-400 hover:text-white'
+                        className={`px-4 py-2 rounded-lg text-sm font-bold transition-all ${activeTab === tab ? 'bg-acento text-base-sobre-destaque' : 'text-z-secundario hover:text-tinta'
                             }`}
                     >
                         {tab === 'scores' ? 'Scores' : tab === 'simulator' ? 'Simulador' : 'Propostas'}
@@ -147,23 +147,23 @@ export const ScorePage: React.FC = () => {
                     </div>
 
                     {/* Score List */}
-                    <div data-tb-tour="admin.score.lista" className="bg-zinc-900 border border-zinc-800 rounded-2xl overflow-hidden">
+                    <div data-tb-tour="admin.score.lista" className="bg-z-cartao border border-z-divisoria rounded-2xl overflow-hidden">
                         <div data-ui="table" aria-label="Tabela com rolagem horizontal" className="overflow-x-auto">
                             <table className="w-full">
                                 <thead>
-                                    <tr className="border-b border-zinc-800 bg-zinc-800/50">
-                                        <th className="text-left py-4 px-6 text-zinc-400 font-medium">Cliente</th>
-                                        <th className="text-center py-4 px-6 text-zinc-400 font-medium">Score</th>
-                                        <th className="text-center py-4 px-6 text-zinc-400 font-medium">Nível</th>
-                                        <th className="text-center py-4 px-6 text-zinc-400 font-medium">Pagamentos</th>
-                                        <th className="text-center py-4 px-6 text-zinc-400 font-medium">Atrasos</th>
-                                        <th className="text-right py-4 px-6 text-zinc-400 font-medium">Limite Sugerido</th>
+                                    <tr className="border-b border-z-divisoria bg-z-apoio/50">
+                                        <th className="text-left py-4 px-6 text-z-secundario font-medium">Cliente</th>
+                                        <th className="text-center py-4 px-6 text-z-secundario font-medium">Score</th>
+                                        <th className="text-center py-4 px-6 text-z-secundario font-medium">Nível</th>
+                                        <th className="text-center py-4 px-6 text-z-secundario font-medium">Pagamentos</th>
+                                        <th className="text-center py-4 px-6 text-z-secundario font-medium">Atrasos</th>
+                                        <th className="text-right py-4 px-6 text-z-secundario font-medium">Limite Sugerido</th>
                                     </tr>
                                 </thead>
                                 <tbody>
                                     {scores.length === 0 ? (
                                         <tr>
-                                            <td colSpan={6} className="text-center py-12 text-zinc-500">
+                                            <td colSpan={6} className="text-center py-12 text-z-apagado">
                                                 <Star size={48} className="mx-auto mb-4 opacity-50" />
                                                 <p>Clique em "Recalcular Todos" para gerar os scores</p>
                                             </td>
@@ -172,14 +172,14 @@ export const ScorePage: React.FC = () => {
                                         scores.sort((a, b) => b.score - a.score).map(score => {
                                             const customer = customers.find(c => c.id === score.customerId);
                                             return (
-                                                <tr key={score.customerId} className="border-b border-zinc-800/50 hover:bg-zinc-800/30">
+                                                <tr key={score.customerId} className="border-b border-z-divisoria/50 hover:bg-z-apoio/30">
                                                     <td className="py-4 px-6">
-                                                        <p className="font-bold text-white">{customer?.name || 'N/A'}</p>
-                                                        <p className="text-xs text-zinc-500">{score.factors.relationshipMonths} meses de relacionamento</p>
+                                                        <p className="font-bold text-tinta">{customer?.name || 'N/A'}</p>
+                                                        <p className="text-xs text-z-apagado">{score.factors.relationshipMonths} meses de relacionamento</p>
                                                     </td>
                                                     <td className="py-4 px-6 text-center">
                                                         <div className="inline-flex items-center gap-2">
-                                                            <div className="w-16 h-2 bg-zinc-800 rounded-full overflow-hidden">
+                                                            <div className="w-16 h-2 bg-z-apoio rounded-full overflow-hidden">
                                                                 <div
                                                                     className={`h-full ${score.level === 'EXCELLENT' ? 'bg-green-400' :
                                                                         score.level === 'GOOD' ? 'bg-blue-400' :
@@ -188,7 +188,7 @@ export const ScorePage: React.FC = () => {
                                                                     style={{ width: `${score.score / 10}%` }}
                                                                 />
                                                             </div>
-                                                            <span className="font-bold text-white">{score.score}</span>
+                                                            <span className="font-bold text-tinta">{score.score}</span>
                                                         </div>
                                                     </td>
                                                     <td className="py-4 px-6 text-center">
@@ -197,18 +197,18 @@ export const ScorePage: React.FC = () => {
                                                         </span>
                                                     </td>
                                                     <td className="py-4 px-6 text-center">
-                                                        <span className="text-green-400">{score.factors.onTimePayments}</span>
-                                                        <span className="text-zinc-500"> / </span>
-                                                        <span className="text-white">{score.factors.paymentHistory}</span>
+                                                        <span className="text-sinal-green-400">{score.factors.onTimePayments}</span>
+                                                        <span className="text-z-apagado"> / </span>
+                                                        <span className="text-tinta">{score.factors.paymentHistory}</span>
                                                     </td>
                                                     <td className="py-4 px-6 text-center">
                                                         {score.factors.latePayments > 0 ? (
-                                                            <span className="text-red-400">{score.factors.latePayments}</span>
+                                                            <span className="text-sinal-red-400">{score.factors.latePayments}</span>
                                                         ) : (
-                                                            <CheckCircle className="text-green-400 mx-auto" size={18} />
+                                                            <CheckCircle className="text-sinal-green-400 mx-auto" size={18} />
                                                         )}
                                                     </td>
-                                                    <td className="py-4 px-6 text-right font-bold text-[#D4AF37]">
+                                                    <td className="py-4 px-6 text-right font-bold text-acento-ouro">
                                                         R$ {score.suggestedLimit.toLocaleString()}
                                                     </td>
                                                 </tr>
@@ -225,19 +225,19 @@ export const ScorePage: React.FC = () => {
             {activeTab === 'simulator' && (
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
                     {/* Simulator Form */}
-                    <div data-tb-tour="admin.score.dados" className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6">
-                        <h2 className="text-xl font-bold text-white mb-6 flex items-center gap-2">
-                            <Calculator size={24} className="text-[#D4AF37]" />
+                    <div data-tb-tour="admin.score.dados" className="bg-z-cartao border border-z-divisoria rounded-2xl p-6">
+                        <h2 className="text-xl font-bold text-tinta mb-6 flex items-center gap-2">
+                            <Calculator size={24} className="text-acento-marca" />
                             Simulador de Renegociação
                         </h2>
 
                         <div className="space-y-6">
                             <div>
-                                <label className="block text-sm text-zinc-400 mb-2">Cliente</label>
+                                <label className="block text-sm text-z-secundario mb-2">Cliente</label>
                                 <select
                                     value={selectedCustomerId}
                                     onChange={(e) => { setSelectedCustomerId(e.target.value); setSelectedLoanId(''); }}
-                                    className="w-full bg-black border border-zinc-700 rounded-lg p-3 text-white focus:border-[#D4AF37] outline-none"
+                                    className="w-full bg-base-campo border border-z-campo-700 rounded-lg p-3 text-tinta focus:border-acento-foco outline-none"
                                 >
                                     <option value="">Selecione um cliente</option>
                                     {customers.filter(c => c.totalDebt > 0).map(c => (
@@ -248,11 +248,11 @@ export const ScorePage: React.FC = () => {
 
                             {selectedCustomerId && (
                                 <div>
-                                    <label className="block text-sm text-zinc-400 mb-2">Empréstimo</label>
+                                    <label className="block text-sm text-z-secundario mb-2">Empréstimo</label>
                                     <select
                                         value={selectedLoanId}
                                         onChange={(e) => setSelectedLoanId(e.target.value)}
-                                        className="w-full bg-black border border-zinc-700 rounded-lg p-3 text-white focus:border-[#D4AF37] outline-none"
+                                        className="w-full bg-base-campo border border-z-campo-700 rounded-lg p-3 text-tinta focus:border-acento-foco outline-none"
                                     >
                                         <option value="">Selecione um empréstimo</option>
                                         {customerLoans.map(l => (
@@ -266,34 +266,34 @@ export const ScorePage: React.FC = () => {
 
                             <div className="grid grid-cols-3 gap-4">
                                 <div>
-                                    <label className="block text-sm text-zinc-400 mb-2">Desconto (%)</label>
+                                    <label className="block text-sm text-z-secundario mb-2">Desconto (%)</label>
                                     <input
                                         type="number"
                                         value={discountPercent}
                                         onChange={(e) => setDiscountPercent(Number(e.target.value))}
-                                        className="w-full bg-black border border-zinc-700 rounded-lg p-3 text-white focus:border-[#D4AF37] outline-none"
+                                        className="w-full bg-base-campo border border-z-campo-700 rounded-lg p-3 text-tinta focus:border-acento-foco outline-none"
                                         min={0}
                                         max={50}
                                     />
                                 </div>
                                 <div>
-                                    <label className="block text-sm text-zinc-400 mb-2">Recorrências</label>
+                                    <label className="block text-sm text-z-secundario mb-2">Recorrências</label>
                                     <input
                                         type="number"
                                         value={newInstallments}
                                         onChange={(e) => setNewInstallments(Number(e.target.value))}
-                                        className="w-full bg-black border border-zinc-700 rounded-lg p-3 text-white focus:border-[#D4AF37] outline-none"
+                                        className="w-full bg-base-campo border border-z-campo-700 rounded-lg p-3 text-tinta focus:border-acento-foco outline-none"
                                         min={1}
                                         max={48}
                                     />
                                 </div>
                                 <div>
-                                    <label className="block text-sm text-zinc-400 mb-2">Juros (%)</label>
+                                    <label className="block text-sm text-z-secundario mb-2">Juros (%)</label>
                                     <input
                                         type="number"
                                         value={interestRate}
                                         onChange={(e) => setInterestRate(Number(e.target.value))}
-                                        className="w-full bg-black border border-zinc-700 rounded-lg p-3 text-white focus:border-[#D4AF37] outline-none"
+                                        className="w-full bg-base-campo border border-z-campo-700 rounded-lg p-3 text-tinta focus:border-acento-foco outline-none"
                                         min={0}
                                         step={0.5}
                                     />
@@ -307,60 +307,60 @@ export const ScorePage: React.FC = () => {
                     </div>
 
                     {/* Simulation Result */}
-                    <div data-tb-tour="admin.score.resultado" className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6">
-                        <h2 className="text-xl font-bold text-white mb-6 flex items-center gap-2">
-                            <Target size={24} className="text-[#D4AF37]" />
+                    <div data-tb-tour="admin.score.resultado" className="bg-z-cartao border border-z-divisoria rounded-2xl p-6">
+                        <h2 className="text-xl font-bold text-tinta mb-6 flex items-center gap-2">
+                            <Target size={24} className="text-acento-marca" />
                             Resultado da Simulação
                         </h2>
 
                         {!simulationResult ? (
-                            <div className="text-center py-12 text-zinc-500">
+                            <div className="text-center py-12 text-z-apagado">
                                 <Calculator size={48} className="mx-auto mb-4 opacity-50" />
                                 <p>Preencha os dados e clique em "Simular"</p>
                             </div>
                         ) : (
                             <div className="space-y-6">
-                                <div className="bg-black rounded-xl p-4">
-                                    <p className="text-zinc-400 text-sm">Cliente</p>
-                                    <p className="text-xl font-bold text-white">{simulationResult.customerName}</p>
-                                    <p className="text-sm text-red-400">{simulationResult.daysOverdue} dias em atraso</p>
+                                <div className="bg-base-poco rounded-xl p-4">
+                                    <p className="text-z-secundario text-sm">Cliente</p>
+                                    <p className="text-xl font-bold text-tinta">{simulationResult.customerName}</p>
+                                    <p className="text-sm text-sinal-red-400">{simulationResult.daysOverdue} dias em atraso</p>
                                 </div>
 
                                 <div className="grid grid-cols-2 gap-4">
-                                    <div className="bg-black rounded-xl p-4">
-                                        <p className="text-zinc-400 text-sm">Dívida Original</p>
-                                        <p className="text-xl font-bold text-white line-through">
+                                    <div className="bg-base-poco rounded-xl p-4">
+                                        <p className="text-z-secundario text-sm">Dívida Original</p>
+                                        <p className="text-xl font-bold text-tinta line-through">
                                             R$ {simulationResult.remainingAmount.toLocaleString()}
                                         </p>
                                     </div>
-                                    <div className="bg-green-900/30 rounded-xl p-4 border border-green-500/30">
-                                        <p className="text-green-400 text-sm">Nova Dívida</p>
-                                        <p className="text-xl font-bold text-green-400">
+                                    <div className="bg-sinal-green-900/30 rounded-xl p-4 border border-green-500/30">
+                                        <p className="text-sinal-green-400 text-sm">Nova Dívida</p>
+                                        <p className="text-xl font-bold text-sinal-green-400">
                                             R$ {simulationResult.proposal.newAmount.toLocaleString()}
                                         </p>
                                     </div>
                                 </div>
 
-                                <div className="bg-[#D4AF37]/10 border border-[#D4AF37]/30 rounded-xl p-4 text-center">
-                                    <p className="text-[#D4AF37] text-sm">Economia do Cliente</p>
-                                    <p className="text-3xl font-bold text-[#D4AF37]">
+                                <div className="bg-acento-ouro/10 border border-acento-ouro/30 rounded-xl p-4 text-center">
+                                    <p className="text-acento-ouro text-sm">Economia do Cliente</p>
+                                    <p className="text-3xl font-bold text-acento-ouro">
                                         R$ {simulationResult.proposal.discount.toLocaleString()}
                                     </p>
-                                    <p className="text-sm text-zinc-400">
+                                    <p className="text-sm text-z-secundario">
                                         ({simulationResult.proposal.discountPercent}% de desconto)
                                     </p>
                                 </div>
 
                                 <div className="grid grid-cols-2 gap-4">
-                                    <div className="bg-black rounded-xl p-4">
-                                        <p className="text-zinc-400 text-sm">Novas Recorrências</p>
-                                        <p className="text-xl font-bold text-white">
+                                    <div className="bg-base-poco rounded-xl p-4">
+                                        <p className="text-z-secundario text-sm">Novas Recorrências</p>
+                                        <p className="text-xl font-bold text-tinta">
                                             {recurrenceCount(simulationResult.proposal.newInstallments)} de R$ {simulationResult.proposal.newInstallmentValue.toLocaleString()}
                                         </p>
                                     </div>
-                                    <div className="bg-black rounded-xl p-4">
-                                        <p className="text-zinc-400 text-sm">Válido até</p>
-                                        <p className="text-xl font-bold text-white">
+                                    <div className="bg-base-poco rounded-xl p-4">
+                                        <p className="text-z-secundario text-sm">Válido até</p>
+                                        <p className="text-xl font-bold text-tinta">
                                             {new Date(simulationResult.expiresAt).toLocaleDateString('pt-BR')}
                                         </p>
                                     </div>
@@ -376,53 +376,53 @@ export const ScorePage: React.FC = () => {
             )}
 
             {activeTab === 'proposals' && (
-                <div data-tb-tour="admin.score.propostas" className="bg-zinc-900 border border-zinc-800 rounded-2xl overflow-hidden">
+                <div data-tb-tour="admin.score.propostas" className="bg-z-cartao border border-z-divisoria rounded-2xl overflow-hidden">
                     <div data-ui="table" aria-label="Tabela com rolagem horizontal" className="overflow-x-auto">
                         <table className="w-full">
                             <thead>
-                                <tr className="border-b border-zinc-800 bg-zinc-800/50">
-                                    <th className="text-left py-4 px-6 text-zinc-400 font-medium">Cliente</th>
-                                    <th className="text-center py-4 px-6 text-zinc-400 font-medium">Dívida Original</th>
-                                    <th className="text-center py-4 px-6 text-zinc-400 font-medium">Nova Proposta</th>
-                                    <th className="text-center py-4 px-6 text-zinc-400 font-medium">Desconto</th>
-                                    <th className="text-center py-4 px-6 text-zinc-400 font-medium">Status</th>
-                                    <th className="text-center py-4 px-6 text-zinc-400 font-medium">Validade</th>
+                                <tr className="border-b border-z-divisoria bg-z-apoio/50">
+                                    <th className="text-left py-4 px-6 text-z-secundario font-medium">Cliente</th>
+                                    <th className="text-center py-4 px-6 text-z-secundario font-medium">Dívida Original</th>
+                                    <th className="text-center py-4 px-6 text-z-secundario font-medium">Nova Proposta</th>
+                                    <th className="text-center py-4 px-6 text-z-secundario font-medium">Desconto</th>
+                                    <th className="text-center py-4 px-6 text-z-secundario font-medium">Status</th>
+                                    <th className="text-center py-4 px-6 text-z-secundario font-medium">Validade</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 {proposals.length === 0 ? (
                                     <tr>
-                                        <td colSpan={6} className="text-center py-12 text-zinc-500">
+                                        <td colSpan={6} className="text-center py-12 text-z-apagado">
                                             Nenhuma proposta criada
                                         </td>
                                     </tr>
                                 ) : (
                                     proposals.map(proposal => (
-                                        <tr key={proposal.id} className="border-b border-zinc-800/50 hover:bg-zinc-800/30">
-                                            <td className="py-4 px-6 font-bold text-white">{proposal.customerName}</td>
-                                            <td className="py-4 px-6 text-center text-zinc-400">
+                                        <tr key={proposal.id} className="border-b border-z-divisoria/50 hover:bg-z-apoio/30">
+                                            <td className="py-4 px-6 font-bold text-tinta">{proposal.customerName}</td>
+                                            <td className="py-4 px-6 text-center text-z-secundario">
                                                 R$ {proposal.remainingAmount.toLocaleString()}
                                             </td>
-                                            <td className="py-4 px-6 text-center text-green-400">
+                                            <td className="py-4 px-6 text-center text-sinal-green-400">
                                                 R$ {proposal.proposal.newAmount.toLocaleString()}
                                             </td>
                                             <td className="py-4 px-6 text-center">
-                                                <span className="bg-[#D4AF37]/20 text-[#D4AF37] px-2 py-1 rounded text-sm">
+                                                <span className="bg-acento-ouro/20 text-acento-ouro px-2 py-1 rounded text-sm">
                                                     -{proposal.proposal.discountPercent}%
                                                 </span>
                                             </td>
                                             <td className="py-4 px-6 text-center">
-                                                <span className={`px-3 py-1 rounded-full text-xs ${proposal.status === 'PENDING' ? 'bg-yellow-900/50 text-yellow-400' :
-                                                        proposal.status === 'ACCEPTED' ? 'bg-green-900/50 text-green-400' :
-                                                            proposal.status === 'REJECTED' ? 'bg-red-900/50 text-red-400' :
-                                                                'bg-zinc-800 text-zinc-400'
+                                                <span className={`px-3 py-1 rounded-full text-xs ${proposal.status === 'PENDING' ? 'bg-sinal-yellow-900/50 text-sinal-yellow-400' :
+                                                        proposal.status === 'ACCEPTED' ? 'bg-sinal-green-900/50 text-sinal-green-400' :
+                                                            proposal.status === 'REJECTED' ? 'bg-sinal-red-900/50 text-sinal-red-400' :
+                                                                'bg-z-apoio text-z-secundario'
                                                     }`}>
                                                     {proposal.status === 'PENDING' ? 'Pendente' :
                                                         proposal.status === 'ACCEPTED' ? 'Aceita' :
                                                             proposal.status === 'REJECTED' ? 'Rejeitada' : 'Expirada'}
                                                 </span>
                                             </td>
-                                            <td className="py-4 px-6 text-center text-zinc-400">
+                                            <td className="py-4 px-6 text-center text-z-secundario">
                                                 {new Date(proposal.expiresAt).toLocaleDateString('pt-BR')}
                                             </td>
                                         </tr>

@@ -24,10 +24,10 @@ export const ServiceCatalogGrid: React.FC<Props> = ({ onSelect, className = '' }
         return () => { alive = false; };
     }, []);
 
-    if (error) return <p role="alert" className="text-sm text-red-400 px-4">{error}</p>;
+    if (error) return <p role="alert" className="text-sm text-sinal-red-400 px-4">{error}</p>;
     if (!services) {
         return (
-            <div className="flex items-center gap-2 text-zinc-400 text-sm px-4 py-6" role="status">
+            <div className="flex items-center gap-2 text-z-secundario text-sm px-4 py-6" role="status">
                 <Loader2 className="animate-spin" size={18} /> Carregando serviços...
             </div>
         );
@@ -51,24 +51,24 @@ export const ServiceCatalogGrid: React.FC<Props> = ({ onSelect, className = '' }
                             onClick={() => open(s)}
                             disabled={!s.available}
                             aria-label={`${s.label}${s.available ? '' : ' — em breve'}`}
-                            className={`w-full h-full text-left flex items-start gap-3 p-4 rounded-2xl border bg-[#1a1a1a] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D4AF37] focus-visible:ring-offset-2 focus-visible:ring-offset-black ${
-                                s.available ? 'border-zinc-800 hover:border-[#D4AF37]/60' : 'border-zinc-900 opacity-60 cursor-not-allowed'
-                            } ${isPhone && s.available ? 'border-[#D4AF37]/40' : ''}`}
+                            className={`w-full h-full text-left flex items-start gap-3 p-4 rounded-2xl border bg-base-cartao-1a1a1a transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-acento-foco focus-visible:ring-offset-2 focus-visible:ring-offset-fundo ${
+                                s.available ? 'border-z-divisoria hover:border-acento-ouro/60' : 'border-z-linha opacity-60 cursor-not-allowed'
+                            } ${isPhone && s.available ? 'border-acento-ouro/40' : ''}`}
                         >
-                            <span className="shrink-0 p-2.5 rounded-xl bg-zinc-900 text-[#D4AF37]" aria-hidden="true"><Icon size={22} /></span>
+                            <span className="shrink-0 p-2.5 rounded-xl bg-z-cartao text-acento-ouro" aria-hidden="true"><Icon size={22} /></span>
                             <span className="flex-1 min-w-0">
                                 <span className="flex flex-wrap items-center gap-2">
-                                    <span className="font-bold text-white">{s.label}</span>
+                                    <span className="font-bold text-tinta">{s.label}</span>
                                     {s.available && (s.isNew || isPhone) && (
-                                        <span className="text-[10px] uppercase tracking-wide font-bold px-2 py-0.5 rounded-full bg-[#D4AF37] text-black">Novidade</span>
+                                        <span className="text-[10px] uppercase tracking-wide font-bold px-2 py-0.5 rounded-full bg-acento text-base-sobre-destaque">Novidade</span>
                                     )}
                                     {!s.available && (
-                                        <span className="text-[10px] uppercase tracking-wide font-bold px-2 py-0.5 rounded-full bg-zinc-800 text-zinc-300">Em breve</span>
+                                        <span className="text-[10px] uppercase tracking-wide font-bold px-2 py-0.5 rounded-full bg-z-apoio text-z-tinta-300">Em breve</span>
                                     )}
                                 </span>
-                                <span className="block text-sm text-zinc-400 mt-1">{s.description}</span>
+                                <span className="block text-sm text-z-secundario mt-1">{s.description}</span>
                             </span>
-                            {s.available && <ChevronRight size={18} className="shrink-0 text-zinc-500 mt-1" aria-hidden="true" />}
+                            {s.available && <ChevronRight size={18} className="shrink-0 text-z-apagado mt-1" aria-hidden="true" />}
                         </button>
                     </li>
                 );

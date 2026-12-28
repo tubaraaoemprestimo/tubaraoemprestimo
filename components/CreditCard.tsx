@@ -7,7 +7,7 @@ interface CreditCardProps {
 
 export const CreditCard: React.FC<CreditCardProps> = ({ name = 'CLIENTE VIP' }) => {
   return (
-    <div className="w-full aspect-[1.586/1] bg-gradient-to-br from-zinc-900 to-black rounded-2xl p-6 relative overflow-hidden shadow-2xl border border-zinc-800 group hover:border-[#D4AF37]/50 transition-all duration-500">
+    <div className="w-full aspect-[1.586/1] bg-gradient-to-br from-z-cartao to-base-fundo rounded-2xl p-6 relative overflow-hidden shadow-2xl border border-z-divisoria group hover:border-acento-ouro/50 transition-all duration-500">
       {/* Glossy Effect */}
       <div className="absolute top-0 left-0 w-full h-full bg-[linear-gradient(110deg,rgba(255,255,255,0)_30%,rgba(255,255,255,0.05)_40%,rgba(255,255,255,0)_50%)] group-hover:opacity-100 opacity-50 transition-opacity"></div>
       
@@ -26,22 +26,22 @@ export const CreditCard: React.FC<CreditCardProps> = ({ name = 'CLIENTE VIP' }) 
         </div>
 
         <div className="flex items-center gap-4">
-           <div className="w-12 h-8 bg-[#D4AF37]/20 rounded border border-[#D4AF37]/30 flex items-center justify-center">
-              <div className="w-8 h-5 border border-[#D4AF37]/50 rounded-sm"></div>
+           <div className="w-12 h-8 bg-acento-ouro/20 rounded border border-acento-ouro/30 flex items-center justify-center">
+              <div className="w-8 h-5 border border-acento-ouro/50 rounded-sm"></div>
            </div>
-           <div className="text-zinc-500 font-mono text-xs tracking-[0.2em] flex-1">
+           <div className="text-z-apagado font-mono text-xs tracking-[0.2em] flex-1">
               •••• •••• •••• 8892
            </div>
         </div>
 
         <div className="flex justify-between items-end">
           <div>
-            <div className="text-[8px] text-zinc-500 uppercase tracking-widest mb-1">Titular</div>
-            <div className="text-white font-medium tracking-wide uppercase shadow-black drop-shadow-md">{name}</div>
+            <div className="text-[8px] text-z-apagado uppercase tracking-widest mb-1">Titular</div>
+            <div className="text-tinta font-medium tracking-wide uppercase shadow-black drop-shadow-md">{name}</div>
           </div>
           <div className="text-right">
-             <div className="text-[8px] text-zinc-500 uppercase tracking-widest mb-1">Validade</div>
-             <div className="text-white font-mono text-sm">12/30</div>
+             <div className="text-[8px] text-z-apagado uppercase tracking-widest mb-1">Validade</div>
+             <div className="text-tinta font-mono text-sm">12/30</div>
           </div>
         </div>
       </div>

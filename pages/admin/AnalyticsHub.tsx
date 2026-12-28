@@ -21,16 +21,16 @@ import { AuditLog, Customer, CreditScore, IncomeAnalysis } from '../../types';
 
 type TabType = 'reports' | 'audit' | 'geo' | 'openfinance';
 
-const inputStyle = "w-full bg-black border border-zinc-700 rounded-lg p-3 text-white focus:border-[#D4AF37] outline-none transition-colors";
+const inputStyle = "w-full bg-base-campo border border-z-campo-700 rounded-lg p-3 text-tinta focus:border-acento-foco outline-none transition-colors";
 
 const actionColors: Record<string, string> = {
-    CREATE: 'text-green-400 bg-green-900/30',
-    UPDATE: 'text-blue-400 bg-blue-900/30',
-    DELETE: 'text-red-400 bg-red-900/30',
-    APPROVE: 'text-green-400 bg-green-900/30',
-    REJECT: 'text-red-400 bg-red-900/30',
-    LOGIN: 'text-purple-400 bg-purple-900/30',
-    EXPORT: 'text-[#D4AF37] bg-yellow-900/30',
+    CREATE: 'text-sinal-green-400 bg-sinal-green-900/30',
+    UPDATE: 'text-sinal-blue-400 bg-sinal-blue-900/30',
+    DELETE: 'text-sinal-red-400 bg-sinal-red-900/30',
+    APPROVE: 'text-sinal-green-400 bg-sinal-green-900/30',
+    REJECT: 'text-sinal-red-400 bg-sinal-red-900/30',
+    LOGIN: 'text-sinal-purple-400 bg-sinal-purple-900/30',
+    EXPORT: 'text-acento-ouro bg-sinal-yellow-900/30',
 };
 
 const actionLabels: Record<string, string> = {
@@ -157,9 +157,9 @@ export const AnalyticsHub: React.FC = () => {
 
     const getRecommendationBadge = (recommendation: 'APPROVE' | 'REVIEW' | 'DENY') => {
         switch (recommendation) {
-            case 'APPROVE': return <span className="px-3 py-1 rounded-full text-sm font-bold bg-green-900/30 text-green-400 flex items-center gap-1"><CheckCircle size={14} /> Aprovar</span>;
-            case 'REVIEW': return <span className="px-3 py-1 rounded-full text-sm font-bold bg-yellow-900/30 text-yellow-400 flex items-center gap-1"><AlertTriangle size={14} /> Revisar</span>;
-            case 'DENY': return <span className="px-3 py-1 rounded-full text-sm font-bold bg-red-900/30 text-red-400 flex items-center gap-1"><XCircle size={14} /> Negar</span>;
+            case 'APPROVE': return <span className="px-3 py-1 rounded-full text-sm font-bold bg-sinal-green-900/30 text-sinal-green-400 flex items-center gap-1"><CheckCircle size={14} /> Aprovar</span>;
+            case 'REVIEW': return <span className="px-3 py-1 rounded-full text-sm font-bold bg-sinal-yellow-900/30 text-sinal-yellow-400 flex items-center gap-1"><AlertTriangle size={14} /> Revisar</span>;
+            case 'DENY': return <span className="px-3 py-1 rounded-full text-sm font-bold bg-sinal-red-900/30 text-sinal-red-400 flex items-center gap-1"><XCircle size={14} /> Negar</span>;
         }
     };
 
@@ -191,14 +191,14 @@ export const AnalyticsHub: React.FC = () => {
     ] as const;
 
     return (
-        <div data-tb-ctx={`admin.analises.${activeTab}`} data-ui="module" className="p-4 md:p-8 bg-black min-h-screen text-white pb-32">
+        <div data-tb-ctx={`admin.analises.${activeTab}`} data-ui="module" className="p-4 md:p-8 bg-base-fundo min-h-screen text-tinta pb-32">
             {/* Header */}
             <div data-ui="page-heading" className="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4">
                 <div>
-                    <h1 className="text-3xl font-bold text-[#D4AF37] flex items-center gap-2">
+                    <h1 className="text-3xl font-bold text-acento-ouro flex items-center gap-2">
                         <BarChart3 size={32} /> Central de Análises
                     </h1>
-                    <p className="text-zinc-500 mt-1">Relatórios, Auditoria, Geolocalização e Open Finance</p>
+                    <p className="text-z-apagado mt-1">Relatórios, Auditoria, Geolocalização e Open Finance</p>
                 </div>
                 <div className="flex gap-2">
                     <Button variant="secondary" onClick={loadAllData}>
@@ -209,33 +209,33 @@ export const AnalyticsHub: React.FC = () => {
 
             {/* KPIs */}
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
-                <div className="bg-gradient-to-br from-blue-500/20 to-blue-900/10 border border-blue-500/30 rounded-xl p-4">
+                <div className="bg-gradient-to-br from-blue-500/20 to-sinal-blue-900/10 border border-blue-500/30 rounded-xl p-4">
                     <div className="flex items-center gap-2 mb-1">
-                        <FileText size={16} className="text-blue-400" />
-                        <span className="text-zinc-400 text-sm">Logs Hoje</span>
+                        <FileText size={16} className="text-sinal-blue-400" />
+                        <span className="text-z-secundario text-sm">Logs Hoje</span>
                     </div>
-                    <p className="text-2xl font-bold text-blue-400">{stats.todayLogs}</p>
+                    <p className="text-2xl font-bold text-sinal-blue-400">{stats.todayLogs}</p>
                 </div>
-                <div className="bg-gradient-to-br from-purple-500/20 to-purple-900/10 border border-purple-500/30 rounded-xl p-4">
+                <div className="bg-gradient-to-br from-purple-500/20 to-sinal-purple-900/10 border border-purple-500/30 rounded-xl p-4">
                     <div className="flex items-center gap-2 mb-1">
-                        <FileText size={16} className="text-purple-400" />
-                        <span className="text-zinc-400 text-sm">Total Logs</span>
+                        <FileText size={16} className="text-sinal-purple-400" />
+                        <span className="text-z-secundario text-sm">Total Logs</span>
                     </div>
-                    <p className="text-2xl font-bold text-purple-400">{stats.totalLogs}</p>
+                    <p className="text-2xl font-bold text-sinal-purple-400">{stats.totalLogs}</p>
                 </div>
-                <div className="bg-gradient-to-br from-green-500/20 to-green-900/10 border border-green-500/30 rounded-xl p-4">
+                <div className="bg-gradient-to-br from-green-500/20 to-sinal-green-900/10 border border-green-500/30 rounded-xl p-4">
                     <div className="flex items-center gap-2 mb-1">
-                        <MapPin size={16} className="text-green-400" />
-                        <span className="text-zinc-400 text-sm">Com Localização</span>
+                        <MapPin size={16} className="text-sinal-green-400" />
+                        <span className="text-z-secundario text-sm">Com Localização</span>
                     </div>
-                    <p className="text-2xl font-bold text-green-400">{stats.customersWithLocation}</p>
+                    <p className="text-2xl font-bold text-sinal-green-400">{stats.customersWithLocation}</p>
                 </div>
-                <div className="bg-gradient-to-br from-[#D4AF37]/20 to-yellow-900/10 border border-[#D4AF37]/30 rounded-xl p-4">
+                <div className="bg-gradient-to-br from-acento-ouro/20 to-sinal-yellow-900/10 border border-acento-ouro/30 rounded-xl p-4">
                     <div className="flex items-center gap-2 mb-1">
-                        <Users size={16} className="text-[#D4AF37]" />
-                        <span className="text-zinc-400 text-sm">Total Clientes</span>
+                        <Users size={16} className="text-acento-marca" />
+                        <span className="text-z-secundario text-sm">Total Clientes</span>
                     </div>
-                    <p className="text-2xl font-bold text-[#D4AF37]">{stats.totalCustomers}</p>
+                    <p className="text-2xl font-bold text-acento-ouro">{stats.totalCustomers}</p>
                 </div>
             </div>
 
@@ -246,14 +246,14 @@ export const AnalyticsHub: React.FC = () => {
                         key={tab.id}
                         onClick={() => setActiveTab(tab.id as TabType)}
                         className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold transition-all whitespace-nowrap ${activeTab === tab.id
-                            ? 'bg-[#D4AF37] text-black'
-                            : 'bg-zinc-900 text-zinc-400 hover:bg-zinc-800'
+                            ? 'bg-acento text-base-sobre-destaque'
+                            : 'bg-z-cartao text-z-secundario hover:bg-z-apoio'
                             }`}
                     >
                         {tab.icon}
                         {tab.label}
                         {tab.badge !== undefined && tab.badge > 0 && (
-                            <span className={`ml-1 px-2 py-0.5 text-xs rounded-full ${activeTab === tab.id ? 'bg-black/20 text-black' : 'bg-zinc-800 text-zinc-300'}`}>
+                            <span className={`ml-1 px-2 py-0.5 text-xs rounded-full ${activeTab === tab.id ? 'bg-base-rebaixo/20 text-black' : 'bg-z-apoio text-z-tinta-300'}`}>
                                 {tab.badge}
                             </span>
                         )}
@@ -276,8 +276,8 @@ export const AnalyticsHub: React.FC = () => {
                                     key={action}
                                     onClick={() => setAuditFilter(action)}
                                     className={`px-3 py-1.5 rounded-lg text-sm font-bold transition-all ${auditFilter === action
-                                        ? 'bg-[#D4AF37] text-black'
-                                        : 'bg-zinc-800 text-zinc-400 hover:bg-zinc-700'
+                                        ? 'bg-acento text-base-sobre-destaque'
+                                        : 'bg-z-apoio text-z-secundario hover:bg-z-trilho'
                                         }`}
                                 >
                                     {action === 'all' ? 'Todos' : actionLabels[action] || action}
@@ -286,13 +286,13 @@ export const AnalyticsHub: React.FC = () => {
                         </div>
                         <div className="flex gap-2">
                             <div className="relative">
-                                <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500" />
+                                <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-z-apagado" />
                                 <input
                                     type="text"
                                     placeholder="Buscar..."
                                     value={auditSearch}
                                     onChange={e => setAuditSearch(e.target.value)}
-                                    className="pl-10 pr-4 py-2 bg-zinc-900 border border-zinc-700 rounded-lg text-white focus:border-[#D4AF37] outline-none"
+                                    className="pl-10 pr-4 py-2 bg-z-cartao border border-z-campo-700 rounded-lg text-tinta focus:border-acento-foco outline-none"
                                 />
                             </div>
                             <Button variant="secondary" onClick={handleExportAudit}>
@@ -304,39 +304,39 @@ export const AnalyticsHub: React.FC = () => {
                         </div>
                     </div>
 
-                    <div data-tb-tour="admin.analises.registros" className="bg-zinc-900 border border-zinc-800 rounded-2xl overflow-hidden">
+                    <div data-tb-tour="admin.analises.registros" className="bg-z-cartao border border-z-divisoria rounded-2xl overflow-hidden">
                         <div data-ui="table" aria-label="Tabela com rolagem horizontal" className="overflow-x-auto">
                             <table className="w-full">
-                                <thead className="bg-zinc-950 border-b border-zinc-800">
+                                <thead className="bg-z-poco-suave border-b border-z-divisoria">
                                     <tr>
-                                        <th className="text-left p-4 text-zinc-400 text-sm">Data</th>
-                                        <th className="text-left p-4 text-zinc-400 text-sm">Usuário</th>
-                                        <th className="text-left p-4 text-zinc-400 text-sm">Ação</th>
-                                        <th className="text-left p-4 text-zinc-400 text-sm">Entidade</th>
-                                        <th className="text-left p-4 text-zinc-400 text-sm">Detalhes</th>
+                                        <th className="text-left p-4 text-z-secundario text-sm">Data</th>
+                                        <th className="text-left p-4 text-z-secundario text-sm">Usuário</th>
+                                        <th className="text-left p-4 text-z-secundario text-sm">Ação</th>
+                                        <th className="text-left p-4 text-z-secundario text-sm">Entidade</th>
+                                        <th className="text-left p-4 text-z-secundario text-sm">Detalhes</th>
                                     </tr>
                                 </thead>
-                                <tbody className="divide-y divide-zinc-800">
+                                <tbody className="divide-y divide-z-divisoria">
                                     {filteredLogs.slice(0, 50).map(log => (
-                                        <tr key={log.id} className="hover:bg-zinc-800/30">
-                                            <td className="p-4 text-zinc-500 text-sm whitespace-nowrap">
+                                        <tr key={log.id} className="hover:bg-z-apoio/30">
+                                            <td className="p-4 text-z-apagado text-sm whitespace-nowrap">
                                                 {new Date(log.timestamp).toLocaleString('pt-BR')}
                                             </td>
-                                            <td className="p-4 font-bold text-white">{log.userName}</td>
+                                            <td className="p-4 font-bold text-tinta">{log.userName}</td>
                                             <td className="p-4">
-                                                <span className={`px-2 py-1 rounded text-xs font-bold ${actionColors[log.action] || 'bg-zinc-800 text-zinc-400'}`}>
+                                                <span className={`px-2 py-1 rounded text-xs font-bold ${actionColors[log.action] || 'bg-z-apoio text-z-secundario'}`}>
                                                     {actionLabels[log.action] || log.action}
                                                 </span>
                                             </td>
-                                            <td className="p-4 text-zinc-300">{log.entity}</td>
-                                            <td className="p-4 text-zinc-500 text-sm max-w-xs truncate">
+                                            <td className="p-4 text-z-tinta-300">{log.entity}</td>
+                                            <td className="p-4 text-z-apagado text-sm max-w-xs truncate">
                                                 {log.details ? JSON.stringify(log.details).slice(0, 50) : '-'}
                                             </td>
                                         </tr>
                                     ))}
                                     {filteredLogs.length === 0 && (
                                         <tr>
-                                            <td colSpan={5} className="p-8 text-center text-zinc-500">
+                                            <td colSpan={5} className="p-8 text-center text-z-apagado">
                                                 <FileText size={48} className="mx-auto mb-4 opacity-50" />
                                                 <p>Nenhum log encontrado</p>
                                             </td>
@@ -354,13 +354,13 @@ export const AnalyticsHub: React.FC = () => {
                 <div className="space-y-6">
                     <div data-tb-tour="admin.analises.busca" className="flex justify-between items-center">
                         <div className="relative flex-1 max-w-md">
-                            <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500" />
+                            <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-z-apagado" />
                             <input
                                 type="text"
                                 placeholder="Buscar cliente..."
                                 value={searchTerm}
                                 onChange={e => setSearchTerm(e.target.value)}
-                                className="w-full pl-10 pr-4 py-2 bg-zinc-900 border border-zinc-700 rounded-lg text-white focus:border-[#D4AF37] outline-none"
+                                className="w-full pl-10 pr-4 py-2 bg-z-cartao border border-z-campo-700 rounded-lg text-tinta focus:border-acento-foco outline-none"
                             />
                         </div>
                     </div>
@@ -369,23 +369,23 @@ export const AnalyticsHub: React.FC = () => {
                         {customersWithLocation.slice(0, 12).map(customer => {
                             const location = getCustomerLocation(customer.email);
                             return (
-                                <div key={customer.id} className="bg-zinc-900 border border-zinc-800 rounded-xl p-4 hover:border-[#D4AF37]/50 transition-colors">
+                                <div key={customer.id} className="bg-z-cartao border border-z-divisoria rounded-xl p-4 hover:border-acento-ouro/50 transition-colors">
                                     <div className="flex items-center gap-3 mb-3">
-                                        <div className="w-10 h-10 bg-gradient-to-br from-[#D4AF37] to-yellow-600 rounded-full flex items-center justify-center text-black font-bold">
+                                        <div className="w-10 h-10 bg-gradient-to-br from-acento to-acento-yellow-600 rounded-full flex items-center justify-center text-base-sobre-destaque font-bold">
                                             {customer.name.charAt(0)}
                                         </div>
                                         <div>
-                                            <p className="font-bold text-white">{customer.name}</p>
-                                            <p className="text-xs text-zinc-500">{customer.phone}</p>
+                                            <p className="font-bold text-tinta">{customer.name}</p>
+                                            <p className="text-xs text-z-apagado">{customer.phone}</p>
                                         </div>
                                     </div>
                                     {location && (
                                         <div className="space-y-2">
-                                            <p className="text-sm text-zinc-400 flex items-center gap-1">
-                                                <MapPin size={14} className="text-[#D4AF37]" />
+                                            <p className="text-sm text-z-secundario flex items-center gap-1">
+                                                <MapPin size={14} className="text-acento-marca" />
                                                 {location.city}, {location.state}
                                             </p>
-                                            <p className="text-xs text-zinc-500">
+                                            <p className="text-xs text-z-apagado">
                                                 Última atualização: {location.updatedAt ? new Date(location.updatedAt).toLocaleDateString('pt-BR') : 'N/A'}
                                             </p>
                                             <div className="flex gap-2 mt-3">
@@ -410,7 +410,7 @@ export const AnalyticsHub: React.FC = () => {
                             );
                         })}
                         {customersWithLocation.length === 0 && (
-                            <div className="col-span-full text-center py-12 text-zinc-500">
+                            <div className="col-span-full text-center py-12 text-z-apagado">
                                 <MapPin size={48} className="mx-auto mb-4 opacity-50" />
                                 <p>Nenhum cliente com localização registrada</p>
                             </div>
@@ -423,9 +423,9 @@ export const AnalyticsHub: React.FC = () => {
             {activeTab === 'openfinance' && (
                 <div className="space-y-6">
                     {/* Customer Selection */}
-                    <div data-tb-tour="admin.analises.cliente" className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6">
-                        <h3 className="text-lg font-bold text-white mb-4 flex items-center gap-2">
-                            <Users size={20} className="text-[#D4AF37]" /> Selecionar Cliente para Análise
+                    <div data-tb-tour="admin.analises.cliente" className="bg-z-cartao border border-z-divisoria rounded-2xl p-6">
+                        <h3 className="text-lg font-bold text-tinta mb-4 flex items-center gap-2">
+                            <Users size={20} className="text-acento-marca" /> Selecionar Cliente para Análise
                         </h3>
                         <div className="flex gap-4">
                             <div className="flex-1">
@@ -458,25 +458,25 @@ export const AnalyticsHub: React.FC = () => {
                     {analysisResults && (
                         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                             {/* Credit Score */}
-                            <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6">
-                                <h3 className="text-lg font-bold text-white mb-4 flex items-center gap-2">
-                                    <Shield size={20} className="text-[#D4AF37]" /> Score de Crédito
+                            <div className="bg-z-cartao border border-z-divisoria rounded-2xl p-6">
+                                <h3 className="text-lg font-bold text-tinta mb-4 flex items-center gap-2">
+                                    <Shield size={20} className="text-acento-marca" /> Score de Crédito
                                 </h3>
                                 <div className="text-center mb-6">
                                     <div className="relative w-32 h-32 mx-auto">
                                         <svg className="w-full h-full transform -rotate-90">
-                                            <circle cx="64" cy="64" r="56" fill="none" stroke="#27272a" strokeWidth="12" />
+                                            <circle cx="64" cy="64" r="56" fill="none" stroke="rgb(var(--t-grafico-trilho))" strokeWidth="12" />
                                             <circle
                                                 cx="64" cy="64" r="56" fill="none"
-                                                stroke={analysisResults.score.score >= 700 ? '#22c55e' : analysisResults.score.score >= 500 ? '#eab308' : '#ef4444'}
+                                                stroke={analysisResults.score.score >= 700 ? 'rgb(var(--t-grafico-verde))' : analysisResults.score.score >= 500 ? 'rgb(var(--t-grafico-amarelo))' : '#ef4444'}
                                                 strokeWidth="12"
                                                 strokeDasharray={`${(analysisResults.score.score / 1000) * 352} 352`}
                                                 strokeLinecap="round"
                                             />
                                         </svg>
                                         <div className="absolute inset-0 flex flex-col items-center justify-center">
-                                            <span className="text-3xl font-bold text-white">{analysisResults.score.score}</span>
-                                            <span className="text-xs text-zinc-400">{analysisResults.score.classification}</span>
+                                            <span className="text-3xl font-bold text-tinta">{analysisResults.score.score}</span>
+                                            <span className="text-xs text-z-secundario">{analysisResults.score.classification}</span>
                                         </div>
                                     </div>
                                 </div>
@@ -486,15 +486,15 @@ export const AnalyticsHub: React.FC = () => {
                                 <div className="mt-6 space-y-3">
                                     {analysisResults.score.factors.map((factor, i) => (
                                         <div key={i} className="flex items-center justify-between">
-                                            <span className="text-zinc-400 text-sm">{factor.name}</span>
+                                            <span className="text-z-secundario text-sm">{factor.name}</span>
                                             <div className="flex items-center gap-2">
-                                                <div className="w-24 h-2 bg-zinc-800 rounded-full overflow-hidden">
+                                                <div className="w-24 h-2 bg-z-apoio rounded-full overflow-hidden">
                                                     <div
-                                                        className="h-full bg-[#D4AF37] rounded-full"
+                                                        className="h-full bg-acento rounded-full"
                                                         style={{ width: `${(factor.impact / 100) * 100}%` }}
                                                     />
                                                 </div>
-                                                <span className="text-xs text-zinc-500 w-8">{factor.impact}%</span>
+                                                <span className="text-xs text-z-apagado w-8">{factor.impact}%</span>
                                             </div>
                                         </div>
                                     ))}
@@ -502,34 +502,34 @@ export const AnalyticsHub: React.FC = () => {
                             </div>
 
                             {/* Income Analysis */}
-                            <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6">
-                                <h3 className="text-lg font-bold text-white mb-4 flex items-center gap-2">
-                                    <DollarSign size={20} className="text-[#D4AF37]" /> Análise de Renda
+                            <div className="bg-z-cartao border border-z-divisoria rounded-2xl p-6">
+                                <h3 className="text-lg font-bold text-tinta mb-4 flex items-center gap-2">
+                                    <DollarSign size={20} className="text-acento-marca" /> Análise de Renda
                                 </h3>
                                 <div className="space-y-4">
-                                    <div className="bg-black rounded-xl p-4">
-                                        <p className="text-zinc-400 text-sm">Renda Média Mensal</p>
-                                        <p className="text-2xl font-bold text-[#D4AF37]">
+                                    <div className="bg-base-poco rounded-xl p-4">
+                                        <p className="text-z-secundario text-sm">Renda Média Mensal</p>
+                                        <p className="text-2xl font-bold text-acento-ouro">
                                             R$ {analysisResults.income.averageMonthlyIncome.toLocaleString()}
                                         </p>
                                     </div>
                                     <div className="grid grid-cols-2 gap-4">
-                                        <div className="bg-black rounded-xl p-4">
-                                            <p className="text-zinc-400 text-sm">Estabilidade</p>
-                                            <p className="text-xl font-bold text-white">{analysisResults.income.stability}%</p>
+                                        <div className="bg-base-poco rounded-xl p-4">
+                                            <p className="text-z-secundario text-sm">Estabilidade</p>
+                                            <p className="text-xl font-bold text-tinta">{analysisResults.income.stability}%</p>
                                         </div>
-                                        <div className="bg-black rounded-xl p-4">
-                                            <p className="text-zinc-400 text-sm">Tendência</p>
+                                        <div className="bg-base-poco rounded-xl p-4">
+                                            <p className="text-z-secundario text-sm">Tendência</p>
                                             <div className="flex items-center gap-1">
                                                 {analysisResults.income.trend === 'UP' ? (
-                                                    <TrendingUp size={20} className="text-green-400" />
+                                                    <TrendingUp size={20} className="text-sinal-green-400" />
                                                 ) : analysisResults.income.trend === 'DOWN' ? (
-                                                    <TrendingDown size={20} className="text-red-400" />
+                                                    <TrendingDown size={20} className="text-sinal-red-400" />
                                                 ) : (
-                                                    <span className="text-yellow-400">→</span>
+                                                    <span className="text-sinal-yellow-400">→</span>
                                                 )}
-                                                <span className={`font-bold ${analysisResults.income.trend === 'UP' ? 'text-green-400' :
-                                                    analysisResults.income.trend === 'DOWN' ? 'text-red-400' : 'text-yellow-400'
+                                                <span className={`font-bold ${analysisResults.income.trend === 'UP' ? 'text-sinal-green-400' :
+                                                    analysisResults.income.trend === 'DOWN' ? 'text-sinal-red-400' : 'text-sinal-yellow-400'
                                                     }`}>
                                                     {analysisResults.income.trend === 'UP' ? 'Subindo' :
                                                         analysisResults.income.trend === 'DOWN' ? 'Caindo' : 'Estável'}
@@ -537,13 +537,13 @@ export const AnalyticsHub: React.FC = () => {
                                             </div>
                                         </div>
                                     </div>
-                                    <div className="bg-black rounded-xl p-4">
-                                        <p className="text-zinc-400 text-sm mb-2">Fontes de Renda</p>
+                                    <div className="bg-base-poco rounded-xl p-4">
+                                        <p className="text-z-secundario text-sm mb-2">Fontes de Renda</p>
                                         <div className="space-y-2">
                                             {analysisResults.income.incomeSources.map((source, i) => (
                                                 <div key={i} className="flex items-center justify-between">
-                                                    <span className="text-white">{source.type}</span>
-                                                    <span className="text-[#D4AF37] font-bold">
+                                                    <span className="text-tinta">{source.type}</span>
+                                                    <span className="text-acento-ouro font-bold">
                                                         R$ {source.amount.toLocaleString()}
                                                     </span>
                                                 </div>
@@ -556,7 +556,7 @@ export const AnalyticsHub: React.FC = () => {
                     )}
 
                     {!analysisResults && !isAnalyzing && (
-                        <div className="text-center py-12 text-zinc-500">
+                        <div className="text-center py-12 text-z-apagado">
                             <Landmark size={64} className="mx-auto mb-4 opacity-50" />
                             <p className="text-lg">Selecione um cliente para realizar a análise Open Finance</p>
                             <p className="text-sm mt-2">A análise inclui score de crédito e verificação de renda</p>

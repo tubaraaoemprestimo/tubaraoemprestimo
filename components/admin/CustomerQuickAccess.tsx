@@ -66,33 +66,33 @@ export const CustomerQuickAccess: React.FC<{ customer: any; renderDoc: (url: str
   const q = collectQuickAccess(customer);
   const wa = waLink(customer?.phone);
   return (
-    <section aria-label="Acesso rápido" className="bg-zinc-950 border border-[#D4AF37]/40 rounded-xl p-4 space-y-4">
-      <h4 className="text-[#D4AF37] font-bold text-sm">Acesso rápido</h4>
+    <section aria-label="Acesso rápido" className="bg-z-poco-suave border border-acento-ouro/40 rounded-xl p-4 space-y-4">
+      <h4 className="text-acento-ouro font-bold text-sm">Acesso rápido</h4>
 
       <div className="flex flex-wrap gap-2">
         {wa && (
-          <a href={wa} target="_blank" rel="noopener noreferrer" className="min-h-[44px] inline-flex items-center gap-2 rounded-lg bg-green-600 px-4 text-sm font-bold text-white hover:bg-green-700">
+          <a href={wa} target="_blank" rel="noopener noreferrer" className="min-h-[44px] inline-flex items-center gap-2 rounded-lg bg-sinal-green-600 px-4 text-sm font-bold text-white hover:bg-sinal-green-700">
             WhatsApp {customer.phone}
           </a>
         )}
         {q.instagram && (
-          <a href={`https://instagram.com/${q.instagram}`} target="_blank" rel="noopener noreferrer" className="min-h-[44px] inline-flex items-center gap-2 rounded-lg bg-pink-700 px-4 text-sm font-bold text-white hover:bg-pink-800">
+          <a href={`https://instagram.com/${q.instagram}`} target="_blank" rel="noopener noreferrer" className="min-h-[44px] inline-flex items-center gap-2 rounded-lg bg-pink-700 px-4 text-sm font-bold text-white hover:bg-sinal-pink-800">
             Instagram @{q.instagram}
           </a>
         )}
-        {!wa && !q.instagram && <p className="text-zinc-600 text-sm">Nenhum contato do titular no cadastro.</p>}
+        {!wa && !q.instagram && <p className="text-z-sutil text-sm">Nenhum contato do titular no cadastro.</p>}
       </div>
 
       <div>
-        <p className="text-zinc-500 text-xs mb-2">Documentos de identificação</p>
-        {q.docs.length === 0 ? <p className="text-zinc-600 text-sm">Nenhum documento enviado.</p> : (
+        <p className="text-z-apagado text-xs mb-2">Documentos de identificação</p>
+        {q.docs.length === 0 ? <p className="text-z-sutil text-sm">Nenhum documento enviado.</p> : (
           <div className="flex flex-wrap gap-2">{q.docs.map(d => <React.Fragment key={d.url}>{renderDoc(d.url, d.label)}</React.Fragment>)}</div>
         )}
       </div>
 
       {q.proofs.length > 0 && (
         <div>
-          <p className="text-zinc-500 text-xs mb-2">Comprovantes do titular</p>
+          <p className="text-z-apagado text-xs mb-2">Comprovantes do titular</p>
           <div className="flex flex-wrap gap-2">{q.proofs.map(d => <React.Fragment key={d.url}>{renderDoc(d.url, d.label)}</React.Fragment>)}</div>
         </div>
       )}

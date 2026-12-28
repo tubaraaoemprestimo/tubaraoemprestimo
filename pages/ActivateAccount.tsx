@@ -34,24 +34,24 @@ export function ActivateAccount() {
     setState('done');
   };
 
-  const input = 'w-full bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-3 text-white text-base focus:border-[#D4AF37] outline-none';
+  const input = 'w-full bg-z-cartao border border-z-campo-700 rounded-lg px-3 py-3 text-tinta text-base focus:border-acento-foco outline-none';
   return (
-    <main data-tb-ctx={`acesso.ativacao.${state}`} className="min-h-screen bg-black text-white flex items-center justify-center p-4">
-      <div className="w-full max-w-md bg-zinc-950 border border-zinc-800 rounded-2xl p-6 space-y-5">
-        <div className="flex items-center justify-between gap-2"><h1 className="text-2xl font-bold text-[#D4AF37]">Tubarão Empréstimos</h1><TourHelpButton /></div>
-        {state === 'loading' && <p className="text-zinc-400">Verificando convite…</p>}
+    <main data-tb-ctx={`acesso.ativacao.${state}`} className="min-h-screen bg-base-fundo text-tinta flex items-center justify-center p-4">
+      <div className="w-full max-w-md bg-z-poco-suave border border-z-divisoria rounded-2xl p-6 space-y-5">
+        <div className="flex items-center justify-between gap-2"><h1 className="text-2xl font-bold text-acento-ouro">Tubarão Empréstimos</h1><TourHelpButton /></div>
+        {state === 'loading' && <p className="text-z-secundario">Verificando convite…</p>}
         {state === 'invalid' && (
           <div className="space-y-3">
             <p>Este convite não é válido, expirou ou já foi usado.</p>
-            <p className="text-zinc-400 text-sm">Peça um novo link ao nosso atendimento. Se você já ativou, é só entrar.</p>
-            <Link to="/login" className="block text-center rounded-lg bg-[#D4AF37] text-black font-semibold py-3">Entrar</Link>
+            <p className="text-z-secundario text-sm">Peça um novo link ao nosso atendimento. Se você já ativou, é só entrar.</p>
+            <Link to="/login" className="block text-center rounded-lg bg-acento text-base-sobre-destaque font-semibold py-3">Entrar</Link>
           </div>
         )}
         {state === 'done' && (
           <div className="space-y-3">
             <p>Pronto! Sua conta foi ativada.</p>
-            <p className="text-zinc-400 text-sm">Entre com o e-mail e a senha que você acabou de criar para ver seus contratos e pagamentos.</p>
-            <Link to="/login" className="block text-center rounded-lg bg-[#D4AF37] text-black font-semibold py-3">Entrar</Link>
+            <p className="text-z-secundario text-sm">Entre com o e-mail e a senha que você acabou de criar para ver seus contratos e pagamentos.</p>
+            <Link to="/login" className="block text-center rounded-lg bg-acento text-base-sobre-destaque font-semibold py-3">Entrar</Link>
           </div>
         )}
         {state === 'form' && info && (
@@ -67,8 +67,8 @@ export function ActivateAccount() {
             <label className="block text-sm">Crie uma senha (mínimo 8 caracteres)<input required type="password" minLength={8} autoComplete="new-password" className={input} value={f.password} onChange={e => setF({ ...f, password: e.target.value })} /></label>
             <label className="flex items-start gap-2 text-sm"><input type="checkbox" required className="mt-1 w-5 h-5" checked={f.acceptTerms} onChange={e => setF({ ...f, acceptTerms: e.target.checked })} />
               <span>Li e aceito os termos de uso e a política de privacidade.</span></label>
-            {error && <p role="alert" className="text-red-400 text-sm">{error}</p>}
-            <button disabled={sending} className="w-full rounded-lg bg-[#D4AF37] text-black font-semibold py-3 disabled:opacity-50">{sending ? 'Ativando…' : 'Ativar minha conta'}</button>
+            {error && <p role="alert" className="text-sinal-red-400 text-sm">{error}</p>}
+            <button disabled={sending} className="w-full rounded-lg bg-acento text-base-sobre-destaque font-semibold py-3 disabled:opacity-50">{sending ? 'Ativando…' : 'Ativar minha conta'}</button>
           </form>
         )}
       </div>

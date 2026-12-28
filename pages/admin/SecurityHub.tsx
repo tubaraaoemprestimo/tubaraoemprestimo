@@ -33,7 +33,7 @@ interface RiskLog {
     created_at: string;
 }
 
-const inputStyle = "w-full bg-black border border-zinc-700 rounded-lg p-3 text-white focus:border-[#D4AF37] outline-none transition-colors";
+const inputStyle = "w-full bg-base-campo border border-z-campo-700 rounded-lg p-3 text-tinta focus:border-acento-foco outline-none transition-colors";
 
 export const SecurityHub: React.FC = () => {
     const { addToast } = useToast();
@@ -112,9 +112,9 @@ export const SecurityHub: React.FC = () => {
 
     // Antifraud handlers
     const getRiskLevel = (score: number) => {
-        if (score >= 70) return { level: 'ALTO', color: 'text-red-400', bgColor: 'bg-red-900/30' };
-        if (score >= 40) return { level: 'MÉDIO', color: 'text-yellow-400', bgColor: 'bg-yellow-900/30' };
-        return { level: 'BAIXO', color: 'text-green-400', bgColor: 'bg-green-900/30' };
+        if (score >= 70) return { level: 'ALTO', color: 'text-sinal-red-400', bgColor: 'bg-sinal-red-900/30' };
+        if (score >= 40) return { level: 'MÉDIO', color: 'text-sinal-yellow-400', bgColor: 'bg-sinal-yellow-900/30' };
+        return { level: 'BAIXO', color: 'text-sinal-green-400', bgColor: 'bg-sinal-green-900/30' };
     };
 
     const parseUserAgent = (ua: string) => {
@@ -267,9 +267,9 @@ export const SecurityHub: React.FC = () => {
 
     const getRoleColor = (role: UserRole) => {
         switch (role) {
-            case UserRole.ADMIN: return 'bg-purple-900/30 text-purple-400';
-            case UserRole.CLIENT: return 'bg-green-900/30 text-green-400';
-            default: return 'bg-zinc-800 text-zinc-400';
+            case UserRole.ADMIN: return 'bg-sinal-purple-900/30 text-sinal-purple-400';
+            case UserRole.CLIENT: return 'bg-sinal-green-900/30 text-sinal-green-400';
+            default: return 'bg-z-apoio text-z-secundario';
         }
     };
 
@@ -304,14 +304,14 @@ export const SecurityHub: React.FC = () => {
     ] as const;
 
     return (
-        <div data-tb-ctx={`admin.seguranca.${activeTab}`} data-ui="module" className="p-4 md:p-8 bg-black min-h-screen text-white pb-32">
+        <div data-tb-ctx={`admin.seguranca.${activeTab}`} data-ui="module" className="p-4 md:p-8 bg-base-fundo min-h-screen text-tinta pb-32">
             {/* Header */}
             <div data-ui="page-heading" className="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4">
                 <div>
-                    <h1 className="text-3xl font-bold text-[#D4AF37] flex items-center gap-2">
+                    <h1 className="text-3xl font-bold text-acento-ouro flex items-center gap-2">
                         <Shield size={32} /> Central de Segurança
                     </h1>
-                    <p className="text-zinc-500 mt-1">Antifraude, Blacklist e Controle de Acessos</p>
+                    <p className="text-z-apagado mt-1">Antifraude, Blacklist e Controle de Acessos</p>
                 </div>
                 <div className="flex gap-2">
                     <Button variant="secondary" onClick={loadAllData}>
@@ -322,33 +322,33 @@ export const SecurityHub: React.FC = () => {
 
             {/* KPIs */}
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
-                <div className="bg-gradient-to-br from-red-500/20 to-red-900/10 border border-red-500/30 rounded-xl p-4">
+                <div className="bg-gradient-to-br from-red-500/20 to-sinal-red-900/10 border border-red-500/30 rounded-xl p-4">
                     <div className="flex items-center gap-2 mb-1">
-                        <AlertTriangle size={16} className="text-red-400" />
-                        <span className="text-zinc-400 text-sm">Risco Alto</span>
+                        <AlertTriangle size={16} className="text-sinal-red-400" />
+                        <span className="text-z-secundario text-sm">Risco Alto</span>
                     </div>
-                    <p className="text-2xl font-bold text-red-400">{stats.highRiskCount}</p>
+                    <p className="text-2xl font-bold text-sinal-red-400">{stats.highRiskCount}</p>
                 </div>
-                <div className="bg-gradient-to-br from-yellow-500/20 to-yellow-900/10 border border-yellow-500/30 rounded-xl p-4">
+                <div className="bg-gradient-to-br from-yellow-500/20 to-sinal-yellow-900/10 border border-yellow-500/30 rounded-xl p-4">
                     <div className="flex items-center gap-2 mb-1">
-                        <AlertTriangle size={16} className="text-yellow-400" />
-                        <span className="text-zinc-400 text-sm">Risco Médio</span>
+                        <AlertTriangle size={16} className="text-sinal-yellow-400" />
+                        <span className="text-z-secundario text-sm">Risco Médio</span>
                     </div>
-                    <p className="text-2xl font-bold text-yellow-400">{stats.mediumRiskCount}</p>
+                    <p className="text-2xl font-bold text-sinal-yellow-400">{stats.mediumRiskCount}</p>
                 </div>
-                <div className="bg-gradient-to-br from-purple-500/20 to-purple-900/10 border border-purple-500/30 rounded-xl p-4">
+                <div className="bg-gradient-to-br from-purple-500/20 to-sinal-purple-900/10 border border-purple-500/30 rounded-xl p-4">
                     <div className="flex items-center gap-2 mb-1">
-                        <Ban size={16} className="text-purple-400" />
-                        <span className="text-zinc-400 text-sm">CPFs Bloqueados</span>
+                        <Ban size={16} className="text-sinal-purple-400" />
+                        <span className="text-z-secundario text-sm">CPFs Bloqueados</span>
                     </div>
-                    <p className="text-2xl font-bold text-purple-400">{stats.blacklistActive}</p>
+                    <p className="text-2xl font-bold text-sinal-purple-400">{stats.blacklistActive}</p>
                 </div>
-                <div className="bg-gradient-to-br from-blue-500/20 to-blue-900/10 border border-blue-500/30 rounded-xl p-4">
+                <div className="bg-gradient-to-br from-blue-500/20 to-sinal-blue-900/10 border border-blue-500/30 rounded-xl p-4">
                     <div className="flex items-center gap-2 mb-1">
-                        <UserCog size={16} className="text-blue-400" />
-                        <span className="text-zinc-400 text-sm">Usuários</span>
+                        <UserCog size={16} className="text-sinal-blue-400" />
+                        <span className="text-z-secundario text-sm">Usuários</span>
                     </div>
-                    <p className="text-2xl font-bold text-blue-400">{stats.totalUsers}</p>
+                    <p className="text-2xl font-bold text-sinal-blue-400">{stats.totalUsers}</p>
                 </div>
             </div>
 
@@ -359,14 +359,14 @@ export const SecurityHub: React.FC = () => {
                         key={tab.id}
                         onClick={() => setActiveTab(tab.id as TabType)}
                         className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold transition-all whitespace-nowrap ${activeTab === tab.id
-                            ? 'bg-[#D4AF37] text-black'
-                            : 'bg-zinc-900 text-zinc-400 hover:bg-zinc-800'
+                            ? 'bg-acento text-base-sobre-destaque'
+                            : 'bg-z-cartao text-z-secundario hover:bg-z-apoio'
                             }`}
                     >
                         {tab.icon}
                         {tab.label}
                         {tab.badge !== undefined && tab.badge > 0 && (
-                            <span className={`ml-1 px-2 py-0.5 text-xs rounded-full ${activeTab === tab.id ? 'bg-black/20 text-black' : 'bg-zinc-800 text-zinc-300'}`}>
+                            <span className={`ml-1 px-2 py-0.5 text-xs rounded-full ${activeTab === tab.id ? 'bg-base-rebaixo/20 text-black' : 'bg-z-apoio text-z-tinta-300'}`}>
                                 {tab.badge}
                             </span>
                         )}
@@ -384,13 +384,13 @@ export const SecurityHub: React.FC = () => {
                 <div className="space-y-6">
                     <div data-tb-tour="admin.seguranca.busca" className="flex justify-between items-center">
                         <div className="relative flex-1 max-w-md">
-                            <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500" />
+                            <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-z-apagado" />
                             <input
                                 type="text"
                                 placeholder="Buscar CPF..."
                                 value={searchTerm}
                                 onChange={e => setSearchTerm(e.target.value)}
-                                className="w-full pl-10 pr-4 py-2 bg-zinc-900 border border-zinc-700 rounded-lg text-white focus:border-[#D4AF37] outline-none"
+                                className="w-full pl-10 pr-4 py-2 bg-z-cartao border border-z-campo-700 rounded-lg text-tinta focus:border-acento-foco outline-none"
                             />
                         </div>
                         <Button onClick={() => setIsBlacklistModalOpen(true)}>
@@ -398,31 +398,31 @@ export const SecurityHub: React.FC = () => {
                         </Button>
                     </div>
 
-                    <div data-tb-tour="admin.seguranca.restricoes" className="bg-zinc-900 border border-zinc-800 rounded-2xl overflow-hidden">
+                    <div data-tb-tour="admin.seguranca.restricoes" className="bg-z-cartao border border-z-divisoria rounded-2xl overflow-hidden">
                         <table className="w-full">
-                            <thead className="bg-zinc-950 border-b border-zinc-800">
+                            <thead className="bg-z-poco-suave border-b border-z-divisoria">
                                 <tr>
-                                    <th className="text-left p-4 text-zinc-400 text-sm">CPF</th>
-                                    <th className="text-left p-4 text-zinc-400 text-sm">Motivo</th>
-                                    <th className="text-left p-4 text-zinc-400 text-sm">Data</th>
-                                    <th className="text-left p-4 text-zinc-400 text-sm">Status</th>
-                                    <th className="text-right p-4 text-zinc-400 text-sm">Ações</th>
+                                    <th className="text-left p-4 text-z-secundario text-sm">CPF</th>
+                                    <th className="text-left p-4 text-z-secundario text-sm">Motivo</th>
+                                    <th className="text-left p-4 text-z-secundario text-sm">Data</th>
+                                    <th className="text-left p-4 text-z-secundario text-sm">Status</th>
+                                    <th className="text-right p-4 text-z-secundario text-sm">Ações</th>
                                 </tr>
                             </thead>
-                            <tbody className="divide-y divide-zinc-800">
+                            <tbody className="divide-y divide-z-divisoria">
                                 {blacklist.filter(b => b.cpf.includes(searchTerm.replace(/\D/g, ''))).map(entry => (
-                                    <tr key={entry.id} className="hover:bg-zinc-800/30">
+                                    <tr key={entry.id} className="hover:bg-z-apoio/30">
                                         <td className="p-4">
-                                            <span className="font-mono font-bold text-white">{formatCPF(entry.cpf)}</span>
+                                            <span className="font-mono font-bold text-tinta">{formatCPF(entry.cpf)}</span>
                                         </td>
-                                        <td className="p-4 text-zinc-400">{entry.reason}</td>
-                                        <td className="p-4 text-zinc-500 text-sm">
+                                        <td className="p-4 text-z-secundario">{entry.reason}</td>
+                                        <td className="p-4 text-z-apagado text-sm">
                                             {new Date(entry.addedAt).toLocaleDateString('pt-BR')}
                                         </td>
                                         <td className="p-4">
                                             <span className={`px-2 py-1 rounded text-xs font-bold ${entry.active
-                                                ? 'bg-red-900/30 text-red-400'
-                                                : 'bg-zinc-800 text-zinc-500'
+                                                ? 'bg-sinal-red-900/30 text-sinal-red-400'
+                                                : 'bg-z-apoio text-z-apagado'
                                                 }`}>
                                                 {entry.active ? 'Bloqueado' : 'Inativo'}
                                             </span>
@@ -431,14 +431,14 @@ export const SecurityHub: React.FC = () => {
                                             <div className="flex justify-end gap-2">
                                                 <button
                                                     onClick={() => handleToggleBlacklist(entry.id)}
-                                                    className="p-2 bg-zinc-800 rounded hover:bg-zinc-700"
+                                                    className="p-2 bg-z-apoio rounded hover:bg-z-trilho"
                                                     title={entry.active ? 'Desativar' : 'Ativar'}
                                                 >
-                                                    {entry.active ? <ToggleRight size={16} className="text-green-400" /> : <ToggleLeft size={16} className="text-zinc-500" />}
+                                                    {entry.active ? <ToggleRight size={16} className="text-sinal-green-400" /> : <ToggleLeft size={16} className="text-z-apagado" />}
                                                 </button>
                                                 <button
                                                     onClick={() => handleRemoveFromBlacklist(entry.id)}
-                                                    className="p-2 bg-red-900/30 text-red-400 rounded hover:bg-red-900/50"
+                                                    className="p-2 bg-sinal-red-900/30 text-sinal-red-400 rounded hover:bg-sinal-red-900/50"
                                                     title="Remover"
                                                 >
                                                     <Trash2 size={16} />
@@ -449,7 +449,7 @@ export const SecurityHub: React.FC = () => {
                                 ))}
                                 {blacklist.length === 0 && (
                                     <tr>
-                                        <td colSpan={5} className="p-8 text-center text-zinc-500">
+                                        <td colSpan={5} className="p-8 text-center text-z-apagado">
                                             <Ban size={48} className="mx-auto mb-4 opacity-50" />
                                             <p>Nenhum CPF na blacklist</p>
                                         </td>
@@ -466,13 +466,13 @@ export const SecurityHub: React.FC = () => {
                 <div className="space-y-6">
                     <div data-tb-tour="admin.seguranca.contas" className="flex flex-col md:flex-row justify-between items-stretch md:items-center gap-3">
                         <div className="relative flex-1 max-w-md">
-                            <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500" />
+                            <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-z-apagado" />
                             <input
                                 type="text"
                                 placeholder="Buscar por nome ou email..."
                                 value={searchTerm}
                                 onChange={e => setSearchTerm(e.target.value)}
-                                className="w-full pl-10 pr-4 py-2 bg-zinc-900 border border-zinc-700 rounded-lg text-white focus:border-[#D4AF37] outline-none"
+                                className="w-full pl-10 pr-4 py-2 bg-z-cartao border border-z-campo-700 rounded-lg text-tinta focus:border-acento-foco outline-none"
                             />
                         </div>
                         <Button onClick={() => { setEditingUser({}); setIsUserModalOpen(true); }}>
@@ -482,14 +482,14 @@ export const SecurityHub: React.FC = () => {
 
                     <div data-tb-tour="admin.seguranca.usuarios" className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                         {filteredUsers.map(user => (
-                            <div key={user.id} className="bg-zinc-900 border border-zinc-800 rounded-xl p-6 hover:border-[#D4AF37]/50 transition-colors">
+                            <div key={user.id} className="bg-z-cartao border border-z-divisoria rounded-xl p-6 hover:border-acento-ouro/50 transition-colors">
                                 <div className="flex items-center gap-4 mb-4">
-                                    <div className="w-12 h-12 bg-gradient-to-br from-[#D4AF37] to-yellow-600 rounded-full flex items-center justify-center text-black font-bold text-lg">
+                                    <div className="w-12 h-12 bg-gradient-to-br from-acento to-acento-yellow-600 rounded-full flex items-center justify-center text-base-sobre-destaque font-bold text-lg">
                                         {user.name.charAt(0).toUpperCase()}
                                     </div>
                                     <div>
-                                        <h3 className="font-bold text-white">{user.name}</h3>
-                                        <p className="text-zinc-500 text-sm">{user.email}</p>
+                                        <h3 className="font-bold text-tinta">{user.name}</h3>
+                                        <p className="text-z-apagado text-sm">{user.email}</p>
                                     </div>
                                 </div>
                                 <div className="flex items-center justify-between">
@@ -499,21 +499,21 @@ export const SecurityHub: React.FC = () => {
                                     <div className="flex gap-2">
                                         <button
                                             onClick={() => { setEditingUser(user); setIsUserModalOpen(true); }}
-                                            className="p-2 bg-zinc-800 rounded hover:bg-zinc-700"
+                                            className="p-2 bg-z-apoio rounded hover:bg-z-trilho"
                                             title="Editar"
                                         >
                                             <Edit2 size={14} />
                                         </button>
                                         <button
                                             onClick={() => { setSelectedUserForPassword(user); setNewPassword(''); setIsPasswordModalOpen(true); }}
-                                            className="p-2 bg-zinc-800 rounded hover:bg-zinc-700 text-yellow-400"
+                                            className="p-2 bg-z-apoio rounded hover:bg-z-trilho text-sinal-yellow-400"
                                             title="Redefinir Senha"
                                         >
                                             <Key size={14} />
                                         </button>
                                         <button
                                             onClick={() => handleDeleteUser(user.id)}
-                                            className="p-2 bg-red-900/30 text-red-400 rounded hover:bg-red-900/50"
+                                            className="p-2 bg-sinal-red-900/30 text-sinal-red-400 rounded hover:bg-sinal-red-900/50"
                                         >
                                             <Trash2 size={14} />
                                         </button>
@@ -521,21 +521,21 @@ export const SecurityHub: React.FC = () => {
                                 </div>
 
                                 <div className="mt-3 grid grid-cols-3 gap-2 text-center">
-                                    <div className="bg-black/60 border border-zinc-800 rounded-lg p-2">
-                                        <p className="text-[10px] text-zinc-500">Cliente</p>
-                                        <p className={`text-xs font-bold ${customerByEmail[(user.email || '').toLowerCase()] ? 'text-green-400' : 'text-zinc-500'}`}>
+                                    <div className="bg-base-rebaixo/60 border border-z-divisoria rounded-lg p-2">
+                                        <p className="text-[10px] text-z-apagado">Cliente</p>
+                                        <p className={`text-xs font-bold ${customerByEmail[(user.email || '').toLowerCase()] ? 'text-sinal-green-400' : 'text-z-apagado'}`}>
                                             {customerByEmail[(user.email || '').toLowerCase()] ? 'Vinculado' : 'Sem cadastro'}
                                         </p>
                                     </div>
-                                    <div className="bg-black/60 border border-zinc-800 rounded-lg p-2">
-                                        <p className="text-[10px] text-zinc-500">Solicitacoes</p>
-                                        <p className="text-xs font-bold text-[#D4AF37]">
+                                    <div className="bg-base-rebaixo/60 border border-z-divisoria rounded-lg p-2">
+                                        <p className="text-[10px] text-z-apagado">Solicitacoes</p>
+                                        <p className="text-xs font-bold text-acento-ouro">
                                             {requestCountByEmail[(user.email || '').toLowerCase()] || 0}
                                         </p>
                                     </div>
-                                    <div className="bg-black/60 border border-zinc-800 rounded-lg p-2">
-                                        <p className="text-[10px] text-zinc-500">Biometria</p>
-                                        <p className={`text-xs font-bold ${(biometricCountByUser?.[user.id] || 0) > 0 ? 'text-green-400' : 'text-zinc-500'}`}>
+                                    <div className="bg-base-rebaixo/60 border border-z-divisoria rounded-lg p-2">
+                                        <p className="text-[10px] text-z-apagado">Biometria</p>
+                                        <p className={`text-xs font-bold ${(biometricCountByUser?.[user.id] || 0) > 0 ? 'text-sinal-green-400' : 'text-z-apagado'}`}>
                                             {!biometricCountByUser ? 'Não consultado' : (biometricCountByUser[user.id] || 0) > 0 ? `${biometricCountByUser[user.id]} ativa` : 'Sem cadastro'}
                                         </p>
                                     </div>
@@ -544,27 +544,27 @@ export const SecurityHub: React.FC = () => {
                                 <div className="mt-3 flex gap-2">
                                     <button
                                         onClick={() => handleResetUserBiometrics(user.id)}
-                                        className="flex-1 py-2 text-xs rounded-lg border border-zinc-700 text-zinc-300 hover:bg-zinc-800"
+                                        className="flex-1 py-2 text-xs rounded-lg border border-z-borda text-z-tinta-300 hover:bg-z-apoio"
                                     >
                                         Reset biometria
                                     </button>
                                     <button
                                         onClick={() => { window.location.hash = '#/admin/requests'; }}
-                                        className="flex-1 py-2 text-xs rounded-lg border border-zinc-700 text-zinc-300 hover:bg-zinc-800"
+                                        className="flex-1 py-2 text-xs rounded-lg border border-z-borda text-z-tinta-300 hover:bg-z-apoio"
                                     >
                                         Ver solicitacoes
                                     </button>
                                 </div>
 
                                 {user.phone && (
-                                    <p className="text-xs text-zinc-500 mt-3 flex items-center gap-1">
+                                    <p className="text-xs text-z-apagado mt-3 flex items-center gap-1">
                                         <Phone size={12} /> {user.phone}
                                     </p>
                                 )}
                             </div>
                         ))}
                         {filteredUsers.length === 0 && (
-                            <div className="col-span-full text-center py-12 text-zinc-500">
+                            <div className="col-span-full text-center py-12 text-z-apagado">
                                 <UserCog size={48} className="mx-auto mb-4 opacity-50" />
                                 <p>{users.length === 0 ? 'Nenhum usuário cadastrado' : 'Nenhum usuário encontrado para essa busca'}</p>
                             </div>
@@ -578,66 +578,66 @@ export const SecurityHub: React.FC = () => {
                 <div className="space-y-6">
                     {/* Estatísticas */}
                     <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                        <div className="bg-gradient-to-br from-red-500/20 to-red-900/10 border border-red-500/30 rounded-xl p-4">
+                        <div className="bg-gradient-to-br from-red-500/20 to-sinal-red-900/10 border border-red-500/30 rounded-xl p-4">
                             <div className="flex items-center gap-2 mb-1">
-                                <Lock size={16} className="text-red-400" />
-                                <span className="text-zinc-400 text-sm">Bloqueios Pendentes</span>
+                                <Lock size={16} className="text-sinal-red-400" />
+                                <span className="text-z-secundario text-sm">Bloqueios Pendentes</span>
                             </div>
-                            <p className="text-2xl font-bold text-red-400">{securityBlocks.length}</p>
+                            <p className="text-2xl font-bold text-sinal-red-400">{securityBlocks.length}</p>
                         </div>
-                        <div className="bg-gradient-to-br from-yellow-500/20 to-yellow-900/10 border border-yellow-500/30 rounded-xl p-4">
+                        <div className="bg-gradient-to-br from-yellow-500/20 to-sinal-yellow-900/10 border border-yellow-500/30 rounded-xl p-4">
                             <div className="flex items-center gap-2 mb-1">
-                                <Bell size={16} className="text-yellow-400" />
-                                <span className="text-zinc-400 text-sm">Alertas Não Lidos</span>
+                                <Bell size={16} className="text-sinal-yellow-400" />
+                                <span className="text-z-secundario text-sm">Alertas Não Lidos</span>
                             </div>
-                            <p className="text-2xl font-bold text-yellow-400">{securityAlerts.filter(a => !a.is_read).length}</p>
+                            <p className="text-2xl font-bold text-sinal-yellow-400">{securityAlerts.filter(a => !a.is_read).length}</p>
                         </div>
-                        <div className="bg-gradient-to-br from-blue-500/20 to-blue-900/10 border border-blue-500/30 rounded-xl p-4">
+                        <div className="bg-gradient-to-br from-blue-500/20 to-sinal-blue-900/10 border border-blue-500/30 rounded-xl p-4">
                             <div className="flex items-center gap-2 mb-1">
-                                <Smartphone size={16} className="text-blue-400" />
-                                <span className="text-zinc-400 text-sm">Total Alertas</span>
+                                <Smartphone size={16} className="text-sinal-blue-400" />
+                                <span className="text-z-secundario text-sm">Total Alertas</span>
                             </div>
-                            <p className="text-2xl font-bold text-blue-400">{securityAlerts.length}</p>
+                            <p className="text-2xl font-bold text-sinal-blue-400">{securityAlerts.length}</p>
                         </div>
-                        <div className="bg-gradient-to-br from-green-500/20 to-green-900/10 border border-green-500/30 rounded-xl p-4">
+                        <div className="bg-gradient-to-br from-green-500/20 to-sinal-green-900/10 border border-green-500/30 rounded-xl p-4">
                             <div className="flex items-center gap-2 mb-1">
-                                <CheckCircle size={16} className="text-green-400" />
-                                <span className="text-zinc-400 text-sm">Dispositivos Listados</span>
+                                <CheckCircle size={16} className="text-sinal-green-400" />
+                                <span className="text-z-secundario text-sm">Dispositivos Listados</span>
                             </div>
-                            <p className="text-2xl font-bold text-green-400">{trustedDevices.length}</p>
+                            <p className="text-2xl font-bold text-sinal-green-400">{trustedDevices.length}</p>
                         </div>
                     </div>
 
                     {/* Bloqueios Pendentes */}
-                    <div className="bg-zinc-900 border border-zinc-800 rounded-2xl overflow-hidden">
-                        <div className="p-4 border-b border-zinc-800 flex items-center justify-between">
-                            <h3 className="text-white font-bold flex items-center gap-2">
-                                <Lock size={18} className="text-red-400" />
+                    <div className="bg-z-cartao border border-z-divisoria rounded-2xl overflow-hidden">
+                        <div className="p-4 border-b border-z-divisoria flex items-center justify-between">
+                            <h3 className="text-tinta font-bold flex items-center gap-2">
+                                <Lock size={18} className="text-sinal-red-400" />
                                 Bloqueios Pendentes ({securityBlocks.length})
                             </h3>
                         </div>
                         {securityBlocks.length === 0 ? (
-                            <div className="p-8 text-center text-zinc-500">
+                            <div className="p-8 text-center text-z-apagado">
                                 <Unlock size={48} className="mx-auto mb-4 opacity-50" />
                                 <p>Nenhum bloqueio pendente</p>
                                 <p className="text-sm mt-1">Todos os acessos estão liberados</p>
                             </div>
                         ) : (
-                            <div className="divide-y divide-zinc-800">
+                            <div className="divide-y divide-z-divisoria">
                                 {securityBlocks.map(block => (
-                                    <div key={block.id} className="p-4 hover:bg-zinc-800/30">
+                                    <div key={block.id} className="p-4 hover:bg-z-apoio/30">
                                         <div className="flex items-start justify-between gap-4">
                                             <div className="flex-1">
                                                 <div className="flex items-center gap-2 mb-2">
-                                                    <span className="px-2 py-1 bg-red-900/30 text-red-400 rounded text-xs font-bold">
+                                                    <span className="px-2 py-1 bg-sinal-red-900/30 text-sinal-red-400 rounded text-xs font-bold">
                                                         {block.block_type.replace('_', ' ').toUpperCase()}
                                                     </span>
-                                                    <span className="text-zinc-500 text-xs">
+                                                    <span className="text-z-apagado text-xs">
                                                         {new Date(block.created_at).toLocaleString('pt-BR')}
                                                     </span>
                                                 </div>
-                                                <p className="text-white font-medium">{block.block_reason}</p>
-                                                <div className="flex items-center gap-4 mt-2 text-sm text-zinc-400">
+                                                <p className="text-tinta font-medium">{block.block_reason}</p>
+                                                <div className="flex items-center gap-4 mt-2 text-sm text-z-secundario">
                                                     <span className="flex items-center gap-1">
                                                         <Globe size={12} /> {block.ip_address || 'IP não capturado'}
                                                     </span>
@@ -665,45 +665,45 @@ export const SecurityHub: React.FC = () => {
                     </div>
 
                     {/* Alertas de Segurança */}
-                    <div className="bg-zinc-900 border border-zinc-800 rounded-2xl overflow-hidden">
-                        <div className="p-4 border-b border-zinc-800">
-                            <h3 className="text-white font-bold flex items-center gap-2">
-                                <Bell size={18} className="text-yellow-400" />
+                    <div className="bg-z-cartao border border-z-divisoria rounded-2xl overflow-hidden">
+                        <div className="p-4 border-b border-z-divisoria">
+                            <h3 className="text-tinta font-bold flex items-center gap-2">
+                                <Bell size={18} className="text-sinal-yellow-400" />
                                 Alertas de Segurança
                             </h3>
                         </div>
                         {securityAlerts.length === 0 ? (
-                            <div className="p-8 text-center text-zinc-500">
+                            <div className="p-8 text-center text-z-apagado">
                                 <Bell size={48} className="mx-auto mb-4 opacity-50" />
                                 <p>Nenhum alerta registrado</p>
                             </div>
                         ) : (
-                            <div className="divide-y divide-zinc-800 max-h-[400px] overflow-y-auto">
+                            <div className="divide-y divide-z-divisoria max-h-[400px] overflow-y-auto">
                                 {securityAlerts.map(alert => (
                                     <div
                                         key={alert.id}
-                                        className={`p-4 hover:bg-zinc-800/30 ${!alert.is_read ? 'bg-yellow-900/10 border-l-4 border-yellow-500' : ''}`}
+                                        className={`p-4 hover:bg-z-apoio/30 ${!alert.is_read ? 'bg-sinal-yellow-900/10 border-l-4 border-yellow-500' : ''}`}
                                     >
                                         <div className="flex items-start justify-between gap-4">
                                             <div className="flex-1">
                                                 <div className="flex items-center gap-2 mb-1">
-                                                    <span className={`px-2 py-0.5 rounded text-xs font-bold ${alert.severity === 'critical' ? 'bg-red-900/50 text-red-400' :
-                                                        alert.severity === 'high' ? 'bg-orange-900/50 text-orange-400' :
-                                                            alert.severity === 'medium' ? 'bg-yellow-900/50 text-yellow-400' :
-                                                                'bg-blue-900/50 text-blue-400'
+                                                    <span className={`px-2 py-0.5 rounded text-xs font-bold ${alert.severity === 'critical' ? 'bg-sinal-red-900/50 text-sinal-red-400' :
+                                                        alert.severity === 'high' ? 'bg-sinal-orange-900/50 text-sinal-orange-400' :
+                                                            alert.severity === 'medium' ? 'bg-sinal-yellow-900/50 text-sinal-yellow-400' :
+                                                                'bg-sinal-blue-900/50 text-sinal-blue-400'
                                                         }`}>
                                                         {alert.severity.toUpperCase()}
                                                     </span>
-                                                    <span className="text-zinc-500 text-xs">
+                                                    <span className="text-z-apagado text-xs">
                                                         {new Date(alert.created_at).toLocaleString('pt-BR')}
                                                     </span>
                                                     {!alert.is_read && (
                                                         <span className="px-1.5 py-0.5 bg-yellow-500 text-black rounded text-xs font-bold">NOVO</span>
                                                     )}
                                                 </div>
-                                                <p className="text-white font-medium">{alert.title}</p>
-                                                <p className="text-zinc-400 text-sm mt-1">{alert.description}</p>
-                                                <div className="flex items-center gap-3 mt-2 text-xs text-zinc-500">
+                                                <p className="text-tinta font-medium">{alert.title}</p>
+                                                <p className="text-z-secundario text-sm mt-1">{alert.description}</p>
+                                                <div className="flex items-center gap-3 mt-2 text-xs text-z-apagado">
                                                     <span>{alert.user_name}</span>
                                                     <span>{alert.user_email}</span>
                                                     {alert.ip_address && <span>IP: {alert.ip_address}</span>}
@@ -712,7 +712,7 @@ export const SecurityHub: React.FC = () => {
                                             {!alert.is_read && (
                                                 <button
                                                     onClick={() => handleMarkAlertRead(alert.id)}
-                                                    className="p-2 bg-zinc-800 rounded hover:bg-zinc-700 text-zinc-400"
+                                                    className="p-2 bg-z-apoio rounded hover:bg-z-trilho text-z-secundario"
                                                     title="Marcar como lido"
                                                 >
                                                     <CheckCircle size={16} />
@@ -726,17 +726,17 @@ export const SecurityHub: React.FC = () => {
                     </div>
 
                     {/* Buscar Dispositivos de Usuário */}
-                    <div className="bg-zinc-900 border border-zinc-800 rounded-2xl overflow-hidden">
-                        <div className="p-4 border-b border-zinc-800">
-                            <h3 className="text-white font-bold flex items-center gap-2">
-                                <Smartphone size={18} className="text-blue-400" />
+                    <div className="bg-z-cartao border border-z-divisoria rounded-2xl overflow-hidden">
+                        <div className="p-4 border-b border-z-divisoria">
+                            <h3 className="text-tinta font-bold flex items-center gap-2">
+                                <Smartphone size={18} className="text-sinal-blue-400" />
                                 Dispositivos por Usuário
                             </h3>
                         </div>
                         <div className="p-4">
                             <div className="flex gap-2 mb-4">
                                 <select
-                                    className="flex-1 bg-black border border-zinc-700 rounded-lg p-3 text-white"
+                                    className="flex-1 bg-base-campo border border-z-campo-700 rounded-lg p-3 text-tinta"
                                     value={selectedUserId || ''}
                                     onChange={(e) => e.target.value && handleLoadUserDevices(e.target.value)}
                                 >
@@ -749,7 +749,7 @@ export const SecurityHub: React.FC = () => {
                                     <Button
                                         variant="secondary"
                                         onClick={() => handleResetUserDevices(selectedUserId)}
-                                        className="text-red-400"
+                                        className="text-sinal-red-400"
                                     >
                                         <Trash2 size={16} /> Resetar Todos
                                     </Button>
@@ -759,32 +759,32 @@ export const SecurityHub: React.FC = () => {
                             {trustedDevices.length > 0 ? (
                                 <div className="space-y-3">
                                     {trustedDevices.map(device => (
-                                        <div key={device.id} className="flex items-center justify-between p-3 bg-black rounded-lg border border-zinc-800">
+                                        <div key={device.id} className="flex items-center justify-between p-3 bg-base-poco rounded-lg border border-z-divisoria">
                                             <div className="flex items-center gap-3">
-                                                <div className={`w-10 h-10 rounded-full flex items-center justify-center ${device.is_primary ? 'bg-[#D4AF37]/20' : 'bg-zinc-800'}`}>
-                                                    <Smartphone size={20} className={device.is_primary ? 'text-[#D4AF37]' : 'text-zinc-400'} />
+                                                <div className={`w-10 h-10 rounded-full flex items-center justify-center ${device.is_primary ? 'bg-acento-marca-suave/20' : 'bg-z-apoio'}`}>
+                                                    <Smartphone size={20} className={device.is_primary ? 'text-acento-marca' : 'text-z-secundario'} />
                                                 </div>
                                                 <div>
-                                                    <p className="text-white font-medium flex items-center gap-2">
+                                                    <p className="text-tinta font-medium flex items-center gap-2">
                                                         {device.device_name}
                                                         {device.is_primary && (
-                                                            <span className="px-1.5 py-0.5 bg-[#D4AF37]/20 text-[#D4AF37] rounded text-xs">PRINCIPAL</span>
+                                                            <span className="px-1.5 py-0.5 bg-acento-ouro/20 text-acento-ouro rounded text-xs">PRINCIPAL</span>
                                                         )}
                                                         {device.is_verified && (
-                                                            <CheckCircle size={14} className="text-green-400" />
+                                                            <CheckCircle size={14} className="text-sinal-green-400" />
                                                         )}
                                                     </p>
-                                                    <p className="text-zinc-500 text-sm">
+                                                    <p className="text-z-apagado text-sm">
                                                         {device.platform} • {device.browser} • {device.login_count} logins
                                                     </p>
-                                                    <p className="text-zinc-600 text-xs">
+                                                    <p className="text-z-sutil text-xs">
                                                         Último acesso: {new Date(device.last_seen_at).toLocaleString('pt-BR')} • IP: {device.last_ip}
                                                     </p>
                                                 </div>
                                             </div>
                                             <button
                                                 onClick={() => handleRemoveDevice(device.id)}
-                                                className="p-2 bg-red-900/30 text-red-400 rounded hover:bg-red-900/50"
+                                                className="p-2 bg-sinal-red-900/30 text-sinal-red-400 rounded hover:bg-sinal-red-900/50"
                                                 title="Remover dispositivo"
                                             >
                                                 <Trash2 size={16} />
@@ -793,12 +793,12 @@ export const SecurityHub: React.FC = () => {
                                     ))}
                                 </div>
                             ) : selectedUserId ? (
-                                <div className="text-center py-8 text-zinc-500">
+                                <div className="text-center py-8 text-z-apagado">
                                     <Smartphone size={32} className="mx-auto mb-2 opacity-50" />
                                     <p>Nenhum dispositivo registrado</p>
                                 </div>
                             ) : (
-                                <div className="text-center py-8 text-zinc-500">
+                                <div className="text-center py-8 text-z-apagado">
                                     <p>Selecione um usuário para ver seus dispositivos</p>
                                 </div>
                             )}
@@ -810,16 +810,16 @@ export const SecurityHub: React.FC = () => {
             {/* Blacklist Modal */}
             {isBlacklistModalOpen && (
                 <div className="fixed inset-0 bg-black/90 backdrop-blur-md flex items-center justify-center z-50 p-4">
-                    <div className="bg-zinc-900 border border-zinc-800 rounded-2xl w-full max-w-md">
-                        <div className="p-6 border-b border-zinc-800 flex justify-between items-center">
-                            <h3 className="text-xl font-bold text-white flex items-center gap-2">
-                                <Ban className="text-red-400" /> Adicionar à Blacklist
+                    <div className="bg-z-cartao border border-z-divisoria rounded-2xl w-full max-w-md">
+                        <div className="p-6 border-b border-z-divisoria flex justify-between items-center">
+                            <h3 className="text-xl font-bold text-tinta flex items-center gap-2">
+                                <Ban className="text-sinal-red-400" /> Adicionar à Blacklist
                             </h3>
-                            <button onClick={() => setIsBlacklistModalOpen(false)}><X className="text-zinc-500 hover:text-white" /></button>
+                            <button onClick={() => setIsBlacklistModalOpen(false)}><X className="text-z-apagado hover:text-tinta" /></button>
                         </div>
                         <div className="p-6 space-y-4">
                             <div>
-                                <label className="block text-sm text-zinc-400 mb-1">CPF</label>
+                                <label className="block text-sm text-z-secundario mb-1">CPF</label>
                                 <input
                                     type="text"
                                     value={newCpf}
@@ -829,7 +829,7 @@ export const SecurityHub: React.FC = () => {
                                 />
                             </div>
                             <div>
-                                <label className="block text-sm text-zinc-400 mb-1">Motivo</label>
+                                <label className="block text-sm text-z-secundario mb-1">Motivo</label>
                                 <textarea
                                     value={newReason}
                                     onChange={e => setNewReason(e.target.value)}
@@ -837,7 +837,7 @@ export const SecurityHub: React.FC = () => {
                                     className={`${inputStyle} h-24 resize-none`}
                                 />
                             </div>
-                            <Button onClick={handleAddToBlacklist} className="w-full bg-red-600 hover:bg-red-700">
+                            <Button onClick={handleAddToBlacklist} className="w-full bg-sinal-red-600 hover:bg-sinal-red-700">
                                 <Ban size={18} /> Bloquear CPF
                             </Button>
                         </div>
@@ -848,14 +848,14 @@ export const SecurityHub: React.FC = () => {
             {/* User Modal */}
             {isUserModalOpen && (
                 <div className="fixed inset-0 bg-black/90 backdrop-blur-md flex items-center justify-center z-50 p-4">
-                    <div className="bg-zinc-900 border border-zinc-800 rounded-2xl w-full max-w-md">
-                        <div className="p-6 border-b border-zinc-800 flex justify-between items-center">
-                            <h3 className="text-xl font-bold text-white">{editingUser?.id ? 'Editar Usuário' : 'Novo Usuário'}</h3>
-                            <button onClick={() => { setIsUserModalOpen(false); setEditingUser(null); }}><X className="text-zinc-500 hover:text-white" /></button>
+                    <div className="bg-z-cartao border border-z-divisoria rounded-2xl w-full max-w-md">
+                        <div className="p-6 border-b border-z-divisoria flex justify-between items-center">
+                            <h3 className="text-xl font-bold text-tinta">{editingUser?.id ? 'Editar Usuário' : 'Novo Usuário'}</h3>
+                            <button onClick={() => { setIsUserModalOpen(false); setEditingUser(null); }}><X className="text-z-apagado hover:text-tinta" /></button>
                         </div>
                         <div className="p-6 space-y-4">
                             <div>
-                                <label className="block text-sm text-zinc-400 mb-1">Nome</label>
+                                <label className="block text-sm text-z-secundario mb-1">Nome</label>
                                 <input
                                     type="text"
                                     value={editingUser?.name || ''}
@@ -864,7 +864,7 @@ export const SecurityHub: React.FC = () => {
                                 />
                             </div>
                             <div>
-                                <label className="block text-sm text-zinc-400 mb-1">Email</label>
+                                <label className="block text-sm text-z-secundario mb-1">Email</label>
                                 <input
                                     type="email"
                                     value={editingUser?.email || ''}
@@ -873,7 +873,7 @@ export const SecurityHub: React.FC = () => {
                                 />
                             </div>
                             <div>
-                                <label className="block text-sm text-zinc-400 mb-1">Função</label>
+                                <label className="block text-sm text-z-secundario mb-1">Função</label>
                                 <select
                                     value={editingUser?.role || 'CLIENT'}
                                     onChange={e => setEditingUser(prev => ({ ...prev, role: e.target.value as UserRole }))}
@@ -885,7 +885,7 @@ export const SecurityHub: React.FC = () => {
                             </div>
                             {!editingUser?.id && (
                                 <div>
-                                    <label className="block text-sm text-zinc-400 mb-1">Senha</label>
+                                    <label className="block text-sm text-z-secundario mb-1">Senha</label>
                                     <input
                                         type="password"
                                         value={newPassword}
@@ -905,19 +905,19 @@ export const SecurityHub: React.FC = () => {
             {/* Log Detail Modal */}
             {selectedLog && (
                 <div className="fixed inset-0 bg-black/90 backdrop-blur-md flex items-center justify-center z-50 p-4">
-                    <div className="bg-zinc-900 border border-zinc-800 rounded-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
-                        <div className="p-6 border-b border-zinc-800 flex justify-between items-center">
-                            <h3 className="text-xl font-bold text-white">Detalhes do Log</h3>
-                            <button onClick={() => setSelectedLog(null)}><X className="text-zinc-500 hover:text-white" /></button>
+                    <div className="bg-z-cartao border border-z-divisoria rounded-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
+                        <div className="p-6 border-b border-z-divisoria flex justify-between items-center">
+                            <h3 className="text-xl font-bold text-tinta">Detalhes do Log</h3>
+                            <button onClick={() => setSelectedLog(null)}><X className="text-z-apagado hover:text-tinta" /></button>
                         </div>
                         <div className="p-6 space-y-4">
                             <div className="grid grid-cols-2 gap-4">
-                                <div className="bg-black p-3 rounded-lg">
-                                    <p className="text-xs text-zinc-500 mb-1 flex items-center gap-1"><Monitor size={12} /> IP</p>
-                                    <p className="font-mono text-white text-sm">{selectedLog.ip}</p>
+                                <div className="bg-base-poco p-3 rounded-lg">
+                                    <p className="text-xs text-z-apagado mb-1 flex items-center gap-1"><Monitor size={12} /> IP</p>
+                                    <p className="font-mono text-tinta text-sm">{selectedLog.ip}</p>
                                 </div>
-                                <div className="bg-black p-3 rounded-lg">
-                                    <p className="text-xs text-zinc-500 mb-1 flex items-center gap-1"><Shield size={12} /> Risco</p>
+                                <div className="bg-base-poco p-3 rounded-lg">
+                                    <p className="text-xs text-z-apagado mb-1 flex items-center gap-1"><Shield size={12} /> Risco</p>
                                     <p className={`font-bold ${getRiskLevel(selectedLog.risk_score).color}`}>
                                         {selectedLog.risk_score}%
                                     </p>
@@ -926,11 +926,11 @@ export const SecurityHub: React.FC = () => {
 
                             {/* Device Info */}
                             <div className="grid grid-cols-2 gap-4">
-                                <div className="bg-black p-3 rounded-lg">
-                                    <p className="text-xs text-zinc-500 mb-1 flex items-center gap-1"><Smartphone size={12} /> Dispositivo</p>
-                                    <p className="text-white text-sm">
+                                <div className="bg-base-poco p-3 rounded-lg">
+                                    <p className="text-xs text-z-apagado mb-1 flex items-center gap-1"><Smartphone size={12} /> Dispositivo</p>
+                                    <p className="text-tinta text-sm">
                                         {selectedLog.platform || 'Desconhecido'}
-                                        <span className="text-zinc-500 text-xs block truncate" title={selectedLog.user_agent}>
+                                        <span className="text-z-apagado text-xs block truncate" title={selectedLog.user_agent}>
                                             ({(() => {
                                                 const ua = selectedLog.user_agent || '';
                                                 if (/Android/i.test(ua)) return 'Android';
@@ -943,9 +943,9 @@ export const SecurityHub: React.FC = () => {
                                         </span>
                                     </p>
                                 </div>
-                                <div className="bg-black p-3 rounded-lg">
-                                    <p className="text-xs text-zinc-500 mb-1 flex items-center gap-1"><Globe size={12} /> Navegador</p>
-                                    <p className="text-white text-sm">
+                                <div className="bg-base-poco p-3 rounded-lg">
+                                    <p className="text-xs text-z-apagado mb-1 flex items-center gap-1"><Globe size={12} /> Navegador</p>
+                                    <p className="text-tinta text-sm">
                                         {(() => {
                                             const ua = selectedLog.user_agent || '';
                                             if (/Chrome/i.test(ua)) return 'Chrome';
@@ -955,31 +955,31 @@ export const SecurityHub: React.FC = () => {
                                             return 'Outro';
                                         })()}
                                     </p>
-                                    <p className="text-zinc-600 text-xs">{selectedLog.screen_resolution || 'Resolução N/A'}</p>
+                                    <p className="text-z-sutil text-xs">{selectedLog.screen_resolution || 'Resolução N/A'}</p>
                                 </div>
                             </div>
 
-                            <div className="bg-black p-3 rounded-lg">
-                                <p className="text-xs text-zinc-500 mb-2">Fatores de Risco</p>
+                            <div className="bg-base-poco p-3 rounded-lg">
+                                <p className="text-xs text-z-apagado mb-2">Fatores de Risco</p>
                                 <div className="flex flex-wrap gap-2">
                                     {selectedLog.risk_factors.length > 0 ? (
                                         selectedLog.risk_factors.map((f, i) => (
-                                            <span key={i} className="px-2 py-1 bg-red-900/30 text-red-400 rounded text-sm">{f}</span>
+                                            <span key={i} className="px-2 py-1 bg-sinal-red-900/30 text-sinal-red-400 rounded text-sm">{f}</span>
                                         ))
                                     ) : (
-                                        <span className="text-zinc-600 text-sm italic">Nenhum fator detectado</span>
+                                        <span className="text-z-sutil text-sm italic">Nenhum fator detectado</span>
                                     )}
                                 </div>
                             </div>
 
                             {selectedLog.latitude && selectedLog.longitude && (
-                                <div className="bg-black p-3 rounded-lg">
-                                    <p className="text-xs text-zinc-500 mb-2 flex items-center gap-1"><MapPin size={12} /> Localização</p>
+                                <div className="bg-base-poco p-3 rounded-lg">
+                                    <p className="text-xs text-z-apagado mb-2 flex items-center gap-1"><MapPin size={12} /> Localização</p>
                                     <a
                                         href={`https://www.google.com/maps?q=${selectedLog.latitude},${selectedLog.longitude}`}
                                         target="_blank"
                                         rel="noopener noreferrer"
-                                        className="text-[#D4AF37] hover:underline flex items-center gap-1 text-sm bg-zinc-900 px-3 py-2 rounded-lg border border-zinc-800 w-fit"
+                                        className="text-acento-ouro hover:underline flex items-center gap-1 text-sm bg-z-cartao px-3 py-2 rounded-lg border border-z-divisoria w-fit"
                                     >
                                         <MapPin size={14} />
                                         {selectedLog.latitude.toFixed(4)}, {selectedLog.longitude.toFixed(4)}
@@ -987,9 +987,9 @@ export const SecurityHub: React.FC = () => {
                                 </div>
                             )}
 
-                            <div className="mt-4 pt-4 border-t border-zinc-800">
-                                <p className="text-xs text-zinc-500 mb-1">User Agent (Raw)</p>
-                                <div className="bg-zinc-900 p-2 rounded text-xs font-mono text-zinc-500 break-all max-h-20 overflow-y-auto">
+                            <div className="mt-4 pt-4 border-t border-z-divisoria">
+                                <p className="text-xs text-z-apagado mb-1">User Agent (Raw)</p>
+                                <div className="bg-z-cartao p-2 rounded text-xs font-mono text-z-apagado break-all max-h-20 overflow-y-auto">
                                     {selectedLog.user_agent}
                                 </div>
                             </div>
@@ -1000,19 +1000,19 @@ export const SecurityHub: React.FC = () => {
             {/* Password Reset Modal */}
             {isPasswordModalOpen && (
                 <div className="fixed inset-0 bg-black/90 backdrop-blur-md flex items-center justify-center z-50 p-4">
-                    <div className="bg-zinc-900 border border-zinc-800 rounded-2xl w-full max-w-md">
-                        <div className="p-6 border-b border-zinc-800 flex justify-between items-center">
-                            <h3 className="text-xl font-bold text-white flex items-center gap-2">
-                                <Key className="text-yellow-400" /> Redefinir Senha
+                    <div className="bg-z-cartao border border-z-divisoria rounded-2xl w-full max-w-md">
+                        <div className="p-6 border-b border-z-divisoria flex justify-between items-center">
+                            <h3 className="text-xl font-bold text-tinta flex items-center gap-2">
+                                <Key className="text-sinal-yellow-400" /> Redefinir Senha
                             </h3>
-                            <button onClick={() => setIsPasswordModalOpen(false)}><X className="text-zinc-500 hover:text-white" /></button>
+                            <button onClick={() => setIsPasswordModalOpen(false)}><X className="text-z-apagado hover:text-tinta" /></button>
                         </div>
                         <div className="p-6 space-y-4">
-                            <p className="text-zinc-400 text-sm">
+                            <p className="text-z-secundario text-sm">
                                 Definindo nova senha para <strong>{selectedUserForPassword?.name}</strong>
                             </p>
                             <div>
-                                <label className="block text-sm text-zinc-400 mb-1">Nova Senha</label>
+                                <label className="block text-sm text-z-secundario mb-1">Nova Senha</label>
                                 <input
                                     type="text"
                                     value={newPassword}

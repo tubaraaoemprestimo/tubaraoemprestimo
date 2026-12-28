@@ -23,19 +23,19 @@ export const SplashScreen: React.FC<{ onFinish: () => void }> = ({ onFinish }) =
   if (stage === 3) return null;
 
   return (
-    <div className={`fixed inset-0 z-[100] bg-black flex items-center justify-center transition-opacity duration-500 ${stage === 3 ? 'opacity-0' : 'opacity-100'}`}>
+    <div className={`fixed inset-0 z-[100] bg-base-fundo flex items-center justify-center transition-opacity duration-500 ${stage === 3 ? 'opacity-0' : 'opacity-100'}`}>
       <div className={`transition-all duration-1000 transform ${stage >= 1 ? 'scale-100 opacity-100' : 'scale-50 opacity-0'} ${stage === 2 ? 'scale-110' : ''}`}>
         <div className="relative flex flex-col items-center">
             {/* Pulsing Glow */}
-            <div className="absolute inset-0 bg-[#FF0000] blur-3xl opacity-20 animate-pulse rounded-full"></div>
+            <div className="absolute inset-0 bg-acionar blur-3xl opacity-20 animate-pulse rounded-full"></div>
             
             <div className="relative z-10">
                 <Logo size="xl" />
             </div>
             
             {/* Loading Bar */}
-            <div className="w-32 h-1 bg-zinc-800 mt-8 rounded-full overflow-hidden">
-                <div className="h-full bg-[#D4AF37] transition-all duration-1000 ease-out" style={{ width: stage >= 1 ? '100%' : '0%' }}></div>
+            <div className="w-32 h-1 bg-z-apoio mt-8 rounded-full overflow-hidden">
+                <div className="h-full bg-acento transition-all duration-1000 ease-out" style={{ width: stage >= 1 ? '100%' : '0%' }}></div>
             </div>
         </div>
       </div>

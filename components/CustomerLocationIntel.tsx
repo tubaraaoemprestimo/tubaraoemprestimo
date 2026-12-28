@@ -60,7 +60,7 @@ const mapsViewUrl = (lat: number, lng: number) => `https://www.google.com/maps/s
 const mapsEmbedUrl = (lat: number, lng: number) => `https://maps.google.com/maps?q=${lat},${lng}&z=17&output=embed`;
 
 const confidenceStyle = (c: Cluster['confidence']) =>
-    c === 'alta' ? 'bg-green-900/40 text-green-400' : c === 'media' ? 'bg-yellow-900/40 text-yellow-400' : 'bg-zinc-800 text-zinc-400';
+    c === 'alta' ? 'bg-sinal-green-900/40 text-sinal-green-400' : c === 'media' ? 'bg-sinal-yellow-900/40 text-sinal-yellow-400' : 'bg-z-apoio text-z-secundario';
 
 export const CustomerLocationIntel: React.FC<{ customerId: string }> = ({ customerId }) => {
     const [data, setData] = useState<LocationIntel | null>(null);
@@ -100,7 +100,7 @@ export const CustomerLocationIntel: React.FC<{ customerId: string }> = ({ custom
 
     if (loading) {
         return (
-            <div className="bg-zinc-950 border border-zinc-800 rounded-xl p-4 text-zinc-500 text-sm flex items-center gap-2">
+            <div className="bg-z-poco-suave border border-z-divisoria rounded-xl p-4 text-z-apagado text-sm flex items-center gap-2">
                 <RefreshCw size={14} className="animate-spin" /> Calculando localizações...
             </div>
         );
@@ -108,9 +108,9 @@ export const CustomerLocationIntel: React.FC<{ customerId: string }> = ({ custom
 
     if (error) {
         return (
-            <div className="bg-red-900/20 border border-red-700/40 rounded-xl p-4 flex items-center justify-between">
-                <span className="text-red-400 text-sm">{error}</span>
-                <button onClick={load} className="text-xs bg-zinc-800 text-zinc-300 px-3 py-1.5 rounded-lg hover:bg-zinc-700">Tentar novamente</button>
+            <div className="bg-sinal-red-900/20 border border-sinal-red-700/40 rounded-xl p-4 flex items-center justify-between">
+                <span className="text-sinal-red-400 text-sm">{error}</span>
+                <button onClick={load} className="text-xs bg-z-apoio text-z-tinta-300 px-3 py-1.5 rounded-lg hover:bg-z-trilho">Tentar novamente</button>
             </div>
         );
     }
@@ -120,38 +120,38 @@ export const CustomerLocationIntel: React.FC<{ customerId: string }> = ({ custom
     const stale = daysSince(summary.lastAccess);
 
     return (
-        <div className="bg-zinc-950 border border-zinc-800 rounded-xl p-4 space-y-4">
+        <div className="bg-z-poco-suave border border-z-divisoria rounded-xl p-4 space-y-4">
             <div className="flex items-center justify-between gap-2 flex-wrap">
-                <h4 className="text-white font-bold text-sm flex items-center gap-2">
-                    <MapPin size={16} className="text-[#D4AF37]" /> Localizações precisas (GPS dos logins)
+                <h4 className="text-tinta font-bold text-sm flex items-center gap-2">
+                    <MapPin size={16} className="text-acento-marca" /> Localizações precisas (GPS dos logins)
                 </h4>
-                <button onClick={load} className="text-xs text-zinc-500 hover:text-white flex items-center gap-1">
+                <button onClick={load} className="text-xs text-z-apagado hover:text-tinta flex items-center gap-1">
                     <RefreshCw size={12} /> Atualizar
                 </button>
             </div>
 
             {/* Resumo */}
             <div className="grid grid-cols-2 md:grid-cols-4 gap-2 text-sm">
-                <div className="bg-black rounded-lg p-3">
-                    <p className="text-white font-bold text-lg">{summary.logins}</p>
-                    <p className="text-zinc-500 text-xs">logins registrados</p>
+                <div className="bg-base-poco rounded-lg p-3">
+                    <p className="text-tinta font-bold text-lg">{summary.logins}</p>
+                    <p className="text-z-apagado text-xs">logins registrados</p>
                 </div>
-                <div className="bg-black rounded-lg p-3">
-                    <p className="text-white font-bold text-lg">{clusters.filter(c => c.points > 1).length}</p>
-                    <p className="text-zinc-500 text-xs">locais recorrentes</p>
+                <div className="bg-base-poco rounded-lg p-3">
+                    <p className="text-tinta font-bold text-lg">{clusters.filter(c => c.points > 1).length}</p>
+                    <p className="text-z-apagado text-xs">locais recorrentes</p>
                 </div>
-                <div className="bg-black rounded-lg p-3">
-                    <p className="text-white font-bold text-lg">{summary.distinctIps}</p>
-                    <p className="text-zinc-500 text-xs">IPs distintos</p>
+                <div className="bg-base-poco rounded-lg p-3">
+                    <p className="text-tinta font-bold text-lg">{summary.distinctIps}</p>
+                    <p className="text-z-apagado text-xs">IPs distintos</p>
                 </div>
-                <div className="bg-black rounded-lg p-3">
-                    <p className={`font-bold text-lg ${stale != null && stale > 30 ? 'text-orange-400' : 'text-white'}`}>{fmtDate(summary.lastAccess)}</p>
-                    <p className="text-zinc-500 text-xs">último acesso{stale != null ? ` (há ${stale} dias)` : ''}</p>
+                <div className="bg-base-poco rounded-lg p-3">
+                    <p className={`font-bold text-lg ${stale != null && stale > 30 ? 'text-sinal-orange-400' : 'text-tinta'}`}>{fmtDate(summary.lastAccess)}</p>
+                    <p className="text-z-apagado text-xs">último acesso{stale != null ? ` (há ${stale} dias)` : ''}</p>
                 </div>
             </div>
 
             {clusters.length === 0 ? (
-                <p className="text-zinc-500 text-sm py-4 text-center">Nenhum login com GPS registrado para este cliente.</p>
+                <p className="text-z-apagado text-sm py-4 text-center">Nenhum login com GPS registrado para este cliente.</p>
             ) : (
                 <div className="grid md:grid-cols-2 gap-4">
                     {/* Lista de locais */}
@@ -163,31 +163,31 @@ export const CustomerLocationIntel: React.FC<{ customerId: string }> = ({ custom
                                 <div
                                     key={c.id}
                                     onClick={() => setSelectedId(c.id)}
-                                    className={`rounded-xl p-3 border cursor-pointer transition-colors ${active ? 'border-[#D4AF37] bg-[#D4AF37]/5' : 'border-zinc-800 bg-black hover:border-zinc-600'}`}
+                                    className={`rounded-xl p-3 border cursor-pointer transition-colors ${active ? 'border-acento-ouro bg-acento-ouro/5' : 'border-z-divisoria bg-base-poco hover:border-z-borda-forte'}`}
                                 >
                                     <div className="flex items-center gap-2 flex-wrap mb-1">
                                         {i === 0 && c.confidence !== 'baixa' && (
-                                            <span className="text-[10px] font-bold uppercase bg-[#D4AF37] text-black px-2 py-0.5 rounded-full">Principal</span>
+                                            <span className="text-[10px] font-bold uppercase bg-acento text-base-sobre-destaque px-2 py-0.5 rounded-full">Principal</span>
                                         )}
-                                        <span className="text-white font-semibold text-sm">{c.label}</span>
+                                        <span className="text-tinta font-semibold text-sm">{c.label}</span>
                                         <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${confidenceStyle(c.confidence)}`}>confiança {c.confidence}</span>
                                     </div>
-                                    <p className="font-mono text-xs text-zinc-300 flex items-center gap-2">
+                                    <p className="font-mono text-xs text-z-tinta-300 flex items-center gap-2">
                                         {coord}
                                         <button
                                             onClick={e => { e.stopPropagation(); copy(coord, c.id); }}
-                                            className="text-zinc-500 hover:text-white"
+                                            className="text-z-apagado hover:text-tinta"
                                             title="Copiar coordenada"
                                         >
                                             <Copy size={11} />
                                         </button>
-                                        {copied === c.id && <span className="text-green-400 font-sans">copiado</span>}
+                                        {copied === c.id && <span className="text-sinal-green-400 font-sans">copiado</span>}
                                     </p>
-                                    <p className="text-zinc-500 text-xs mt-1">
+                                    <p className="text-z-apagado text-xs mt-1">
                                         {c.logins} logins · {c.points} pontos · ± {c.precisionMeters} m · {fmtDate(c.firstSeen)} – {fmtDate(c.lastSeen)}
                                     </p>
                                     {c.ips.length > 0 && (
-                                        <p className="text-zinc-600 text-[11px] mt-0.5 truncate" title={c.ips.join(', ')}>
+                                        <p className="text-z-sutil text-[11px] mt-0.5 truncate" title={c.ips.join(', ')}>
                                             <Globe size={10} className="inline mr-1" />{c.ips.join(', ')}
                                         </p>
                                     )}
@@ -197,11 +197,11 @@ export const CustomerLocationIntel: React.FC<{ customerId: string }> = ({ custom
                                             <Navigation size={12} /> Waze
                                         </a>
                                         <a href={mapsRouteUrl(c.latitude, c.longitude)} target="_blank" rel="noopener noreferrer"
-                                            className="flex-1 text-center text-xs font-bold py-2 rounded-lg bg-blue-600 text-white hover:bg-blue-500 flex items-center justify-center gap-1">
+                                            className="flex-1 text-center text-xs font-bold py-2 rounded-lg bg-blue-600 text-white hover:bg-sinal-blue-500 flex items-center justify-center gap-1">
                                             <MapPin size={12} /> Google Maps
                                         </a>
                                         <a href={mapsViewUrl(c.latitude, c.longitude)} target="_blank" rel="noopener noreferrer"
-                                            className="px-3 text-xs py-2 rounded-lg border border-zinc-700 text-zinc-300 hover:border-zinc-500 flex items-center" title="Ver no mapa">
+                                            className="px-3 text-xs py-2 rounded-lg border border-z-borda text-z-tinta-300 hover:border-z-borda-extra flex items-center" title="Ver no mapa">
                                             <ExternalLink size={12} />
                                         </a>
                                     </div>
@@ -211,7 +211,7 @@ export const CustomerLocationIntel: React.FC<{ customerId: string }> = ({ custom
                     </div>
 
                     {/* Mapa do local selecionado */}
-                    <div className="rounded-xl overflow-hidden border border-zinc-800 min-h-[300px] bg-black">
+                    <div className="rounded-xl overflow-hidden border border-z-divisoria min-h-[300px] bg-base-poco">
                         {selected ? (
                             <iframe
                                 key={selected.id}
@@ -223,7 +223,7 @@ export const CustomerLocationIntel: React.FC<{ customerId: string }> = ({ custom
                                 loading="lazy"
                             />
                         ) : (
-                            <div className="h-full flex items-center justify-center text-zinc-600 text-sm">Selecione um local</div>
+                            <div className="h-full flex items-center justify-center text-z-sutil text-sm">Selecione um local</div>
                         )}
                     </div>
                 </div>
@@ -232,17 +232,17 @@ export const CustomerLocationIntel: React.FC<{ customerId: string }> = ({ custom
             {/* Endereços declarados */}
             {declared.length > 0 && (
                 <div>
-                    <p className="text-zinc-400 text-xs font-bold uppercase mb-2">Endereços declarados</p>
+                    <p className="text-z-secundario text-xs font-bold uppercase mb-2">Endereços declarados</p>
                     <div className="space-y-1">
                         {declared.map((d, i) => (
-                            <div key={i} className="bg-black rounded-lg px-3 py-2 text-sm flex items-start justify-between gap-2">
+                            <div key={i} className="bg-base-poco rounded-lg px-3 py-2 text-sm flex items-start justify-between gap-2">
                                 <div className="min-w-0">
-                                    <p className="text-zinc-500 text-xs">{d.source}{d.date ? ` · ${fmtDate(d.date)}` : ''}</p>
-                                    <p className="text-white break-words">{d.address}</p>
+                                    <p className="text-z-apagado text-xs">{d.source}{d.date ? ` · ${fmtDate(d.date)}` : ''}</p>
+                                    <p className="text-tinta break-words">{d.address}</p>
                                 </div>
                                 {d.latitude != null && d.longitude != null && (
                                     <a href={wazeUrl(d.latitude, d.longitude)} target="_blank" rel="noopener noreferrer"
-                                        className="text-[#33ccff] text-xs font-bold whitespace-nowrap hover:underline">Waze</a>
+                                        className="text-sinal-33ccff text-xs font-bold whitespace-nowrap hover:underline">Waze</a>
                                 )}
                             </div>
                         ))}
@@ -254,15 +254,15 @@ export const CustomerLocationIntel: React.FC<{ customerId: string }> = ({ custom
             <div>
                 <button
                     onClick={() => setShowTimeline(v => !v)}
-                    className="text-xs text-zinc-400 hover:text-white flex items-center gap-1"
+                    className="text-xs text-z-secundario hover:text-tinta flex items-center gap-1"
                 >
                     <Clock size={12} /> Histórico de acessos ({timeline.length})
                     {showTimeline ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
                 </button>
                 {showTimeline && (
-                    <div className="mt-2 max-h-[320px] overflow-auto border border-zinc-800 rounded-lg">
+                    <div className="mt-2 max-h-[320px] overflow-auto border border-z-divisoria rounded-lg">
                         <table className="w-full text-xs">
-                            <thead className="sticky top-0 bg-zinc-900 text-zinc-500">
+                            <thead className="sticky top-0 bg-z-cartao text-z-apagado">
                                 <tr>
                                     <th className="text-left p-2">Data</th>
                                     <th className="text-left p-2">Evento</th>
@@ -274,15 +274,15 @@ export const CustomerLocationIntel: React.FC<{ customerId: string }> = ({ custom
                                 {timeline.map(t => {
                                     const cl = clusters.find(c => c.id === t.clusterId);
                                     return (
-                                        <tr key={t.id} className="border-t border-zinc-800/60 text-zinc-300">
+                                        <tr key={t.id} className="border-t border-z-divisoria/60 text-z-tinta-300">
                                             <td className="p-2 whitespace-nowrap">{fmtDateTime(t.at)}</td>
                                             <td className="p-2 whitespace-nowrap">{EVENT_LABEL[t.type] || t.type}</td>
                                             <td className="p-2 whitespace-nowrap">
                                                 {t.latitude != null && t.longitude != null ? (
-                                                    <a href={mapsViewUrl(t.latitude, t.longitude)} target="_blank" rel="noopener noreferrer" className="text-blue-400 hover:underline">
+                                                    <a href={mapsViewUrl(t.latitude, t.longitude)} target="_blank" rel="noopener noreferrer" className="text-sinal-blue-400 hover:underline">
                                                         {cl ? cl.label : `${t.latitude.toFixed(5)}, ${t.longitude.toFixed(5)}`}
                                                     </a>
-                                                ) : <span className="text-red-400">sem GPS</span>}
+                                                ) : <span className="text-sinal-red-400">sem GPS</span>}
                                             </td>
                                             <td className="p-2 whitespace-nowrap">{t.ip || '—'}</td>
                                         </tr>
@@ -294,7 +294,7 @@ export const CustomerLocationIntel: React.FC<{ customerId: string }> = ({ custom
                 )}
             </div>
 
-            <p className="text-zinc-600 text-[11px]">
+            <p className="text-z-sutil text-[11px]">
                 Ponto calculado pela mediana do GPS de todos os acessos em cada local. Uso restrito a crédito e cobrança (LGPD).
             </p>
         </div>

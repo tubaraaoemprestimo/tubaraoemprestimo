@@ -24,15 +24,15 @@ export function DisputeButton({ loanId }: { loanId: string }) {
   return (
     <>
       {active
-        ? <p className="rounded-2xl border border-amber-700/50 bg-amber-900/20 p-3 text-sm text-amber-200">Conferência em andamento ({active.status === 'OPEN' ? 'aberta' : 'em análise'}). As cobranças deste contrato estão pausadas até a resposta.</p>
-        : <button onClick={() => setOpen(true)} className="w-full min-h-[48px] rounded-2xl border border-zinc-700 text-sm text-zinc-300 inline-flex items-center justify-center gap-2"><Scale size={16} /> Algo errado? Pedir conferência</button>}
+        ? <p className="rounded-2xl border border-sinal-amber-700/50 bg-sinal-amber-900/20 p-3 text-sm text-sinal-amber-200">Conferência em andamento ({active.status === 'OPEN' ? 'aberta' : 'em análise'}). As cobranças deste contrato estão pausadas até a resposta.</p>
+        : <button onClick={() => setOpen(true)} className="w-full min-h-[48px] rounded-2xl border border-z-borda text-sm text-z-tinta-300 inline-flex items-center justify-center gap-2"><Scale size={16} /> Algo errado? Pedir conferência</button>}
       {open && (
         <div role="dialog" aria-modal="true" aria-label="Pedir conferência" className="fixed inset-0 z-50 flex items-end justify-center bg-black/80 sm:items-center" onClick={() => setOpen(false)}>
-          <form onSubmit={submit} onClick={e => e.stopPropagation()} className="w-full space-y-3 rounded-t-2xl bg-zinc-950 p-4 sm:max-w-md sm:rounded-2xl">
+          <form onSubmit={submit} onClick={e => e.stopPropagation()} className="w-full space-y-3 rounded-t-2xl bg-z-poco-suave p-4 sm:max-w-md sm:rounded-2xl">
             <div className="flex items-center justify-between"><h3 className="font-bold">Pedir conferência</h3><button type="button" aria-label="Fechar" onClick={() => setOpen(false)} className="p-2"><X /></button></div>
-            {msg ? <p role="status" className="text-sm text-green-300">{msg}</p> : <>
-              <label className="block text-sm">O que está diferente?<textarea required minLength={10} maxLength={2000} rows={4} value={description} onChange={e => setDescription(e.target.value)} className="mt-1 w-full rounded-lg border border-zinc-700 bg-zinc-900 p-3 text-base" placeholder="Ex.: já paguei a recorrência de 10/12 pelo Pix" /></label>
-              <button className="w-full min-h-[48px] rounded-lg bg-[#D4AF37] font-bold text-black">Enviar pedido</button>
+            {msg ? <p role="status" className="text-sm text-sinal-green-300">{msg}</p> : <>
+              <label className="block text-sm">O que está diferente?<textarea required minLength={10} maxLength={2000} rows={4} value={description} onChange={e => setDescription(e.target.value)} className="mt-1 w-full rounded-lg border border-z-campo-700 bg-z-cartao p-3 text-base" placeholder="Ex.: já paguei a recorrência de 10/12 pelo Pix" /></label>
+              <button className="w-full min-h-[48px] rounded-lg bg-acento font-bold text-base-sobre-destaque">Enviar pedido</button>
             </>}
           </form>
         </div>

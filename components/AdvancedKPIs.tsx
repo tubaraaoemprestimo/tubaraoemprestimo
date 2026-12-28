@@ -54,17 +54,17 @@ const emptyProjectionData = [
 ];
 
 const emptyFunnelData = [
-    { name: 'Visitantes', value: 0, color: '#3B82F6' },
-    { name: 'Simulações', value: 0, color: '#8B5CF6' },
-    { name: 'Cadastros', value: 0, color: '#D4AF37' },
-    { name: 'Aprovados', value: 0, color: '#22C55E' },
+    { name: 'Visitantes', value: 0, color: 'rgb(var(--t-grafico-azul))' },
+    { name: 'Simulações', value: 0, color: 'rgb(var(--t-grafico-roxo))' },
+    { name: 'Cadastros', value: 0, color: 'rgb(var(--t-grafico-ouro))' },
+    { name: 'Aprovados', value: 0, color: 'rgb(var(--t-grafico-verde))' },
 ];
 
 const emptyStatusDistribution = [
-    { name: 'Aprovados', value: 0, color: '#22C55E' },
-    { name: 'Pendentes', value: 0, color: '#EAB308' },
-    { name: 'Rejeitados', value: 0, color: '#EF4444' },
-    { name: 'Quitados', value: 0, color: '#3B82F6' },
+    { name: 'Aprovados', value: 0, color: 'rgb(var(--t-grafico-verde))' },
+    { name: 'Pendentes', value: 0, color: 'rgb(var(--t-grafico-amarelo))' },
+    { name: 'Rejeitados', value: 0, color: 'rgb(var(--t-grafico-vermelho))' },
+    { name: 'Quitados', value: 0, color: 'rgb(var(--t-grafico-azul))' },
 ];
 
 export const AdvancedKPIs: React.FC = () => {
@@ -182,9 +182,9 @@ export const AdvancedKPIs: React.FC = () => {
         return `R$ ${value.toLocaleString()}`;
     };
 
-    if (loading) return <p role="status" className="text-zinc-400">Carregando indicadores...</p>;
+    if (loading) return <p role="status" className="text-z-secundario">Carregando indicadores...</p>;
     if (loadError) return (
-        <div role="alert" className="space-y-3 text-red-400">
+        <div role="alert" className="space-y-3 text-sinal-red-400">
             <p>{loadError}</p>
             <button type="button" onClick={loadKPIs} className="underline">Tentar novamente</button>
         </div>
@@ -243,68 +243,68 @@ export const AdvancedKPIs: React.FC = () => {
                     label="Taxa de Aprovação"
                     value={`${kpis.approvalRate}%`}
                     icon={Percent}
-                    color="text-green-400"
+                    color="text-sinal-green-400"
                 />
                 <MiniKPI
                     label="Ticket Médio"
                     value={formatCurrency(kpis.avgLoanAmount)}
                     icon={Target}
-                    color="text-[#D4AF37]"
+                    color="text-acento-ouro"
                 />
                 <MiniKPI
                     label="Recorrências Médias"
                     value={`${recurrenceCount(kpis.avgInstallments)}`}
                     icon={Calendar}
-                    color="text-blue-400"
+                    color="text-sinal-blue-400"
                 />
                 <MiniKPI
                     label="Projeção Dez"
                     value={formatCurrency(kpis.projectedRevenue)}
                     icon={TrendingUp}
-                    color="text-purple-400"
+                    color="text-sinal-purple-400"
                 />
             </div>
 
             {/* Charts Row 1 */}
             <div data-tb-tour="admin.painel.tendencias" data-ui="charts" className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                 {/* Volume Mensal */}
-                <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6">
-                    <h3 className="text-lg font-bold text-white mb-1">Volume Mensal</h3>
-                    <p className="text-zinc-500 text-sm mb-6">Emprestado vs Recebido</p>
+                <div className="bg-z-cartao border border-z-divisoria rounded-2xl p-6">
+                    <h3 className="text-lg font-bold text-tinta mb-1">Volume Mensal</h3>
+                    <p className="text-z-apagado text-sm mb-6">Emprestado vs Recebido</p>
                     <div className="h-[280px]">
                         <ResponsiveContainer width="100%" height="100%">
                             <AreaChart data={emptyMonthlyData}>
                                 <defs>
                                     <linearGradient id="colorEmprestado" x1="0" y1="0" x2="0" y2="1">
-                                        <stop offset="5%" stopColor="#D4AF37" stopOpacity={0.3} />
-                                        <stop offset="95%" stopColor="#D4AF37" stopOpacity={0} />
+                                        <stop offset="5%" stopColor="rgb(var(--t-grafico-ouro))" stopOpacity={0.3} />
+                                        <stop offset="95%" stopColor="rgb(var(--t-grafico-ouro))" stopOpacity={0} />
                                     </linearGradient>
                                     <linearGradient id="colorRecebido" x1="0" y1="0" x2="0" y2="1">
-                                        <stop offset="5%" stopColor="#22C55E" stopOpacity={0.3} />
-                                        <stop offset="95%" stopColor="#22C55E" stopOpacity={0} />
+                                        <stop offset="5%" stopColor="rgb(var(--t-grafico-verde))" stopOpacity={0.3} />
+                                        <stop offset="95%" stopColor="rgb(var(--t-grafico-verde))" stopOpacity={0} />
                                     </linearGradient>
                                 </defs>
-                                <CartesianGrid strokeDasharray="3 3" stroke="#333" vertical={false} />
-                                <XAxis dataKey="name" stroke="#666" axisLine={false} tickLine={false} />
-                                <YAxis stroke="#666" axisLine={false} tickLine={false} tickFormatter={(v) => `${v / 1000}K`} />
+                                <CartesianGrid strokeDasharray="3 3" stroke="rgb(var(--t-grafico-grade))" vertical={false} />
+                                <XAxis dataKey="name" stroke="rgb(var(--t-grafico-eixo))" axisLine={false} tickLine={false} />
+                                <YAxis stroke="rgb(var(--t-grafico-eixo))" axisLine={false} tickLine={false} tickFormatter={(v) => `${v / 1000}K`} />
                                 <Tooltip
-                                    contentStyle={{ backgroundColor: '#18181b', border: '1px solid #333', borderRadius: '8px' }}
+                                    contentStyle={{ backgroundColor: 'rgb(var(--t-grafico-painel))', border: '1px solid rgb(var(--t-grafico-grade))', borderRadius: '8px' }}
                                     formatter={(value: number) => [`R$ ${value.toLocaleString()}`, '']}
                                 />
-                                <Area type="monotone" dataKey="emprestado" stroke="#D4AF37" strokeWidth={2} fillOpacity={1} fill="url(#colorEmprestado)" name="Emprestado" />
-                                <Area type="monotone" dataKey="recebido" stroke="#22C55E" strokeWidth={2} fillOpacity={1} fill="url(#colorRecebido)" name="Recebido" />
+                                <Area type="monotone" dataKey="emprestado" stroke="rgb(var(--t-grafico-ouro))" strokeWidth={2} fillOpacity={1} fill="url(#colorEmprestado)" name="Emprestado" />
+                                <Area type="monotone" dataKey="recebido" stroke="rgb(var(--t-grafico-verde))" strokeWidth={2} fillOpacity={1} fill="url(#colorRecebido)" name="Recebido" />
                             </AreaChart>
                         </ResponsiveContainer>
                     </div>
                 </div>
 
                 {/* Projeção */}
-                <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6">
-                    <h3 className="text-lg font-bold text-white mb-1 flex items-center gap-2">
-                        <Zap className="text-purple-400" size={20} />
+                <div className="bg-z-cartao border border-z-divisoria rounded-2xl p-6">
+                    <h3 className="text-lg font-bold text-tinta mb-1 flex items-center gap-2">
+                        <Zap className="text-sinal-purple-400" size={20} />
                         Projeção de Receita
                     </h3>
-                    <p className="text-zinc-500 text-sm mb-6">Configurado em Configurações &gt; Metas</p>
+                    <p className="text-z-apagado text-sm mb-6">Configurado em Configurações &gt; Metas</p>
                     <div className="h-[280px]">
                         <ResponsiveContainer width="100%" height="100%">
                             <LineChart data={(Array.isArray(goals?.projections) ? goals.projections : []).map((p, i) => ({
@@ -312,15 +312,15 @@ export const AdvancedKPIs: React.FC = () => {
                                 projetado: p.target,
                                 real: i < 7 ? emptyMonthlyData[i]?.emprestado : null
                             })) || emptyProjectionData}>
-                                <CartesianGrid strokeDasharray="3 3" stroke="#333" vertical={false} />
-                                <XAxis dataKey="name" stroke="#666" axisLine={false} tickLine={false} />
-                                <YAxis stroke="#666" axisLine={false} tickLine={false} tickFormatter={(v) => `${v / 1000}K`} />
+                                <CartesianGrid strokeDasharray="3 3" stroke="rgb(var(--t-grafico-grade))" vertical={false} />
+                                <XAxis dataKey="name" stroke="rgb(var(--t-grafico-eixo))" axisLine={false} tickLine={false} />
+                                <YAxis stroke="rgb(var(--t-grafico-eixo))" axisLine={false} tickLine={false} tickFormatter={(v) => `${v / 1000}K`} />
                                 <Tooltip
-                                    contentStyle={{ backgroundColor: '#18181b', border: '1px solid #333', borderRadius: '8px' }}
+                                    contentStyle={{ backgroundColor: 'rgb(var(--t-grafico-painel))', border: '1px solid rgb(var(--t-grafico-grade))', borderRadius: '8px' }}
                                     formatter={(value: number) => value ? [`R$ ${value.toLocaleString()}`, ''] : ['-', '']}
                                 />
-                                <Line type="monotone" dataKey="real" stroke="#D4AF37" strokeWidth={3} dot={{ fill: '#D4AF37', r: 6 }} name="Real" />
-                                <Line type="monotone" dataKey="projetado" stroke="#8B5CF6" strokeWidth={2} strokeDasharray="5 5" dot={{ fill: '#8B5CF6', r: 4 }} name="Meta" />
+                                <Line type="monotone" dataKey="real" stroke="rgb(var(--t-grafico-ouro))" strokeWidth={3} dot={{ fill: 'rgb(var(--t-grafico-ouro))', r: 6 }} name="Real" />
+                                <Line type="monotone" dataKey="projetado" stroke="rgb(var(--t-grafico-roxo))" strokeWidth={2} strokeDasharray="5 5" dot={{ fill: 'rgb(var(--t-grafico-roxo))', r: 4 }} name="Meta" />
                             </LineChart>
                         </ResponsiveContainer>
                     </div>
@@ -330,8 +330,8 @@ export const AdvancedKPIs: React.FC = () => {
             {/* Charts Row 2 */}
             <div data-tb-tour="admin.painel.funil" data-ui="insights" className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                 {/* Funil de Conversão */}
-                <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6">
-                    <h3 className="text-lg font-bold text-white mb-6">Funil de Conversão</h3>
+                <div className="bg-z-cartao border border-z-divisoria rounded-2xl p-6">
+                    <h3 className="text-lg font-bold text-tinta mb-6">Funil de Conversão</h3>
                     <div className="space-y-4">
                         {emptyFunnelData.map((item, index) => {
                             const percentage = emptyFunnelData[0].value > 0 ? (item.value / emptyFunnelData[0].value) * 100 : 0;
@@ -342,15 +342,15 @@ export const AdvancedKPIs: React.FC = () => {
                             return (
                                 <div key={item.name}>
                                     <div className="flex justify-between items-center mb-1">
-                                        <span className="text-zinc-400 text-sm">{item.name}</span>
+                                        <span className="text-z-secundario text-sm">{item.name}</span>
                                         <div className="flex items-center gap-2">
-                                            <span className="text-white font-bold">{item.value}</span>
+                                            <span className="text-tinta font-bold">{item.value}</span>
                                             {index > 0 && (
-                                                <span className="text-xs text-zinc-500">({conversionRate}%)</span>
+                                                <span className="text-xs text-z-apagado">({conversionRate}%)</span>
                                             )}
                                         </div>
                                     </div>
-                                    <div className="h-8 bg-zinc-800 rounded-lg overflow-hidden">
+                                    <div className="h-8 bg-z-apoio rounded-lg overflow-hidden">
                                         <div
                                             className="h-full rounded-lg transition-all duration-1000 ease-out flex items-center justify-end pr-2"
                                             style={{
@@ -365,17 +365,17 @@ export const AdvancedKPIs: React.FC = () => {
                             );
                         })}
                     </div>
-                    <div className="mt-4 pt-4 border-t border-zinc-800">
+                    <div className="mt-4 pt-4 border-t border-z-divisoria">
                         <div className="flex justify-between text-sm">
-                            <span className="text-zinc-500">Taxa de Conversão Total</span>
-                            <span className="text-[#D4AF37] font-bold">8.5%</span>
+                            <span className="text-z-apagado">Taxa de Conversão Total</span>
+                            <span className="text-acento-ouro font-bold">8.5%</span>
                         </div>
                     </div>
                 </div >
 
                 {/* Distribuição de Status */}
-                < div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6" >
-                    <h3 className="text-lg font-bold text-white mb-6">Status dos Empréstimos</h3>
+                < div className="bg-z-cartao border border-z-divisoria rounded-2xl p-6" >
+                    <h3 className="text-lg font-bold text-tinta mb-6">Status dos Empréstimos</h3>
                     <div className="h-[200px]">
                         <ResponsiveContainer width="100%" height="100%">
                             <PieChart>
@@ -393,7 +393,7 @@ export const AdvancedKPIs: React.FC = () => {
                                     ))}
                                 </Pie>
                                 <Tooltip
-                                    contentStyle={{ backgroundColor: '#18181b', border: '1px solid #333', borderRadius: '8px' }}
+                                    contentStyle={{ backgroundColor: 'rgb(var(--t-grafico-painel))', border: '1px solid rgb(var(--t-grafico-grade))', borderRadius: '8px' }}
                                     formatter={(value: number) => [`${value}%`, '']}
                                 />
                             </PieChart>
@@ -403,37 +403,37 @@ export const AdvancedKPIs: React.FC = () => {
                         {emptyStatusDistribution.map((item) => (
                             <div key={item.name} className="flex items-center gap-2">
                                 <div className="w-3 h-3 rounded-full" style={{ backgroundColor: item.color }}></div>
-                                <span className="text-xs text-zinc-400">{item.name}</span>
-                                <span className="text-xs text-white font-bold ml-auto">{item.value}%</span>
+                                <span className="text-xs text-z-secundario">{item.name}</span>
+                                <span className="text-xs text-tinta font-bold ml-auto">{item.value}%</span>
                             </div>
                         ))}
                     </div>
                 </div >
 
                 {/* Crescimento de Clientes */}
-                < div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6" >
-                    <h3 className="text-lg font-bold text-white mb-6">Novos Clientes</h3>
+                < div className="bg-z-cartao border border-z-divisoria rounded-2xl p-6" >
+                    <h3 className="text-lg font-bold text-tinta mb-6">Novos Clientes</h3>
                     <div className="h-[200px]">
                         <ResponsiveContainer width="100%" height="100%">
                             <BarChart data={emptyMonthlyData}>
-                                <CartesianGrid strokeDasharray="3 3" stroke="#333" vertical={false} />
-                                <XAxis dataKey="name" stroke="#666" axisLine={false} tickLine={false} />
-                                <YAxis stroke="#666" axisLine={false} tickLine={false} />
+                                <CartesianGrid strokeDasharray="3 3" stroke="rgb(var(--t-grafico-grade))" vertical={false} />
+                                <XAxis dataKey="name" stroke="rgb(var(--t-grafico-eixo))" axisLine={false} tickLine={false} />
+                                <YAxis stroke="rgb(var(--t-grafico-eixo))" axisLine={false} tickLine={false} />
                                 <Tooltip
-                                    contentStyle={{ backgroundColor: '#18181b', border: '1px solid #333', borderRadius: '8px' }}
+                                    contentStyle={{ backgroundColor: 'rgb(var(--t-grafico-painel))', border: '1px solid rgb(var(--t-grafico-grade))', borderRadius: '8px' }}
                                 />
-                                <Bar dataKey="clientes" fill="#3B82F6" radius={[4, 4, 0, 0]} name="Clientes" />
+                                <Bar dataKey="clientes" fill="rgb(var(--t-grafico-azul))" radius={[4, 4, 0, 0]} name="Clientes" />
                             </BarChart>
                         </ResponsiveContainer>
                     </div>
-                    <div className="mt-4 pt-4 border-t border-zinc-800 flex justify-between">
+                    <div className="mt-4 pt-4 border-t border-z-divisoria flex justify-between">
                         <div>
-                            <p className="text-zinc-500 text-xs">Total Acumulado</p>
-                            <p className="text-white font-bold text-lg">{kpis.activeClients} clientes</p>
+                            <p className="text-z-apagado text-xs">Total Acumulado</p>
+                            <p className="text-tinta font-bold text-lg">{kpis.activeClients} clientes</p>
                         </div>
                         <div className="text-right">
-                            <p className="text-zinc-500 text-xs">Crescimento</p>
-                            <p className="text-green-400 font-bold text-lg flex items-center gap-1 justify-end">
+                            <p className="text-z-apagado text-xs">Crescimento</p>
+                            <p className="text-sinal-green-400 font-bold text-lg flex items-center gap-1 justify-end">
                                 <TrendingUp size={16} /> +{kpis.monthlyGrowth}%
                             </p>
                         </div>
@@ -442,9 +442,9 @@ export const AdvancedKPIs: React.FC = () => {
             </div >
 
             {/* Meta vs Realizado */}
-            < div data-tb-tour="admin.painel.metas" className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6" >
-                <h3 className="text-lg font-bold text-white mb-6 flex items-center gap-2">
-                    <Target className="text-[#D4AF37]" size={20} />
+            < div data-tb-tour="admin.painel.metas" className="bg-z-cartao border border-z-divisoria rounded-2xl p-6" >
+                <h3 className="text-lg font-bold text-tinta mb-6 flex items-center gap-2">
+                    <Target className="text-acento-marca" size={20} />
                     Meta vs Realizado - {goals?.goalPeriod || 'período não definido'}
                 </h3>
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -452,19 +452,19 @@ export const AdvancedKPIs: React.FC = () => {
                         label="Volume Emprestado"
                         current={kpis.totalLent}
                         goal={goals?.monthlyLoanGoal || 600000}
-                        color="#D4AF37"
+                        color="rgb(var(--t-grafico-ouro))"
                     />
                     <GoalProgress
                         label="Novos Clientes"
                         current={kpis.activeClients}
                         goal={goals?.monthlyClientGoal || 60}
-                        color="#3B82F6"
+                        color="rgb(var(--t-grafico-azul))"
                     />
                     <GoalProgress
                         label="Taxa de Aprovação"
                         current={kpis.approvalRate}
                         goal={goals?.monthlyApprovalRateGoal || 75}
-                        color="#22C55E"
+                        color="rgb(var(--t-grafico-verde))"
                         isPercentage
                     />
                 </div>
@@ -484,29 +484,29 @@ const KPICard: React.FC<{
     invertTrend?: boolean;
 }> = ({ title, value, trend, trendUp, icon: Icon, color, invertTrend }) => {
     const colorMap = {
-        gold: 'from-[#D4AF37]/20 to-yellow-900/10 border-[#D4AF37]/30',
-        green: 'from-green-500/20 to-green-900/10 border-green-500/30',
-        blue: 'from-blue-500/20 to-blue-900/10 border-blue-500/30',
-        red: 'from-red-500/20 to-red-900/10 border-red-500/30',
+        gold: 'from-acento-ouro/20 to-sinal-yellow-900/10 border-acento-ouro/30',
+        green: 'from-green-500/20 to-sinal-green-900/10 border-green-500/30',
+        blue: 'from-blue-500/20 to-sinal-blue-900/10 border-blue-500/30',
+        red: 'from-red-500/20 to-sinal-red-900/10 border-red-500/30',
     };
 
     const iconColorMap = {
-        gold: 'text-[#D4AF37]',
-        green: 'text-green-400',
-        blue: 'text-blue-400',
-        red: 'text-red-400',
+        gold: 'text-acento-ouro',
+        green: 'text-sinal-green-400',
+        blue: 'text-sinal-blue-400',
+        red: 'text-sinal-red-400',
     };
 
     const isPositive = invertTrend ? !trendUp : trendUp;
 
     return (
         <div className={`bg-gradient-to-br ${colorMap[color]} border rounded-2xl p-5 hover:scale-[1.02] transition-transform`}>
-            <div className={`p-2 bg-zinc-900/50 rounded-lg ${iconColorMap[color]} w-fit mb-3`}>
+            <div className={`p-2 bg-z-cartao/50 rounded-lg ${iconColorMap[color]} w-fit mb-3`}>
                 <Icon size={20} />
             </div>
-            <p className="text-zinc-400 text-sm mb-1">{title}</p>
-            <p className="text-2xl font-bold text-white mb-2">{value}</p>
-            <div className={`inline-flex items-center gap-1 text-xs font-semibold px-2 py-1 rounded-full ${isPositive ? 'bg-green-900/50 text-green-400' : 'bg-red-900/50 text-red-400'}`}>
+            <p className="text-z-secundario text-sm mb-1">{title}</p>
+            <p className="text-2xl font-bold text-tinta mb-2">{value}</p>
+            <div className={`inline-flex items-center gap-1 text-xs font-semibold px-2 py-1 rounded-full ${isPositive ? 'bg-sinal-green-900/50 text-sinal-green-400' : 'bg-sinal-red-900/50 text-sinal-red-400'}`}>
                 {isPositive ? <ArrowUpRight size={12} /> : <ArrowDownRight size={12} />}
                 <span>{trend}</span>
             </div>
@@ -521,13 +521,13 @@ const MiniKPI: React.FC<{
     icon: React.ElementType;
     color: string;
 }> = ({ label, value, icon: Icon, color }) => (
-    <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-4 flex items-center gap-3">
-        <div className={`p-2 bg-zinc-800 rounded-lg ${color}`}>
+    <div className="bg-z-cartao border border-z-divisoria rounded-xl p-4 flex items-center gap-3">
+        <div className={`p-2 bg-z-apoio rounded-lg ${color}`}>
             <Icon size={16} />
         </div>
         <div>
-            <p className="text-zinc-500 text-xs">{label}</p>
-            <p className="text-white font-bold">{value}</p>
+            <p className="text-z-apagado text-xs">{label}</p>
+            <p className="text-tinta font-bold">{value}</p>
         </div>
     </div>
 );
@@ -550,20 +550,20 @@ const GoalProgress: React.FC<{
     return (
         <div>
             <div className="flex justify-between items-center mb-2">
-                <span className="text-zinc-400 text-sm">{label}</span>
-                <span className="text-white font-bold">
-                    {formatValue(current)} <span className="text-zinc-500 font-normal">/ {formatValue(goal)}</span>
+                <span className="text-z-secundario text-sm">{label}</span>
+                <span className="text-tinta font-bold">
+                    {formatValue(current)} <span className="text-z-apagado font-normal">/ {formatValue(goal)}</span>
                 </span>
             </div>
-            <div className="h-3 bg-zinc-800 rounded-full overflow-hidden">
+            <div className="h-3 bg-z-apoio rounded-full overflow-hidden">
                 <div
                     className="h-full rounded-full transition-all duration-1000 ease-out"
                     style={{ width: `${percentage}%`, backgroundColor: color }}
                 />
             </div>
             <div className="flex justify-between mt-1">
-                <span className="text-xs text-zinc-500">{percentage.toFixed(0)}% alcançado</span>
-                <span className="text-xs text-zinc-500">Faltam {formatValue(goal - current)}</span>
+                <span className="text-xs text-z-apagado">{percentage.toFixed(0)}% alcançado</span>
+                <span className="text-xs text-z-apagado">Faltam {formatValue(goal - current)}</span>
             </div>
         </div>
     );

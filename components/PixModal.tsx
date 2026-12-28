@@ -72,15 +72,15 @@ export const PixModal: React.FC<PixModalProps> = ({
 
   return (
     <div className="fixed inset-0 bg-black/90 backdrop-blur-sm flex items-center justify-center z-[60] p-4 animate-in fade-in duration-200">
-      <div className="bg-zinc-900 border border-zinc-800 rounded-3xl w-full max-w-md max-h-[90vh] overflow-y-auto shadow-2xl relative">
-        <button onClick={onClose} className="absolute top-4 right-4 text-zinc-500 hover:text-white p-2 z-10">
+      <div className="bg-z-cartao border border-z-divisoria rounded-3xl w-full max-w-md max-h-[90vh] overflow-y-auto shadow-2xl relative">
+        <button onClick={onClose} className="absolute top-4 right-4 text-z-apagado hover:text-tinta p-2 z-10">
           <X size={24} />
         </button>
 
         <div className="p-6">
           {loading ? (
-            <div className="text-center py-12 text-zinc-500">
-              <div className="w-12 h-12 border-2 border-zinc-700 border-t-[#D4AF37] rounded-full animate-spin mx-auto mb-4"></div>
+            <div className="text-center py-12 text-z-apagado">
+              <div className="w-12 h-12 border-2 border-z-borda border-t-acento rounded-full animate-spin mx-auto mb-4"></div>
               <p>Carregando dados de pagamento...</p>
             </div>
           ) : !showUpload ? (
@@ -95,28 +95,28 @@ export const PixModal: React.FC<PixModalProps> = ({
                   txId={`TUB${installmentId.slice(-8)}`}
                 />
               ) : (
-                <div className="text-center py-8 bg-yellow-900/20 border border-yellow-700/30 rounded-xl mb-6">
-                  <p className="text-yellow-400 text-sm">
+                <div className="text-center py-8 bg-sinal-yellow-900/20 border border-sinal-yellow-700/30 rounded-xl mb-6">
+                  <p className="text-sinal-yellow-400 text-sm">
                     Chave PIX não configurada pelo administrador.
                   </p>
-                  <p className="text-zinc-500 text-xs mt-2">
+                  <p className="text-z-apagado text-xs mt-2">
                     Entre em contato para obter os dados de pagamento.
                   </p>
                 </div>
               )}
 
-              <div className="mt-5 bg-black/50 border border-zinc-800 rounded-2xl p-4 space-y-2">
+              <div className="mt-5 bg-base-rebaixo/50 border border-z-divisoria rounded-2xl p-4 space-y-2">
                 <div className="flex justify-between text-sm">
-                  <span className="text-zinc-500">Valor Base</span>
-                  <span className="text-white font-bold">R$ {Number(baseAmount ?? amount).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</span>
+                  <span className="text-z-apagado">Valor Base</span>
+                  <span className="text-tinta font-bold">R$ {Number(baseAmount ?? amount).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</span>
                 </div>
                 <div className="flex justify-between text-sm">
-                  <span className="text-zinc-500">Multas e Juros por Atraso{daysOverdue ? ` (${daysOverdue}d)` : ''}</span>
-                  <span className="text-red-400 font-bold">R$ {Number(lateFeeAmount || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</span>
+                  <span className="text-z-apagado">Multas e Juros por Atraso{daysOverdue ? ` (${daysOverdue}d)` : ''}</span>
+                  <span className="text-sinal-red-400 font-bold">R$ {Number(lateFeeAmount || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</span>
                 </div>
-                <div className="border-t border-zinc-800 pt-2 flex justify-between text-base">
-                  <span className="text-zinc-300 font-bold">Total a Pagar</span>
-                  <span className="text-[#D4AF37] font-black">R$ {Number(amount).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</span>
+                <div className="border-t border-z-divisoria pt-2 flex justify-between text-base">
+                  <span className="text-z-tinta-300 font-bold">Total a Pagar</span>
+                  <span className="text-acento-ouro font-black">R$ {Number(amount).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</span>
                 </div>
               </div>
 
@@ -134,7 +134,7 @@ export const PixModal: React.FC<PixModalProps> = ({
                 </Button>
               </div>
 
-              <div className="mt-4 flex items-center justify-center gap-2 text-xs text-zinc-500">
+              <div className="mt-4 flex items-center justify-center gap-2 text-xs text-z-apagado">
                 <Clock size={12} />
                 <span>O comprovante será analisado pelo administrador</span>
               </div>
@@ -145,7 +145,7 @@ export const PixModal: React.FC<PixModalProps> = ({
               <div className="mb-4">
                 <button
                   onClick={() => setShowUpload(false)}
-                  className="text-[#D4AF37] text-sm hover:underline"
+                  className="text-acento-ouro text-sm hover:underline"
                 >
                   ← Voltar para QR Code
                 </button>

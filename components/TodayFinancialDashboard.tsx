@@ -79,10 +79,10 @@ export const TodayFinancialDashboard: React.FC = () => {
 
   if (loading) {
     return (
-      <div className="bg-zinc-950 border border-zinc-800 rounded-2xl p-5 animate-pulse">
-        <div className="h-6 bg-zinc-800 rounded w-48 mb-4" />
+      <div className="bg-z-poco-suave border border-z-divisoria rounded-2xl p-5 animate-pulse">
+        <div className="h-6 bg-z-apoio rounded w-48 mb-4" />
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          {[...Array(4)].map((_, i) => <div key={i} className="h-20 bg-zinc-800 rounded-xl" />)}
+          {[...Array(4)].map((_, i) => <div key={i} className="h-20 bg-z-apoio rounded-xl" />)}
         </div>
       </div>
     );
@@ -91,77 +91,77 @@ export const TodayFinancialDashboard: React.FC = () => {
   if (!summary) return null;
 
   return (
-    <div data-ui="today" className="bg-zinc-950 border border-zinc-800 rounded-2xl p-5 space-y-5">
+    <div data-ui="today" className="bg-z-poco-suave border border-z-divisoria rounded-2xl p-5 space-y-5">
       {/* Header */}
       <div data-ui="today-heading" className="flex items-center justify-between">
         <div>
-          <h2 className="font-bold text-lg text-white">📅 Operação de Hoje</h2>
-          <p className="text-xs text-zinc-500">{new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })}</p>
+          <h2 className="font-bold text-lg text-tinta">📅 Operação de Hoje</h2>
+          <p className="text-xs text-z-apagado">{new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })}</p>
         </div>
-        <button aria-label="Atualizar operação de hoje" onClick={load} className="text-zinc-500 hover:text-white transition-colors">
+        <button aria-label="Atualizar operação de hoje" onClick={load} className="text-z-apagado hover:text-tinta transition-colors">
           <RefreshCw size={16} />
         </button>
       </div>
 
       {/* KPI Cards */}
       <div data-tb-tour="admin.painel.cartoes" data-ui="today-metrics" className="grid grid-cols-2 md:grid-cols-4 gap-3">
-        <div data-ui="today-charge" className="bg-yellow-900/20 border border-yellow-700/40 rounded-xl p-4">
+        <div data-ui="today-charge" className="bg-sinal-yellow-900/20 border border-sinal-yellow-700/40 rounded-xl p-4">
           <div className="flex items-center gap-2 mb-2">
-            <DollarSign size={18} className="text-yellow-400" />
-            <p className="text-xs text-yellow-400 font-bold uppercase">Cobrança Hoje</p>
+            <DollarSign size={18} className="text-sinal-yellow-400" />
+            <p className="text-xs text-sinal-yellow-400 font-bold uppercase">Cobrança Hoje</p>
           </div>
-          <p className="text-2xl font-bold text-white">{fmt(summary.totalDueToday)}</p>
-          <p className="text-xs text-zinc-500 mt-1">{recurrenceCount(summary.installmentsDueCount)}</p>
+          <p className="text-2xl font-bold text-tinta">{fmt(summary.totalDueToday)}</p>
+          <p className="text-xs text-z-apagado mt-1">{recurrenceCount(summary.installmentsDueCount)}</p>
         </div>
 
-        <div className="bg-blue-900/20 border border-blue-700/40 rounded-xl p-4">
+        <div className="bg-sinal-blue-900/20 border border-sinal-blue-700/40 rounded-xl p-4">
           <div className="flex items-center gap-2 mb-2">
-            <Clock size={18} className="text-blue-400" />
-            <p className="text-xs text-blue-400 font-bold uppercase">Vencendo Hoje</p>
+            <Clock size={18} className="text-sinal-blue-400" />
+            <p className="text-xs text-sinal-blue-400 font-bold uppercase">Vencendo Hoje</p>
           </div>
-          <p className="text-2xl font-bold text-white">{summary.installmentsDueCount}</p>
-          <p className="text-xs text-zinc-500 mt-1">clientes</p>
+          <p className="text-2xl font-bold text-tinta">{summary.installmentsDueCount}</p>
+          <p className="text-xs text-z-apagado mt-1">clientes</p>
         </div>
 
-        <div className="bg-red-900/20 border border-red-700/40 rounded-xl p-4">
+        <div className="bg-sinal-red-900/20 border border-sinal-red-700/40 rounded-xl p-4">
           <div className="flex items-center gap-2 mb-2">
-            <AlertTriangle size={18} className="text-red-400" />
-            <p className="text-xs text-red-400 font-bold uppercase">Em Atraso</p>
+            <AlertTriangle size={18} className="text-sinal-red-400" />
+            <p className="text-xs text-sinal-red-400 font-bold uppercase">Em Atraso</p>
           </div>
-          <p className="text-2xl font-bold text-white">{summary.loansInDefaultCount}</p>
-          <p className="text-xs text-zinc-500 mt-1">contratos</p>
+          <p className="text-2xl font-bold text-tinta">{summary.loansInDefaultCount}</p>
+          <p className="text-xs text-z-apagado mt-1">contratos</p>
         </div>
 
-        <div className="bg-green-900/20 border border-green-700/40 rounded-xl p-4">
+        <div className="bg-sinal-green-900/20 border border-sinal-green-700/40 rounded-xl p-4">
           <div className="flex items-center gap-2 mb-2">
-            <CheckCircle size={18} className="text-green-400" />
-            <p className="text-xs text-green-400 font-bold uppercase">Recebido Hoje</p>
+            <CheckCircle size={18} className="text-sinal-green-400" />
+            <p className="text-xs text-sinal-green-400 font-bold uppercase">Recebido Hoje</p>
           </div>
-          <p className="text-2xl font-bold text-white">{fmt(summary.paymentsReceivedToday)}</p>
-          <p className="text-xs text-zinc-500 mt-1">{summary.paymentsReceivedCount} pagamento(s)</p>
+          <p className="text-2xl font-bold text-tinta">{fmt(summary.paymentsReceivedToday)}</p>
+          <p className="text-xs text-z-apagado mt-1">{summary.paymentsReceivedCount} pagamento(s)</p>
         </div>
       </div>
 
       {/* Vencendo Hoje */}
       {summary.installmentsDueToday.length > 0 && (
         <div>
-          <h3 className="text-sm font-bold text-yellow-400 mb-3 flex items-center gap-2">
+          <h3 className="text-sm font-bold text-sinal-yellow-400 mb-3 flex items-center gap-2">
             <Clock size={14} /> Recorrências Vencendo Hoje
           </h3>
           <div className="space-y-2">
             {summary.installmentsDueToday.map(inst => (
-              <div key={inst.installmentId} className="flex items-center justify-between bg-zinc-900 border border-zinc-800 rounded-lg px-4 py-3">
+              <div key={inst.installmentId} className="flex items-center justify-between bg-z-cartao border border-z-divisoria rounded-lg px-4 py-3">
                 <div>
-                  <p className="font-bold text-sm text-white">{inst.customer?.name || '—'}</p>
-                  <p className="text-xs text-zinc-500">{inst.customer?.phone}</p>
+                  <p className="font-bold text-sm text-tinta">{inst.customer?.name || '—'}</p>
+                  <p className="text-xs text-z-apagado">{inst.customer?.phone}</p>
                 </div>
                 <div className="flex items-center gap-3">
-                  <p className="font-bold text-[#D4AF37]">{fmt(inst.amount)}</p>
+                  <p className="font-bold text-acento-ouro">{fmt(inst.amount)}</p>
                   {inst.customer?.phone && (
                     <button
                       onClick={() => inst.customer && sendReminder(inst.customer.phone, inst.customer.name, inst.amount, 'due')}
                       disabled={sendingTo === inst.customer?.phone}
-                      className="flex items-center gap-1 text-xs bg-green-800 hover:bg-green-700 text-white px-3 py-1.5 rounded-lg transition-colors disabled:opacity-50"
+                      className="flex items-center gap-1 text-xs bg-green-800 hover:bg-sinal-green-700 text-white px-3 py-1.5 rounded-lg transition-colors disabled:opacity-50"
                     >
                       <Send size={12} /> {sendingTo === inst.customer?.phone ? '...' : 'Avisar'}
                     </button>
@@ -176,26 +176,26 @@ export const TodayFinancialDashboard: React.FC = () => {
       {/* Em Atraso */}
       {(summary.loansInDefault ?? []).length > 0 && (
         <div data-tb-tour="admin.painel.atrasos">
-          <h3 className="text-sm font-bold text-red-400 mb-3 flex items-center gap-2">
+          <h3 className="text-sm font-bold text-sinal-red-400 mb-3 flex items-center gap-2">
             <AlertTriangle size={14} /> Contratos em Atraso
           </h3>
           <div className="space-y-2">
             {(summary.loansInDefault ?? []).slice(0, 10).map(loan => (
-              <div key={loan.loanId} className="flex items-center justify-between bg-zinc-900 border border-red-900/40 rounded-lg px-4 py-3">
+              <div key={loan.loanId} className="flex items-center justify-between bg-z-cartao border border-sinal-red-900/40 rounded-lg px-4 py-3">
                 <div>
-                  <p className="font-bold text-sm text-white">{loan.customer?.name || '—'}</p>
-                  <p className="text-xs text-zinc-500">{loan.customer?.phone}</p>
+                  <p className="font-bold text-sm text-tinta">{loan.customer?.name || '—'}</p>
+                  <p className="text-xs text-z-apagado">{loan.customer?.phone}</p>
                 </div>
                 <div className="flex items-center gap-3">
                   <div className="text-right">
-                    <p className="text-xs text-red-400 font-bold">{loan.daysOverdue}d atraso</p>
-                    <p className="text-xs text-zinc-500">Restante: {fmt(loan.remainingAmount)}</p>
+                    <p className="text-xs text-sinal-red-400 font-bold">{loan.daysOverdue}d atraso</p>
+                    <p className="text-xs text-z-apagado">Restante: {fmt(loan.remainingAmount)}</p>
                   </div>
                   {loan.customer?.phone && (
                     <button
                       onClick={() => loan.customer && sendReminder(loan.customer.phone, loan.customer.name, loan.remainingAmount, 'overdue', loan.daysOverdue)}
                       disabled={sendingTo === loan.customer?.phone}
-                      className="flex items-center gap-1 text-xs bg-red-900 hover:bg-red-800 text-white px-3 py-1.5 rounded-lg transition-colors disabled:opacity-50"
+                      className="flex items-center gap-1 text-xs bg-sinal-red-900 hover:bg-sinal-red-800 text-tinta px-3 py-1.5 rounded-lg transition-colors disabled:opacity-50"
                     >
                       <Send size={12} /> {sendingTo === loan.customer?.phone ? '...' : 'Cobrar'}
                     </button>
@@ -208,7 +208,7 @@ export const TodayFinancialDashboard: React.FC = () => {
       )}
 
       {(summary.installmentsDueToday ?? []).length === 0 && (summary.loansInDefault ?? []).length === 0 && (
-        <div className="text-center py-4 text-zinc-500 text-sm">
+        <div className="text-center py-4 text-z-apagado text-sm">
           ✅ Nenhuma ação necessária para hoje
         </div>
       )}

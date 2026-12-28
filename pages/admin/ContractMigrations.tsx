@@ -108,13 +108,13 @@ export function ContractMigrations() {
   const getStatusColor = (status: string) => {
     switch (status) {
       case 'PENDENTE_VALIDACAO':
-        return 'text-yellow-500';
+        return 'text-sinal-yellow-500';
       case 'VALIDADO':
-        return 'text-green-500';
+        return 'text-sinal-green-500';
       case 'REJEITADO':
-        return 'text-red-500';
+        return 'text-sinal-red-500';
       default:
-        return 'text-zinc-400';
+        return 'text-z-secundario';
     }
   };
 
@@ -132,15 +132,15 @@ export function ContractMigrations() {
   };
 
   return (
-    <div className="min-h-screen bg-black text-white p-6">
+    <div className="min-h-screen bg-base-fundo text-tinta p-6">
       <div className="max-w-7xl mx-auto">
         {/* Header */}
         <div className="mb-8">
           <div className="flex items-center gap-3 mb-2">
-            <Users className="w-8 h-8 text-[#D4AF37]" />
+            <Users className="w-8 h-8 text-acento-marca" />
             <h1 className="text-3xl font-bold">Migração de Contratos</h1>
           </div>
-          <p className="text-zinc-400">
+          <p className="text-z-secundario">
             Gerenciar solicitações de clientes recorrentes (já eram clientes antes do sistema)
           </p>
         </div>
@@ -152,7 +152,7 @@ export function ContractMigrations() {
             className={`px-4 py-2 rounded-lg transition-colors ${
               filter === 'PENDENTE_VALIDACAO'
                 ? 'bg-yellow-500 text-black font-bold'
-                : 'bg-zinc-900 text-zinc-400 hover:bg-zinc-800'
+                : 'bg-z-cartao text-z-secundario hover:bg-z-apoio'
             }`}
           >
             Pendentes
@@ -161,8 +161,8 @@ export function ContractMigrations() {
             onClick={() => setFilter('VALIDADO')}
             className={`px-4 py-2 rounded-lg transition-colors ${
               filter === 'VALIDADO'
-                ? 'bg-green-500 text-black font-bold'
-                : 'bg-zinc-900 text-zinc-400 hover:bg-zinc-800'
+                ? 'bg-sinal-green-500 text-black font-bold'
+                : 'bg-z-cartao text-z-secundario hover:bg-z-apoio'
             }`}
           >
             Validados
@@ -171,8 +171,8 @@ export function ContractMigrations() {
             onClick={() => setFilter('REJEITADO')}
             className={`px-4 py-2 rounded-lg transition-colors ${
               filter === 'REJEITADO'
-                ? 'bg-red-500 text-black font-bold'
-                : 'bg-zinc-900 text-zinc-400 hover:bg-zinc-800'
+                ? 'bg-sinal-red-500 text-black font-bold'
+                : 'bg-z-cartao text-z-secundario hover:bg-z-apoio'
             }`}
           >
             Rejeitados
@@ -182,20 +182,20 @@ export function ContractMigrations() {
         {/* List */}
         {loading ? (
           <div className="text-center py-12">
-            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#D4AF37] mx-auto"></div>
-            <p className="text-zinc-400 mt-4">Carregando...</p>
+            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-acento mx-auto"></div>
+            <p className="text-z-secundario mt-4">Carregando...</p>
           </div>
         ) : migrations.length === 0 ? (
-          <div className="bg-zinc-900 rounded-xl p-12 text-center">
-            <AlertCircle className="w-16 h-16 text-zinc-600 mx-auto mb-4" />
-            <p className="text-zinc-400">Nenhuma solicitação encontrada</p>
+          <div className="bg-z-cartao rounded-xl p-12 text-center">
+            <AlertCircle className="w-16 h-16 text-z-sutil mx-auto mb-4" />
+            <p className="text-z-secundario">Nenhuma solicitação encontrada</p>
           </div>
         ) : (
           <div className="grid gap-4">
             {migrations.map((migration) => (
               <div
                 key={migration.id}
-                className="bg-zinc-900 rounded-xl p-6 hover:bg-zinc-800 transition-colors"
+                className="bg-z-cartao rounded-xl p-6 hover:bg-z-apoio transition-colors"
               >
                 <div className="flex items-start justify-between">
                   <div className="flex-1">
@@ -213,54 +213,54 @@ export function ContractMigrations() {
 
                     <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4">
                       <div>
-                        <p className="text-xs text-zinc-500 mb-1">CPF</p>
+                        <p className="text-xs text-z-apagado mb-1">CPF</p>
                         <p className="text-sm font-mono">{migration.cpf}</p>
                       </div>
                       <div>
-                        <p className="text-xs text-zinc-500 mb-1">Telefone</p>
+                        <p className="text-xs text-z-apagado mb-1">Telefone</p>
                         <p className="text-sm">{migration.phone}</p>
                       </div>
                       <div>
-                        <p className="text-xs text-zinc-500 mb-1">Email</p>
+                        <p className="text-xs text-z-apagado mb-1">Email</p>
                         <p className="text-sm truncate">{migration.email}</p>
                       </div>
                       <div>
-                        <p className="text-xs text-zinc-500 mb-1">Criado em</p>
+                        <p className="text-xs text-z-apagado mb-1">Criado em</p>
                         <p className="text-sm">{formatDate(migration.created_at)}</p>
                       </div>
                     </div>
 
-                    <div className="grid grid-cols-2 md:grid-cols-4 gap-4 bg-black/30 rounded-lg p-4">
+                    <div className="grid grid-cols-2 md:grid-cols-4 gap-4 bg-base-rebaixo/30 rounded-lg p-4">
                       <div>
-                        <p className="text-xs text-zinc-500 mb-1 flex items-center gap-1">
+                        <p className="text-xs text-z-apagado mb-1 flex items-center gap-1">
                           <DollarSign className="w-3 h-3" />
                           Valor
                         </p>
-                        <p className="text-lg font-bold text-[#D4AF37]">
+                        <p className="text-lg font-bold text-acento-ouro">
                           {formatCurrency(migration.loan_amount)}
                         </p>
                       </div>
                       <div>
-                        <p className="text-xs text-zinc-500 mb-1">Taxa de Juros</p>
+                        <p className="text-xs text-z-apagado mb-1">Taxa de Juros</p>
                         <p className="text-lg font-bold">{migration.interest_rate}%</p>
                       </div>
                       <div>
-                        <p className="text-xs text-zinc-500 mb-1 flex items-center gap-1">
+                        <p className="text-xs text-z-apagado mb-1 flex items-center gap-1">
                           <Calendar className="w-3 h-3" />
                           Vencimento
                         </p>
                         <p className="text-lg font-bold">{formatDate(migration.due_date)}</p>
                       </div>
                       <div>
-                        <p className="text-xs text-zinc-500 mb-1">Tipo de Cobrança</p>
+                        <p className="text-xs text-z-apagado mb-1">Tipo de Cobrança</p>
                         <p className="text-lg font-bold">{migration.charge_type}</p>
                       </div>
                     </div>
 
                     {migration.notes && (
-                      <div className="mt-4 bg-black/30 rounded-lg p-3">
-                        <p className="text-xs text-zinc-500 mb-1">Observações</p>
-                        <p className="text-sm text-zinc-300">{migration.notes}</p>
+                      <div className="mt-4 bg-base-rebaixo/30 rounded-lg p-3">
+                        <p className="text-xs text-z-apagado mb-1">Observações</p>
+                        <p className="text-sm text-z-tinta-300">{migration.notes}</p>
                       </div>
                     )}
                   </div>
@@ -268,7 +268,7 @@ export function ContractMigrations() {
                   {migration.status === 'PENDENTE_VALIDACAO' && (
                     <button
                       onClick={() => openModal(migration)}
-                      className="ml-4 bg-[#D4AF37] text-black px-4 py-2 rounded-lg font-bold hover:bg-[#C4A037] transition-colors flex items-center gap-2"
+                      className="ml-4 bg-acento text-base-sobre-destaque px-4 py-2 rounded-lg font-bold hover:bg-acento-c4a037 transition-colors flex items-center gap-2"
                     >
                       <Eye className="w-4 h-4" />
                       Analisar
@@ -284,27 +284,27 @@ export function ContractMigrations() {
       {/* Modal */}
       {showModal && selectedMigration && (
         <div className="fixed inset-0 bg-black/80 flex items-center justify-center p-4 z-50">
-          <div className="bg-zinc-900 rounded-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
-            <div className="p-6 border-b border-zinc-800">
+          <div className="bg-z-cartao rounded-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+            <div className="p-6 border-b border-z-divisoria">
               <h2 className="text-2xl font-bold">Validar Contrato</h2>
-              <p className="text-zinc-400 mt-1">{selectedMigration.client_name}</p>
+              <p className="text-z-secundario mt-1">{selectedMigration.client_name}</p>
             </div>
 
             <div className="p-6 space-y-6">
               {/* Dados do Cliente */}
               <div>
                 <h3 className="text-lg font-bold mb-3">Dados do Cliente</h3>
-                <div className="grid grid-cols-2 gap-4 bg-black/30 rounded-lg p-4">
+                <div className="grid grid-cols-2 gap-4 bg-base-rebaixo/30 rounded-lg p-4">
                   <div>
-                    <p className="text-xs text-zinc-500">CPF</p>
+                    <p className="text-xs text-z-apagado">CPF</p>
                     <p className="font-mono">{selectedMigration.cpf}</p>
                   </div>
                   <div>
-                    <p className="text-xs text-zinc-500">Telefone</p>
+                    <p className="text-xs text-z-apagado">Telefone</p>
                     <p>{selectedMigration.phone}</p>
                   </div>
                   <div className="col-span-2">
-                    <p className="text-xs text-zinc-500">Email</p>
+                    <p className="text-xs text-z-apagado">Email</p>
                     <p>{selectedMigration.email}</p>
                   </div>
                 </div>
@@ -315,7 +315,7 @@ export function ContractMigrations() {
                 <h3 className="text-lg font-bold mb-3">Ajustar Valores (Opcional)</h3>
                 <div className="space-y-4">
                   <div>
-                    <label className="block text-sm text-zinc-400 mb-2">
+                    <label className="block text-sm text-z-secundario mb-2">
                       Valor do Empréstimo
                     </label>
                     <input
@@ -323,12 +323,12 @@ export function ContractMigrations() {
                       step="0.01"
                       value={adjustedAmount}
                       onChange={(e) => setAdjustedAmount(e.target.value)}
-                      className="w-full bg-black border border-zinc-700 rounded-lg px-4 py-3 text-white focus:border-[#D4AF37] focus:outline-none"
+                      className="w-full bg-base-campo border border-z-campo-700 rounded-lg px-4 py-3 text-tinta focus:border-acento-foco focus:outline-none"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-sm text-zinc-400 mb-2">
+                    <label className="block text-sm text-z-secundario mb-2">
                       Taxa de Juros (%)
                     </label>
                     <input
@@ -336,19 +336,19 @@ export function ContractMigrations() {
                       step="0.01"
                       value={adjustedRate}
                       onChange={(e) => setAdjustedRate(e.target.value)}
-                      className="w-full bg-black border border-zinc-700 rounded-lg px-4 py-3 text-white focus:border-[#D4AF37] focus:outline-none"
+                      className="w-full bg-base-campo border border-z-campo-700 rounded-lg px-4 py-3 text-tinta focus:border-acento-foco focus:outline-none"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-sm text-zinc-400 mb-2">
+                    <label className="block text-sm text-z-secundario mb-2">
                       Data de Vencimento
                     </label>
                     <input
                       type="date"
                       value={adjustedDueDate}
                       onChange={(e) => setAdjustedDueDate(e.target.value)}
-                      className="w-full bg-black border border-zinc-700 rounded-lg px-4 py-3 text-white focus:border-[#D4AF37] focus:outline-none"
+                      className="w-full bg-base-campo border border-z-campo-700 rounded-lg px-4 py-3 text-tinta focus:border-acento-foco focus:outline-none"
                     />
                   </div>
                 </div>
@@ -358,44 +358,44 @@ export function ContractMigrations() {
               {selectedMigration.notes && (
                 <div>
                   <h3 className="text-lg font-bold mb-3">Observações do Cliente</h3>
-                  <div className="bg-black/30 rounded-lg p-4">
-                    <p className="text-zinc-300">{selectedMigration.notes}</p>
+                  <div className="bg-base-rebaixo/30 rounded-lg p-4">
+                    <p className="text-z-tinta-300">{selectedMigration.notes}</p>
                   </div>
                 </div>
               )}
 
               {/* Rejeitar */}
               <div>
-                <h3 className="text-lg font-bold mb-3 text-red-500">Ou Rejeitar</h3>
+                <h3 className="text-lg font-bold mb-3 text-sinal-red-500">Ou Rejeitar</h3>
                 <textarea
                   placeholder="Motivo da rejeição..."
                   value={rejectReason}
                   onChange={(e) => setRejectReason(e.target.value)}
-                  className="w-full bg-black border border-zinc-700 rounded-lg px-4 py-3 text-white focus:border-red-500 focus:outline-none resize-none"
+                  className="w-full bg-base-campo border border-z-campo-700 rounded-lg px-4 py-3 text-tinta focus:border-red-500 focus:outline-none resize-none"
                   rows={3}
                 />
               </div>
             </div>
 
             {/* Actions */}
-            <div className="p-6 border-t border-zinc-800 flex gap-3">
+            <div className="p-6 border-t border-z-divisoria flex gap-3">
               <button
                 onClick={() => setShowModal(false)}
-                className="flex-1 bg-zinc-800 text-white px-6 py-3 rounded-lg font-bold hover:bg-zinc-700 transition-colors"
+                className="flex-1 bg-z-apoio text-tinta px-6 py-3 rounded-lg font-bold hover:bg-z-trilho transition-colors"
               >
                 Cancelar
               </button>
               <button
                 onClick={handleReject}
                 disabled={!rejectReason.trim()}
-                className="flex-1 bg-red-500 text-white px-6 py-3 rounded-lg font-bold hover:bg-red-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                className="flex-1 bg-sinal-red-500 text-white px-6 py-3 rounded-lg font-bold hover:bg-sinal-red-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
               >
                 <XCircle className="w-5 h-5" />
                 Rejeitar
               </button>
               <button
                 onClick={handleValidate}
-                className="flex-1 bg-[#D4AF37] text-black px-6 py-3 rounded-lg font-bold hover:bg-[#C4A037] transition-colors flex items-center justify-center gap-2"
+                className="flex-1 bg-acento text-base-sobre-destaque px-6 py-3 rounded-lg font-bold hover:bg-acento-c4a037 transition-colors flex items-center justify-center gap-2"
               >
                 <CheckCircle2 className="w-5 h-5" />
                 Validar e Ativar

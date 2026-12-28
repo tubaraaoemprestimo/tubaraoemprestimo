@@ -87,7 +87,7 @@ export const SignaturePad: React.FC<SignaturePadProps> = ({ onSign }) => {
 
   return (
     <div className="flex flex-col gap-2">
-      <label className="text-[#D4AF37] font-semibold text-sm">Assinatura Digital</label>
+      <label className="text-acento-ouro font-semibold text-sm">Assinatura Digital</label>
       <div className="border border-zinc-700 rounded-xl overflow-hidden bg-zinc-900 relative">
         <canvas
           ref={canvasRef}

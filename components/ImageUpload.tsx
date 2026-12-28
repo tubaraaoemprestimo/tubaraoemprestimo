@@ -94,16 +94,16 @@ export const ImageUpload: React.FC<ImageUploadProps> = ({
 
   return (
     <div className="mb-4">
-      <label className="block text-sm font-medium text-white mb-2">
+      <label className="block text-sm font-medium text-tinta mb-2">
         {label}
       </label>
       {subtitle && (
-        <p className="text-xs text-zinc-400 mb-3">{subtitle}</p>
+        <p className="text-xs text-z-secundario mb-3">{subtitle}</p>
       )}
 
       {preview ? (
         <div className="relative">
-          <div className={`w-full ${getAspectRatioClass()} bg-zinc-900 rounded-lg overflow-hidden border border-zinc-700`}>
+          <div className={`w-full ${getAspectRatioClass()} bg-z-cartao rounded-lg overflow-hidden border border-z-borda`}>
             <img
               src={preview}
               alt="Preview"
@@ -112,7 +112,7 @@ export const ImageUpload: React.FC<ImageUploadProps> = ({
           </div>
           <button
             onClick={handleRemove}
-            className="absolute top-2 right-2 bg-red-600 hover:bg-red-700 text-white rounded-full p-2 transition-colors"
+            className="absolute top-2 right-2 bg-sinal-red-600 hover:bg-sinal-red-700 text-white rounded-full p-2 transition-colors"
             type="button"
           >
             <X size={16} />
@@ -132,20 +132,20 @@ export const ImageUpload: React.FC<ImageUploadProps> = ({
           />
           <label
             htmlFor={`file-upload-${label.replace(/\s+/g, '-')}`}
-            className={`flex flex-col items-center justify-center w-full ${getAspectRatioClass()} border-2 border-dashed border-zinc-700 rounded-lg cursor-pointer hover:border-[#D4AF37] transition-colors bg-zinc-900/50 ${
+            className={`flex flex-col items-center justify-center w-full ${getAspectRatioClass()} border-2 border-dashed border-z-borda rounded-lg cursor-pointer hover:border-acento-ouro transition-colors bg-z-cartao/50 ${
               uploading ? 'opacity-50 cursor-not-allowed' : ''
             }`}
           >
             {uploading ? (
               <div className="flex flex-col items-center gap-2">
-                <Loader2 size={32} className="text-[#D4AF37] animate-spin" />
-                <span className="text-sm text-zinc-400">Enviando...</span>
+                <Loader2 size={32} className="text-acento-marca animate-spin" />
+                <span className="text-sm text-z-secundario">Enviando...</span>
               </div>
             ) : (
               <div className="flex flex-col items-center gap-2">
-                <Upload size={32} className="text-zinc-400" />
-                <span className="text-sm text-white font-medium">Escolher da Galeria</span>
-                <span className="text-xs text-zinc-500">Máximo {maxSize}MB</span>
+                <Upload size={32} className="text-z-secundario" />
+                <span className="text-sm text-tinta font-medium">Escolher da Galeria</span>
+                <span className="text-xs text-z-apagado">Máximo {maxSize}MB</span>
               </div>
             )}
           </label>
@@ -163,12 +163,12 @@ export const ImageUpload: React.FC<ImageUploadProps> = ({
           />
           <label
             htmlFor={`camera-upload-${label.replace(/\s+/g, '-')}`}
-            className={`flex items-center justify-center gap-2 w-full py-3 border border-zinc-700 rounded-lg cursor-pointer hover:border-[#D4AF37] transition-colors bg-zinc-900/50 ${
+            className={`flex items-center justify-center gap-2 w-full py-3 border border-z-borda rounded-lg cursor-pointer hover:border-acento-ouro transition-colors bg-z-cartao/50 ${
               uploading ? 'opacity-50 cursor-not-allowed' : ''
             }`}
           >
-            <CameraIcon size={20} className="text-zinc-400" />
-            <span className="text-sm text-white font-medium">Tirar Foto</span>
+            <CameraIcon size={20} className="text-z-secundario" />
+            <span className="text-sm text-tinta font-medium">Tirar Foto</span>
           </label>
         </div>
       )}

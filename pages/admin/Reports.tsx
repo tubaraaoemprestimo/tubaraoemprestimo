@@ -5,7 +5,7 @@ import { ReportsPanel } from '../../components/ReportsPanel';
 
 export const Reports: React.FC = () => {
     return (
-        <div className="p-4 md:p-8 bg-black min-h-screen text-white">
+        <div className="p-4 md:p-8 bg-base-fundo min-h-screen text-tinta">
             <ReportsPanel />
         </div>
     );

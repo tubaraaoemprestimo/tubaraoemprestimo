@@ -98,6 +98,7 @@ import { BiometricAccessGate } from './components/BiometricAccessGate';
 import { locationTrackingService } from './services/locationTrackingService';
 import { startDebtCollectionCron, stopDebtCollectionCron } from './services/debtCollectionCronService';
 import { TourHelpButton, TourInviteSlot, TourRoot } from './components/tour';
+import { SeletorDeTema, TemaDaTela } from './components/SeletorDeTema';
 
 // Demo Mode
 const IS_DEMO = import.meta.env.VITE_DEMO_MODE === 'true';
@@ -127,14 +128,14 @@ const ExpandableMenu: React.FC<ExpandableMenuProps> = ({ icon, label, badge, ite
     <div data-ui="nav-group">
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className={`w-full flex items-center justify-between px-4 py-2.5 rounded-lg transition-all ${isAnyItemActive ? 'text-[#D4AF37] bg-zinc-800' : 'text-zinc-400 hover:text-white hover:bg-zinc-800/50'
+        className={`w-full flex items-center justify-between px-4 py-2.5 rounded-lg transition-all ${isAnyItemActive ? 'text-acento-ouro bg-z-apoio' : 'text-z-secundario hover:text-tinta hover:bg-z-apoio/50'
           }`}
       >
         <div className="flex items-center gap-3">
           {icon}
           <span>{label}</span>
           {badge && (
-            <span className="text-[10px] bg-gradient-to-r from-yellow-500 to-orange-500 text-white px-1.5 py-0.5 rounded-full font-bold">
+            <span className="text-[10px] bg-gradient-to-r from-sinal-yellow-500 to-sinal-orange-500 text-white px-1.5 py-0.5 rounded-full font-bold">
               {badge}
             </span>
           )}
@@ -142,7 +143,7 @@ const ExpandableMenu: React.FC<ExpandableMenuProps> = ({ icon, label, badge, ite
         <ChevronDown size={16} className={`transition-transform ${isOpen ? 'rotate-180' : ''}`} />
       </button>
       {isOpen && (
-        <div className="ml-4 mt-1 space-y-0.5 border-l border-zinc-800 pl-4">
+        <div className="ml-4 mt-1 space-y-0.5 border-l border-z-divisoria pl-4">
           {items.map(item => (
             <Link
               key={item.to}
@@ -172,7 +173,7 @@ const AdminLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
     const [targetPath, targetSearch] = path.split('?');
     const isPathMatch = location.pathname === targetPath;
     const isSearchMatch = targetSearch ? location.search === `?${targetSearch}` : !location.search;
-    return isPathMatch && isSearchMatch ? 'text-[#D4AF37] bg-zinc-800' : 'text-zinc-400 hover:text-white hover:bg-zinc-800/50';
+    return isPathMatch && isSearchMatch ? 'text-acento-ouro bg-z-apoio' : 'text-z-secundario hover:text-tinta hover:bg-z-apoio/50';
   };
   const user = apiService.auth.getUser();
   const [accessChecked, setAccessChecked] = useState(IS_DEMO); // Em DEMO, pula verificação
@@ -215,17 +216,18 @@ const AdminLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   }
 
   if (semServidor) {
-    return <div className="min-h-screen bg-black"><SemConexao onTentar={() => setSemServidor(false)} onSair={async () => { await apiService.auth.signOut(); navigate('/login', { replace: true }); }} /></div>;
+    return <div className="min-h-screen bg-base-fundo"><SemConexao onTentar={() => setSemServidor(false)} onSair={async () => { await apiService.auth.signOut(); navigate('/login', { replace: true }); }} /></div>;
   }
 
   if (!accessChecked) {
-    return <div className="min-h-screen bg-black" />;
+    return <div className="min-h-screen bg-base-fundo" />;
   }
 
   const NavContent = () => (
     <>
-      <div data-ui="nav-id" className="p-6 border-b border-zinc-800 flex justify-between items-center shrink-0">
+      <div data-ui="nav-id" className="p-6 border-b border-z-divisoria flex justify-between items-center shrink-0">
         <Logo size="sm" />
+        <SeletorDeTema className="tbr-computador ml-auto mr-2" />
         <div data-tb-tour="admin.avisos" className="hidden md:flex items-center">
           <TourHelpButton />
           <NotificationCenter />
@@ -233,7 +235,7 @@ const AdminLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
       </div>
       <nav data-tb-tour="admin.menu" data-ui="admin-links" className="flex-1 p-4 space-y-1 overflow-y-auto text-sm">
         {/* Principal */}
-        <p className="text-[10px] text-zinc-600 uppercase font-bold px-4 pt-2 pb-1">Principal</p>
+        <p className="text-[10px] text-z-sutil uppercase font-bold px-4 pt-2 pb-1">Principal</p>
         <Link to="/admin" onClick={() => setIsMobileMenuOpen(false)} className={`flex items-center gap-3 px-4 py-2.5 rounded-lg transition-all ${isActive('/admin')}`}><LayoutDashboard size={18} /> Dashboard</Link>
         <Link to="/admin/customers" onClick={() => setIsMobileMenuOpen(false)} className={`flex items-center gap-3 px-4 py-2.5 rounded-lg transition-all ${isActive('/admin/customers')}`}><Users size={18} /> Clientes</Link>
         <Link to="/admin/contracts" onClick={() => setIsMobileMenuOpen(false)} className={`flex items-center gap-3 px-4 py-2.5 rounded-lg transition-all ${isActive('/admin/contracts')}`}><FileCheck size={18} /> Contratos</Link>
@@ -248,7 +250,7 @@ const AdminLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
         <Link to="/admin/partners" onClick={() => setIsMobileMenuOpen(false)} className={`flex items-center gap-3 px-4 py-2.5 rounded-lg transition-all ${isActive('/admin/partners')}`}><Handshake size={18} /> Parceiros</Link>
 
         {/* Financeiro */}
-        <p className="text-[10px] text-zinc-600 uppercase font-bold px-4 pt-4 pb-1">Financeiro</p>
+        <p className="text-[10px] text-z-sutil uppercase font-bold px-4 pt-4 pb-1">Financeiro</p>
         <ExpandableMenu
           icon={<Receipt size={18} />}
           label="Central Financeira"
@@ -265,7 +267,7 @@ const AdminLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
         />
 
         {/* Comunicação */}
-        <p className="text-[10px] text-zinc-600 uppercase font-bold px-4 pt-4 pb-1">Comunicação</p>
+        <p className="text-[10px] text-z-sutil uppercase font-bold px-4 pt-4 pb-1">Comunicação</p>
         <ExpandableMenu
           icon={<Megaphone size={18} />}
           label="Central de Comunicação"
@@ -281,7 +283,7 @@ const AdminLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
         />
 
         {/* Análises */}
-        <p className="text-[10px] text-zinc-600 uppercase font-bold px-4 pt-4 pb-1">Análises</p>
+        <p className="text-[10px] text-z-sutil uppercase font-bold px-4 pt-4 pb-1">Análises</p>
         <ExpandableMenu
           icon={<BarChart3 size={18} />}
           label="Central de Análises"
@@ -297,7 +299,7 @@ const AdminLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
         />
 
         {/* Segurança */}
-        <p className="text-[10px] text-zinc-600 uppercase font-bold px-4 pt-4 pb-1">Segurança</p>
+        <p className="text-[10px] text-z-sutil uppercase font-bold px-4 pt-4 pb-1">Segurança</p>
         <ExpandableMenu
           icon={<Shield size={18} />}
           label="Central de Segurança"
@@ -311,7 +313,7 @@ const AdminLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
         />
 
         {/* Sistema */}
-        <p className="text-[10px] text-zinc-600 uppercase font-bold px-4 pt-4 pb-1">Sistema</p>
+        <p className="text-[10px] text-z-sutil uppercase font-bold px-4 pt-4 pb-1">Sistema</p>
         <ExpandableMenu
           icon={<Bot size={18} />}
           label="Central de IA"
@@ -325,32 +327,33 @@ const AdminLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
           ]}
         />
         {/* Curso */}
-        <p className="text-[10px] text-zinc-600 uppercase font-bold px-4 pt-4 pb-1">Método Tubarão</p>
+        <p className="text-[10px] text-z-sutil uppercase font-bold px-4 pt-4 pb-1">Método Tubarão</p>
         <Link to="/admin/curso" onClick={() => setIsMobileMenuOpen(false)} className={`flex items-center gap-3 px-4 py-2.5 rounded-lg transition-all ${isActive('/admin/curso')}`}><BookOpen size={18} /> Conteúdo & Vídeos</Link>
         <Link to="/admin/metodo-tubarao" onClick={() => setIsMobileMenuOpen(false)} className={`flex items-center gap-3 px-4 py-2.5 rounded-lg transition-all ${isActive('/admin/metodo-tubarao')}`}><TrendingUp size={18} /> Leads & Quiz & Automação</Link>
 
         <Link to="/admin/settings" onClick={() => setIsMobileMenuOpen(false)} className={`flex items-center gap-3 px-4 py-2.5 rounded-lg transition-all ${isActive('/admin/settings')}`}><SettingsIcon size={18} /> Configurações</Link>
       </nav>
-      <div data-ui="nav-exit" className="p-4 border-t border-zinc-800 shrink-0">
-        <Link to="/login" className="flex items-center gap-3 px-4 py-3 text-red-500 hover:bg-red-900/10 rounded-lg transition-all"><LogOut size={20} /> Sair</Link>
+      <div data-ui="nav-exit" className="p-4 border-t border-z-divisoria shrink-0">
+        <Link to="/login" className="flex items-center gap-3 px-4 py-3 text-sinal-red-500 hover:bg-sinal-red-900/10 rounded-lg transition-all"><LogOut size={20} /> Sair</Link>
       </div>
     </>
   );
 
   return (
-    <div data-ui="admin-shell" className="flex h-screen bg-black text-white overflow-hidden font-sans">
+    <div data-ui="admin-shell" className="flex h-screen bg-base-fundo text-tinta overflow-hidden font-sans">
       {/* Desktop Sidebar */}
-      <aside data-ui="admin-side" className="hidden md:flex w-64 bg-zinc-950 border-r border-zinc-800 flex-col shrink-0">
+      <aside data-ui="admin-side" className="hidden md:flex w-64 bg-z-poco-suave border-r border-z-divisoria flex-col shrink-0">
         <NavContent />
       </aside>
 
       {/* Mobile Header & Menu */}
-      <div data-ui="admin-top" className="md:hidden fixed top-0 left-0 right-0 bg-zinc-950 border-b border-zinc-800 z-40 p-4 flex justify-between items-center">
+      <div data-ui="admin-top" className="md:hidden fixed top-0 left-0 right-0 bg-z-nivel border-b border-z-divisoria z-40 p-4 flex justify-between items-center">
         <Logo size="xs" />
+        <SeletorDeTema className="ml-auto mr-1" />
         <div data-tb-tour="admin.avisos" className="flex items-center gap-2">
           <TourHelpButton />
           <NotificationCenter />
-          <button onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)} aria-label={isMobileMenuOpen ? "Fechar menu" : "Abrir menu"} aria-expanded={isMobileMenuOpen} className="p-2 text-zinc-400 hover:text-white">
+          <button onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)} aria-label={isMobileMenuOpen ? "Fechar menu" : "Abrir menu"} aria-expanded={isMobileMenuOpen} className="p-2 text-z-secundario hover:text-tinta">
             {isMobileMenuOpen ? <X size={24} /> : <Menu size={24} />}
           </button>
         </div>
@@ -381,8 +384,8 @@ const ClientLayout: React.FC<{ children: React.ReactNode; showNav?: boolean; sho
 
   const isActive = (path: string) =>
     location.pathname === path
-      ? 'text-[#D4AF37] bg-zinc-800 font-bold'
-      : 'text-zinc-400 hover:text-white hover:bg-zinc-800/50';
+      ? 'text-acento-ouro bg-z-apoio font-bold'
+      : 'text-z-secundario hover:text-tinta hover:bg-z-apoio/50';
 
   const user = apiService.auth.getUser();
   const [accessChecked, setAccessChecked] = useState(IS_DEMO); // Em DEMO, pula verificação
@@ -423,17 +426,18 @@ const ClientLayout: React.FC<{ children: React.ReactNode; showNav?: boolean; sho
   if (!IS_DEMO && !user && soDados) return <Navigate to="/login" replace />;
 
   if (semServidor) {
-    return <div className="min-h-screen bg-black"><SemConexao onTentar={() => setSemServidor(false)} onSair={async () => { await apiService.auth.signOut(); window.location.hash = '#/login'; }} /></div>;
+    return <div className="min-h-screen bg-base-fundo"><SemConexao onTentar={() => setSemServidor(false)} onSair={async () => { await apiService.auth.signOut(); window.location.hash = '#/login'; }} /></div>;
   }
 
   if (!accessChecked) {
-    return <div className="min-h-screen bg-black" />;
+    return <div className="min-h-screen bg-base-fundo" />;
   }
 
   const ClientNavContent = () => (
     <>
-      <div data-ui="nav-id" className="p-6 border-b border-zinc-800 flex justify-between items-center">
+      <div data-ui="nav-id" className="p-6 border-b border-z-divisoria flex justify-between items-center">
         <Logo size="sm" />
+        <SeletorDeTema className="tbr-computador ml-auto mr-1" />
         <div className="hidden md:block"><TourHelpButton /></div>
       </div>
       <nav data-tb-tour="cliente.menu" data-ui="client-links" className="flex-1 p-4 space-y-1 overflow-y-auto">
@@ -465,8 +469,8 @@ const ClientLayout: React.FC<{ children: React.ReactNode; showNav?: boolean; sho
           <Handshake size={20} /> Parceiro
         </Link>
       </nav>
-      <div data-ui="nav-exit" className="p-4 border-t border-zinc-800">
-        <Link to="/login" className="flex items-center gap-3 px-4 py-3 text-red-500 hover:bg-red-900/10 rounded-lg transition-all">
+      <div data-ui="nav-exit" className="p-4 border-t border-z-divisoria">
+        <Link to="/login" className="flex items-center gap-3 px-4 py-3 text-sinal-red-500 hover:bg-sinal-red-900/10 rounded-lg transition-all">
           <LogOut size={20} /> Sair
         </Link>
       </div>
@@ -474,20 +478,21 @@ const ClientLayout: React.FC<{ children: React.ReactNode; showNav?: boolean; sho
   );
 
   return (
-    <div data-ui="client-shell" className="flex flex-col min-h-screen bg-black text-white font-sans">
+    <div data-ui="client-shell" className="flex flex-col min-h-screen bg-base-fundo text-tinta font-sans">
       {/* Header para mobile ou sidebar para desktop */}
       {showNav && (
         <>
           {/* Desktop Sidebar */}
-          <aside data-ui="client-side" className="hidden md:flex w-64 fixed inset-y-0 left-0 bg-zinc-950 border-r border-zinc-800 flex-col z-40">
+          <aside data-ui="client-side" className="hidden md:flex w-64 fixed inset-y-0 left-0 bg-z-nivel border-r border-z-divisoria flex-col z-40">
             <ClientNavContent />
           </aside>
 
           {/* Mobile Header */}
-          <header data-ui="client-top" className="md:hidden fixed top-0 left-0 right-0 bg-zinc-950 border-b border-zinc-800 z-40 p-4 flex justify-between items-center">
+          <header data-ui="client-top" className="md:hidden fixed top-0 left-0 right-0 bg-z-nivel border-b border-z-divisoria z-40 p-4 flex justify-between items-center">
             <Logo size="xs" />
-            <TourHelpButton className="ml-auto mr-1" />
-            <button onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)} aria-label={isMobileMenuOpen ? "Fechar menu" : "Abrir menu"} aria-expanded={isMobileMenuOpen} className="p-2 text-zinc-400 hover:text-white">
+            <SeletorDeTema className="ml-auto mr-1" />
+            <TourHelpButton className="mr-1" />
+            <button onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)} aria-label={isMobileMenuOpen ? "Fechar menu" : "Abrir menu"} aria-expanded={isMobileMenuOpen} className="p-2 text-z-secundario hover:text-tinta">
               {isMobileMenuOpen ? <X size={24} /> : <Menu size={24} />}
             </button>
           </header>
@@ -577,6 +582,7 @@ function App() {
     <BrandProvider>
       <ToastProvider>
         <Router>
+          <TemaDaTela />
           <OfflineStatus />
           <InstallPrompt />
           <PushPermissionBanner />

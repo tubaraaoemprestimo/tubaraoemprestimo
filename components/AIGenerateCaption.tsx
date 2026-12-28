@@ -63,7 +63,7 @@ export const AIGenerateCaption: React.FC<Props> = ({ imageBase64, onCaptionGener
                 size="sm"
                 onClick={handleGenerate}
                 disabled={isLoading || !imageBase64}
-                className="bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white border-0 py-2 px-4 shadow-lg hover:shadow-xl transition-all transform hover:-translate-y-1"
+                className="bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-sinal-purple-500 hover:to-sinal-indigo-500 text-white border-0 py-2 px-4 shadow-lg hover:shadow-xl transition-all transform hover:-translate-y-1"
                 type="button"
             >
                 {isLoading ? (

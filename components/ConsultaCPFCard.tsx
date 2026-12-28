@@ -144,16 +144,16 @@ export default function ConsultaCPFCard({ cpf }: ConsultaCPFCardProps) {
     const consulta = trackflowData?.consulta;
 
     return (
-        <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-6">
+        <div className="bg-z-cartao border border-z-divisoria rounded-xl p-6">
             <div className="flex items-center justify-between mb-4">
                 <div>
-                    <h3 className="text-lg font-bold text-white">Consulta Completa TrackFlow</h3>
-                    <p className="text-sm text-zinc-400">CPF: {cpf?.replace(/\D/g, '').length === 11 ? formatCPF(cpf.replace(/\D/g, '')) : (cpf || 'Não informado')}</p>
+                    <h3 className="text-lg font-bold text-tinta">Consulta Completa TrackFlow</h3>
+                    <p className="text-sm text-z-secundario">CPF: {cpf?.replace(/\D/g, '').length === 11 ? formatCPF(cpf.replace(/\D/g, '')) : (cpf || 'Não informado')}</p>
                 </div>
                 <button
                     onClick={handleConsultar}
                     disabled={loading}
-                    className="bg-[#D4AF37] hover:bg-[#B8941F] disabled:bg-zinc-700 text-black font-bold px-6 py-3 rounded-lg transition-colors flex items-center gap-2"
+                    className="bg-acento hover:bg-acento-b8941f disabled:bg-z-trilho text-base-sobre-destaque font-bold px-6 py-3 rounded-lg transition-colors flex items-center gap-2"
                 >
                     {loading ? (
                         <>
@@ -172,7 +172,7 @@ export default function ConsultaCPFCard({ cpf }: ConsultaCPFCardProps) {
             </div>
 
             {expanded && consulta && (
-                <div className="space-y-6 mt-6 border-t border-zinc-800 pt-6">
+                <div className="space-y-6 mt-6 border-t border-z-divisoria pt-6">
                     {/* Dados Cadastrais */}
                     <Section title="📋 Dados Cadastrais">
                         <div className="grid grid-cols-2 gap-4">
@@ -214,12 +214,12 @@ export default function ConsultaCPFCard({ cpf }: ConsultaCPFCardProps) {
                         </div>
                         {consulta.contasBancos && consulta.contasBancos.length > 0 && (
                             <div className="mt-4">
-                                <p className="text-xs text-zinc-400 mb-2">Contas Bancárias:</p>
+                                <p className="text-xs text-z-secundario mb-2">Contas Bancárias:</p>
                                 <div className="space-y-2">
                                     {consulta.contasBancos.slice(0, 5).map((conta, idx) => (
-                                        <div key={idx} className="bg-black border border-zinc-800 rounded p-2 text-sm">
-                                            <span className="text-white font-semibold">{conta.banco}</span>
-                                            {conta.agencia > 0 && <span className="text-zinc-400 ml-2">Ag: {conta.agencia}</span>}
+                                        <div key={idx} className="bg-base-poco border border-z-divisoria rounded p-2 text-sm">
+                                            <span className="text-tinta font-semibold">{conta.banco}</span>
+                                            {conta.agencia > 0 && <span className="text-z-secundario ml-2">Ag: {conta.agencia}</span>}
                                         </div>
                                     ))}
                                 </div>
@@ -230,14 +230,14 @@ export default function ConsultaCPFCard({ cpf }: ConsultaCPFCardProps) {
                     {/* Alertas de Segurança */}
                     {consulta.credenciaisVazadas && consulta.credenciaisVazadas.length > 0 && (
                         <Section title="🚨 Alertas de Segurança" highlight>
-                            <div className="bg-red-950 border border-red-800 rounded-lg p-4">
-                                <p className="text-red-400 font-bold mb-2">
+                            <div className="bg-sinal-red-950 border border-sinal-red-800 rounded-lg p-4">
+                                <p className="text-sinal-red-400 font-bold mb-2">
                                     ⚠️ {consulta.credenciaisVazadas.length} credencial(is) vazada(s) detectada(s)
                                 </p>
                                 {consulta.credenciaisVazadas.slice(0, 3).map((cred, idx) => (
                                     <div key={idx} className="mt-2 text-sm">
-                                        <p className="text-red-300">Tipo: {cred.tipo} - {cred.valor}</p>
-                                        <p className="text-red-400 text-xs">{cred.resultados.length} vazamento(s) encontrado(s)</p>
+                                        <p className="text-sinal-red-300">Tipo: {cred.tipo} - {cred.valor}</p>
+                                        <p className="text-sinal-red-400 text-xs">{cred.resultados.length} vazamento(s) encontrado(s)</p>
                                     </div>
                                 ))}
                             </div>
@@ -249,26 +249,26 @@ export default function ConsultaCPFCard({ cpf }: ConsultaCPFCardProps) {
                         <Section title="📍 Endereços">
                             <div className="space-y-3">
                                 {consulta.enderecos.slice(0, 3).map((end, idx) => (
-                                    <div key={idx} className="bg-black border border-zinc-800 rounded-lg p-3">
+                                    <div key={idx} className="bg-base-poco border border-z-divisoria rounded-lg p-3">
                                         <div className="flex items-start justify-between">
                                             <div className="flex-1">
-                                                <p className="text-white font-semibold">
+                                                <p className="text-tinta font-semibold">
                                                     {end.endereco}, {end.numero} {end.complemento && `- ${end.complemento}`}
                                                 </p>
-                                                <p className="text-zinc-400 text-sm">
+                                                <p className="text-z-secundario text-sm">
                                                     {end.bairro} - {end.cidade}/{end.uf} - CEP: {end.cep}
                                                 </p>
                                                 {end.dataInformacao && (
-                                                    <p className="text-zinc-500 text-xs mt-1">
+                                                    <p className="text-z-apagado text-xs mt-1">
                                                         Data: {formatDate(end.dataInformacao)}
                                                     </p>
                                                 )}
                                             </div>
                                             {end.classificacao && (
                                                 <span className={`px-2 py-1 rounded text-xs font-bold ${
-                                                    end.classificacao === 'A' ? 'bg-green-900 text-green-300' :
-                                                    end.classificacao === 'B' ? 'bg-yellow-900 text-yellow-300' :
-                                                    'bg-red-900 text-red-300'
+                                                    end.classificacao === 'A' ? 'bg-sinal-green-900 text-sinal-green-300' :
+                                                    end.classificacao === 'B' ? 'bg-sinal-yellow-900 text-sinal-yellow-300' :
+                                                    'bg-sinal-red-900 text-sinal-red-300'
                                                 }`}>
                                                     {end.classificacao}
                                                 </span>
@@ -285,16 +285,16 @@ export default function ConsultaCPFCard({ cpf }: ConsultaCPFCardProps) {
                         <Section title="📞 Contatos">
                             <div className="grid grid-cols-2 gap-3">
                                 {consulta.telefones.slice(0, 6).map((tel, idx) => (
-                                    <div key={idx} className="bg-black border border-zinc-800 rounded p-2">
-                                        <p className="text-white font-mono">{formatPhone(tel.telefone)}</p>
+                                    <div key={idx} className="bg-base-poco border border-z-divisoria rounded p-2">
+                                        <p className="text-tinta font-mono">{formatPhone(tel.telefone)}</p>
                                         <div className="flex items-center gap-2 mt-1">
                                             {tel.classificacao && (
-                                                <span className="text-xs bg-zinc-800 px-2 py-0.5 rounded text-zinc-300">
+                                                <span className="text-xs bg-z-apoio px-2 py-0.5 rounded text-z-tinta-300">
                                                     {tel.classificacao}
                                                 </span>
                                             )}
                                             {tel.data && tel.data !== 'Data Inválida' && (
-                                                <span className="text-xs text-zinc-500">{formatDate(tel.data)}</span>
+                                                <span className="text-xs text-z-apagado">{formatDate(tel.data)}</span>
                                             )}
                                         </div>
                                     </div>
@@ -302,13 +302,13 @@ export default function ConsultaCPFCard({ cpf }: ConsultaCPFCardProps) {
                             </div>
                             {consulta.emails && consulta.emails.length > 0 && (
                                 <div className="mt-4">
-                                    <p className="text-xs text-zinc-400 mb-2">E-mails:</p>
+                                    <p className="text-xs text-z-secundario mb-2">E-mails:</p>
                                     <div className="space-y-2">
                                         {consulta.emails.slice(0, 3).map((email, idx) => (
-                                            <div key={idx} className="bg-black border border-zinc-800 rounded p-2 text-sm">
-                                                <span className="text-white">{email.email}</span>
+                                            <div key={idx} className="bg-base-poco border border-z-divisoria rounded p-2 text-sm">
+                                                <span className="text-tinta">{email.email}</span>
                                                 {email.avaliacao && (
-                                                    <span className="text-zinc-400 ml-2 text-xs">({email.avaliacao})</span>
+                                                    <span className="text-z-secundario ml-2 text-xs">({email.avaliacao})</span>
                                                 )}
                                             </div>
                                         ))}
@@ -323,14 +323,14 @@ export default function ConsultaCPFCard({ cpf }: ConsultaCPFCardProps) {
                         <Section title="💼 Empregos">
                             <div className="space-y-3">
                                 {consulta.empregos.slice(0, 5).map((emp, idx) => (
-                                    <div key={idx} className="bg-black border border-zinc-800 rounded-lg p-3">
-                                        <p className="text-white font-semibold">{emp.razao_social}</p>
-                                        <p className="text-zinc-400 text-sm">{emp.descricao_cbo || `CBO: ${emp.cbo}`}</p>
-                                        <div className="flex items-center gap-4 mt-2 text-xs text-zinc-500">
+                                    <div key={idx} className="bg-base-poco border border-z-divisoria rounded-lg p-3">
+                                        <p className="text-tinta font-semibold">{emp.razao_social}</p>
+                                        <p className="text-z-secundario text-sm">{emp.descricao_cbo || `CBO: ${emp.cbo}`}</p>
+                                        <div className="flex items-center gap-4 mt-2 text-xs text-z-apagado">
                                             <span>Salário: {emp.salario}</span>
                                             <span>Admissão: {formatDate(emp.data_admissao)}</span>
                                             {emp.data_demissao && <span>Demissão: {formatDate(emp.data_demissao)}</span>}
-                                            {!emp.data_demissao && <span className="text-green-400">✅ ATIVO</span>}
+                                            {!emp.data_demissao && <span className="text-sinal-green-400">✅ ATIVO</span>}
                                         </div>
                                     </div>
                                 ))}
@@ -343,12 +343,12 @@ export default function ConsultaCPFCard({ cpf }: ConsultaCPFCardProps) {
                         <Section title="🚗 Veículos">
                             <div className="space-y-3">
                                 {consulta.placas.slice(0, 5).map((veiculo, idx) => (
-                                    <div key={idx} className="bg-black border border-zinc-800 rounded-lg p-3">
+                                    <div key={idx} className="bg-base-poco border border-z-divisoria rounded-lg p-3">
                                         <div className="flex items-center justify-between">
                                             <div>
-                                                <p className="text-white font-bold">{veiculo.placa}</p>
-                                                <p className="text-zinc-400 text-sm">{veiculo.modelo}</p>
-                                                <p className="text-zinc-500 text-xs">
+                                                <p className="text-tinta font-bold">{veiculo.placa}</p>
+                                                <p className="text-z-secundario text-sm">{veiculo.modelo}</p>
+                                                <p className="text-z-apagado text-xs">
                                                     Ano: {veiculo.anoFab}/{veiculo.anoModelo} - {veiculo.combustivel}
                                                 </p>
                                             </div>
@@ -364,11 +364,11 @@ export default function ConsultaCPFCard({ cpf }: ConsultaCPFCardProps) {
                         <Section title="👨‍👩‍👧‍👦 Parentes">
                             <div className="grid grid-cols-2 gap-3">
                                 {consulta.parentes.slice(0, 6).map((parente, idx) => (
-                                    <div key={idx} className="bg-black border border-zinc-800 rounded p-3">
-                                        <p className="text-white font-semibold">{parente.nome}</p>
-                                        <p className="text-zinc-400 text-sm">{parente.grau}</p>
+                                    <div key={idx} className="bg-base-poco border border-z-divisoria rounded p-3">
+                                        <p className="text-tinta font-semibold">{parente.nome}</p>
+                                        <p className="text-z-secundario text-sm">{parente.grau}</p>
                                         {parente.idade > 0 && (
-                                            <p className="text-zinc-500 text-xs">{parente.idade} anos</p>
+                                            <p className="text-z-apagado text-xs">{parente.idade} anos</p>
                                         )}
                                     </div>
                                 ))}
@@ -383,8 +383,8 @@ export default function ConsultaCPFCard({ cpf }: ConsultaCPFCardProps) {
 
 function Section({ title, children, highlight = false }: { title: string; children: React.ReactNode; highlight?: boolean }) {
     return (
-        <div className={`border rounded-lg p-4 ${highlight ? 'border-red-800 bg-red-950/20' : 'border-zinc-800 bg-black'}`}>
-            <h4 className="text-white font-bold mb-3">{title}</h4>
+        <div className={`border rounded-lg p-4 ${highlight ? 'border-sinal-red-800 bg-sinal-red-950/20' : 'border-z-divisoria bg-base-poco'}`}>
+            <h4 className="text-tinta font-bold mb-3">{title}</h4>
             {children}
         </div>
     );
@@ -393,8 +393,8 @@ function Section({ title, children, highlight = false }: { title: string; childr
 function InfoItem({ label, value, highlight = false }: { label: string; value: string; highlight?: boolean }) {
     return (
         <div>
-            <p className="text-xs text-zinc-500 mb-1">{label}</p>
-            <p className={`text-sm font-semibold ${highlight ? 'text-red-400' : 'text-white'}`}>{value}</p>
+            <p className="text-xs text-z-apagado mb-1">{label}</p>
+            <p className={`text-sm font-semibold ${highlight ? 'text-sinal-red-400' : 'text-tinta'}`}>{value}</p>
         </div>
     );
 }
@@ -462,7 +462,7 @@ function PhotoViewer({ url, label }: { url: string; label: string }) {
         <>
             <div
                 onClick={handleOpen}
-                className="relative aspect-square bg-black border border-zinc-800 rounded-lg overflow-hidden cursor-pointer hover:border-[#D4AF37] transition-colors group"
+                className="relative aspect-square bg-base-poco border border-z-divisoria rounded-lg overflow-hidden cursor-pointer hover:border-acento-ouro transition-colors group"
             >
                 {!imgError ? (
                     <img
@@ -472,7 +472,7 @@ function PhotoViewer({ url, label }: { url: string; label: string }) {
                         onError={() => setImgError(true)}
                     />
                 ) : (
-                    <div className="w-full h-full flex items-center justify-center text-zinc-600">
+                    <div className="w-full h-full flex items-center justify-center text-z-sutil">
                         <span className="text-4xl">📷</span>
                     </div>
                 )}

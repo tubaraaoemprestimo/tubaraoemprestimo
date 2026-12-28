@@ -22,9 +22,9 @@ export function CamposPrazo({ data, hora, onData, onHora, base }: { data: string
         <Campo rotulo="Horário (opcional)"><input type="time" value={hora} onChange={e => onHora(e.target.value)} className={campo} /></Campo>
       </div>
       <div role="group" aria-label="Datas rápidas" className="flex flex-wrap gap-2">
-        {atalhos.filter(([, d]) => d >= hoje).map(([r, d]) => <button key={r} type="button" aria-pressed={data === d} onClick={() => onData(d)} className={`min-h-[36px] rounded-full border px-3 text-xs ${data === d ? 'border-[#D4AF37] text-[#D4AF37]' : 'border-zinc-700 text-zinc-300'}`}>{r}, {diaBR(d)}</button>)}
+        {atalhos.filter(([, d]) => d >= hoje).map(([r, d]) => <button key={r} type="button" aria-pressed={data === d} onClick={() => onData(d)} className={`min-h-[36px] rounded-full border px-3 text-xs ${data === d ? 'border-acento-ouro text-acento-ouro' : 'border-z-borda text-z-tinta-300'}`}>{r}, {diaBR(d)}</button>)}
       </div>
-      {base && <p className="text-xs text-zinc-400">Datas contadas a partir da mensagem, enviada em {momento(base)}. Confira com o que o cliente quis dizer.</p>}
+      {base && <p className="text-xs text-z-secundario">Datas contadas a partir da mensagem, enviada em {momento(base)}. Confira com o que o cliente quis dizer.</p>}
     </div>
   );
 }
@@ -76,17 +76,17 @@ export function PromessaForm({ cliente, contratos, origem, sugestao, onFechar, o
       <Botao onClick={() => { setRevisando(false); setErro(null); }} disabled={salvando}>Corrigir</Botao>
       <Botao tom="dourado" onClick={salvar} disabled={salvando || (passa && !acima)}>{salvando ? 'Salvando…' : erro?.semResposta ? 'Tentar de novo' : 'Confirmar promessa'}</Botao>
     </> : <><Botao onClick={onFechar}>Fechar</Botao><Botao tom="dourado" onClick={() => setRevisando(true)} disabled={!!falta}>Conferir</Botao></>}>
-      <p className="text-sm text-zinc-300">Cliente: <strong className="text-white">{cliente.nome}</strong></p>
-      {origem.mensagem && <blockquote className="border-l-2 border-[#D4AF37] pl-3 text-sm text-zinc-300"><span className="block whitespace-pre-wrap break-words">{origem.mensagem.texto || 'Mensagem sem texto'}</span><span className="text-xs text-zinc-500">{momento(origem.mensagem.em)}</span></blockquote>}
+      <p className="text-sm text-z-tinta-300">Cliente: <strong className="text-tinta">{cliente.nome}</strong></p>
+      {origem.mensagem && <blockquote className="border-l-2 border-acento-ouro pl-3 text-sm text-z-tinta-300"><span className="block whitespace-pre-wrap break-words">{origem.mensagem.texto || 'Mensagem sem texto'}</span><span className="text-xs text-z-apagado">{momento(origem.mensagem.em)}</span></blockquote>}
 
       {!revisando ? (!aptos.length ? <Aviso>Este cliente não tem obrigação em aberto que possa receber uma promessa.</Aviso> : <>
         <fieldset className="space-y-2">
-          <legend className="mb-1 text-sm font-semibold text-zinc-200">Contrato</legend>
+          <legend className="mb-1 text-sm font-semibold text-z-tinta-200">Contrato</legend>
           {aptos.map(c => (
-            <label key={c.id} className={`flex cursor-pointer items-start gap-3 rounded-lg border p-3 text-sm ${f.contratoId === c.id ? 'border-[#D4AF37]' : 'border-zinc-800'}`}>
-              <input type="radio" name="contrato" checked={f.contratoId === c.id} onChange={() => muda({ contratoId: c.id, parcelaId: '' })} className="mt-1 accent-[#D4AF37]" />
-              <span className="min-w-0"><span className="block font-semibold">{c.produto} <span className="font-normal text-zinc-400">{c.ref}</span></span>
-                <span className="block text-xs text-zinc-400">{c.parcelas.vencidas ? `${c.parcelas.vencidas} vencida(s), ${c.diasAtraso} dia(s) de atraso` : 'Em dia'}{c.proxima ? ` · próximo vencimento ${diaBR(c.proxima.vencimento)}` : ''}{c.antigo && !c.saldoConferido ? ' · saldo antigo não conferido' : ''}</span></span>
+            <label key={c.id} className={`flex cursor-pointer items-start gap-3 rounded-lg border p-3 text-sm ${f.contratoId === c.id ? 'border-acento-ouro' : 'border-z-divisoria'}`}>
+              <input type="radio" name="contrato" checked={f.contratoId === c.id} onChange={() => muda({ contratoId: c.id, parcelaId: '' })} className="mt-1 accent-acento" />
+              <span className="min-w-0"><span className="block font-semibold">{c.produto} <span className="font-normal text-z-secundario">{c.ref}</span></span>
+                <span className="block text-xs text-z-secundario">{c.parcelas.vencidas ? `${c.parcelas.vencidas} vencida(s), ${c.diasAtraso} dia(s) de atraso` : 'Em dia'}{c.proxima ? ` · próximo vencimento ${diaBR(c.proxima.vencimento)}` : ''}{c.antigo && !c.saldoConferido ? ' · saldo antigo não conferido' : ''}</span></span>
             </label>
           ))}
         </fieldset>
@@ -104,18 +104,18 @@ export function PromessaForm({ cliente, contratos, origem, sugestao, onFechar, o
         <CamposPrazo data={f.data} hora={f.hora} onData={data => muda({ data })} onHora={hora => muda({ hora })} base={origem.mensagem?.em} />
         <Campo rotulo="Responsável pelo retorno"><select value={f.responsavelId} onChange={e => muda({ responsavelId: e.target.value })} className={campo}><option value="">Eu</option>{equipe.map(u => <option key={u.id} value={u.id}>{u.nome}</option>)}</select></Campo>
         <Campo rotulo="Observação interna (opcional)" ajuda={`${f.observacao.length} de 500`}><textarea value={f.observacao} maxLength={500} rows={2} onChange={e => muda({ observacao: e.target.value })} className={`${campo} py-2`} /></Campo>
-        {falta && (f.valor || f.data) && <p role="status" className="text-sm text-amber-200">{falta}</p>}
+        {falta && (f.valor || f.data) && <p role="status" className="text-sm text-sinal-amber-200">{falta}</p>}
       </>) : <>
         <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
-          <dt className="text-zinc-400">Valor</dt><dd className="text-xl font-bold text-[#D4AF37]">{reais(centavos)}</dd>
-          <dt className="text-zinc-400">Prometido para</dt><dd className="font-semibold">{diaBR(f.data)}{f.hora ? `, às ${f.hora}` : ', até o fim do dia'}</dd>
-          <dt className="text-zinc-400">Contrato</dt><dd>{contrato!.produto} {contrato!.ref}</dd>
-          <dt className="text-zinc-400">Obrigação</dt><dd>{parcela ? rotuloObrigacao(parcela) : 'Saldo do contrato'}</dd>
-          <dt className="text-zinc-400">Responsável</dt><dd>{equipe.find(u => u.id === f.responsavelId)?.nome || 'Eu'}</dd>
-          {f.observacao && <><dt className="text-zinc-400">Observação</dt><dd className="whitespace-pre-wrap break-words">{f.observacao}</dd></>}
+          <dt className="text-z-secundario">Valor</dt><dd className="text-xl font-bold text-acento-ouro">{reais(centavos)}</dd>
+          <dt className="text-z-secundario">Prometido para</dt><dd className="font-semibold">{diaBR(f.data)}{f.hora ? `, às ${f.hora}` : ', até o fim do dia'}</dd>
+          <dt className="text-z-secundario">Contrato</dt><dd>{contrato!.produto} {contrato!.ref}</dd>
+          <dt className="text-z-secundario">Obrigação</dt><dd>{parcela ? rotuloObrigacao(parcela) : 'Saldo do contrato'}</dd>
+          <dt className="text-z-secundario">Responsável</dt><dd>{equipe.find(u => u.id === f.responsavelId)?.nome || 'Eu'}</dd>
+          {f.observacao && <><dt className="text-z-secundario">Observação</dt><dd className="whitespace-pre-wrap break-words">{f.observacao}</dd></>}
         </dl>
         <Aviso>Este registro acompanha o combinado. A cobrança e o vencimento continuam como estão.</Aviso>
-        {passa && <label className="flex items-start gap-2 rounded-lg border border-amber-700/50 p-3 text-sm text-amber-200"><input type="checkbox" checked={acima} onChange={e => setAcima(e.target.checked)} className="mt-1 accent-[#D4AF37]" /> O valor é maior que os {reais(aberto)} em aberto. Conferi com o cliente e quero registrar assim.</label>}
+        {passa && <label className="flex items-start gap-2 rounded-lg border border-sinal-amber-700/50 p-3 text-sm text-sinal-amber-200"><input type="checkbox" checked={acima} onChange={e => setAcima(e.target.checked)} className="mt-1 accent-acento" /> O valor é maior que os {reais(aberto)} em aberto. Conferi com o cliente e quero registrar assim.</label>}
         {erro && <Aviso tom="erro">{erro.semResposta ? 'Não deu para confirmar se salvou. Tentar de novo não cria outra promessa.' : erro.mensagem}
           {erro.existente && <button type="button" onClick={() => onAbrirExistente(erro.existente!.id)} className="mt-2 block min-h-[44px] font-semibold underline">Abrir a promessa de {reais(erro.existente.valorCentavos)} para reagendar</button>}
           {semIdentidade && <span className="mt-1 block">Feche esta janela e identifique o cliente na ficha.</span>}</Aviso>}
@@ -170,12 +170,12 @@ export function PromessaDetalhe({ inicial, detalhar, situacao, onFechar, atalhos
     </>}>
       {ok && <Aviso tom="ok">{ok}</Aviso>}
       <div>
-        <p className="text-2xl font-bold text-[#D4AF37]">{reais(p.valorCentavos)}</p>
-        <p className="font-semibold">Para {diaBR(p.data)}{p.hora ? `, às ${p.hora}` : ', até o fim do dia'} <span className={`ml-1 rounded px-1.5 py-0.5 text-xs ${passou ? 'bg-red-900/60 text-red-200' : 'bg-zinc-800 text-zinc-200'}`}>{situacao(p)}</span></p>
-        <p className="mt-1 text-sm text-zinc-300">{p.cliente || 'Cliente não encontrado'} · {p.produto} {p.contratoRef}</p>
-        <p className="text-sm text-zinc-400">{p.obrigacao.rotulo}{p.obrigacao.abertoCentavos !== null ? ` · em aberto hoje ${reais(p.obrigacao.abertoCentavos)}` : ''}</p>
-        <p className="text-sm text-zinc-400">Responsável: {p.responsavel.nome || 'não encontrado'} · registrado por {p.autor.nome || 'não encontrado'} em {momento(p.criadaEm)}</p>
-        {p.observacao && modo !== 'corrigir' && <p className="mt-2 whitespace-pre-wrap break-words rounded-lg bg-zinc-900 p-2 text-sm">{p.observacao}</p>}
+        <p className="text-2xl font-bold text-acento-ouro">{reais(p.valorCentavos)}</p>
+        <p className="font-semibold">Para {diaBR(p.data)}{p.hora ? `, às ${p.hora}` : ', até o fim do dia'} <span className={`ml-1 rounded px-1.5 py-0.5 text-xs ${passou ? 'bg-sinal-red-900/60 text-sinal-red-200' : 'bg-z-apoio text-z-tinta-200'}`}>{situacao(p)}</span></p>
+        <p className="mt-1 text-sm text-z-tinta-300">{p.cliente || 'Cliente não encontrado'} · {p.produto} {p.contratoRef}</p>
+        <p className="text-sm text-z-secundario">{p.obrigacao.rotulo}{p.obrigacao.abertoCentavos !== null ? ` · em aberto hoje ${reais(p.obrigacao.abertoCentavos)}` : ''}</p>
+        <p className="text-sm text-z-secundario">Responsável: {p.responsavel.nome || 'não encontrado'} · registrado por {p.autor.nome || 'não encontrado'} em {momento(p.criadaEm)}</p>
+        {p.observacao && modo !== 'corrigir' && <p className="mt-2 whitespace-pre-wrap break-words rounded-lg bg-z-cartao p-2 text-sm">{p.observacao}</p>}
       </div>
 
       {modo === 'ver' && <>
@@ -187,27 +187,27 @@ export function PromessaDetalhe({ inicial, detalhar, situacao, onFechar, atalhos
           {aberta && <Botao onClick={() => ir('cancelar')}>Cancelar promessa</Botao>}
         </div>}
         {atalhos}
-        {p.historico && <section><h3 className="mb-1 text-sm font-semibold text-zinc-200">Linha do tempo</h3><ol className="space-y-2 border-l border-zinc-800 pl-3 text-sm">{p.historico.map((h, i) => <li key={i}><span className="font-semibold">{h.por || 'Pessoa não encontrada'}</span> · {ACAO[h.acao] || h.acao}{mudou(h) ? `: ${mudou(h)}` : ''}{h.motivo && <span className="block text-zinc-400">Motivo: {h.motivo}</span>}<span className="block text-xs text-zinc-500">{momento(h.em)}</span></li>)}</ol></section>}
+        {p.historico && <section><h3 className="mb-1 text-sm font-semibold text-z-tinta-200">Linha do tempo</h3><ol className="space-y-2 border-l border-z-divisoria pl-3 text-sm">{p.historico.map((h, i) => <li key={i}><span className="font-semibold">{h.por || 'Pessoa não encontrada'}</span> · {ACAO[h.acao] || h.acao}{mudou(h) ? `: ${mudou(h)}` : ''}{h.motivo && <span className="block text-z-secundario">Motivo: {h.motivo}</span>}<span className="block text-xs text-z-apagado">{momento(h.em)}</span></li>)}</ol></section>}
       </>}
 
       {(modo === 'reagendar' || modo === 'corrigir') && <>
         <CamposPrazo data={v.data} hora={v.hora} onData={data => setV({ ...v, data })} onHora={hora => setV({ ...v, hora })} />
         <Campo rotulo="Valor prometido (R$)"><input inputMode="decimal" value={v.valor} onChange={e => { setV({ ...v, valor: e.target.value, acima: false }); setErro(null); }} className={campo} aria-invalid={!valor} /></Campo>
         {modo === 'corrigir' && <Campo rotulo="Observação interna"><textarea rows={2} maxLength={500} value={v.observacao} onChange={e => setV({ ...v, observacao: e.target.value })} className={`${campo} py-2`} /></Campo>}
-        {modo === 'reagendar' && <p className="text-sm text-zinc-400">O combinado atual fica guardado no histórico. Só a nova data continua valendo. A cobrança e o vencimento continuam como estão.</p>}
+        {modo === 'reagendar' && <p className="text-sm text-z-secundario">O combinado atual fica guardado no histórico. Só a nova data continua valendo. A cobrança e o vencimento continuam como estão.</p>}
       </>}
       {modo === 'responsavel' && <Campo rotulo="Novo responsável"><select value={v.responsavelId} onChange={e => setV({ ...v, responsavelId: e.target.value })} className={campo}><option value="">Escolha</option>{equipe.filter(u => u.id !== p.responsavel.id).map(u => <option key={u.id} value={u.id}>{u.nome}</option>)}</select></Campo>}
       {modo === 'cumprir' && <>
         <fieldset className="space-y-2"><legend className="mb-1 text-sm font-semibold">Pagamento confirmado pelo financeiro</legend>
-          {livres.map(x => { const k = `${x.tipo}:${x.id}`; return <label key={k} className="flex items-start gap-3 rounded-lg border border-zinc-800 p-3 text-sm"><input type="checkbox" checked={v.creditos.includes(k)} onChange={e => setV({ ...v, creditos: e.target.checked ? [...v.creditos, k] : v.creditos.filter(y => y !== k) })} className="mt-1 accent-[#D4AF37]" /><span>{reais(x.valorCentavos)} · {x.origem}<span className="block text-xs text-zinc-400">{momento(x.em)}{x.vinculo === 'CONTRATO' ? ' · ligado ao contrato, não a uma recorrência' : ''}</span></span></label>; })}
+          {livres.map(x => { const k = `${x.tipo}:${x.id}`; return <label key={k} className="flex items-start gap-3 rounded-lg border border-z-divisoria p-3 text-sm"><input type="checkbox" checked={v.creditos.includes(k)} onChange={e => setV({ ...v, creditos: e.target.checked ? [...v.creditos, k] : v.creditos.filter(y => y !== k) })} className="mt-1 accent-acento" /><span>{reais(x.valorCentavos)} · {x.origem}<span className="block text-xs text-z-secundario">{momento(x.em)}{x.vinculo === 'CONTRATO' ? ' · ligado ao contrato, não a uma recorrência' : ''}</span></span></label>; })}
         </fieldset>
         {soma < p.valorCentavos && <Aviso>O pagamento escolhido soma {reais(soma)} e não cobre o combinado. A promessa continua em aberto.</Aviso>}
-        <label className="flex items-start gap-2 text-sm"><input type="checkbox" checked={v.revisado} onChange={e => setV({ ...v, revisado: e.target.checked })} className="mt-1 accent-[#D4AF37]" /> Conferi que este pagamento corresponde ao combinado.</label>
-        <p className="text-sm text-zinc-400">Isto encerra só o acompanhamento. Nenhuma baixa é feita aqui.</p>
+        <label className="flex items-start gap-2 text-sm"><input type="checkbox" checked={v.revisado} onChange={e => setV({ ...v, revisado: e.target.checked })} className="mt-1 accent-acento" /> Conferi que este pagamento corresponde ao combinado.</label>
+        <p className="text-sm text-z-secundario">Isto encerra só o acompanhamento. Nenhuma baixa é feita aqui.</p>
       </>}
-      {modo === 'nao-cumprida' && <p className="text-sm text-zinc-400">Marca só o acompanhamento da equipe. Parcela, multa, juros e cobrança não mudam.</p>}
+      {modo === 'nao-cumprida' && <p className="text-sm text-z-secundario">Marca só o acompanhamento da equipe. Parcela, multa, juros e cobrança não mudam.</p>}
       {modo !== 'ver' && modo !== 'cumprir' && <Campo rotulo={modo === 'corrigir' || modo === 'cancelar' || (modo === 'nao-cumprida' && !aberta) ? 'Motivo' : 'Motivo (opcional)'}><input value={v.motivo} maxLength={300} onChange={e => setV({ ...v, motivo: e.target.value })} className={campo} /></Campo>}
-      {erro && <Aviso tom="erro">{erro.semResposta ? 'Não deu para confirmar se salvou. Tentar de novo não repete a operação.' : erro.mensagem}{erro.codigo === 'ACIMA_DO_SALDO' && <label className="mt-2 flex items-start gap-2"><input type="checkbox" checked={v.acima} onChange={e => setV({ ...v, acima: e.target.checked })} className="mt-1 accent-[#D4AF37]" /> Em aberto: {reais(erro.abertoCentavos)}. Conferi e quero manter este valor.</label>}</Aviso>}
+      {erro && <Aviso tom="erro">{erro.semResposta ? 'Não deu para confirmar se salvou. Tentar de novo não repete a operação.' : erro.mensagem}{erro.codigo === 'ACIMA_DO_SALDO' && <label className="mt-2 flex items-start gap-2"><input type="checkbox" checked={v.acima} onChange={e => setV({ ...v, acima: e.target.checked })} className="mt-1 accent-acento" /> Em aberto: {reais(erro.abertoCentavos)}. Conferi e quero manter este valor.</label>}</Aviso>}
     </Janela>
   );
 }

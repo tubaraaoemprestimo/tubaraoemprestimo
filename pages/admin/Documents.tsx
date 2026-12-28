@@ -272,10 +272,10 @@ export const DocumentsPage: React.FC = () => {
 
     const getStatusColor = (status: GeneratedDocument['status']) => {
         const colors = {
-            DRAFT: 'bg-yellow-900/50 text-yellow-400',
-            SIGNED: 'bg-green-900/50 text-green-400',
-            EXPIRED: 'bg-zinc-800 text-zinc-400',
-            CANCELLED: 'bg-red-900/50 text-red-400'
+            DRAFT: 'bg-sinal-yellow-900/50 text-sinal-yellow-400',
+            SIGNED: 'bg-sinal-green-900/50 text-sinal-green-400',
+            EXPIRED: 'bg-z-apoio text-z-secundario',
+            CANCELLED: 'bg-sinal-red-900/50 text-sinal-red-400'
         };
         return colors[status];
     };
@@ -286,9 +286,9 @@ export const DocumentsPage: React.FC = () => {
     };
 
     return (
-        <div data-tb-ctx={`admin.documentos.${activeTab}`} data-ui="module" className="p-4 md:p-8 bg-black min-h-screen text-white pb-32">
+        <div data-tb-ctx={`admin.documentos.${activeTab}`} data-ui="module" className="p-4 md:p-8 bg-base-fundo min-h-screen text-tinta pb-32">
             <div data-ui="page-heading" className="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4">
-                <h1 className="text-3xl font-bold text-[#D4AF37] flex items-center gap-2">
+                <h1 className="text-3xl font-bold text-acento-ouro flex items-center gap-2">
                     <FileText size={32} /> Gerador de Documentos
                 </h1>
                 <div data-tb-tour="admin.documentos.acoes" className="flex gap-2">
@@ -303,31 +303,31 @@ export const DocumentsPage: React.FC = () => {
 
             {/* Stats */}
             <div data-tb-tour="admin.documentos.totais" className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
-                <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-4">
-                    <p className="text-zinc-400 text-sm">Total Contratos</p>
-                    <p className="text-2xl font-bold text-[#D4AF37]">{documents.length}</p>
+                <div className="bg-z-cartao border border-z-divisoria rounded-xl p-4">
+                    <p className="text-z-secundario text-sm">Total Contratos</p>
+                    <p className="text-2xl font-bold text-acento-ouro">{documents.length}</p>
                 </div>
-                <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-4">
-                    <p className="text-zinc-400 text-sm">Assinados</p>
-                    <p className="text-2xl font-bold text-green-400">{documents.filter(d => d.status === 'SIGNED').length}</p>
+                <div className="bg-z-cartao border border-z-divisoria rounded-xl p-4">
+                    <p className="text-z-secundario text-sm">Assinados</p>
+                    <p className="text-2xl font-bold text-sinal-green-400">{documents.filter(d => d.status === 'SIGNED').length}</p>
                 </div>
-                <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-4">
-                    <p className="text-zinc-400 text-sm">Pendentes</p>
-                    <p className="text-2xl font-bold text-yellow-400">{documents.filter(d => d.status === 'DRAFT').length}</p>
+                <div className="bg-z-cartao border border-z-divisoria rounded-xl p-4">
+                    <p className="text-z-secundario text-sm">Pendentes</p>
+                    <p className="text-2xl font-bold text-sinal-yellow-400">{documents.filter(d => d.status === 'DRAFT').length}</p>
                 </div>
-                <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-4">
-                    <p className="text-zinc-400 text-sm">Templates</p>
-                    <p className="text-2xl font-bold text-blue-400">{templates.length}</p>
+                <div className="bg-z-cartao border border-z-divisoria rounded-xl p-4">
+                    <p className="text-z-secundario text-sm">Templates</p>
+                    <p className="text-2xl font-bold text-sinal-blue-400">{templates.length}</p>
                 </div>
             </div>
 
             {/* Tabs */}
-            <div data-tb-tour="admin.documentos.abas" className="flex gap-2 mb-6 bg-zinc-900/50 p-1 rounded-xl w-fit border border-zinc-800">
+            <div data-tb-tour="admin.documentos.abas" className="flex gap-2 mb-6 bg-z-cartao/50 p-1 rounded-xl w-fit border border-z-divisoria">
                 {(['contracts', 'receipts', 'declarations', 'templates'] as const).map(tab => (
                     <button
                         key={tab}
                         onClick={() => setActiveTab(tab)}
-                        className={`px-4 py-2 rounded-lg text-sm font-bold transition-all ${activeTab === tab ? 'bg-[#D4AF37] text-black' : 'text-zinc-400 hover:text-white'
+                        className={`px-4 py-2 rounded-lg text-sm font-bold transition-all ${activeTab === tab ? 'bg-acento text-base-sobre-destaque' : 'text-z-secundario hover:text-tinta'
                             }`}
                     >
                         {tab === 'contracts' ? 'Contratos' : tab === 'receipts' ? 'Recibos' : tab === 'declarations' ? 'Quitações' : 'Templates'}
@@ -338,13 +338,13 @@ export const DocumentsPage: React.FC = () => {
             {/* Search */}
             <div data-tb-tour="admin.documentos.busca" className="flex gap-4 mb-6">
                 <div className="relative flex-1 max-w-md">
-                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500" size={20} />
+                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-z-apagado" size={20} />
                     <input
                         type="text"
                         placeholder="Buscar por cliente ou código de verificação..."
                         value={searchTerm}
                         onChange={(e) => setSearchTerm(e.target.value)}
-                        className="w-full bg-zinc-900 border border-zinc-700 rounded-lg pl-10 pr-4 py-3 text-white focus:border-[#D4AF37] outline-none"
+                        className="w-full bg-z-cartao border border-z-campo-700 rounded-lg pl-10 pr-4 py-3 text-tinta focus:border-acento-foco outline-none"
                     />
                 </div>
             </div>
@@ -353,34 +353,34 @@ export const DocumentsPage: React.FC = () => {
             {activeTab === 'contracts' && (
                 <div data-tb-tour="admin.documentos.lista" className="space-y-4">
                     {filteredDocuments.length === 0 ? (
-                        <div className="text-center py-16 bg-zinc-900 border border-zinc-800 rounded-2xl">
-                            <FileCheck size={64} className="mx-auto mb-4 text-zinc-600" />
-                            <p className="text-zinc-400 text-lg mb-2">Nenhum contrato gerado</p>
-                            <p className="text-sm text-zinc-500 mb-6">Clique em "Gerar Contrato" para criar seu primeiro documento</p>
+                        <div className="text-center py-16 bg-z-cartao border border-z-divisoria rounded-2xl">
+                            <FileCheck size={64} className="mx-auto mb-4 text-z-sutil" />
+                            <p className="text-z-secundario text-lg mb-2">Nenhum contrato gerado</p>
+                            <p className="text-sm text-z-apagado mb-6">Clique em "Gerar Contrato" para criar seu primeiro documento</p>
                             <Button onClick={() => setIsGenerateModalOpen(true)}>
                                 <Sparkles size={18} /> Gerar Primeiro Contrato
                             </Button>
                         </div>
                     ) : (
                         filteredDocuments.map(doc => (
-                            <div key={doc.id} className="bg-zinc-900 border border-zinc-800 rounded-xl p-6 hover:border-[#D4AF37]/50 transition-colors">
+                            <div key={doc.id} className="bg-z-cartao border border-z-divisoria rounded-xl p-6 hover:border-acento-ouro/50 transition-colors">
                                 <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                                     <div className="flex items-start gap-4">
-                                        <div className={`p-3 rounded-xl ${doc.status === 'SIGNED' ? 'bg-green-900/30' : 'bg-yellow-900/30'}`}>
+                                        <div className={`p-3 rounded-xl ${doc.status === 'SIGNED' ? 'bg-sinal-green-900/30' : 'bg-sinal-yellow-900/30'}`}>
                                             {doc.status === 'SIGNED' ? (
-                                                <CheckCircle className="text-green-400" size={24} />
+                                                <CheckCircle className="text-sinal-green-400" size={24} />
                                             ) : (
-                                                <Clock className="text-yellow-400" size={24} />
+                                                <Clock className="text-sinal-yellow-400" size={24} />
                                             )}
                                         </div>
                                         <div>
-                                            <h3 className="font-bold text-white text-lg">{doc.title}</h3>
-                                            <p className="text-zinc-400">{doc.customerName}</p>
+                                            <h3 className="font-bold text-tinta text-lg">{doc.title}</h3>
+                                            <p className="text-z-secundario">{doc.customerName}</p>
                                             <div className="flex items-center gap-2 mt-2">
                                                 <span className={`text-xs px-2 py-1 rounded-full ${getStatusColor(doc.status)}`}>
                                                     {getStatusLabel(doc.status)}
                                                 </span>
-                                                <span className="text-xs text-zinc-500">
+                                                <span className="text-xs text-z-apagado">
                                                     {new Date(doc.createdAt).toLocaleDateString('pt-BR')}
                                                 </span>
                                             </div>
@@ -389,32 +389,32 @@ export const DocumentsPage: React.FC = () => {
 
                                     <div className="flex flex-col md:flex-row items-start md:items-center gap-4">
                                         {/* Verification Code */}
-                                        <div className="flex items-center gap-2 bg-black/50 rounded-lg px-3 py-2">
-                                            <Shield className="text-[#D4AF37]" size={16} />
-                                            <code className="text-xs text-zinc-400 font-mono">{doc.hash.substring(0, 20)}...</code>
+                                        <div className="flex items-center gap-2 bg-base-rebaixo/50 rounded-lg px-3 py-2">
+                                            <Shield className="text-acento-marca" size={16} />
+                                            <code className="text-xs text-z-secundario font-mono">{doc.hash.substring(0, 20)}...</code>
                                             <button
                                                 onClick={() => handleCopyHash(doc.hash)}
-                                                className="p-1 hover:bg-zinc-800 rounded"
+                                                className="p-1 hover:bg-z-apoio rounded"
                                                 title="Copiar código"
                                             >
-                                                <Copy size={14} className="text-zinc-500" />
+                                                <Copy size={14} className="text-z-apagado" />
                                             </button>
                                         </div>
 
                                         <div className="flex gap-2">
                                             <button
                                                 onClick={() => handlePreview(doc)}
-                                                className="p-2 bg-zinc-800 hover:bg-zinc-700 rounded-lg transition-colors"
+                                                className="p-2 bg-z-apoio hover:bg-z-trilho rounded-lg transition-colors"
                                                 title="Visualizar"
                                             >
-                                                <Eye size={18} className="text-zinc-400" />
+                                                <Eye size={18} className="text-z-secundario" />
                                             </button>
                                             <button
                                                 onClick={() => handleDownload(doc)}
-                                                className="p-2 bg-zinc-800 hover:bg-zinc-700 rounded-lg transition-colors"
+                                                className="p-2 bg-z-apoio hover:bg-z-trilho rounded-lg transition-colors"
                                                 title="Download"
                                             >
-                                                <Download size={18} className="text-zinc-400" />
+                                                <Download size={18} className="text-z-secundario" />
                                             </button>
                                         </div>
                                     </div>
@@ -429,30 +429,30 @@ export const DocumentsPage: React.FC = () => {
             {activeTab === 'templates' && (
                 <div data-tb-tour="admin.documentos.lista" className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                     {templates.map(template => (
-                        <div key={template.id} className="bg-zinc-900 border border-zinc-800 rounded-xl p-6 hover:border-[#D4AF37]/50 transition-colors">
+                        <div key={template.id} className="bg-z-cartao border border-z-divisoria rounded-xl p-6 hover:border-acento-ouro/50 transition-colors">
                             <div className="flex justify-between items-start mb-4">
                                 <div>
-                                    <span className={`text-xs px-2 py-1 rounded-full ${template.type === 'LOAN' ? 'bg-blue-900/50 text-blue-400' :
-                                        template.type === 'REFINANCE' ? 'bg-purple-900/50 text-purple-400' :
-                                            'bg-zinc-800 text-zinc-400'
+                                    <span className={`text-xs px-2 py-1 rounded-full ${template.type === 'LOAN' ? 'bg-sinal-blue-900/50 text-sinal-blue-400' :
+                                        template.type === 'REFINANCE' ? 'bg-sinal-purple-900/50 text-sinal-purple-400' :
+                                            'bg-z-apoio text-z-secundario'
                                         }`}>
                                         {template.type === 'LOAN' ? 'Empréstimo' : template.type === 'REFINANCE' ? 'Refinanciamento' : 'Personalizado'}
                                     </span>
-                                    <h3 className="font-bold text-white mt-2">{template.name}</h3>
+                                    <h3 className="font-bold text-tinta mt-2">{template.name}</h3>
                                 </div>
                                 {template.isDefault && (
-                                    <span className="text-xs bg-[#D4AF37]/20 text-[#D4AF37] px-2 py-1 rounded">Padrão</span>
+                                    <span className="text-xs bg-acento-ouro/20 text-acento-ouro px-2 py-1 rounded">Padrão</span>
                                 )}
                             </div>
-                            <p className="text-sm text-zinc-400 mb-4">
+                            <p className="text-sm text-z-secundario mb-4">
                                 {template.sections?.length || 0} seções • {template.validityDays} dias de validade
                             </p>
                             <div className="flex flex-wrap gap-1 mb-4">
                                 {template.variables.slice(0, 5).map(v => (
-                                    <span key={v} className="text-[10px] bg-zinc-800 text-zinc-500 px-2 py-0.5 rounded font-mono">{v === '{parcelas}' ? '{recorrencias}' : v}</span>
+                                    <span key={v} className="text-[10px] bg-z-apoio text-z-apagado px-2 py-0.5 rounded font-mono">{v === '{parcelas}' ? '{recorrencias}' : v}</span>
                                 ))}
                                 {template.variables.length > 5 && (
-                                    <span className="text-[10px] text-zinc-500">+{template.variables.length - 5}</span>
+                                    <span className="text-[10px] text-z-apagado">+{template.variables.length - 5}</span>
                                 )}
                             </div>
                             <div className="flex gap-2">
@@ -473,10 +473,10 @@ export const DocumentsPage: React.FC = () => {
                     {/* Add New Template Card */}
                     <button
                         onClick={() => setIsTemplateModalOpen(true)}
-                        className="bg-zinc-900/50 border-2 border-dashed border-zinc-700 rounded-xl p-6 hover:border-[#D4AF37] transition-colors flex flex-col items-center justify-center min-h-[200px]"
+                        className="bg-z-cartao/50 border-2 border-dashed border-z-borda rounded-xl p-6 hover:border-acento-ouro transition-colors flex flex-col items-center justify-center min-h-[200px]"
                     >
-                        <Plus size={32} className="text-zinc-600 mb-2" />
-                        <p className="text-zinc-400">Criar Novo Template</p>
+                        <Plus size={32} className="text-z-sutil mb-2" />
+                        <p className="text-z-secundario">Criar Novo Template</p>
                     </button>
                 </div>
             )}
@@ -490,35 +490,35 @@ export const DocumentsPage: React.FC = () => {
                         </Button>
                     </div>
                     {receipts.length === 0 ? (
-                        <div className="text-center py-16 bg-zinc-900 border border-zinc-800 rounded-2xl">
-                            <ReceiptIcon size={64} className="mx-auto mb-4 text-zinc-600" />
-                            <p className="text-zinc-400 text-lg mb-2">Nenhum recibo gerado</p>
-                            <p className="text-sm text-zinc-500">Gere recibos ao confirmar pagamentos</p>
+                        <div className="text-center py-16 bg-z-cartao border border-z-divisoria rounded-2xl">
+                            <ReceiptIcon size={64} className="mx-auto mb-4 text-z-sutil" />
+                            <p className="text-z-secundario text-lg mb-2">Nenhum recibo gerado</p>
+                            <p className="text-sm text-z-apagado">Gere recibos ao confirmar pagamentos</p>
                         </div>
                     ) : (
-                        <div className="bg-zinc-900 border border-zinc-800 rounded-2xl overflow-hidden">
+                        <div className="bg-z-cartao border border-z-divisoria rounded-2xl overflow-hidden">
                             <table className="w-full">
                                 <thead>
-                                    <tr className="border-b border-zinc-800 bg-zinc-800/50">
-                                        <th className="text-left py-4 px-6 text-zinc-400 font-medium">Recibo</th>
-                                        <th className="text-left py-4 px-6 text-zinc-400 font-medium">Cliente</th>
-                                        <th className="text-left py-4 px-6 text-zinc-400 font-medium">Valor</th>
-                                        <th className="text-left py-4 px-6 text-zinc-400 font-medium">Data</th>
-                                        <th className="text-left py-4 px-6 text-zinc-400 font-medium">Método</th>
-                                        <th className="text-right py-4 px-6 text-zinc-400 font-medium">Ações</th>
+                                    <tr className="border-b border-z-divisoria bg-z-apoio/50">
+                                        <th className="text-left py-4 px-6 text-z-secundario font-medium">Recibo</th>
+                                        <th className="text-left py-4 px-6 text-z-secundario font-medium">Cliente</th>
+                                        <th className="text-left py-4 px-6 text-z-secundario font-medium">Valor</th>
+                                        <th className="text-left py-4 px-6 text-z-secundario font-medium">Data</th>
+                                        <th className="text-left py-4 px-6 text-z-secundario font-medium">Método</th>
+                                        <th className="text-right py-4 px-6 text-z-secundario font-medium">Ações</th>
                                     </tr>
                                 </thead>
                                 <tbody>
                                     {receipts.map(receipt => (
-                                        <tr key={receipt.id} className="border-b border-zinc-800/50 hover:bg-zinc-800/30">
-                                            <td className="py-4 px-6 font-mono text-zinc-400">#{receipt.id.slice(-6)}</td>
-                                            <td className="py-4 px-6 font-bold text-white">{receipt.customerName}</td>
-                                            <td className="py-4 px-6 text-green-400">R$ {receipt.amount.toLocaleString()}</td>
-                                            <td className="py-4 px-6 text-zinc-400">
+                                        <tr key={receipt.id} className="border-b border-z-divisoria/50 hover:bg-z-apoio/30">
+                                            <td className="py-4 px-6 font-mono text-z-secundario">#{receipt.id.slice(-6)}</td>
+                                            <td className="py-4 px-6 font-bold text-tinta">{receipt.customerName}</td>
+                                            <td className="py-4 px-6 text-sinal-green-400">R$ {receipt.amount.toLocaleString()}</td>
+                                            <td className="py-4 px-6 text-z-secundario">
                                                 {new Date(receipt.paymentDate).toLocaleDateString('pt-BR')}
                                             </td>
                                             <td className="py-4 px-6">
-                                                <span className="bg-blue-900/50 text-blue-400 text-xs px-2 py-1 rounded">
+                                                <span className="bg-sinal-blue-900/50 text-sinal-blue-400 text-xs px-2 py-1 rounded">
                                                     {receipt.paymentMethod}
                                                 </span>
                                             </td>
@@ -526,17 +526,17 @@ export const DocumentsPage: React.FC = () => {
                                                 <div className="flex justify-end gap-2">
                                                     <button
                                                         onClick={() => handlePreviewReceipt(receipt)}
-                                                        className="p-2 hover:bg-zinc-800 rounded-lg"
+                                                        className="p-2 hover:bg-z-apoio rounded-lg"
                                                         title="Visualizar"
                                                     >
-                                                        <Eye size={16} className="text-zinc-400" />
+                                                        <Eye size={16} className="text-z-secundario" />
                                                     </button>
                                                     <button
                                                         onClick={() => handleDownloadReceipt(receipt)}
-                                                        className="p-2 hover:bg-zinc-800 rounded-lg"
+                                                        className="p-2 hover:bg-z-apoio rounded-lg"
                                                         title="Download"
                                                     >
-                                                        <Download size={16} className="text-zinc-400" />
+                                                        <Download size={16} className="text-z-secundario" />
                                                     </button>
                                                 </div>
                                             </td>
@@ -558,49 +558,49 @@ export const DocumentsPage: React.FC = () => {
                         </Button>
                     </div>
                     {declarations.length === 0 ? (
-                        <div className="text-center py-16 bg-zinc-900 border border-zinc-800 rounded-2xl">
-                            <Award size={64} className="mx-auto mb-4 text-zinc-600" />
-                            <p className="text-zinc-400 text-lg mb-2">Nenhuma declaração gerada</p>
-                            <p className="text-sm text-zinc-500">Gere declarações para empréstimos quitados</p>
+                        <div className="text-center py-16 bg-z-cartao border border-z-divisoria rounded-2xl">
+                            <Award size={64} className="mx-auto mb-4 text-z-sutil" />
+                            <p className="text-z-secundario text-lg mb-2">Nenhuma declaração gerada</p>
+                            <p className="text-sm text-z-apagado">Gere declarações para empréstimos quitados</p>
                         </div>
                     ) : (
-                        <div className="bg-zinc-900 border border-zinc-800 rounded-2xl overflow-hidden">
+                        <div className="bg-z-cartao border border-z-divisoria rounded-2xl overflow-hidden">
                             <table className="w-full">
                                 <thead>
-                                    <tr className="border-b border-zinc-800 bg-zinc-800/50">
-                                        <th className="text-left py-4 px-6 text-zinc-400 font-medium">ID</th>
-                                        <th className="text-left py-4 px-6 text-zinc-400 font-medium">Cliente</th>
-                                        <th className="text-left py-4 px-6 text-zinc-400 font-medium">CPF</th>
-                                        <th className="text-left py-4 px-6 text-zinc-400 font-medium">Valor Original</th>
-                                        <th className="text-left py-4 px-6 text-zinc-400 font-medium">Data</th>
-                                        <th className="text-right py-4 px-6 text-zinc-400 font-medium">Ações</th>
+                                    <tr className="border-b border-z-divisoria bg-z-apoio/50">
+                                        <th className="text-left py-4 px-6 text-z-secundario font-medium">ID</th>
+                                        <th className="text-left py-4 px-6 text-z-secundario font-medium">Cliente</th>
+                                        <th className="text-left py-4 px-6 text-z-secundario font-medium">CPF</th>
+                                        <th className="text-left py-4 px-6 text-z-secundario font-medium">Valor Original</th>
+                                        <th className="text-left py-4 px-6 text-z-secundario font-medium">Data</th>
+                                        <th className="text-right py-4 px-6 text-z-secundario font-medium">Ações</th>
                                     </tr>
                                 </thead>
                                 <tbody>
                                     {declarations.map(decl => (
-                                        <tr key={decl.id} className="border-b border-zinc-800/50 hover:bg-zinc-800/30">
-                                            <td className="py-4 px-6 font-mono text-zinc-400">#{decl.id.slice(-6)}</td>
-                                            <td className="py-4 px-6 font-bold text-white">{decl.customerName}</td>
-                                            <td className="py-4 px-6 text-zinc-400">{decl.cpf}</td>
-                                            <td className="py-4 px-6 text-[#D4AF37]">R$ {decl.originalAmount.toLocaleString()}</td>
-                                            <td className="py-4 px-6 text-zinc-400">
+                                        <tr key={decl.id} className="border-b border-z-divisoria/50 hover:bg-z-apoio/30">
+                                            <td className="py-4 px-6 font-mono text-z-secundario">#{decl.id.slice(-6)}</td>
+                                            <td className="py-4 px-6 font-bold text-tinta">{decl.customerName}</td>
+                                            <td className="py-4 px-6 text-z-secundario">{decl.cpf}</td>
+                                            <td className="py-4 px-6 text-acento-ouro">R$ {decl.originalAmount.toLocaleString()}</td>
+                                            <td className="py-4 px-6 text-z-secundario">
                                                 {new Date(decl.generatedAt).toLocaleDateString('pt-BR')}
                                             </td>
                                             <td className="py-4 px-6">
                                                 <div className="flex justify-end gap-2">
                                                     <button
                                                         onClick={() => handlePreviewDeclaration(decl)}
-                                                        className="p-2 hover:bg-zinc-800 rounded-lg"
+                                                        className="p-2 hover:bg-z-apoio rounded-lg"
                                                         title="Visualizar"
                                                     >
-                                                        <Eye size={16} className="text-zinc-400" />
+                                                        <Eye size={16} className="text-z-secundario" />
                                                     </button>
                                                     <button
                                                         onClick={() => handleDownloadDeclaration(decl)}
-                                                        className="p-2 hover:bg-zinc-800 rounded-lg"
+                                                        className="p-2 hover:bg-z-apoio rounded-lg"
                                                         title="Download"
                                                     >
-                                                        <Download size={16} className="text-zinc-400" />
+                                                        <Download size={16} className="text-z-secundario" />
                                                     </button>
                                                 </div>
                                             </td>
@@ -616,22 +616,22 @@ export const DocumentsPage: React.FC = () => {
             {/* Generate Contract Modal */}
             {isGenerateModalOpen && (
                 <div className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-                    <div className="bg-zinc-900 border border-zinc-800 rounded-2xl w-full max-w-lg p-6">
+                    <div className="bg-z-cartao border border-z-divisoria rounded-2xl w-full max-w-lg p-6">
                         <div className="flex justify-between items-center mb-6">
-                            <h2 className="text-xl font-bold text-[#D4AF37] flex items-center gap-2">
+                            <h2 className="text-xl font-bold text-acento-ouro flex items-center gap-2">
                                 <Sparkles size={24} /> Gerar Novo Contrato
                             </h2>
-                            <button onClick={() => setIsGenerateModalOpen(false)} className="text-zinc-500 hover:text-white">
+                            <button onClick={() => setIsGenerateModalOpen(false)} className="text-z-apagado hover:text-tinta">
                                 <X size={24} />
                             </button>
                         </div>
                         <div className="space-y-4">
                             <div>
-                                <label className="block text-sm text-zinc-400 mb-2">Template de Contrato</label>
+                                <label className="block text-sm text-z-secundario mb-2">Template de Contrato</label>
                                 <select
                                     value={selectedTemplateId}
                                     onChange={(e) => setSelectedTemplateId(e.target.value)}
-                                    className="w-full bg-black border border-zinc-700 rounded-lg p-3 text-white focus:border-[#D4AF37] outline-none"
+                                    className="w-full bg-base-campo border border-z-campo-700 rounded-lg p-3 text-tinta focus:border-acento-foco outline-none"
                                 >
                                     <option value="">Selecione um template</option>
                                     {templates.map(t => (
@@ -640,11 +640,11 @@ export const DocumentsPage: React.FC = () => {
                                 </select>
                             </div>
                             <div>
-                                <label className="block text-sm text-zinc-400 mb-2">Cliente</label>
+                                <label className="block text-sm text-z-secundario mb-2">Cliente</label>
                                 <select
                                     value={selectedCustomerId}
                                     onChange={(e) => { setSelectedCustomerId(e.target.value); setSelectedLoanId(''); }}
-                                    className="w-full bg-black border border-zinc-700 rounded-lg p-3 text-white focus:border-[#D4AF37] outline-none"
+                                    className="w-full bg-base-campo border border-z-campo-700 rounded-lg p-3 text-tinta focus:border-acento-foco outline-none"
                                 >
                                     <option value="">Selecione um cliente</option>
                                     {customers.map(c => (
@@ -654,11 +654,11 @@ export const DocumentsPage: React.FC = () => {
                             </div>
                             {selectedCustomerId && (
                                 <div>
-                                    <label className="block text-sm text-zinc-400 mb-2">Empréstimo</label>
+                                    <label className="block text-sm text-z-secundario mb-2">Empréstimo</label>
                                     <select
                                         value={selectedLoanId}
                                         onChange={(e) => setSelectedLoanId(e.target.value)}
-                                        className="w-full bg-black border border-zinc-700 rounded-lg p-3 text-white focus:border-[#D4AF37] outline-none"
+                                        className="w-full bg-base-campo border border-z-campo-700 rounded-lg p-3 text-tinta focus:border-acento-foco outline-none"
                                     >
                                         <option value="">Selecione um empréstimo</option>
                                         {loans.filter(l => {
@@ -672,9 +672,9 @@ export const DocumentsPage: React.FC = () => {
                                     </select>
                                 </div>
                             )}
-                            <div className="bg-black/50 rounded-xl p-4 border border-zinc-800">
-                                <div className="flex items-center gap-2 text-sm text-zinc-400">
-                                    <Shield className="text-[#D4AF37]" size={16} />
+                            <div className="bg-base-rebaixo/50 rounded-xl p-4 border border-z-divisoria">
+                                <div className="flex items-center gap-2 text-sm text-z-secundario">
+                                    <Shield className="text-acento-marca" size={16} />
                                     <span>O contrato será gerado com código de verificação único e QR Code de autenticidade</span>
                                 </div>
                             </div>
@@ -689,30 +689,30 @@ export const DocumentsPage: React.FC = () => {
             {/* Template Editor Modal */}
             {isTemplateModalOpen && (
                 <div className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-                    <div className="bg-zinc-900 border border-zinc-800 rounded-2xl w-full max-w-3xl p-6 max-h-[90vh] overflow-y-auto">
+                    <div className="bg-z-cartao border border-z-divisoria rounded-2xl w-full max-w-3xl p-6 max-h-[90vh] overflow-y-auto">
                         <div className="flex justify-between items-center mb-6">
-                            <h2 className="text-xl font-bold text-[#D4AF37]">Editor de Template</h2>
-                            <button onClick={() => setIsTemplateModalOpen(false)} className="text-zinc-500 hover:text-white">
+                            <h2 className="text-xl font-bold text-acento-ouro">Editor de Template</h2>
+                            <button onClick={() => setIsTemplateModalOpen(false)} className="text-z-apagado hover:text-tinta">
                                 <X size={24} />
                             </button>
                         </div>
                         <div className="space-y-6">
                             <div className="grid grid-cols-2 gap-4">
                                 <div>
-                                    <label className="block text-sm text-zinc-400 mb-2">Nome do Template</label>
+                                    <label className="block text-sm text-z-secundario mb-2">Nome do Template</label>
                                     <input
                                         value={currentTemplate.name || ''}
                                         onChange={(e) => setCurrentTemplate({ ...currentTemplate, name: e.target.value })}
-                                        className="w-full bg-black border border-zinc-700 rounded-lg p-3 text-white focus:border-[#D4AF37] outline-none"
+                                        className="w-full bg-base-campo border border-z-campo-700 rounded-lg p-3 text-tinta focus:border-acento-foco outline-none"
                                         placeholder="Ex: Contrato de Empréstimo Pessoal"
                                     />
                                 </div>
                                 <div>
-                                    <label className="block text-sm text-zinc-400 mb-2">Tipo</label>
+                                    <label className="block text-sm text-z-secundario mb-2">Tipo</label>
                                     <select
                                         value={currentTemplate.type || 'LOAN'}
                                         onChange={(e) => setCurrentTemplate({ ...currentTemplate, type: e.target.value as any })}
-                                        className="w-full bg-black border border-zinc-700 rounded-lg p-3 text-white focus:border-[#D4AF37] outline-none"
+                                        className="w-full bg-base-campo border border-z-campo-700 rounded-lg p-3 text-tinta focus:border-acento-foco outline-none"
                                     >
                                         <option value="LOAN">Empréstimo</option>
                                         <option value="REFINANCE">Refinanciamento</option>
@@ -724,12 +724,12 @@ export const DocumentsPage: React.FC = () => {
 
                             <div className="grid grid-cols-2 gap-4">
                                 <div>
-                                    <label className="block text-sm text-zinc-400 mb-2">Validade (dias)</label>
+                                    <label className="block text-sm text-z-secundario mb-2">Validade (dias)</label>
                                     <input
                                         type="number"
                                         value={currentTemplate.validityDays || 365}
                                         onChange={(e) => setCurrentTemplate({ ...currentTemplate, validityDays: Number(e.target.value) })}
-                                        className="w-full bg-black border border-zinc-700 rounded-lg p-3 text-white focus:border-[#D4AF37] outline-none"
+                                        className="w-full bg-base-campo border border-z-campo-700 rounded-lg p-3 text-tinta focus:border-acento-foco outline-none"
                                     />
                                 </div>
                                 <div className="flex items-center gap-3">
@@ -737,28 +737,28 @@ export const DocumentsPage: React.FC = () => {
                                         type="checkbox"
                                         checked={currentTemplate.requiresSignature ?? true}
                                         onChange={(e) => setCurrentTemplate({ ...currentTemplate, requiresSignature: e.target.checked })}
-                                        className="w-5 h-5 accent-[#D4AF37]"
+                                        className="w-5 h-5 accent-acento"
                                     />
-                                    <span className="text-zinc-400">Requer assinatura digital</span>
+                                    <span className="text-z-secundario">Requer assinatura digital</span>
                                 </div>
                             </div>
 
                             <div>
                                 <div className="flex items-center justify-between mb-2">
-                                    <label className="text-sm text-zinc-400">Seções do Contrato</label>
+                                    <label className="text-sm text-z-secundario">Seções do Contrato</label>
                                     <button
                                         onClick={() => setCurrentTemplate({
                                             ...currentTemplate,
                                             sections: [...(currentTemplate.sections || []), { title: '', content: '' }]
                                         })}
-                                        className="text-xs bg-zinc-800 text-zinc-400 px-3 py-1 rounded-lg hover:bg-zinc-700"
+                                        className="text-xs bg-z-apoio text-z-secundario px-3 py-1 rounded-lg hover:bg-z-trilho"
                                     >
                                         + Adicionar Seção
                                     </button>
                                 </div>
                                 <div className="space-y-4">
                                     {currentTemplate.sections?.map((section, index) => (
-                                        <div key={index} className="bg-black border border-zinc-800 rounded-xl p-4">
+                                        <div key={index} className="bg-base-poco border border-z-divisoria rounded-xl p-4">
                                             <div className="flex justify-between items-center mb-2">
                                                 <input
                                                     value={section.title}
@@ -767,7 +767,7 @@ export const DocumentsPage: React.FC = () => {
                                                         updated[index].title = e.target.value;
                                                         setCurrentTemplate({ ...currentTemplate, sections: updated });
                                                     }}
-                                                    className="bg-transparent border-b border-zinc-700 pb-1 text-white font-bold focus:border-[#D4AF37] outline-none flex-1"
+                                                    className="bg-transparent border-b border-z-campo-700 pb-1 text-tinta font-bold focus:border-acento-foco outline-none flex-1"
                                                     placeholder="Título da Seção"
                                                 />
                                                 <button
@@ -775,9 +775,9 @@ export const DocumentsPage: React.FC = () => {
                                                         const updated = currentTemplate.sections?.filter((_, i) => i !== index);
                                                         setCurrentTemplate({ ...currentTemplate, sections: updated });
                                                     }}
-                                                    className="p-1 hover:bg-red-900/50 rounded ml-2"
+                                                    className="p-1 hover:bg-sinal-red-900/50 rounded ml-2"
                                                 >
-                                                    <Trash2 size={16} className="text-zinc-500" />
+                                                    <Trash2 size={16} className="text-z-apagado" />
                                                 </button>
                                             </div>
                                             <textarea
@@ -787,7 +787,7 @@ export const DocumentsPage: React.FC = () => {
                                                     updated[index].content = e.target.value;
                                                     setCurrentTemplate({ ...currentTemplate, sections: updated });
                                                 }}
-                                                className="w-full bg-zinc-900 border border-zinc-700 rounded-lg p-3 text-zinc-300 text-sm focus:border-[#D4AF37] outline-none resize-none h-32"
+                                                className="w-full bg-z-cartao border border-z-campo-700 rounded-lg p-3 text-z-tinta-300 text-sm focus:border-acento-foco outline-none resize-none h-32"
                                                 placeholder="Conteúdo da seção. Use variáveis como {nome}, {valor}, {cpf}..."
                                             />
                                         </div>
@@ -795,11 +795,11 @@ export const DocumentsPage: React.FC = () => {
                                 </div>
                             </div>
 
-                            <div className="bg-blue-900/20 border border-blue-500/30 rounded-xl p-4">
-                                <h4 className="text-blue-400 font-bold text-sm mb-2">💡 Variáveis Disponíveis</h4>
+                            <div className="bg-sinal-blue-900/20 border border-blue-500/30 rounded-xl p-4">
+                                <h4 className="text-sinal-blue-400 font-bold text-sm mb-2">💡 Variáveis Disponíveis</h4>
                                 <div className="flex flex-wrap gap-2">
                                     {['{nome}', '{cpf}', '{endereco}', '{telefone}', '{valor}', '{recorrencias}', '{taxa}', '{data}', '{vencimento}'].map(v => (
-                                        <code key={v} className="text-xs bg-blue-900/30 text-blue-300 px-2 py-1 rounded">{v}</code>
+                                        <code key={v} className="text-xs bg-sinal-blue-900/30 text-sinal-blue-300 px-2 py-1 rounded">{v}</code>
                                     ))}
                                 </div>
                             </div>
@@ -815,41 +815,41 @@ export const DocumentsPage: React.FC = () => {
             {/* Preview Modal */}
             {isPreviewOpen && (
                 <div className="fixed inset-0 bg-black/90 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-                    <div className="bg-zinc-900 border border-zinc-800 rounded-2xl w-full max-w-4xl max-h-[95vh] overflow-hidden flex flex-col">
-                        <div className="bg-zinc-800 p-4 flex justify-between items-center shrink-0">
+                    <div className="bg-z-cartao border border-z-divisoria rounded-2xl w-full max-w-4xl max-h-[95vh] overflow-hidden flex flex-col">
+                        <div className="bg-z-apoio p-4 flex justify-between items-center shrink-0">
                             <div className="flex items-center gap-4">
-                                <h2 className="text-white font-bold">Preview do Documento</h2>
+                                <h2 className="text-tinta font-bold">Preview do Documento</h2>
                                 {previewDoc && (
-                                    <div className="flex items-center gap-2 bg-black/50 rounded-lg px-3 py-1">
-                                        <QrCode size={16} className="text-[#D4AF37]" />
-                                        <code className="text-xs text-zinc-400">{previewDoc.hash.substring(0, 25)}...</code>
+                                    <div className="flex items-center gap-2 bg-base-rebaixo/50 rounded-lg px-3 py-1">
+                                        <QrCode size={16} className="text-acento-marca" />
+                                        <code className="text-xs text-z-secundario">{previewDoc.hash.substring(0, 25)}...</code>
                                     </div>
                                 )}
                             </div>
                             <div className="flex gap-2">
                                 <button
                                     onClick={handlePrint}
-                                    className="p-2 hover:bg-zinc-700 rounded-lg transition-colors"
+                                    className="p-2 hover:bg-z-trilho rounded-lg transition-colors"
                                     title="Imprimir"
                                 >
-                                    <Printer size={20} className="text-white" />
+                                    <Printer size={20} className="text-tinta" />
                                 </button>
                                 <button
                                     onClick={() => handleDownload(previewDoc || undefined)}
-                                    className="p-2 hover:bg-zinc-700 rounded-lg transition-colors"
+                                    className="p-2 hover:bg-z-trilho rounded-lg transition-colors"
                                     title="Download"
                                 >
-                                    <Download size={20} className="text-white" />
+                                    <Download size={20} className="text-tinta" />
                                 </button>
                                 <button
                                     onClick={() => setIsPreviewOpen(false)}
-                                    className="p-2 hover:bg-zinc-700 rounded-lg transition-colors"
+                                    className="p-2 hover:bg-z-trilho rounded-lg transition-colors"
                                 >
-                                    <X size={20} className="text-white" />
+                                    <X size={20} className="text-tinta" />
                                 </button>
                             </div>
                         </div>
-                        <div className="flex-1 overflow-auto bg-zinc-950">
+                        <div className="flex-1 overflow-auto bg-z-poco-suave">
                             <iframe
                                 srcDoc={previewHTML}
                                 className="w-full h-full min-h-[600px]"
@@ -864,22 +864,22 @@ export const DocumentsPage: React.FC = () => {
             {/* Receipt Modal */}
             {isReceiptModalOpen && (
                 <div className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-                    <div className="bg-zinc-900 border border-zinc-800 rounded-2xl w-full max-w-lg p-6 animate-in zoom-in duration-200">
+                    <div className="bg-z-cartao border border-z-divisoria rounded-2xl w-full max-w-lg p-6 animate-in zoom-in duration-200">
                         <div className="flex justify-between items-center mb-6">
-                            <h2 className="text-xl font-bold text-[#D4AF37] flex items-center gap-2">
+                            <h2 className="text-xl font-bold text-acento-ouro flex items-center gap-2">
                                 <ReceiptIcon size={24} /> Gerar Recibo
                             </h2>
-                            <button onClick={() => setIsReceiptModalOpen(false)} className="text-zinc-500 hover:text-white">
+                            <button onClick={() => setIsReceiptModalOpen(false)} className="text-z-apagado hover:text-tinta">
                                 <X size={24} />
                             </button>
                         </div>
                         <div className="space-y-4">
                             <div>
-                                <label className="block text-sm text-zinc-400 mb-2">Cliente</label>
+                                <label className="block text-sm text-z-secundario mb-2">Cliente</label>
                                 <select
                                     value={receiptCustomerId}
                                     onChange={(e) => setReceiptCustomerId(e.target.value)}
-                                    className="w-full bg-black border border-zinc-700 rounded-lg p-3 text-white focus:border-[#D4AF37] outline-none"
+                                    className="w-full bg-base-campo border border-z-campo-700 rounded-lg p-3 text-tinta focus:border-acento-foco outline-none"
                                 >
                                     <option value="">Selecione um cliente</option>
                                     {customers.map(c => (
@@ -888,21 +888,21 @@ export const DocumentsPage: React.FC = () => {
                                 </select>
                             </div>
                             <div>
-                                <label className="block text-sm text-zinc-400 mb-2">Valor (R$)</label>
+                                <label className="block text-sm text-z-secundario mb-2">Valor (R$)</label>
                                 <input
                                     type="number"
                                     value={receiptAmount}
                                     onChange={(e) => setReceiptAmount(e.target.value)}
-                                    className="w-full bg-black border border-zinc-700 rounded-lg p-3 text-white focus:border-[#D4AF37] outline-none"
+                                    className="w-full bg-base-campo border border-z-campo-700 rounded-lg p-3 text-tinta focus:border-acento-foco outline-none"
                                     placeholder="0.00"
                                 />
                             </div>
                             <div>
-                                <label className="block text-sm text-zinc-400 mb-2">Forma de Pagamento</label>
+                                <label className="block text-sm text-z-secundario mb-2">Forma de Pagamento</label>
                                 <select
                                     value={receiptMethod}
                                     onChange={(e) => setReceiptMethod(e.target.value)}
-                                    className="w-full bg-black border border-zinc-700 rounded-lg p-3 text-white focus:border-[#D4AF37] outline-none"
+                                    className="w-full bg-base-campo border border-z-campo-700 rounded-lg p-3 text-tinta focus:border-acento-foco outline-none"
                                 >
                                     <option value="PIX">PIX</option>
                                     <option value="DINHEIRO">Dinheiro</option>
@@ -921,22 +921,22 @@ export const DocumentsPage: React.FC = () => {
             {/* Declaration Modal */}
             {isDeclarationModalOpen && (
                 <div className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-                    <div className="bg-zinc-900 border border-zinc-800 rounded-2xl w-full max-w-lg p-6 animate-in zoom-in duration-200">
+                    <div className="bg-z-cartao border border-z-divisoria rounded-2xl w-full max-w-lg p-6 animate-in zoom-in duration-200">
                         <div className="flex justify-between items-center mb-6">
-                            <h2 className="text-xl font-bold text-[#D4AF37] flex items-center gap-2">
+                            <h2 className="text-xl font-bold text-acento-ouro flex items-center gap-2">
                                 <Award size={24} /> Gerar Declaração de Quitação
                             </h2>
-                            <button onClick={() => setIsDeclarationModalOpen(false)} className="text-zinc-500 hover:text-white">
+                            <button onClick={() => setIsDeclarationModalOpen(false)} className="text-z-apagado hover:text-tinta">
                                 <X size={24} />
                             </button>
                         </div>
                         <div className="space-y-4">
                             <div>
-                                <label className="block text-sm text-zinc-400 mb-2">Cliente</label>
+                                <label className="block text-sm text-z-secundario mb-2">Cliente</label>
                                 <select
                                     value={declarationCustomerId}
                                     onChange={(e) => { setDeclarationCustomerId(e.target.value); setDeclarationLoanId(''); }}
-                                    className="w-full bg-black border border-zinc-700 rounded-lg p-3 text-white focus:border-[#D4AF37] outline-none"
+                                    className="w-full bg-base-campo border border-z-campo-700 rounded-lg p-3 text-tinta focus:border-acento-foco outline-none"
                                 >
                                     <option value="">Selecione um cliente</option>
                                     {customers.map(c => (
@@ -946,11 +946,11 @@ export const DocumentsPage: React.FC = () => {
                             </div>
                             {declarationCustomerId && (
                                 <div>
-                                    <label className="block text-sm text-zinc-400 mb-2">Empréstimo Quitado</label>
+                                    <label className="block text-sm text-z-secundario mb-2">Empréstimo Quitado</label>
                                     <select
                                         value={declarationLoanId}
                                         onChange={(e) => setDeclarationLoanId(e.target.value)}
-                                        className="w-full bg-black border border-zinc-700 rounded-lg p-3 text-white focus:border-[#D4AF37] outline-none"
+                                        className="w-full bg-base-campo border border-z-campo-700 rounded-lg p-3 text-tinta focus:border-acento-foco outline-none"
                                     >
                                         <option value="">Selecione um empréstimo</option>
                                         {loans.map(l => (

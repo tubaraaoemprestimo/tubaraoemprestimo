@@ -62,9 +62,9 @@ export const AgendaPage: React.FC = () => {
     const totalPaid = events.filter(e => e.status === 'PAID').reduce((a, e) => a + (e.amount || 0), 0);
 
     return (
-        <div data-tb-ctx={`admin.agenda.${viewMode}`} data-ui="module" className="p-4 md:p-8 bg-black min-h-screen text-white pb-32">
+        <div data-tb-ctx={`admin.agenda.${viewMode}`} data-ui="module" className="p-4 md:p-8 bg-base-fundo min-h-screen text-tinta pb-32">
             <div data-ui="page-heading" className="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4">
-                <h1 className="text-3xl font-bold text-[#D4AF37] flex items-center gap-2">
+                <h1 className="text-3xl font-bold text-acento-ouro flex items-center gap-2">
                     <Calendar size={32} /> Agenda de Recebimentos
                 </h1>
                 <div data-tb-tour="admin.agenda.visoes" data-ui="tabs" className="flex gap-2">
@@ -72,7 +72,7 @@ export const AgendaPage: React.FC = () => {
                         <button
                             key={mode}
                             onClick={() => setViewMode(mode)}
-                            className={`px-4 py-2 rounded-lg text-sm font-bold transition-all ${viewMode === mode ? 'bg-[#D4AF37] text-black' : 'bg-zinc-800 text-zinc-400 hover:bg-zinc-700'
+                            className={`px-4 py-2 rounded-lg text-sm font-bold transition-all ${viewMode === mode ? 'bg-acento text-base-sobre-destaque' : 'bg-z-apoio text-z-secundario hover:bg-z-trilho'
                                 }`}
                         >
                             {mode === 'month' ? 'Mês' : mode === 'week' ? 'Semana' : 'Lista'}
@@ -83,54 +83,54 @@ export const AgendaPage: React.FC = () => {
 
             {/* Summary Cards */}
             <div data-tb-tour="admin.agenda.totais" data-ui="totals" className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
-                <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-6">
+                <div className="bg-z-cartao border border-z-divisoria rounded-xl p-6">
                     <div className="flex items-center gap-3 mb-2">
-                        <Clock className="text-yellow-400" size={24} />
-                        <span className="text-zinc-400">A Vencer</span>
+                        <Clock className="text-sinal-yellow-400" size={24} />
+                        <span className="text-z-secundario">A Vencer</span>
                     </div>
-                    <p className="text-2xl font-bold text-white">R$ {totalPending.toLocaleString()}</p>
-                    <p className="text-sm text-zinc-500">{recurrenceCount(events.filter(e => e.status === 'PENDING').length)}</p>
+                    <p className="text-2xl font-bold text-tinta">R$ {totalPending.toLocaleString()}</p>
+                    <p className="text-sm text-z-apagado">{recurrenceCount(events.filter(e => e.status === 'PENDING').length)}</p>
                 </div>
-                <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-6">
+                <div className="bg-z-cartao border border-z-divisoria rounded-xl p-6">
                     <div className="flex items-center gap-3 mb-2">
-                        <AlertTriangle className="text-red-400" size={24} />
-                        <span className="text-zinc-400">Em Atraso</span>
+                        <AlertTriangle className="text-sinal-red-400" size={24} />
+                        <span className="text-z-secundario">Em Atraso</span>
                     </div>
-                    <p className="text-2xl font-bold text-red-400">R$ {totalOverdue.toLocaleString()}</p>
-                    <p className="text-sm text-zinc-500">{recurrenceCount(events.filter(e => e.status === 'OVERDUE').length)}</p>
+                    <p className="text-2xl font-bold text-sinal-red-400">R$ {totalOverdue.toLocaleString()}</p>
+                    <p className="text-sm text-z-apagado">{recurrenceCount(events.filter(e => e.status === 'OVERDUE').length)}</p>
                 </div>
-                <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-6">
+                <div className="bg-z-cartao border border-z-divisoria rounded-xl p-6">
                     <div className="flex items-center gap-3 mb-2">
-                        <CheckCircle className="text-green-400" size={24} />
-                        <span className="text-zinc-400">Recebido</span>
+                        <CheckCircle className="text-sinal-green-400" size={24} />
+                        <span className="text-z-secundario">Recebido</span>
                     </div>
-                    <p className="text-2xl font-bold text-green-400">R$ {totalPaid.toLocaleString()}</p>
-                    <p className="text-sm text-zinc-500">{recurrenceCount(events.filter(e => e.status === 'PAID').length)}</p>
+                    <p className="text-2xl font-bold text-sinal-green-400">R$ {totalPaid.toLocaleString()}</p>
+                    <p className="text-sm text-z-apagado">{recurrenceCount(events.filter(e => e.status === 'PAID').length)}</p>
                 </div>
             </div>
 
             {/* Calendar Header */}
-            <div className="bg-zinc-900 border border-zinc-800 rounded-2xl overflow-hidden">
-                <div data-tb-tour="admin.agenda.periodo" className="flex items-center justify-between p-4 border-b border-zinc-800">
-                    <button onClick={prevMonth} className="p-2 hover:bg-zinc-800 rounded-lg">
+            <div className="bg-z-cartao border border-z-divisoria rounded-2xl overflow-hidden">
+                <div data-tb-tour="admin.agenda.periodo" className="flex items-center justify-between p-4 border-b border-z-divisoria">
+                    <button onClick={prevMonth} className="p-2 hover:bg-z-apoio rounded-lg">
                         <ChevronLeft size={24} />
                     </button>
                     <h2 className="text-xl font-bold">
                         {currentDate.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' })}
                     </h2>
-                    <button onClick={nextMonth} className="p-2 hover:bg-zinc-800 rounded-lg">
+                    <button onClick={nextMonth} className="p-2 hover:bg-z-apoio rounded-lg">
                         <ChevronRight size={24} />
                     </button>
                 </div>
 
                 {/* Filter */}
-                <div data-tb-tour="admin.agenda.filtros" className="flex gap-2 p-4 border-b border-zinc-800">
-                    <Filter size={20} className="text-zinc-500" />
+                <div data-tb-tour="admin.agenda.filtros" className="flex gap-2 p-4 border-b border-z-divisoria">
+                    <Filter size={20} className="text-z-apagado" />
                     {(['all', 'pending', 'overdue', 'paid'] as const).map(f => (
                         <button
                             key={f}
                             onClick={() => setFilter(f)}
-                            className={`px-3 py-1 rounded-full text-xs font-bold transition-all ${filter === f ? 'bg-[#D4AF37] text-black' : 'bg-zinc-800 text-zinc-400'
+                            className={`px-3 py-1 rounded-full text-xs font-bold transition-all ${filter === f ? 'bg-acento text-base-sobre-destaque' : 'bg-z-apoio text-z-secundario'
                                 }`}
                         >
                             {f === 'all' ? 'Todos' : f === 'pending' ? 'A Vencer' : f === 'overdue' ? 'Atrasados' : 'Pagos'}
@@ -141,9 +141,9 @@ export const AgendaPage: React.FC = () => {
                 {viewMode === 'month' && (
                     <>
                         {/* Weekday Headers */}
-                        <div className="grid grid-cols-7 bg-zinc-800">
+                        <div className="grid grid-cols-7 bg-z-apoio">
                             {['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'].map(day => (
-                                <div key={day} className="p-2 text-center text-sm font-bold text-zinc-400">
+                                <div key={day} className="p-2 text-center text-sm font-bold text-z-secundario">
                                     {day}
                                 </div>
                             ))}
@@ -153,7 +153,7 @@ export const AgendaPage: React.FC = () => {
                         <div data-tb-tour="admin.agenda.calendario" className="grid grid-cols-7">
                             {/* Empty cells for days before the first */}
                             {Array.from({ length: firstDayOfMonth }).map((_, i) => (
-                                <div key={`empty-${i}`} className="min-h-[100px] border-t border-r border-zinc-800 bg-zinc-900/50" />
+                                <div key={`empty-${i}`} className="min-h-[100px] border-t border-r border-z-divisoria bg-z-cartao/50" />
                             ))}
 
                             {/* Days of the month */}
@@ -167,19 +167,19 @@ export const AgendaPage: React.FC = () => {
                                 return (
                                     <div
                                         key={day}
-                                        className={`min-h-[100px] border-t border-r border-zinc-800 p-1 ${isToday ? 'bg-[#D4AF37]/10' : ''
+                                        className={`min-h-[100px] border-t border-r border-z-divisoria p-1 ${isToday ? 'bg-acento-ouro/10' : ''
                                             }`}
                                     >
-                                        <div className={`text-sm font-bold mb-1 ${isToday ? 'text-[#D4AF37]' : 'text-zinc-400'}`}>
+                                        <div className={`text-sm font-bold mb-1 ${isToday ? 'text-acento-ouro' : 'text-z-secundario'}`}>
                                             {day}
                                         </div>
                                         <div className="space-y-1">
                                             {dayEvents.slice(0, 3).map(event => (
                                                 <div
                                                     key={event.id}
-                                                    className={`text-[10px] p-1 rounded truncate ${event.status === 'PAID' ? 'bg-green-900/50 text-green-400' :
-                                                            event.status === 'OVERDUE' ? 'bg-red-900/50 text-red-400' :
-                                                                'bg-yellow-900/50 text-yellow-400'
+                                                    className={`text-[10px] p-1 rounded truncate ${event.status === 'PAID' ? 'bg-sinal-green-900/50 text-sinal-green-400' :
+                                                            event.status === 'OVERDUE' ? 'bg-sinal-red-900/50 text-sinal-red-400' :
+                                                                'bg-sinal-yellow-900/50 text-sinal-yellow-400'
                                                         }`}
                                                     title={`${event.customerName} - R$ ${event.amount?.toLocaleString()}`}
                                                 >
@@ -187,7 +187,7 @@ export const AgendaPage: React.FC = () => {
                                                 </div>
                                             ))}
                                             {dayEvents.length > 3 && (
-                                                <div className="text-[10px] text-zinc-500 text-center">
+                                                <div className="text-[10px] text-z-apagado text-center">
                                                     +{dayEvents.length - 3} mais
                                                 </div>
                                             )}
@@ -200,36 +200,36 @@ export const AgendaPage: React.FC = () => {
                 )}
 
                 {viewMode === 'list' && (
-                    <div data-tb-tour="admin.agenda.lista" className="divide-y divide-zinc-800 max-h-[500px] overflow-y-auto">
+                    <div data-tb-tour="admin.agenda.lista" className="divide-y divide-z-divisoria max-h-[500px] overflow-y-auto">
                         {filteredEvents.length === 0 ? (
-                            <div className="p-8 text-center text-zinc-500">Nenhum evento encontrado</div>
+                            <div className="p-8 text-center text-z-apagado">Nenhum evento encontrado</div>
                         ) : (
                             filteredEvents.map(event => (
-                                <div key={event.id} className="p-4 hover:bg-zinc-800/50 flex items-center justify-between">
+                                <div key={event.id} className="p-4 hover:bg-z-apoio/50 flex items-center justify-between">
                                     <div className="flex items-center gap-4">
-                                        <div className={`p-2 rounded-lg ${event.status === 'PAID' ? 'bg-green-900/50' :
-                                                event.status === 'OVERDUE' ? 'bg-red-900/50' :
-                                                    'bg-yellow-900/50'
+                                        <div className={`p-2 rounded-lg ${event.status === 'PAID' ? 'bg-sinal-green-900/50' :
+                                                event.status === 'OVERDUE' ? 'bg-sinal-red-900/50' :
+                                                    'bg-sinal-yellow-900/50'
                                             }`}>
-                                            {event.status === 'PAID' ? <CheckCircle className="text-green-400" size={20} /> :
-                                                event.status === 'OVERDUE' ? <AlertTriangle className="text-red-400" size={20} /> :
-                                                    <Clock className="text-yellow-400" size={20} />}
+                                            {event.status === 'PAID' ? <CheckCircle className="text-sinal-green-400" size={20} /> :
+                                                event.status === 'OVERDUE' ? <AlertTriangle className="text-sinal-red-400" size={20} /> :
+                                                    <Clock className="text-sinal-yellow-400" size={20} />}
                                         </div>
                                         <div>
-                                            <p className="font-bold text-white">{event.customerName}</p>
-                                            <p className="text-sm text-zinc-400">
+                                            <p className="font-bold text-tinta">{event.customerName}</p>
+                                            <p className="text-sm text-z-secundario">
                                                 {new Date(event.date).toLocaleDateString('pt-BR')}
                                             </p>
                                         </div>
                                     </div>
                                     <div className="text-right">
-                                        <p className={`font-bold text-lg ${event.status === 'PAID' ? 'text-green-400' :
-                                                event.status === 'OVERDUE' ? 'text-red-400' :
-                                                    'text-yellow-400'
+                                        <p className={`font-bold text-lg ${event.status === 'PAID' ? 'text-sinal-green-400' :
+                                                event.status === 'OVERDUE' ? 'text-sinal-red-400' :
+                                                    'text-sinal-yellow-400'
                                             }`}>
                                             R$ {event.amount?.toLocaleString()}
                                         </p>
-                                        <p className="text-xs text-zinc-500 uppercase">{event.status}</p>
+                                        <p className="text-xs text-z-apagado uppercase">{event.status}</p>
                                     </div>
                                 </div>
                             ))

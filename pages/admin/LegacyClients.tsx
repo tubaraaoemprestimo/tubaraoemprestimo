@@ -18,7 +18,7 @@ const STATUS_LABEL: Record<string, string> = {
 const DISPUTE_LABEL: Record<string, string> = { OPEN: 'Aberta', IN_REVIEW: 'Em análise', WAITING_DOCS: 'Aguardando documentação', RESOLVED: 'Resolvida' };
 const brl = (v: number) => (v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 const errMsg = (e: any) => (typeof e === 'string' ? e : e?.error || 'Erro inesperado');
-const input = 'w-full bg-zinc-900 border border-zinc-700 rounded-lg px-3 min-h-[44px] py-2 text-white text-base focus:border-[#D4AF37] outline-none';
+const input = 'w-full bg-z-cartao border border-z-campo-700 rounded-lg px-3 min-h-[44px] py-2 text-tinta text-base focus:border-acento-foco outline-none';
 const btn = 'inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 font-semibold min-h-[48px] disabled:opacity-50';
 
 const emptyContract = { serviceCode: '', amount: '', balance: '', paidAmount: '', installmentAmount: '', remainingInstallments: '1', nextDueDate: '', frequency: 'MONTHLY', interestRate: '', reference: '', originalDate: '', balanceConfirmed: false, notes: '',
@@ -124,43 +124,43 @@ export function LegacyClients() {
   const cards: [string, number | undefined, string?][] = dash ? [
     ['Clientes antigos', dash.total], ['Com conta ativa', dash.withAccount], ['Aguardando ativação', dash.waiting], ['Convites gerados', dash.invitesSent],
     ['Contratos ativos', dash.activeLoans], ['Contratos quitados', dash.settledLoans], ['Celulares antigos', dash.devices], ['Investimentos antigos', dash.investments],
-    ['Pendentes de conferência', dash.pendingReview, 'text-amber-300'], ['Contestações abertas', dash.openDisputes, 'text-amber-300'], ['Comunicação suspensa', dash.suspendedComm],
-    ['Lembretes (7 dias)', dash.remindersScheduled], ['Enviadas (30 dias)', dash.sent30, 'text-green-400'], ['Falhas (30 dias)', dash.failed30, 'text-red-300'],
+    ['Pendentes de conferência', dash.pendingReview, 'text-sinal-amber-300'], ['Contestações abertas', dash.openDisputes, 'text-sinal-amber-300'], ['Comunicação suspensa', dash.suspendedComm],
+    ['Lembretes (7 dias)', dash.remindersScheduled], ['Enviadas (30 dias)', dash.sent30, 'text-sinal-green-400'], ['Falhas (30 dias)', dash.failed30, 'text-sinal-red-300'],
   ] : [];
 
   return (
-    <div data-tb-ctx={`admin.antigos.${tab === 'cadastro' ? `cadastro-${step}` : tab}`} data-ui="legacy" className="p-4 md:p-6 max-w-6xl mx-auto text-white space-y-5">
+    <div data-tb-ctx={`admin.antigos.${tab === 'cadastro' ? `cadastro-${step}` : tab}`} data-ui="legacy" className="p-4 md:p-6 max-w-6xl mx-auto text-tinta space-y-5">
       <header data-ui="page-heading" className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-[#D4AF37]">Clientes Antigos</h1>
-          <p className="text-zinc-400 text-sm">Traga para o app quem já era cliente: contrato, celular, investimento, cobrança e ativação da conta.</p>
+          <h1 className="text-2xl font-bold text-acento-ouro">Clientes Antigos</h1>
+          <p className="text-z-secundario text-sm">Traga para o app quem já era cliente: contrato, celular, investimento, cobrança e ativação da conta.</p>
         </div>
-        <button onClick={() => setShowImport(true)} className={`${btn} bg-zinc-800 hover:bg-zinc-700`}><Upload size={18} /> Importar planilha</button>
+        <button onClick={() => setShowImport(true)} className={`${btn} bg-z-apoio hover:bg-z-trilho`}><Upload size={18} /> Importar planilha</button>
       </header>
 
       {msg && (
-        <div role="status" className={`rounded-lg p-3 text-sm flex justify-between gap-2 ${msg.ok ? 'bg-green-900/40 text-green-200' : 'bg-red-900/40 text-red-200'}`}>
+        <div role="status" className={`rounded-lg p-3 text-sm flex justify-between gap-2 ${msg.ok ? 'bg-sinal-green-900/40 text-sinal-green-200' : 'bg-sinal-red-900/40 text-sinal-red-200'}`}>
           <span>{msg.text}</span><button aria-label="Fechar aviso" onClick={() => setMsg(null)}><X size={16} /></button>
         </div>
       )}
 
       <section aria-label="Painel" className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2">
         {cards.map(([label, n, color]) => (
-          <div key={label} className="rounded-xl border border-zinc-800 bg-zinc-900 px-3 py-2"><div className={`text-xl font-bold ${color || ''}`}>{n ?? 0}</div><div className="text-xs text-zinc-400">{label}</div></div>
+          <div key={label} className="rounded-xl border border-z-divisoria bg-z-cartao px-3 py-2"><div className={`text-xl font-bold ${color || ''}`}>{n ?? 0}</div><div className="text-xs text-z-secundario">{label}</div></div>
         ))}
       </section>
 
       <div data-tb-tour="admin.antigos.abas" data-ui="tabs" className="flex gap-2 overflow-x-auto" role="tablist">
         {([['cadastro', 'Cadastrar', UserPlus], ['clientes', 'Cadastrados', FileText], ['contestacoes', 'Contestações', Scale], ['automacoes', 'Automações WhatsApp', Settings2]] as const).map(([k, l, Icon]) => (
-          <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={`${btn} shrink-0 ${tab === k ? 'bg-[#D4AF37] text-black' : 'bg-zinc-800'}`}><Icon size={16} /> {l}</button>
+          <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={`${btn} shrink-0 ${tab === k ? 'bg-acento text-base-sobre-destaque' : 'bg-z-apoio'}`}><Icon size={16} /> {l}</button>
         ))}
       </div>
 
       {tab === 'cadastro' && (
-        <section className="bg-zinc-900/60 border border-zinc-800 rounded-xl p-4 space-y-4">
+        <section className="bg-z-cartao/60 border border-z-divisoria rounded-xl p-4 space-y-4">
           <ol data-tb-tour="admin.antigos.etapas" className="flex gap-2 text-xs" aria-label="Etapas">
             {['Cliente', 'Serviço', 'Conferência'].map((s, i) => (
-              <li key={s} className={`flex-1 rounded-full px-3 py-1 text-center ${step === i + 1 ? 'bg-[#D4AF37] text-black font-bold' : step > i + 1 ? 'bg-green-900/50 text-green-200' : 'bg-zinc-800 text-zinc-400'}`}>{i + 1}. {s}</li>
+              <li key={s} className={`flex-1 rounded-full px-3 py-1 text-center ${step === i + 1 ? 'bg-acento text-base-sobre-destaque font-bold' : step > i + 1 ? 'bg-sinal-green-900/50 text-sinal-green-200' : 'bg-z-apoio text-z-secundario'}`}>{i + 1}. {s}</li>
             ))}
           </ol>
 
@@ -170,40 +170,40 @@ export function LegacyClients() {
               <label className="text-sm">CPF (se tiver)<input inputMode="numeric" className={input} value={form.cpf} onChange={e => setForm({ ...form, cpf: e.target.value })} /></label>
               <label className="text-sm">Nome<input className={input} value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} /></label>
               <label className="text-sm">Origem<input className={input} value={form.origin} onChange={e => setForm({ ...form, origin: e.target.value })} placeholder="Ex.: caderno, indicação" /></label>
-              <button type="button" onClick={lookup} disabled={!form.phone && !form.cpf} className={`${btn} bg-zinc-800 md:col-span-2`}><Search size={18} /> Buscar cadastro existente</button>
+              <button type="button" onClick={lookup} disabled={!form.phone && !form.cpf} className={`${btn} bg-z-apoio md:col-span-2`}><Search size={18} /> Buscar cadastro existente</button>
               {matches && (
-                <div className="md:col-span-2 text-sm bg-zinc-950 border border-zinc-800 rounded-lg p-3 space-y-2" role="status">
-                  {matches.length === 0 ? <p className="text-green-300">Nenhum cadastro com este telefone/CPF.</p> : <>
-                    <p className="text-amber-300">Já existe cadastro. Se for a mesma pessoa, use-o (não crie outro):</p>
+                <div className="md:col-span-2 text-sm bg-z-poco-suave border border-z-divisoria rounded-lg p-3 space-y-2" role="status">
+                  {matches.length === 0 ? <p className="text-sinal-green-300">Nenhum cadastro com este telefone/CPF.</p> : <>
+                    <p className="text-sinal-amber-300">Já existe cadastro. Se for a mesma pessoa, use-o (não crie outro):</p>
                     {matches.map(m => (
-                      <div key={m.id} className="flex flex-wrap items-center justify-between gap-2 border-t border-zinc-800 pt-2">
+                      <div key={m.id} className="flex flex-wrap items-center justify-between gap-2 border-t border-z-divisoria pt-2">
                         <span>{m.name} · {m.phone}{m.cpfMasked ? ` · CPF ${m.cpfMasked}` : ''} · {m.contracts} contrato(s){m.hasAccount ? ' · tem conta' : ''}</span>
-                        <button type="button" onClick={() => { setPicked({ id: m.id, name: m.name, phone: m.phone, hasAccount: m.hasAccount }); setStep(2); }} className={`${btn} bg-[#D4AF37] text-black text-sm`}>Usar este cadastro <ChevronRight size={16} /></button>
+                        <button type="button" onClick={() => { setPicked({ id: m.id, name: m.name, phone: m.phone, hasAccount: m.hasAccount }); setStep(2); }} className={`${btn} bg-acento text-base-sobre-destaque text-sm`}>Usar este cadastro <ChevronRight size={16} /></button>
                       </div>))}
                   </>}
                 </div>
               )}
-              <button type="button" onClick={createAndNext} disabled={!form.phone} className={`${btn} md:col-span-2 bg-[#D4AF37] text-black`}>{phoneConflict ? 'É outra pessoa: cadastrar mesmo assim' : 'Cadastrar e continuar'} <ChevronRight size={18} /></button>
+              <button type="button" onClick={createAndNext} disabled={!form.phone} className={`${btn} md:col-span-2 bg-acento text-base-sobre-destaque`}>{phoneConflict ? 'É outra pessoa: cadastrar mesmo assim' : 'Cadastrar e continuar'} <ChevronRight size={18} /></button>
             </div>
           )}
 
           {step === 2 && picked && (
             <div className="space-y-3">
-              <p className="text-sm text-zinc-300">Cliente: <b>{picked.name}</b> · {picked.phone}</p>
+              <p className="text-sm text-z-tinta-300">Cliente: <b>{picked.name}</b> · {picked.phone}</p>
               <p className="text-sm font-semibold">Qual serviço ele contratou?</p>
               <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
                 {services.map(s => (
                   <button key={s.code} type="button" aria-pressed={contract.serviceCode === s.code} onClick={() => set('serviceCode', s.code)}
-                    className={`rounded-xl border p-3 text-left min-h-[64px] ${contract.serviceCode === s.code ? 'border-[#D4AF37] bg-[#D4AF37]/10' : 'border-zinc-800 bg-zinc-900'}`}>
+                    className={`rounded-xl border p-3 text-left min-h-[64px] ${contract.serviceCode === s.code ? 'border-acento-ouro bg-acento-ouro/10' : 'border-z-divisoria bg-z-cartao'}`}>
                     <span className="flex items-center gap-2 font-semibold">{s.kind === 'DEVICE' ? <Smartphone size={16} /> : s.kind === 'INVESTMENT' ? <TrendingUp size={16} /> : <FileText size={16} />}{s.label}</span>
                   </button>
                 ))}
               </div>
-              {service?.note && <p className="text-xs text-zinc-400">{service.note}</p>}
+              {service?.note && <p className="text-xs text-z-secundario">{service.note}</p>}
               {service && <ServiceFields kind={kind} c={contract} set={set} />}
               <div className="flex gap-2">
-                <button type="button" onClick={() => setStep(1)} className={`${btn} bg-zinc-800`}><ChevronLeft size={18} /> Voltar</button>
-                <button type="button" disabled={!service} onClick={() => setStep(3)} className={`${btn} flex-1 bg-[#D4AF37] text-black`}>Conferir <ChevronRight size={18} /></button>
+                <button type="button" onClick={() => setStep(1)} className={`${btn} bg-z-apoio`}><ChevronLeft size={18} /> Voltar</button>
+                <button type="button" disabled={!service} onClick={() => setStep(3)} className={`${btn} flex-1 bg-acento text-base-sobre-destaque`}>Conferir <ChevronRight size={18} /></button>
               </div>
             </div>
           )}
@@ -213,26 +213,26 @@ export function LegacyClients() {
               <h2 className="font-semibold">Confira antes de salvar</h2>
               <Summary kind={kind} c={contract} name={picked.name} service={service.label} />
               {kind !== 'INVESTMENT' && (
-                <label className="flex items-start gap-3 text-sm bg-zinc-800/60 rounded-lg p-3">
+                <label className="flex items-start gap-3 text-sm bg-z-apoio/60 rounded-lg p-3">
                   <input type="checkbox" className="mt-1 w-6 h-6" checked={contract.balanceConfirmed} onChange={e => set('balanceConfirmed', e.target.checked)} />
-                  <span>Conferi o saldo com o cliente e com os comprovantes. <span className="text-zinc-400">Sem esta marca, o contrato fica salvo como <b>pendente de conferência</b>, fora da cobrança automática.</span></span>
+                  <span>Conferi o saldo com o cliente e com os comprovantes. <span className="text-z-secundario">Sem esta marca, o contrato fica salvo como <b>pendente de conferência</b>, fora da cobrança automática.</span></span>
                 </label>
               )}
-              <p className="text-xs text-zinc-500">Registro antigo não gera saída de caixa, receita, venda nem baixa de estoque.</p>
+              <p className="text-xs text-z-apagado">Registro antigo não gera saída de caixa, receita, venda nem baixa de estoque.</p>
               <div className="flex gap-2">
-                <button type="button" onClick={() => setStep(2)} className={`${btn} bg-zinc-800`}><ChevronLeft size={18} /> Voltar</button>
-                <button type="button" onClick={save} disabled={saving} className={`${btn} flex-1 bg-[#D4AF37] text-black`}><CheckCircle size={18} /> {saving ? 'Salvando…' : 'Salvar'}</button>
+                <button type="button" onClick={() => setStep(2)} className={`${btn} bg-z-apoio`}><ChevronLeft size={18} /> Voltar</button>
+                <button type="button" onClick={save} disabled={saving} className={`${btn} flex-1 bg-acento text-base-sobre-destaque`}><CheckCircle size={18} /> {saving ? 'Salvando…' : 'Salvar'}</button>
               </div>
             </div>
           )}
 
           {step === 4 && picked && (
             <div className="space-y-3">
-              <p className="text-green-300">Salvo! E agora?</p>
+              <p className="text-sinal-green-300">Salvo! E agora?</p>
               <div className="flex flex-col sm:flex-row gap-2">
-                {!picked.hasAccount && <button onClick={() => makeInvite(picked)} className={`${btn} bg-green-700`}><Send size={18} /> Preparar convite do app</button>}
-                <button onClick={() => { setStep(2); setContract(emptyContract); }} className={`${btn} bg-zinc-800`}>Registrar outro serviço deste cliente</button>
-                <button onClick={resetWizard} className={`${btn} bg-zinc-800`}>Novo cliente</button>
+                {!picked.hasAccount && <button onClick={() => makeInvite(picked)} className={`${btn} text-white bg-sinal-green-700`}><Send size={18} /> Preparar convite do app</button>}
+                <button onClick={() => { setStep(2); setContract(emptyContract); }} className={`${btn} bg-z-apoio`}>Registrar outro serviço deste cliente</button>
+                <button onClick={resetWizard} className={`${btn} bg-z-apoio`}>Novo cliente</button>
               </div>
             </div>
           )}
@@ -242,38 +242,38 @@ export function LegacyClients() {
       {tab === 'clientes' && (
         <section data-tb-tour="admin.antigos.lista" className="space-y-3" aria-busy={loading}>
           <div className="flex items-center justify-between"><h2 className="font-semibold">Cadastrados</h2>
-            <button onClick={load} aria-label="Atualizar lista" className="text-zinc-400 hover:text-white p-3"><RefreshCw size={18} className={loading ? 'animate-spin' : ''} /></button></div>
-          {!loading && items.length === 0 && <p className="text-zinc-500 text-sm">Nenhum cliente antigo cadastrado ainda.</p>}
+            <button onClick={load} aria-label="Atualizar lista" className="text-z-secundario hover:text-tinta p-3"><RefreshCw size={18} className={loading ? 'animate-spin' : ''} /></button></div>
+          {!loading && items.length === 0 && <p className="text-z-apagado text-sm">Nenhum cliente antigo cadastrado ainda.</p>}
           {items.map(c => (
-            <article key={c.id} className="bg-zinc-900 border border-zinc-800 rounded-xl p-4 space-y-3">
+            <article key={c.id} className="bg-z-cartao border border-z-divisoria rounded-xl p-4 space-y-3">
               <div className="flex flex-wrap justify-between gap-2">
-                <div><div className="font-semibold">{c.name}</div><div className="text-sm text-zinc-400">{c.phone}</div></div>
-                <span className="text-xs rounded-full px-3 py-1 bg-zinc-800 h-fit">{STATUS_LABEL[c.activationStatus || ''] || (c.userId ? 'Conta ativa' : '—')}{c.whatsappOptOut ? ' · sem WhatsApp' : ''}</span>
+                <div><div className="font-semibold">{c.name}</div><div className="text-sm text-z-secundario">{c.phone}</div></div>
+                <span className="text-xs rounded-full px-3 py-1 bg-z-apoio h-fit">{STATUS_LABEL[c.activationStatus || ''] || (c.userId ? 'Conta ativa' : '—')}{c.whatsappOptOut ? ' · sem WhatsApp' : ''}</span>
               </div>
               {c.loans.filter(l => l.isLegacy !== false).map(l => (
-                <div key={l.id} className="text-sm border-t border-zinc-800 pt-2 flex flex-wrap items-center justify-between gap-2">
-                  <span>{l.legacyDevice ? <Smartphone size={14} className="inline mr-1 text-zinc-500" /> : <FileText size={14} className="inline mr-1 text-zinc-500" />}
+                <div key={l.id} className="text-sm border-t border-z-divisoria pt-2 flex flex-wrap items-center justify-between gap-2">
+                  <span>{l.legacyDevice ? <Smartphone size={14} className="inline mr-1 text-z-apagado" /> : <FileText size={14} className="inline mr-1 text-z-apagado" />}
                     {l.legacyDevice ? `${l.legacyDevice.brand || ''} ${l.legacyDevice.model || ''}`.trim() : services.find(s => s.code === l.loanRequest?.profileType)?.label || l.loanRequest?.profileType}
                     {' · '}{l.status === 'COMPLETED' ? 'Quitado' : l.status === 'CANCELLED' ? 'Cancelado' : `Saldo ${brl(l.remainingAmount)}`}
                     {l.nextPaymentDate && l.status === 'ACTIVE' ? ` · vence ${new Date(l.nextPaymentDate).toLocaleDateString('pt-BR')}` : ''}
-                    {l.disputes?.length ? <b className="text-amber-300"> · contestação aberta</b> : null}</span>
+                    {l.disputes?.length ? <b className="text-sinal-amber-300"> · contestação aberta</b> : null}</span>
                   {l.status === 'ACTIVE' && (l.collectionSuspended
-                    ? <button onClick={() => confirmBalance(l.id)} className="text-amber-300 underline min-h-[44px]">Pendente de conferência — confirmar saldo</button>
+                    ? <button onClick={() => confirmBalance(l.id)} className="text-sinal-amber-300 underline min-h-[44px]">Pendente de conferência — confirmar saldo</button>
                     : <span className="flex flex-wrap items-center gap-2">
-                        <span className={`flex items-center gap-1 ${l.messagesSuspended ? 'text-zinc-400' : 'text-green-400'}`}><CheckCircle size={14} /> {l.messagesSuspended ? 'Mensagens pausadas' : 'Na régua'}</span>
-                        <button onClick={() => toggleMessages(l)} className="text-zinc-300 underline min-h-[44px] inline-flex items-center gap-1">{l.messagesSuspended ? <><PlayCircle size={14} /> Retomar</> : <><PauseCircle size={14} /> Pausar mensagens</>}</button>
-                        {!l.messagesSuspended && !c.whatsappOptOut && !l.disputes?.length && <button onClick={() => makeRegularize(c, l)} className="text-[#D4AF37] underline min-h-[44px]">Consultar/regularizar</button>}
+                        <span className={`flex items-center gap-1 ${l.messagesSuspended ? 'text-z-secundario' : 'text-sinal-green-400'}`}><CheckCircle size={14} /> {l.messagesSuspended ? 'Mensagens pausadas' : 'Na régua'}</span>
+                        <button onClick={() => toggleMessages(l)} className="text-z-tinta-300 underline min-h-[44px] inline-flex items-center gap-1">{l.messagesSuspended ? <><PlayCircle size={14} /> Retomar</> : <><PauseCircle size={14} /> Pausar mensagens</>}</button>
+                        {!l.messagesSuspended && !c.whatsappOptOut && !l.disputes?.length && <button onClick={() => makeRegularize(c, l)} className="text-acento-ouro underline min-h-[44px]">Consultar/regularizar</button>}
                       </span>)}
-                  {l.status === 'ACTIVE' && <button onClick={() => setDisputeFor({ loanId: l.id, name: c.name })} className="text-zinc-300 underline min-h-[44px] inline-flex items-center gap-1"><Scale size={14} /> Contestação</button>}
+                  {l.status === 'ACTIVE' && <button onClick={() => setDisputeFor({ loanId: l.id, name: c.name })} className="text-z-tinta-300 underline min-h-[44px] inline-flex items-center gap-1"><Scale size={14} /> Contestação</button>}
                 </div>
               ))}
               {(c.investments || []).map(i => (
-                <div key={i.id} className="text-sm border-t border-zinc-800 pt-2"><TrendingUp size={14} className="inline mr-1 text-cyan-400" />Investimento {brl(i.amount)} · {i.status === 'PENDING_REVIEW' ? 'pendente de conferência' : i.status === 'ACTIVE' ? 'ativo' : i.status.toLowerCase()}{i.nextPayoutDate ? ` · próximo repasse ${new Date(i.nextPayoutDate).toLocaleDateString('pt-BR')}` : ''}</div>
+                <div key={i.id} className="text-sm border-t border-z-divisoria pt-2"><TrendingUp size={14} className="inline mr-1 text-sinal-cyan-400" />Investimento {brl(i.amount)} · {i.status === 'PENDING_REVIEW' ? 'pendente de conferência' : i.status === 'ACTIVE' ? 'ativo' : i.status.toLowerCase()}{i.nextPayoutDate ? ` · próximo repasse ${new Date(i.nextPayoutDate).toLocaleDateString('pt-BR')}` : ''}</div>
               ))}
               <div className="flex flex-wrap gap-2">
-                <button onClick={() => { setPicked({ id: c.id, name: c.name, phone: c.phone, hasAccount: !!c.userId }); setContract(emptyContract); setStep(2); setTab('cadastro'); }} className={`${btn} bg-zinc-800 text-sm`}><FileText size={16} /> Registrar outro serviço</button>
-                {!c.userId && <button onClick={() => makeInvite(c)} className={`${btn} bg-green-700 text-sm`}><Send size={16} /> Gerar convite</button>}
-                <button onClick={() => setPrefsFor(c)} className={`${btn} bg-zinc-800 text-sm`}>Preferências de comunicação</button>
+                <button onClick={() => { setPicked({ id: c.id, name: c.name, phone: c.phone, hasAccount: !!c.userId }); setContract(emptyContract); setStep(2); setTab('cadastro'); }} className={`${btn} bg-z-apoio text-sm`}><FileText size={16} /> Registrar outro serviço</button>
+                {!c.userId && <button onClick={() => makeInvite(c)} className={`${btn} text-white bg-sinal-green-700 text-sm`}><Send size={16} /> Gerar convite</button>}
+                <button onClick={() => setPrefsFor(c)} className={`${btn} bg-z-apoio text-sm`}>Preferências de comunicação</button>
               </div>
             </article>
           ))}
@@ -294,7 +294,7 @@ export function LegacyClients() {
 
 function F({ label, k, c, set, type = 'text', hint }: { label: string; k: string; c: any; set: (k: string, v: any) => void; type?: string; hint?: string }) {
   const numeric = type === 'money' || type === 'int';
-  return <label className="text-sm">{label}<input type={numeric ? 'number' : type} step={type === 'money' ? '0.01' : undefined} min={numeric ? '0' : undefined} inputMode={type === 'money' ? 'decimal' : type === 'int' ? 'numeric' : undefined} className={input} value={c[k]} onChange={e => set(k, e.target.value)} />{hint && <span className="block text-xs text-zinc-400 mt-1">{hint}</span>}</label>;
+  return <label className="text-sm">{label}<input type={numeric ? 'number' : type} step={type === 'money' ? '0.01' : undefined} min={numeric ? '0' : undefined} inputMode={type === 'money' ? 'decimal' : type === 'int' ? 'numeric' : undefined} className={input} value={c[k]} onChange={e => set(k, e.target.value)} />{hint && <span className="block text-xs text-z-secundario mt-1">{hint}</span>}</label>;
 }
 
 /** Campos de cada modalidade. */
@@ -354,7 +354,7 @@ function Summary({ kind, c, name, service }: { kind: string; c: any; name: strin
     : [['Cliente', name], ['Serviço', service], kind === 'DEVICE' ? ['Aparelho', `${c.brand} ${c.model}`.trim()] : ['Valor contratado', c.amount && brl(Number(c.amount))],
        ['Saldo em aberto', c.balance !== '' && brl(Number(c.balance))], ['Juros ao mês', c.interestRate && `${c.interestRate}%`], ['Cobranças', kind === 'ROLLOVER' ? `juros de ${brl(Number(c.installmentAmount))}/mês` : `${c.remainingInstallments || '?'} × ${brl(Number(c.installmentAmount))}`],
        ['Próximo vencimento', c.nextDueDate && new Date(c.nextDueDate + 'T12:00').toLocaleDateString('pt-BR')]];
-  return <dl className="grid grid-cols-2 gap-2 text-sm bg-zinc-950 rounded-lg p-3">{rows.map(([k, v]) => <React.Fragment key={k}><dt className="text-zinc-400">{k}</dt><dd>{v || '—'}</dd></React.Fragment>)}</dl>;
+  return <dl className="grid grid-cols-2 gap-2 text-sm bg-z-poco-suave rounded-lg p-3">{rows.map(([k, v]) => <React.Fragment key={k}><dt className="text-z-secundario">{k}</dt><dd>{v || '—'}</dd></React.Fragment>)}</dl>;
 }
 
 function OpenDisputeModal({ loanId, name, onClose }: { loanId: string; name: string; onClose: (ok: boolean) => void }) {
@@ -371,9 +371,9 @@ function OpenDisputeModal({ loanId, name, onClose }: { loanId: string; name: str
         <label className="block text-sm">Motivo *<select required className={input} value={reason} onChange={e => setReason(e.target.value)}><option value="">Selecione…</option>{['Valor cobrado diverge', 'Pagamento não reconhecido', 'Recorrência já paga', 'Contrato não reconhecido', 'Outro'].map(r => <option key={r}>{r}</option>)}</select></label>
         <label className="block text-sm">Descrição<textarea className={input} rows={3} value={description} onChange={e => setDescription(e.target.value)} /></label>
         <label className="block text-sm">Links de documentos (https://…, separados por espaço)<input className={input} value={docs} onChange={e => setDocs(e.target.value)} /></label>
-        <p className="text-xs text-zinc-400">Enquanto aberta, os lembretes e cobranças deste contrato ficam suspensos. O saldo não muda.</p>
-        {err && <p role="alert" className="text-sm text-red-300">{err}</p>}
-        <button className={`${btn} w-full bg-[#D4AF37] text-black`}>Abrir contestação</button>
+        <p className="text-xs text-z-secundario">Enquanto aberta, os lembretes e cobranças deste contrato ficam suspensos. O saldo não muda.</p>
+        {err && <p role="alert" className="text-sm text-sinal-red-300">{err}</p>}
+        <button className={`${btn} w-full bg-acento text-base-sobre-destaque`}>Abrir contestação</button>
       </form>
     </Modal>
   );
@@ -395,20 +395,20 @@ function DisputesPanel({ onChange }: { onChange: () => void }) {
   };
   return (
     <section className="space-y-3">
-      <div data-tb-tour="admin.antigos.situacoes" data-ui="filters" className="flex gap-2 overflow-x-auto">{[['OPEN_ALL', 'Em andamento'], ['RESOLVED', 'Resolvidas'], ['', 'Todas']].map(([k, l]) => <button key={k} onClick={() => setFilter(k)} aria-pressed={filter === k} className={`${btn} text-sm shrink-0 ${filter === k ? 'bg-[#D4AF37] text-black' : 'bg-zinc-800'}`}>{l}</button>)}</div>
-      {msg && <p role="status" className="text-sm text-zinc-300">{msg}</p>}
-      {items.length === 0 && <p className="text-sm text-zinc-500">Nenhuma contestação.</p>}
+      <div data-tb-tour="admin.antigos.situacoes" data-ui="filters" className="flex gap-2 overflow-x-auto">{[['OPEN_ALL', 'Em andamento'], ['RESOLVED', 'Resolvidas'], ['', 'Todas']].map(([k, l]) => <button key={k} onClick={() => setFilter(k)} aria-pressed={filter === k} className={`${btn} text-sm shrink-0 ${filter === k ? 'bg-acento text-base-sobre-destaque' : 'bg-z-apoio'}`}>{l}</button>)}</div>
+      {msg && <p role="status" className="text-sm text-z-tinta-300">{msg}</p>}
+      {items.length === 0 && <p className="text-sm text-z-apagado">Nenhuma contestação.</p>}
       {items.map(d => (
-        <article key={d.id} className="bg-zinc-900 border border-zinc-800 rounded-xl p-4 space-y-2 text-sm">
-          <div className="flex flex-wrap justify-between gap-2"><b>{d.customer?.name}</b><span className="rounded-full bg-zinc-800 px-3 py-1 text-xs">{DISPUTE_LABEL[d.status]}{d.openedByRole === 'CLIENT' ? ' · aberta pelo cliente' : ''}</span></div>
+        <article key={d.id} className="bg-z-cartao border border-z-divisoria rounded-xl p-4 space-y-2 text-sm">
+          <div className="flex flex-wrap justify-between gap-2"><b>{d.customer?.name}</b><span className="rounded-full bg-z-apoio px-3 py-1 text-xs">{DISPUTE_LABEL[d.status]}{d.openedByRole === 'CLIENT' ? ' · aberta pelo cliente' : ''}</span></div>
           <p>{d.reason}{d.description ? ` — ${d.description}` : ''}</p>
-          <p className="text-xs text-zinc-400">Aberta em {new Date(d.createdAt).toLocaleDateString('pt-BR')}{d.resolution ? ` · Resolução: ${d.resolution}` : ''}</p>
-          {(d.history || []).length > 1 && <ul className="text-xs text-zinc-400 list-disc pl-5">{d.history.map((h: any, i: number) => <li key={i}>{new Date(h.at).toLocaleString('pt-BR')} · {h.by}: {DISPUTE_LABEL[h.action] || h.action}{h.note ? ` — ${h.note}` : ''}</li>)}</ul>}
+          <p className="text-xs text-z-secundario">Aberta em {new Date(d.createdAt).toLocaleDateString('pt-BR')}{d.resolution ? ` · Resolução: ${d.resolution}` : ''}</p>
+          {(d.history || []).length > 1 && <ul className="text-xs text-z-secundario list-disc pl-5">{d.history.map((h: any, i: number) => <li key={i}>{new Date(h.at).toLocaleString('pt-BR')} · {h.by}: {DISPUTE_LABEL[h.action] || h.action}{h.note ? ` — ${h.note}` : ''}</li>)}</ul>}
           {d.status !== 'RESOLVED' && <div className="flex flex-wrap gap-2">
-            {d.status !== 'IN_REVIEW' && <button onClick={() => change(d, 'IN_REVIEW')} className={`${btn} bg-zinc-800 text-sm`}>Em análise</button>}
-            {d.status !== 'WAITING_DOCS' && <button onClick={() => change(d, 'WAITING_DOCS')} className={`${btn} bg-zinc-800 text-sm`}>Aguardando documentos</button>}
-            <button onClick={() => change(d, 'RESOLVED')} className={`${btn} bg-green-700 text-sm`}>Resolver</button>
-            <a href={`#/admin/contracts?loan=${d.loanId}`} className={`${btn} bg-zinc-800 text-sm`}>Abrir contrato</a>
+            {d.status !== 'IN_REVIEW' && <button onClick={() => change(d, 'IN_REVIEW')} className={`${btn} bg-z-apoio text-sm`}>Em análise</button>}
+            {d.status !== 'WAITING_DOCS' && <button onClick={() => change(d, 'WAITING_DOCS')} className={`${btn} bg-z-apoio text-sm`}>Aguardando documentos</button>}
+            <button onClick={() => change(d, 'RESOLVED')} className={`${btn} text-white bg-sinal-green-700 text-sm`}>Resolver</button>
+            <a href={`#/admin/contracts?loan=${d.loanId}`} className={`${btn} bg-z-apoio text-sm`}>Abrir contrato</a>
           </div>}
         </article>
       ))}
@@ -421,10 +421,10 @@ export function CommunicationPreferences({ customerId }: { customerId: string })
   const load = async () => { const { data } = await api.get<any>(`/legacy-ops/customers/${customerId}/communication`); setP(data?.preferences || null); };
   useEffect(() => { load(); }, [customerId]);
   const save = async (patch: any) => { const { error } = await api.patch<any>(`/legacy-ops/customers/${customerId}/communication`, patch); setMsg(error ? errMsg(error) : 'Preferência salva.'); load(); };
-  if (!p) return <p className="text-sm text-zinc-400">Carregando…</p>;
+  if (!p) return <p className="text-sm text-z-secundario">Carregando…</p>;
   const suspended = p.commSuspendedReason && (!p.commSuspendedUntil || new Date(p.commSuspendedUntil) > new Date());
   const Toggle = ({ label, on, onChange, hint }: { label: string; on: boolean; onChange: (v: boolean) => void; hint?: string }) => (
-    <label className="flex items-center justify-between gap-3 border-t border-zinc-800 py-2 min-h-[48px]"><span>{label}{hint && <span className="block text-xs text-zinc-400">{hint}</span>}</span><input type="checkbox" className="w-6 h-6" checked={on} onChange={e => onChange(e.target.checked)} /></label>
+    <label className="flex items-center justify-between gap-3 border-t border-z-divisoria py-2 min-h-[48px]"><span>{label}{hint && <span className="block text-xs text-z-secundario">{hint}</span>}</span><input type="checkbox" className="w-6 h-6" checked={on} onChange={e => onChange(e.target.checked)} /></label>
   );
   return (
     <section aria-label="Preferências de comunicação" className="space-y-1 text-sm">
@@ -433,17 +433,17 @@ export function CommunicationPreferences({ customerId }: { customerId: string })
       <Toggle label="Receber mensagens promocionais" on={!p.promoOptOut} onChange={v => save({ promoOptOut: !v })} hint="Campanhas e ofertas (separado das cobranças)." />
       <Toggle label="Telefone confirmado (é do titular)" on={p.phoneConfirmed} onChange={v => save({ phoneConfirmed: v })} hint="Sem confirmação, mensagens não mostram valores." />
       <Toggle label="Telefone inválido" on={p.phoneInvalid} onChange={v => save({ phoneInvalid: v })} />
-      <div className="border-t border-zinc-800 pt-2 space-y-2">
+      <div className="border-t border-z-divisoria pt-2 space-y-2">
         <b>Suspensão temporária</b>
-        {suspended ? <><p className="text-amber-300">Suspensa{p.commSuspendedUntil ? ` até ${new Date(p.commSuspendedUntil).toLocaleDateString('pt-BR')}` : ''}: {p.commSuspendedReason}</p><button onClick={() => save({ suspend: false })} className={`${btn} bg-zinc-800 w-full`}>Retomar comunicações</button></>
+        {suspended ? <><p className="text-sinal-amber-300">Suspensa{p.commSuspendedUntil ? ` até ${new Date(p.commSuspendedUntil).toLocaleDateString('pt-BR')}` : ''}: {p.commSuspendedReason}</p><button onClick={() => save({ suspend: false })} className={`${btn} bg-z-apoio w-full`}>Retomar comunicações</button></>
           : <div className="grid gap-2 sm:grid-cols-2">
               <label>Motivo<input className={input} value={reason} onChange={e => setReason(e.target.value)} placeholder="Ex.: pediu para não ser contatado este mês" /></label>
               <label>Até (opcional)<input type="date" className={input} value={until} onChange={e => setUntil(e.target.value)} /></label>
-              <button disabled={!reason} onClick={() => save({ suspend: true, suspendedReason: reason, suspendedUntil: until || null })} className={`${btn} bg-zinc-800 sm:col-span-2`}>Suspender comunicações</button>
+              <button disabled={!reason} onClick={() => save({ suspend: true, suspendedReason: reason, suspendedUntil: until || null })} className={`${btn} bg-z-apoio sm:col-span-2`}>Suspender comunicações</button>
             </div>}
       </div>
-      <p className="text-xs text-zinc-500 pt-2">Última alteração: {p.commPrefsUpdatedAt ? new Date(p.commPrefsUpdatedAt).toLocaleString('pt-BR') : '—'}. Toda alteração fica na auditoria. Nunca usamos telefones de familiares ou referências.</p>
-      {msg && <p role="status" className="text-green-300">{msg}</p>}
+      <p className="text-xs text-z-apagado pt-2">Última alteração: {p.commPrefsUpdatedAt ? new Date(p.commPrefsUpdatedAt).toLocaleString('pt-BR') : '—'}. Toda alteração fica na auditoria. Nunca usamos telefones de familiares ou referências.</p>
+      {msg && <p role="status" className="text-sinal-green-300">{msg}</p>}
     </section>
   );
 }
@@ -456,33 +456,33 @@ function AutomationPanel() {
     if (confirmText && !window.confirm(confirmText)) return;
     const { error } = await api.put<any>('/legacy-ops/automation', patch); setMsg(error ? errMsg(error) : 'Configuração salva.'); load();
   };
-  if (!d) return <p className="text-sm text-zinc-400">Carregando…</p>;
+  if (!d) return <p className="text-sm text-z-secundario">Carregando…</p>;
   const s = d.settings;
   const KIND: Record<string, string> = { INVITE: 'Convite', REGULARIZE: 'Regularizar', PAYMENT_CONFIRMED: 'Pagamento confirmado', PAYMENT_REJECTED: 'Comprovante recusado', SETTLED: 'Quitação', INVESTMENT_PAYOUT: 'Repasse ao investidor' };
   return (
     <section data-tb-tour="admin.antigos.automacoes" className="space-y-4 text-sm">
-      <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-4 space-y-3">
-        <p>Provedor: <b>{d.provider.name}</b> · instância <b>{d.provider.instance || '—'}</b> · {d.provider.connected ? <span className="text-green-400">conectado</span> : <span className="text-red-300">desconectado</span>}</p>
-        <label className="flex items-center justify-between gap-3 min-h-[48px]"><span><b>Automações de WhatsApp</b><span className="block text-xs text-zinc-400">Pausar aqui interrompe na hora todas as mensagens automáticas (régua, convites, confirmações).</span></span>
+      <div className="bg-z-cartao border border-z-divisoria rounded-xl p-4 space-y-3">
+        <p>Provedor: <b>{d.provider.name}</b> · instância <b>{d.provider.instance || '—'}</b> · {d.provider.connected ? <span className="text-sinal-green-400">conectado</span> : <span className="text-sinal-red-300">desconectado</span>}</p>
+        <label className="flex items-center justify-between gap-3 min-h-[48px]"><span><b>Automações de WhatsApp</b><span className="block text-xs text-z-secundario">Pausar aqui interrompe na hora todas as mensagens automáticas (régua, convites, confirmações).</span></span>
           <input type="checkbox" className="w-6 h-6" checked={s.automationEnabled} onChange={e => save({ automationEnabled: e.target.checked }, e.target.checked ? undefined : 'Pausar TODAS as mensagens automáticas de WhatsApp?')} /></label>
-        <label className="flex items-center justify-between gap-3 min-h-[48px] border-t border-zinc-800 pt-2"><span><b>Convite e "regularizar" pelo sistema</b><span className="block text-xs text-zinc-400">Desligado: o admin envia pelo botão "Abrir no WhatsApp". Ligado: sai um por vez, ao clicar.</span></span>
+        <label className="flex items-center justify-between gap-3 min-h-[48px] border-t border-z-divisoria pt-2"><span><b>Convite e "regularizar" pelo sistema</b><span className="block text-xs text-z-secundario">Desligado: o admin envia pelo botão "Abrir no WhatsApp". Ligado: sai um por vez, ao clicar.</span></span>
           <input type="checkbox" className="w-6 h-6" checked={s.inviteWhatsapp} onChange={e => save({ inviteWhatsapp: e.target.checked }, e.target.checked ? (s.testPhone ? undefined : 'Ligar o envio REAL ao cliente? (Dica: teste antes com um número de teste.)') : undefined)} /></label>
-        <div className="border-t border-zinc-800 pt-2 space-y-2">
-          <b>Modo de teste</b><span className="block text-xs text-zinc-400">Com um número aqui, convites e mensagens de serviço vão SÓ para ele (homologação). Deixe vazio para envio real.</span>
-          <div className="flex gap-2"><input inputMode="tel" className={input} value={testPhone} onChange={e => setTestPhone(e.target.value)} placeholder="(11) 98765-4321" /><button onClick={() => save({ testPhone })} className={`${btn} bg-zinc-800 shrink-0`}>Salvar</button></div>
-          {s.testPhone && <p className="text-amber-300">Modo de teste ATIVO: mensagens vão para o final {s.testPhone.slice(-4)}.</p>}
+        <div className="border-t border-z-divisoria pt-2 space-y-2">
+          <b>Modo de teste</b><span className="block text-xs text-z-secundario">Com um número aqui, convites e mensagens de serviço vão SÓ para ele (homologação). Deixe vazio para envio real.</span>
+          <div className="flex gap-2"><input inputMode="tel" className={input} value={testPhone} onChange={e => setTestPhone(e.target.value)} placeholder="(11) 98765-4321" /><button onClick={() => save({ testPhone })} className={`${btn} bg-z-apoio shrink-0`}>Salvar</button></div>
+          {s.testPhone && <p className="text-sinal-amber-300">Modo de teste ATIVO: mensagens vão para o final {s.testPhone.slice(-4)}.</p>}
         </div>
       </div>
-      {msg && <p role="status" className="text-green-300">{msg}</p>}
-      <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-4 space-y-2">
+      {msg && <p role="status" className="text-sinal-green-300">{msg}</p>}
+      <div className="bg-z-cartao border border-z-divisoria rounded-xl p-4 space-y-2">
         <b>Últimas mensagens de serviço</b>
-        {d.recent.length === 0 && <p className="text-zinc-500">Nenhuma ainda.</p>}
+        {d.recent.length === 0 && <p className="text-z-apagado">Nenhuma ainda.</p>}
         {d.recent.map((r: any, i: number) => (
-          <div key={i} className="flex flex-wrap justify-between gap-2 border-t border-zinc-800 pt-2"><span>{new Date(r.createdAt).toLocaleString('pt-BR')} · {KIND[r.subject] || r.subject} · {r.customerName || '—'}{r.metadata?.mode === 'TEST' ? ' · teste' : ''}</span>
-            <span className={r.status === 'SENT' ? 'text-green-400' : r.status === 'BLOCKED' ? 'text-zinc-400' : 'text-red-300'}>{r.status === 'SENT' ? 'Enviada' : r.status === 'BLOCKED' ? `Bloqueada: ${r.errorMessage}` : `Falha: ${r.errorMessage}`}</span></div>
+          <div key={i} className="flex flex-wrap justify-between gap-2 border-t border-z-divisoria pt-2"><span>{new Date(r.createdAt).toLocaleString('pt-BR')} · {KIND[r.subject] || r.subject} · {r.customerName || '—'}{r.metadata?.mode === 'TEST' ? ' · teste' : ''}</span>
+            <span className={r.status === 'SENT' ? 'text-sinal-green-400' : r.status === 'BLOCKED' ? 'text-z-secundario' : 'text-sinal-red-300'}>{r.status === 'SENT' ? 'Enviada' : r.status === 'BLOCKED' ? `Bloqueada: ${r.errorMessage}` : `Falha: ${r.errorMessage}`}</span></div>
         ))}
       </div>
-      <p className="text-xs text-zinc-500">Lembretes de vencimento (7, 5 e 3 dias) e cobranças: configure em <a className="underline" href="#/admin/collection-automation">Réguas de Cobrança</a>.</p>
+      <p className="text-xs text-z-apagado">Lembretes de vencimento (7, 5 e 3 dias) e cobranças: configure em <a className="underline" href="#/admin/collection-automation">Réguas de Cobrança</a>.</p>
     </section>
   );
 }
@@ -494,7 +494,7 @@ function Num({ label, v, set, required }: { label: string; v: string; set: (v: s
 function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
   return (
     <div role="dialog" aria-modal="true" aria-label={title} className="fixed inset-0 z-50 bg-black/80 flex items-end sm:items-center justify-center p-0 sm:p-4" onClick={onClose}>
-      <div className="bg-zinc-950 border border-zinc-800 w-full sm:max-w-2xl max-h-[92vh] overflow-y-auto rounded-t-2xl sm:rounded-2xl p-4 space-y-4" onClick={e => e.stopPropagation()}>
+      <div className="bg-z-poco-suave border border-z-divisoria w-full sm:max-w-2xl max-h-[92vh] overflow-y-auto rounded-t-2xl sm:rounded-2xl p-4 space-y-4" onClick={e => e.stopPropagation()}>
         <div className="flex justify-between items-center"><h3 className="font-bold text-lg">{title}</h3><button aria-label="Fechar" onClick={onClose} className="p-2"><X /></button></div>
         {children}
       </div>
@@ -508,11 +508,11 @@ function InviteModal({ invite, onClose, title = 'Convite' }: { invite: { name: s
   const wa = `https://wa.me/${invite.phone.replace(/\D/g, '')}?text=${encodeURIComponent(invite.text)}`;
   return (
     <Modal title={`${title} — ${invite.name}`} onClose={onClose}>
-      <p className="text-sm text-zinc-400">{invite.simulation ? 'Envio automático desligado: mande você mesmo pelo WhatsApp.' : 'Mensagem enviada pelo WhatsApp da empresa.'}{invite.link ? ' O link vale 7 dias, serve uma vez e gerar outro cancela este.' : ' A mensagem não leva valores nem dados pessoais: o cliente vê os detalhes ao entrar no app.'}</p>
-      <pre className="whitespace-pre-wrap bg-zinc-900 rounded-lg p-3 text-sm">{invite.text}</pre>
+      <p className="text-sm text-z-secundario">{invite.simulation ? 'Envio automático desligado: mande você mesmo pelo WhatsApp.' : 'Mensagem enviada pelo WhatsApp da empresa.'}{invite.link ? ' O link vale 7 dias, serve uma vez e gerar outro cancela este.' : ' A mensagem não leva valores nem dados pessoais: o cliente vê os detalhes ao entrar no app.'}</p>
+      <pre className="whitespace-pre-wrap bg-z-cartao rounded-lg p-3 text-sm">{invite.text}</pre>
       <div className="flex flex-wrap gap-2">
-        <button onClick={copy} className={`${btn} bg-zinc-800`}><Copy size={16} /> {copied ? 'Copiado' : 'Copiar mensagem'}</button>
-        <a href={wa} target="_blank" rel="noopener noreferrer" className={`${btn} bg-green-700`}><Send size={16} /> Abrir no WhatsApp</a>
+        <button onClick={copy} className={`${btn} bg-z-apoio`}><Copy size={16} /> {copied ? 'Copiado' : 'Copiar mensagem'}</button>
+        <a href={wa} target="_blank" rel="noopener noreferrer" className={`${btn} text-white bg-sinal-green-700`}><Send size={16} /> Abrir no WhatsApp</a>
       </div>
     </Modal>
   );
@@ -572,20 +572,20 @@ function ImportModal({ services, onClose }: { services: Service[]; onClose: () =
 
   return (
     <Modal title="Importar clientes antigos" onClose={running ? () => {} : onClose}>
-      <p className="text-sm text-zinc-400">Planilha em CSV com cabeçalho: <code className="text-zinc-200 break-all">{COLS.join(';')}</code>. Só telefone é obrigatório. Serviço usa o código do catálogo ({services.map(s => s.code).join(', ')}). Datas em dd/mm/aaaa.</p>
+      <p className="text-sm text-z-secundario">Planilha em CSV com cabeçalho: <code className="text-z-tinta-200 break-all">{COLS.join(';')}</code>. Só telefone é obrigatório. Serviço usa o código do catálogo ({services.map(s => s.code).join(', ')}). Datas em dd/mm/aaaa.</p>
       <input type="file" accept=".csv,text/csv" onChange={e => onFile(e.target.files?.[0])} className="text-sm" aria-label="Arquivo CSV" />
       {rows.length > 0 && (
         <>
-          <p className="text-sm">{rows.length} linha(s): <b className="text-green-400">{rows.filter(r => !r._problem).length} válidas</b>, <b className="text-red-400">{rows.filter(r => r._problem).length} com problema</b> (não serão importadas).</p>
-          <div data-ui="table" aria-label="Tabela com rolagem horizontal" className="overflow-x-auto max-h-72 border border-zinc-800 rounded-lg">
-            <table className="text-xs w-full"><thead className="bg-zinc-900 sticky top-0"><tr><th className="p-2 text-left">Linha</th><th className="p-2 text-left">Telefone</th><th className="p-2 text-left">Nome</th><th className="p-2 text-left">Serviço</th><th className="p-2 text-left">Saldo</th><th className="p-2 text-left">Situação</th></tr></thead>
+          <p className="text-sm">{rows.length} linha(s): <b className="text-sinal-green-400">{rows.filter(r => !r._problem).length} válidas</b>, <b className="text-sinal-red-400">{rows.filter(r => r._problem).length} com problema</b> (não serão importadas).</p>
+          <div data-ui="table" aria-label="Tabela com rolagem horizontal" className="overflow-x-auto max-h-72 border border-z-divisoria rounded-lg">
+            <table className="text-xs w-full"><thead className="bg-z-cartao sticky top-0"><tr><th className="p-2 text-left">Linha</th><th className="p-2 text-left">Telefone</th><th className="p-2 text-left">Nome</th><th className="p-2 text-left">Serviço</th><th className="p-2 text-left">Saldo</th><th className="p-2 text-left">Situação</th></tr></thead>
               <tbody>{rows.map(r => (
-                <tr key={r._line} className="border-t border-zinc-800">
+                <tr key={r._line} className="border-t border-z-divisoria">
                   <td className="p-2">{r._line}</td><td className="p-2">{r.telefone}</td><td className="p-2">{r.nome}</td><td className="p-2">{r.servico}</td><td className="p-2">{r.saldo}</td>
-                  <td className={`p-2 ${r._problem ? 'text-red-400' : r._result?.startsWith('importado') ? 'text-green-400' : r._result ? 'text-amber-300' : ''}`}>{r._problem || r._result || 'pronta'}</td>
+                  <td className={`p-2 ${r._problem ? 'text-sinal-red-400' : r._result?.startsWith('importado') ? 'text-sinal-green-400' : r._result ? 'text-sinal-amber-300' : ''}`}>{r._problem || r._result || 'pronta'}</td>
                 </tr>))}</tbody></table>
           </div>
-          <button disabled={running || !valid.length} onClick={run} className={`${btn} w-full bg-[#D4AF37] text-black`}>{running ? 'Importando…' : `Importar ${valid.length} linha(s)`}</button>
+          <button disabled={running || !valid.length} onClick={run} className={`${btn} w-full bg-acento text-base-sobre-destaque`}>{running ? 'Importando…' : `Importar ${valid.length} linha(s)`}</button>
         </>
       )}
     </Modal>

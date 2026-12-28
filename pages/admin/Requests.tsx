@@ -18,8 +18,8 @@ import ConsultaCPFCard from '../../components/ConsultaCPFCard';
 
 // Cores dos perfis para badges coloridas
 const PROFILE_COLORS: Record<string, { bg: string; text: string; label: string }> = {
-    CLT: { bg: 'bg-gray-600', text: 'text-white', label: 'CLT' },
-    AUTONOMO: { bg: 'bg-green-600', text: 'text-white', label: 'Comércio' },
+    CLT: { bg: 'bg-z-trilho-forte-gray', text: 'text-tinta', label: 'CLT' },
+    AUTONOMO: { bg: 'bg-sinal-green-600', text: 'text-white', label: 'Comércio' },
     MOTO: { bg: 'bg-blue-600', text: 'text-white', label: 'Fin. Moto' },
     GARANTIA: { bg: 'bg-yellow-500', text: 'text-black', label: 'Garantia' },
     LIMPA_NOME: { bg: 'bg-purple-600', text: 'text-white', label: 'Limpa Nome' },
@@ -29,8 +29,8 @@ const PROFILE_COLORS: Record<string, { bg: string; text: string; label: string }
 // Guias por tipo de serviço
 const PROFILE_TABS = [
     { id: 'ALL', label: 'Todos', bg: 'bg-zinc-200', text: 'text-black', border: 'border-zinc-300', profileTypes: [] as string[] },
-    { id: 'CLT', label: 'CLT', bg: 'bg-gray-600', text: 'text-white', border: 'border-gray-600', profileTypes: ['CLT'] },
-    { id: 'AUTONOMO', label: 'Comércio', bg: 'bg-green-600', text: 'text-white', border: 'border-green-600', profileTypes: ['AUTONOMO'] },
+    { id: 'CLT', label: 'CLT', bg: 'bg-z-trilho-forte-gray', text: 'text-tinta', border: 'border-gray-600', profileTypes: ['CLT'] },
+    { id: 'AUTONOMO', label: 'Comércio', bg: 'bg-sinal-green-600', text: 'text-white', border: 'border-green-600', profileTypes: ['AUTONOMO'] },
     { id: 'MOTO', label: 'Fin. Moto', bg: 'bg-blue-600', text: 'text-white', border: 'border-blue-600', profileTypes: ['MOTO'] },
     { id: 'GARANTIA', label: 'Garantia', bg: 'bg-yellow-500', text: 'text-black', border: 'border-yellow-500', profileTypes: ['GARANTIA', 'GARANTIA_VEICULO'] },
     { id: 'LIMPA_NOME', label: 'Limpa Nome', bg: 'bg-purple-600', text: 'text-white', border: 'border-purple-600', profileTypes: ['LIMPA_NOME'] },
@@ -39,16 +39,16 @@ const PROFILE_TABS = [
 // Abas de status crítico
 const STATUS_TABS = [
     { id: 'ALL', label: 'Todos', statuses: [] as string[], badge: 'bg-zinc-700' },
-    { id: 'PENDING_ANALYSIS', label: 'Em Análise', statuses: ['PENDING', 'WAITING_DOCS'], badge: 'bg-yellow-600' },
-    { id: 'AWAITING_ACCEPTANCE', label: 'Aguardando Aceite', statuses: ['PENDING_ACCEPTANCE'], badge: 'bg-orange-600' },
-    { id: 'ACCEPTED', label: 'Aceitas', statuses: ['APPROVED'], badge: 'bg-green-600' },
+    { id: 'PENDING_ANALYSIS', label: 'Em Análise', statuses: ['PENDING', 'WAITING_DOCS'], badge: 'bg-sinal-yellow-600' },
+    { id: 'AWAITING_ACCEPTANCE', label: 'Aguardando Aceite', statuses: ['PENDING_ACCEPTANCE'], badge: 'bg-sinal-orange-600' },
+    { id: 'ACCEPTED', label: 'Aceitas', statuses: ['APPROVED'], badge: 'bg-sinal-green-600' },
     { id: 'ACTIVE', label: 'Ativas', statuses: ['ACTIVE'], badge: 'bg-blue-600' },
     { id: 'PAUSED', label: 'Pausadas', statuses: ['PAUSED'], badge: 'bg-gray-600' },
-    { id: 'REJECTED', label: 'Rejeitadas', statuses: ['REJECTED'], badge: 'bg-red-600' }
+    { id: 'REJECTED', label: 'Rejeitadas', statuses: ['REJECTED'], badge: 'bg-sinal-red-600' }
 ];
 
 const getProfileBadge = (profileType: string | undefined) => {
-    const config = PROFILE_COLORS[profileType || ''] || { bg: 'bg-zinc-700', text: 'text-white', label: profileType || 'N/A' };
+    const config = PROFILE_COLORS[profileType || ''] || { bg: 'bg-z-trilho', text: 'text-tinta', label: profileType || 'N/A' };
     return (
         <span className={`px-2 py-0.5 rounded text-xs font-bold ${config.bg} ${config.text}`}>
             {config.label}
@@ -663,27 +663,27 @@ export const Requests: React.FC = () => {
     };
 
     return (
-        <div data-ui="requests" className="p-4 md:p-8 bg-black min-h-screen text-white">
+        <div data-ui="requests" className="p-4 md:p-8 bg-base-fundo min-h-screen text-tinta">
             <div data-ui="page-heading" className="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4">
-                <h1 className="text-3xl font-bold text-[#D4AF37]">Histórico</h1>
+                <h1 className="text-3xl font-bold text-acento-ouro">Histórico</h1>
                 <div data-tb-tour="admin.solicitacoes.lote" data-ui="request-tools" className="flex gap-3 items-center w-full md:w-auto">
                     <button aria-label="Notificações das solicitações"
                         onClick={() => setShowNotifications(!showNotifications)}
-                        className="relative p-2 bg-zinc-900 rounded-lg hover:bg-zinc-800 border border-zinc-800"
+                        className="relative p-2 bg-z-cartao rounded-lg hover:bg-z-apoio border border-z-divisoria"
                     >
-                        <Bell size={20} className="text-white" />
+                        <Bell size={20} className="text-tinta" />
                         {adminNotifications.filter(n => !n.isRead).length > 0 && (
-                            <span className="absolute -top-1 -right-1 bg-red-600 text-white text-xs rounded-full w-5 h-5 flex items-center justify-center font-bold">
+                            <span className="absolute -top-1 -right-1 bg-sinal-red-600 text-white text-xs rounded-full w-5 h-5 flex items-center justify-center font-bold">
                                 {adminNotifications.filter(n => !n.isRead).length}
                             </span>
                         )}
                     </button>
-                    <Button onClick={handleExportCSV} variant="secondary" className="flex-1 md:flex-none bg-zinc-900 border border-zinc-800 hover:border-[#D4AF37]">
+                    <Button onClick={handleExportCSV} variant="secondary" className="flex-1 md:flex-none bg-z-cartao border border-z-divisoria hover:border-acento-ouro">
                         <Download size={18} className="mr-2" /> Exportar CSV
                     </Button>
                     <Button
                         onClick={handleOpenBroadcast}
-                        className="flex-1 md:flex-none bg-gradient-to-r from-[#D4AF37] to-yellow-600 text-black font-bold hover:brightness-110"
+                        className="flex-1 md:flex-none bg-gradient-to-r from-acento to-acento-yellow-600 text-base-sobre-destaque font-bold hover:brightness-110"
                     >
                         <Megaphone size={18} className="mr-2" />
                         {selectedIds.length > 0 ? `Disparar (${selectedIds.length})` : 'Disparo em Massa'}
@@ -696,46 +696,46 @@ export const Requests: React.FC = () => {
                 <>
                     {/* Overlay para fechar ao clicar fora */}
                     <div className="fixed inset-0 z-40" onClick={() => setShowNotifications(false)} />
-                    <div className="fixed top-20 right-4 w-96 bg-zinc-900 border border-zinc-800 rounded-xl shadow-2xl z-50 flex flex-col" style={{ maxHeight: '480px' }}>
-                        <div className="flex items-center justify-between px-4 py-3 border-b border-zinc-800 shrink-0">
-                            <h3 className="font-bold text-white">Notificações</h3>
+                    <div className="fixed top-20 right-4 w-96 bg-z-cartao border border-z-divisoria rounded-xl shadow-2xl z-50 flex flex-col" style={{ maxHeight: '480px' }}>
+                        <div className="flex items-center justify-between px-4 py-3 border-b border-z-divisoria shrink-0">
+                            <h3 className="font-bold text-tinta">Notificações</h3>
                             {adminNotifications.filter(n => !n.isRead).length > 0 && (
-                                <span className="text-xs text-zinc-400">
+                                <span className="text-xs text-z-secundario">
                                     {adminNotifications.filter(n => !n.isRead).length} não lidas
                                 </span>
                             )}
                         </div>
                         <div className="overflow-y-auto flex-1">
                             {adminNotifications.length === 0 ? (
-                                <p className="p-6 text-zinc-500 text-center text-sm">Nenhuma notificação</p>
+                                <p className="p-6 text-z-apagado text-center text-sm">Nenhuma notificação</p>
                             ) : (
                                 adminNotifications.map(notif => {
                                     const hasLink = !!(notif.requestId || notif.request_id);
                                     return (
                                         <div
                                             key={notif.id}
-                                            className={`px-4 py-3 border-b border-zinc-800/60 transition-colors ${
-                                                hasLink ? 'cursor-pointer hover:bg-zinc-800' : 'cursor-default'
-                                            } ${!notif.isRead ? 'bg-zinc-800/40' : ''}`}
+                                            className={`px-4 py-3 border-b border-z-divisoria/60 transition-colors ${
+                                                hasLink ? 'cursor-pointer hover:bg-z-apoio' : 'cursor-default'
+                                            } ${!notif.isRead ? 'bg-z-apoio/40' : ''}`}
                                             onClick={() => handleNotificationClick(notif)}
                                         >
                                             <div className="flex items-start gap-2">
                                                 <div className="flex-1 min-w-0">
-                                                    <p className={`font-semibold text-sm truncate ${!notif.isRead ? 'text-white' : 'text-zinc-300'}`}>
+                                                    <p className={`font-semibold text-sm truncate ${!notif.isRead ? 'text-tinta' : 'text-z-tinta-300'}`}>
                                                         {notif.title}
                                                     </p>
-                                                    <p className="text-zinc-400 text-xs mt-0.5 line-clamp-2">{notif.message}</p>
+                                                    <p className="text-z-secundario text-xs mt-0.5 line-clamp-2">{notif.message}</p>
                                                     <div className="flex items-center gap-2 mt-1.5">
-                                                        <p className="text-zinc-600 text-[10px]">
+                                                        <p className="text-z-sutil text-[10px]">
                                                             {new Date(notif.createdAt || notif.created_at).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}
                                                         </p>
                                                         {hasLink && (
-                                                            <span className="text-[10px] text-[#D4AF37] font-bold">VER SOLICITAÇÃO →</span>
+                                                            <span className="text-[10px] text-acento-ouro font-bold">VER SOLICITAÇÃO →</span>
                                                         )}
                                                     </div>
                                                 </div>
                                                 {!notif.isRead && (
-                                                    <div className="w-2 h-2 rounded-full bg-[#D4AF37] shrink-0 mt-1" />
+                                                    <div className="w-2 h-2 rounded-full bg-acento shrink-0 mt-1" />
                                                 )}
                                             </div>
                                         </div>
@@ -748,7 +748,7 @@ export const Requests: React.FC = () => {
             )}
 
             {/* Abas de Status Crítico */}
-            <div data-tb-tour="admin.solicitacoes.etapas" data-ui="tabs" className="flex gap-2 overflow-x-auto pb-2 mb-4 border-b border-zinc-800 scrollbar-hide">
+            <div data-tb-tour="admin.solicitacoes.etapas" data-ui="tabs" className="flex gap-2 overflow-x-auto pb-2 mb-4 border-b border-z-divisoria scrollbar-hide">
                 {STATUS_TABS.map(tab => {
                     const count = requests.filter(r => {
                         if (tab.statuses.length === 0) return true;
@@ -762,7 +762,7 @@ export const Requests: React.FC = () => {
                             className={`px-4 py-2 rounded-lg font-bold text-sm whitespace-nowrap transition-all ${
                                 filterStatusTab === tab.id
                                     ? `${tab.badge} text-white`
-                                    : 'bg-zinc-900 text-zinc-400 hover:bg-zinc-800'
+                                    : 'bg-z-cartao text-z-secundario hover:bg-z-apoio'
                             }`}
                         >
                             {tab.label} {count > 0 && `(${count})`}
@@ -782,11 +782,11 @@ export const Requests: React.FC = () => {
                             onClick={() => setFilterProfile(tab.id)}
                             className={`px-3 md:px-4 py-2 md:py-2.5 rounded-xl text-xs md:text-sm font-bold transition-all duration-200 flex items-center gap-2 border-2 whitespace-nowrap shrink-0 ${isActive
                                 ? `${tab.bg} ${tab.text} ${tab.border} shadow-lg scale-[1.02]`
-                                : 'bg-zinc-900 text-zinc-400 border-zinc-800 hover:border-zinc-600 hover:text-white'
+                                : 'bg-z-cartao text-z-secundario border-z-divisoria hover:border-z-borda-forte hover:text-tinta'
                                 }`}
                         >
                             {tab.label}
-                            <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold ${isActive ? 'bg-black/20' : 'bg-zinc-800 text-zinc-500'
+                            <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold ${isActive ? 'bg-black/20' : 'bg-z-apoio text-z-apagado'
                                 }`}>
                                 {count}
                             </span>
@@ -797,26 +797,26 @@ export const Requests: React.FC = () => {
                     Este botão só navega; não mistura com as solicitações de empréstimo. */}
                 <button
                     onClick={() => navigate('/admin/phone-financing')}
-                    className="px-3 md:px-4 py-2 md:py-2.5 rounded-xl text-xs md:text-sm font-bold transition-all duration-200 flex items-center gap-2 border-2 whitespace-nowrap shrink-0 bg-zinc-900 text-sky-400 border-zinc-800 hover:border-sky-600"
+                    className="px-3 md:px-4 py-2 md:py-2.5 rounded-xl text-xs md:text-sm font-bold transition-all duration-200 flex items-center gap-2 border-2 whitespace-nowrap shrink-0 bg-z-cartao text-sinal-sky-400 border-z-divisoria hover:border-sky-600"
                 >
                     Celulares
                     {phoneApplicationsCount !== null && (
-                        <span className="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-zinc-800 text-zinc-500">{phoneApplicationsCount}</span>
+                        <span className="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-z-apoio text-z-apagado">{phoneApplicationsCount}</span>
                     )}
                 </button>
             </div>
 
             {/* Filtros por Status */}
             <div className="mb-6">
-                <p className="text-xs text-zinc-500 uppercase tracking-wider mb-2 font-medium">Status:</p>
+                <p className="text-xs text-z-apagado uppercase tracking-wider mb-2 font-medium">Status:</p>
                 <div data-ui="filters" className="flex overflow-x-auto gap-2 pb-2 -mx-4 px-4 md:mx-0 md:px-0 md:flex-wrap scrollbar-hide">
                     {['ALL', LoanStatus.RETURNING_PENDING, LoanStatus.PENDING, LoanStatus.WAITING_DOCS, LoanStatus.APPROVED, 'ACTIVE', LoanStatus.PAUSED, LoanStatus.REJECTED].map((status) => (
                         <button
                             key={status}
                             onClick={() => { setFilterStatus(status); setFilterStatusTab('ALL'); }}
                             className={`px-3 md:px-4 py-2 rounded-full text-xs font-bold transition-colors border whitespace-nowrap shrink-0 ${filterStatus === status
-                                ? 'bg-[#D4AF37] text-black border-[#D4AF37]'
-                                : 'bg-zinc-900 text-zinc-400 border-zinc-800 hover:text-white'
+                                ? 'bg-acento text-base-sobre-destaque border-acento'
+                                : 'bg-z-cartao text-z-secundario border-z-divisoria hover:text-tinta'
                                 }`}
                         >
                             {status === 'ALL' ? 'Todos' :
@@ -830,15 +830,15 @@ export const Requests: React.FC = () => {
             </div>
 
             {/* Desktop: Tabela */}
-            <div data-tb-tour="admin.solicitacoes.lista" className="hidden md:block bg-zinc-900 border border-zinc-800 rounded-2xl overflow-hidden shadow-xl">
+            <div data-tb-tour="admin.solicitacoes.lista" className="hidden md:block bg-z-cartao border border-z-divisoria rounded-2xl overflow-hidden shadow-xl">
                 <div data-ui="table" aria-label="Tabela com rolagem horizontal" className="overflow-x-auto">
                     <table className="w-full text-left">
-                        <thead className="bg-zinc-950 text-zinc-400">
+                        <thead className="bg-z-poco-suave text-z-secundario">
                             <tr>
                                 <th className="p-4 w-10">
-                                    <button onClick={handleSelectAll} aria-label="Selecionar todas as solicitações" className="alvo-toque text-zinc-400 hover:text-white">
+                                    <button onClick={handleSelectAll} aria-label="Selecionar todas as solicitações" className="alvo-toque text-z-secundario hover:text-tinta">
                                         {selectedIds.length === filteredRequests.length && filteredRequests.length > 0
-                                            ? <CheckSquare size={18} className="text-[#D4AF37]" />
+                                            ? <CheckSquare size={18} className="text-acento-marca" />
                                             : <Square size={18} />
                                         }
                                     </button>
@@ -851,12 +851,12 @@ export const Requests: React.FC = () => {
                                 <th className="p-4 font-medium">Ações</th>
                             </tr>
                         </thead>
-                        <tbody className="divide-y divide-zinc-800">
+                        <tbody className="divide-y divide-z-divisoria">
                             {filteredRequests.length === 0 ? (
-                                <tr><td colSpan={7} className="p-8 text-center text-zinc-500">Nenhuma solicitação encontrada com este filtro.</td></tr>
+                                <tr><td colSpan={7} className="p-8 text-center text-z-apagado">Nenhuma solicitação encontrada com este filtro.</td></tr>
                             ) : (
                                 filteredRequests.map((req) => (
-                                    <tr key={req.id} className={`hover:bg-zinc-800/50 transition-colors ${selectedIds.includes(req.id) ? 'bg-[#D4AF37]/5 border-l-4 border-l-[#D4AF37]' :
+                                    <tr key={req.id} className={`hover:bg-z-apoio/50 transition-colors ${selectedIds.includes(req.id) ? 'bg-acento-ouro/5 border-l-4 border-l-acento-ouro' :
                                         (req.profileType === 'GARANTIA' || req.profileType === 'GARANTIA_VEICULO') ? 'border-l-4 border-l-yellow-500' :
                                         req.profileType === 'MOTO' ? 'border-l-4 border-l-blue-500' :
                                             req.profileType === 'LIMPA_NOME' ? 'border-l-4 border-l-purple-500' :
@@ -864,42 +864,42 @@ export const Requests: React.FC = () => {
                                                     req.profileType === 'CLT' ? 'border-l-4 border-l-gray-500' : ''
                                         }`}>
                                         <td className="p-4">
-                                            <button onClick={() => handleToggleSelect(req.id)} aria-label={`Selecionar ${req.clientName}`} aria-pressed={selectedIds.includes(req.id)} className="alvo-toque text-zinc-400 hover:text-[#D4AF37]">
+                                            <button onClick={() => handleToggleSelect(req.id)} aria-label={`Selecionar ${req.clientName}`} aria-pressed={selectedIds.includes(req.id)} className="alvo-toque text-z-secundario hover:text-acento-ouro">
                                                 {selectedIds.includes(req.id)
-                                                    ? <CheckSquare size={18} className="text-[#D4AF37]" />
+                                                    ? <CheckSquare size={18} className="text-acento-marca" />
                                                     : <Square size={18} />
                                                 }
                                             </button>
                                         </td>
                                         <td className="p-4">
-                                            <div className="font-medium text-white">{req.clientName}</div>
-                                            <div className="text-xs text-zinc-500">{req.cpf}</div>
+                                            <div className="font-medium text-tinta">{req.clientName}</div>
+                                            <div className="text-xs text-z-apagado">{req.cpf}</div>
                                         </td>
                                         <td className="p-4">
                                             {getProfileBadge(req.profileType)}
                                             {(req.profileType === 'GARANTIA' || req.profileType === 'GARANTIA_VEICULO') && (
                                                 <div className="mt-1">
-                                                    <AlertTriangle size={12} className="inline text-yellow-400" />
-                                                    <span className="text-xs text-yellow-400 ml-1">Conferir docs</span>
+                                                    <AlertTriangle size={12} className="inline text-sinal-yellow-400" />
+                                                    <span className="text-xs text-sinal-yellow-400 ml-1">Conferir docs</span>
                                                 </div>
                                             )}
                                         </td>
-                                        <td className="p-4 font-bold text-[#D4AF37]">
+                                        <td className="p-4 font-bold text-acento-ouro">
                                             {req.profileType === 'LIMPA_NOME'
-                                                ? <span className="text-purple-400">Serviço</span>
+                                                ? <span className="text-sinal-purple-400">Serviço</span>
                                                 : req.profileType === 'MOTO'
-                                                    ? <span className="text-blue-400">Financiamento</span>
+                                                    ? <span className="text-sinal-blue-400">Financiamento</span>
                                                     : `R$ ${req.amount?.toLocaleString() || '0'}`
                                             }
                                         </td>
 
                                         <td className="p-4">
-                                            <span className={`px-2 py-1 rounded-full text-xs font-bold ${req.status === LoanStatus.APPROVED ? 'bg-green-900/30 text-green-400' :
-                                                req.status === LoanStatus.REJECTED ? 'bg-red-900/30 text-red-400' :
-                                                    req.status === LoanStatus.WAITING_DOCS ? 'bg-blue-900/30 text-blue-400' :
-                                                        req.status === LoanStatus.PENDING_ACCEPTANCE ? 'bg-orange-900/30 text-orange-400 border border-orange-700' :
-                                                            req.status === 'RETURNING_PENDING' ? 'bg-emerald-900/30 text-emerald-400 border border-emerald-700' :
-                                                                'bg-yellow-900/30 text-yellow-400'
+                                            <span className={`px-2 py-1 rounded-full text-xs font-bold ${req.status === LoanStatus.APPROVED ? 'bg-sinal-green-900/30 text-sinal-green-400' :
+                                                req.status === LoanStatus.REJECTED ? 'bg-sinal-red-900/30 text-sinal-red-400' :
+                                                    req.status === LoanStatus.WAITING_DOCS ? 'bg-sinal-blue-900/30 text-sinal-blue-400' :
+                                                        req.status === LoanStatus.PENDING_ACCEPTANCE ? 'bg-sinal-orange-900/30 text-sinal-orange-400 border border-sinal-orange-700' :
+                                                            req.status === 'RETURNING_PENDING' ? 'bg-sinal-emerald-900/30 text-sinal-emerald-400 border border-sinal-emerald-700' :
+                                                                'bg-sinal-yellow-900/30 text-sinal-yellow-400'
                                                 }`}>
                                                 {req.status === LoanStatus.WAITING_DOCS ? (req.supplementalInfo?.reviewStatus === 'REJECTED' ? 'AGUARDANDO REENVIO' : 'AGUARDANDO DOC') :
                                                     req.status === 'PENDING' && req.supplementalInfo?.reviewStatus === 'PENDING' ? 'ANALISAR DOCS' :
@@ -907,7 +907,7 @@ export const Requests: React.FC = () => {
                                                         req.status === 'RETURNING_PENDING' ? '🔄 CLIENTE ANTIGO' : req.status}
                                             </span>
                                         </td>
-                                        <td className="p-4 text-zinc-500 text-sm">
+                                        <td className="p-4 text-z-apagado text-sm">
                                             {new Date(req.date).toLocaleDateString()}
                                         </td>
                                         <td className="p-4">
@@ -920,7 +920,7 @@ export const Requests: React.FC = () => {
                                                 }}>
                                                     <Eye size={16} className="mr-2" /> Detalhes
                                                 </Button>
-                                                <Button variant="secondary" size="sm" className="py-1 px-3 text-blue-400 border-blue-700 hover:bg-blue-900/30" onClick={() => {
+                                                <Button variant="secondary" size="sm" className="py-1 px-3 text-sinal-blue-400 border-sinal-blue-700 hover:bg-sinal-blue-900/30" onClick={() => {
                                                     setSendAccessTarget(req);
                                                     setIsSendAccessOpen(true);
                                                 }}>
@@ -939,32 +939,32 @@ export const Requests: React.FC = () => {
             {/* Mobile: Cards */}
             <div data-tb-tour="admin.solicitacoes.lista" className="md:hidden space-y-3">
                 {filteredRequests.length === 0 ? (
-                    <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-8 text-center text-zinc-500">
+                    <div className="bg-z-cartao border border-z-divisoria rounded-xl p-8 text-center text-z-apagado">
                         Nenhuma solicitação encontrada com este filtro.
                     </div>
                 ) : (
                     filteredRequests.map((req) => (
                         <div
                             key={req.id}
-                            className={`bg-zinc-900 border-2 rounded-xl p-4 space-y-3 ${(req.profileType === 'GARANTIA' || req.profileType === 'GARANTIA_VEICULO') ? 'border-yellow-500' :
+                            className={`bg-z-cartao border-2 rounded-xl p-4 space-y-3 ${(req.profileType === 'GARANTIA' || req.profileType === 'GARANTIA_VEICULO') ? 'border-yellow-500' :
                                 req.profileType === 'MOTO' ? 'border-blue-500' :
                                     req.profileType === 'LIMPA_NOME' ? 'border-purple-500' :
                                         req.profileType === 'AUTONOMO' ? 'border-green-500' :
-                                            req.profileType === 'CLT' ? 'border-gray-500' : 'border-zinc-800'
+                                            req.profileType === 'CLT' ? 'border-gray-500' : 'border-z-divisoria'
                                 }`}
                         >
                             {/* Header: Nome + Badge */}
                             <div className="flex items-start justify-between gap-2">
                                 <div className="flex items-start gap-2 flex-1 min-w-0">
-                                    <button onClick={() => handleToggleSelect(req.id)} aria-label={`Selecionar ${req.clientName}`} aria-pressed={selectedIds.includes(req.id)} className="alvo-toque mt-1 text-zinc-400 hover:text-[#D4AF37] flex-shrink-0">
+                                    <button onClick={() => handleToggleSelect(req.id)} aria-label={`Selecionar ${req.clientName}`} aria-pressed={selectedIds.includes(req.id)} className="alvo-toque mt-1 text-z-secundario hover:text-acento-ouro flex-shrink-0">
                                         {selectedIds.includes(req.id)
-                                            ? <CheckSquare size={18} className="text-[#D4AF37]" />
+                                            ? <CheckSquare size={18} className="text-acento-marca" />
                                             : <Square size={18} />
                                         }
                                     </button>
                                     <div className="flex-1 min-w-0">
-                                        <h3 className="font-bold text-white text-base truncate">{req.clientName}</h3>
-                                        <p className="text-xs text-zinc-500">{req.cpf}</p>
+                                        <h3 className="font-bold text-tinta text-base truncate">{req.clientName}</h3>
+                                        <p className="text-xs text-z-apagado">{req.cpf}</p>
                                     </div>
                                 </div>
                                 {getProfileBadge(req.profileType)}
@@ -973,22 +973,22 @@ export const Requests: React.FC = () => {
                             {/* Valor + Status */}
                             <div className="flex items-center justify-between gap-3">
                                 <div>
-                                    <p className="text-xs text-zinc-500 mb-0.5">Valor</p>
-                                    <p className="font-bold text-[#D4AF37] text-lg">
+                                    <p className="text-xs text-z-apagado mb-0.5">Valor</p>
+                                    <p className="font-bold text-acento-ouro text-lg">
                                         {req.profileType === 'LIMPA_NOME'
-                                            ? <span className="text-purple-400">Serviço</span>
+                                            ? <span className="text-sinal-purple-400">Serviço</span>
                                             : req.profileType === 'MOTO'
-                                                ? <span className="text-blue-400">Financiamento</span>
+                                                ? <span className="text-sinal-blue-400">Financiamento</span>
                                                 : `R$ ${req.amount?.toLocaleString() || '0'}`
                                         }
                                     </p>
                                 </div>
-                                <span className={`px-2.5 py-1 rounded-full text-xs font-bold whitespace-nowrap ${req.status === LoanStatus.APPROVED ? 'bg-green-900/30 text-green-400' :
-                                    req.status === LoanStatus.REJECTED ? 'bg-red-900/30 text-red-400' :
-                                        req.status === LoanStatus.WAITING_DOCS ? 'bg-blue-900/30 text-blue-400' :
-                                            req.status === LoanStatus.PENDING_ACCEPTANCE ? 'bg-orange-900/30 text-orange-400 border border-orange-700' :
-                                                req.status === 'RETURNING_PENDING' ? 'bg-emerald-900/30 text-emerald-400 border border-emerald-700' :
-                                                    'bg-yellow-900/30 text-yellow-400'
+                                <span className={`px-2.5 py-1 rounded-full text-xs font-bold whitespace-nowrap ${req.status === LoanStatus.APPROVED ? 'bg-sinal-green-900/30 text-sinal-green-400' :
+                                    req.status === LoanStatus.REJECTED ? 'bg-sinal-red-900/30 text-sinal-red-400' :
+                                        req.status === LoanStatus.WAITING_DOCS ? 'bg-sinal-blue-900/30 text-sinal-blue-400' :
+                                            req.status === LoanStatus.PENDING_ACCEPTANCE ? 'bg-sinal-orange-900/30 text-sinal-orange-400 border border-sinal-orange-700' :
+                                                req.status === 'RETURNING_PENDING' ? 'bg-sinal-emerald-900/30 text-sinal-emerald-400 border border-sinal-emerald-700' :
+                                                    'bg-sinal-yellow-900/30 text-sinal-yellow-400'
                                     }`}>
                                     {req.status === LoanStatus.WAITING_DOCS ? (req.supplementalInfo?.reviewStatus === 'REJECTED' ? 'AGUARDANDO REENVIO' : 'AGUARDANDO DOC') :
                                                     req.status === 'PENDING' && req.supplementalInfo?.reviewStatus === 'PENDING' ? 'ANALISAR DOCS' :
@@ -998,8 +998,8 @@ export const Requests: React.FC = () => {
                             </div>
 
                             {/* Data + Botão */}
-                            <div className="flex items-center justify-between gap-3 pt-2 border-t border-zinc-800">
-                                <p className="text-xs text-zinc-500">
+                            <div className="flex items-center justify-between gap-3 pt-2 border-t border-z-divisoria">
+                                <p className="text-xs text-z-apagado">
                                     {new Date(req.date).toLocaleDateString('pt-BR', { day: '2-digit', month: 'short', year: 'numeric' })}
                                 </p>
                                 <Button
@@ -1019,9 +1019,9 @@ export const Requests: React.FC = () => {
 
                             {/* Alerta Garantia */}
                             {(req.profileType === 'GARANTIA' || req.profileType === 'GARANTIA_VEICULO') && (
-                                <div className="flex items-center gap-2 bg-yellow-900/20 border border-yellow-600/40 rounded-lg p-2">
-                                    <AlertTriangle size={14} className="text-yellow-400 shrink-0" />
-                                    <span className="text-xs text-yellow-400 font-medium">Conferir documentos</span>
+                                <div className="flex items-center gap-2 bg-sinal-yellow-900/20 border border-yellow-600/40 rounded-lg p-2">
+                                    <AlertTriangle size={14} className="text-sinal-yellow-400 shrink-0" />
+                                    <span className="text-xs text-sinal-yellow-400 font-medium">Conferir documentos</span>
                                 </div>
                             )}
                         </div>
@@ -1032,28 +1032,28 @@ export const Requests: React.FC = () => {
             {/* Advanced Review Modal */}
             {selectedRequest && (
                 <div className="fixed inset-0 bg-black/90 backdrop-blur-md flex items-center justify-center z-50 p-0 md:p-4 overflow-hidden">
-                    <div className="bg-zinc-900 border-0 md:border border-zinc-800 md:rounded-2xl w-full max-w-6xl h-full md:max-h-[90vh] overflow-hidden flex flex-col shadow-2xl animate-in fade-in zoom-in duration-200">
+                    <div className="bg-z-cartao border-0 md:border border-z-divisoria md:rounded-2xl w-full max-w-6xl h-full md:max-h-[90vh] overflow-hidden flex flex-col shadow-2xl animate-in fade-in zoom-in duration-200">
 
                         {/* Header */}
-                        <div className="flex justify-between items-start md:items-center p-4 md:p-6 border-b border-zinc-800 bg-zinc-950 shrink-0">
+                        <div className="flex justify-between items-start md:items-center p-4 md:p-6 border-b border-z-divisoria bg-z-poco-suave shrink-0">
                             <div>
-                                <h2 className="text-xl md:text-2xl font-bold text-white flex flex-wrap items-center gap-2">
+                                <h2 className="text-xl md:text-2xl font-bold text-tinta flex flex-wrap items-center gap-2">
                                     <span className="truncate">
                                         {selectedRequest.profileType === 'LIMPA_NOME' ? 'Análise de Serviço' :
                                             selectedRequest.profileType === 'MOTO' ? 'Financiamento de Moto' :
                                                 (selectedRequest.profileType === 'GARANTIA' || selectedRequest.profileType === 'GARANTIA_VEICULO') ? 'Análise de Garantia' :
                                                     'Análise de Crédito'}
                                     </span>
-                                    <span className={`text-xs px-2 py-1 rounded-full border whitespace-nowrap ${selectedRequest.status === LoanStatus.APPROVED ? 'bg-green-900/30 text-green-500 border-green-800' :
-                                        selectedRequest.status === LoanStatus.REJECTED ? 'bg-red-900/30 text-red-500 border-red-800' :
-                                            selectedRequest.status === LoanStatus.WAITING_DOCS ? 'bg-blue-900/30 text-blue-500 border-blue-800' :
-                                                selectedRequest.status === 'RETURNING_PENDING' ? 'bg-emerald-900/30 text-emerald-400 border-emerald-800' :
-                                                    'bg-yellow-900/30 text-yellow-500 border-yellow-800'
+                                    <span className={`text-xs px-2 py-1 rounded-full border whitespace-nowrap ${selectedRequest.status === LoanStatus.APPROVED ? 'bg-sinal-green-900/30 text-sinal-green-500 border-sinal-green-800' :
+                                        selectedRequest.status === LoanStatus.REJECTED ? 'bg-sinal-red-900/30 text-sinal-red-500 border-sinal-red-800' :
+                                            selectedRequest.status === LoanStatus.WAITING_DOCS ? 'bg-sinal-blue-900/30 text-sinal-blue-500 border-sinal-blue-800' :
+                                                selectedRequest.status === 'RETURNING_PENDING' ? 'bg-sinal-emerald-900/30 text-sinal-emerald-400 border-sinal-emerald-800' :
+                                                    'bg-sinal-yellow-900/30 text-sinal-yellow-500 border-sinal-yellow-800'
                                         }`}>
                                         {selectedRequest.status === 'RETURNING_PENDING' ? '🔄 ANTIGO' : selectedRequest.status}
                                     </span>
                                 </h2>
-                                <p className="text-zinc-400 text-xs md:text-sm mt-1 flex flex-wrap items-center gap-2">
+                                <p className="text-z-secundario text-xs md:text-sm mt-1 flex flex-wrap items-center gap-2">
                                     <span className="truncate">ID: {selectedRequest.id.slice(0, 8)}...</span>
                                     <span className="hidden md:inline">•</span>
                                     <span className="truncate">{selectedRequest.email}</span>
@@ -1069,7 +1069,7 @@ export const Requests: React.FC = () => {
                                 {isEditing && (
                                     <>
                                         <Button size="sm" variant="danger" onClick={() => setIsEditing(false)}>Cancelar</Button>
-                                        <Button size="sm" className="bg-green-600 hover:bg-green-700" onClick={async () => {
+                                        <Button size="sm" className="bg-sinal-green-600 hover:bg-sinal-green-700" onClick={async () => {
                                             const amtNum = parseFloat(editAmount);
                                             const instNum = parseInt(editInstallments, 10);
 
@@ -1110,7 +1110,7 @@ export const Requests: React.FC = () => {
                                         }} isLoading={processing === 'saving'}>Salvar</Button>
                                     </>
                                 )}
-                                <button onClick={() => setSelectedRequest(null)} className="p-2 hover:bg-zinc-800 rounded-full text-zinc-500 hover:text-white transition-colors">
+                                <button onClick={() => setSelectedRequest(null)} className="p-2 hover:bg-z-apoio rounded-full text-z-apagado hover:text-tinta transition-colors">
                                     <X size={24} />
                                 </button>
                             </div>
@@ -1120,8 +1120,8 @@ export const Requests: React.FC = () => {
                         <div className="flex-1 overflow-y-auto p-4 md:p-6 space-y-6 md:space-y-8">
 
                             {/* SEÇÃO: INVESTIGAÇÃO & ANÁLISE DE RISCO */}
-                            <div className="bg-zinc-950 border-2 border-[#D4AF37] rounded-xl p-4 md:p-6">
-                                <h3 className="text-[#D4AF37] font-bold text-base md:text-lg uppercase tracking-wider mb-4 flex items-center gap-2">
+                            <div className="bg-z-poco-suave border-2 border-acento-ouro rounded-xl p-4 md:p-6">
+                                <h3 className="text-acento-ouro font-bold text-base md:text-lg uppercase tracking-wider mb-4 flex items-center gap-2">
                                     🔍 Investigação & Análise de Risco
                                 </h3>
                                 <ConsultaCPFCard cpf={selectedRequest.cpf} />
@@ -1147,14 +1147,14 @@ export const Requests: React.FC = () => {
                                 ) : (
                                     <>
                                         {isEditing ? (
-                                            <div className="p-4 rounded-xl border bg-zinc-800 border-[#D4AF37]">
-                                                <p className="text-xs text-[#D4AF37] mb-1 uppercase tracking-wide">Valor (R$)</p>
+                                            <div className="p-4 rounded-xl border bg-z-apoio border-acento-ouro">
+                                                <p className="text-xs text-acento-ouro mb-1 uppercase tracking-wide">Valor (R$)</p>
                                                 <input
                                                     type="text"
                                                     inputMode="decimal"
                                                     value={editAmount}
                                                     onChange={e => setEditAmount(e.target.value.replace(/[^0-9.,]/g, ''))}
-                                                    className="w-full bg-black border border-zinc-700 rounded p-2 text-white font-bold text-lg"
+                                                    className="w-full bg-base-campo border border-z-campo-700 rounded p-2 text-tinta font-bold text-lg"
                                                     placeholder="Ex: 2500.00"
                                                 />
                                             </div>
@@ -1164,15 +1164,15 @@ export const Requests: React.FC = () => {
 
                                         {/* Badge Contraproposta */}
                                         {selectedRequest.approvedAmount && (
-                                            <div className="p-4 rounded-xl border bg-green-900/20 border-green-700">
-                                                <p className="text-xs text-green-400 mb-1 uppercase tracking-wide">Valor Aprovado (Contraproposta)</p>
-                                                <p className="font-bold text-green-400 text-lg">R$ {selectedRequest.approvedAmount.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>
+                                            <div className="p-4 rounded-xl border bg-sinal-green-900/20 border-sinal-green-700">
+                                                <p className="text-xs text-sinal-green-400 mb-1 uppercase tracking-wide">Valor Aprovado (Contraproposta)</p>
+                                                <p className="font-bold text-sinal-green-400 text-lg">R$ {selectedRequest.approvedAmount.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>
                                                 {selectedRequest.approvedAt && (
-                                                    <p className="text-xs text-zinc-500 mt-1">Aprovado em {new Date(selectedRequest.approvedAt).toLocaleString('pt-BR')}</p>
+                                                    <p className="text-xs text-z-apagado mt-1">Aprovado em {new Date(selectedRequest.approvedAt).toLocaleString('pt-BR')}</p>
                                                 )}
                                                 {selectedRequest.counterOfferAccepted ? (
                                                     <div className="flex items-center gap-2 mt-2">
-                                                        <span className="bg-green-600 text-white px-2 py-1 rounded text-xs font-bold">
+                                                        <span className="bg-sinal-green-600 text-white px-2 py-1 rounded text-xs font-bold">
                                                             ✅ CONTRATO ACEITO
                                                         </span>
                                                         {selectedRequest.counterOfferAcceptedAt && selectedRequest.approvedAt && (
@@ -1180,11 +1180,11 @@ export const Requests: React.FC = () => {
                                                                 const diff = new Date(selectedRequest.counterOfferAcceptedAt).getTime() - new Date(selectedRequest.approvedAt).getTime();
                                                                 const hours = diff / (1000 * 60 * 60);
                                                                 return hours < 1 ? (
-                                                                    <span className="bg-[#D4AF37] text-black px-2 py-1 rounded text-xs font-bold animate-pulse">
+                                                                    <span className="bg-acento text-base-sobre-destaque px-2 py-1 rounded text-xs font-bold animate-pulse">
                                                                         ⚡ APROVAÇÃO RÁPIDA ({Math.round(hours * 60)}min)
                                                                     </span>
                                                                 ) : (
-                                                                    <span className="text-xs text-zinc-500">
+                                                                    <span className="text-xs text-z-apagado">
                                                                         em {Math.round(hours * 10) / 10}h
                                                                     </span>
                                                                 );
@@ -1192,7 +1192,7 @@ export const Requests: React.FC = () => {
                                                         )}
                                                     </div>
                                                 ) : selectedRequest.status === 'PENDING_ACCEPTANCE' ? (
-                                                    <span className="inline-block bg-orange-600 text-white px-2 py-1 rounded text-xs font-bold mt-2">
+                                                    <span className="inline-block bg-sinal-orange-600 text-white px-2 py-1 rounded text-xs font-bold mt-2">
                                                         ⏳ AGUARDANDO ACEITE DO CLIENTE
                                                     </span>
                                                 ) : null}
@@ -1200,17 +1200,17 @@ export const Requests: React.FC = () => {
                                         )}
 
                                         {isEditing && (
-                                            <div className="p-4 rounded-xl border bg-zinc-800 border-[#D4AF37]">
-                                                <p className="text-xs text-[#D4AF37] mb-1 uppercase tracking-wide">Recorrências (opcional)</p>
+                                            <div className="p-4 rounded-xl border bg-z-apoio border-acento-ouro">
+                                                <p className="text-xs text-acento-ouro mb-1 uppercase tracking-wide">Recorrências (opcional)</p>
                                                 <input
                                                     type="text"
                                                     inputMode="numeric"
                                                     value={editInstallments}
                                                     onChange={e => setEditInstallments(e.target.value.replace(/[^0-9]/g, ''))}
-                                                    className="w-full bg-black border border-zinc-700 rounded p-2 text-white font-bold text-lg"
+                                                    className="w-full bg-base-campo border border-z-campo-700 rounded p-2 text-tinta font-bold text-lg"
                                                     placeholder="Ex: 4"
                                                 />
-                                                <p className="text-xs text-zinc-500 mt-1">Deixe 0 se não quiser propor parcelamento</p>
+                                                <p className="text-xs text-z-apagado mt-1">Deixe 0 se não quiser propor parcelamento</p>
                                             </div>
                                         )}
                                     </>
@@ -1219,16 +1219,16 @@ export const Requests: React.FC = () => {
 
                             {/* 📱 Botão WhatsApp - TODOS os tipos de solicitação */}
                             {selectedRequest.phone && (
-                                <div className="flex items-center gap-3 p-3 bg-zinc-900 border border-green-500/30 rounded-xl">
+                                <div className="flex items-center gap-3 p-3 bg-z-cartao border border-green-500/30 rounded-xl">
                                     <div className="flex-1">
-                                        <p className="text-xs text-zinc-500">WhatsApp do Cliente</p>
-                                        <p className="text-white font-bold text-sm">{selectedRequest.phone}</p>
+                                        <p className="text-xs text-z-apagado">WhatsApp do Cliente</p>
+                                        <p className="text-tinta font-bold text-sm">{selectedRequest.phone}</p>
                                     </div>
                                     <a
                                         href={`https://wa.me/55${(selectedRequest.phone || '').replace(/\D/g, '')}?text=${encodeURIComponent(`Olá ${selectedRequest.clientName}! Sou da Tubarão Empréstimos. ${selectedRequest.profileType === 'LIMPA_NOME' ? 'Recebi sua solicitação de Limpa Nome e gostaria de falar sobre o andamento do serviço.' : 'Gostaria de falar sobre a sua solicitação de empréstimo.'}`)}`}
                                         target="_blank"
                                         rel="noopener noreferrer"
-                                        className="flex items-center gap-2 px-4 py-2.5 bg-green-600 hover:bg-green-500 text-white rounded-lg font-bold text-sm transition-all shrink-0"
+                                        className="flex items-center gap-2 px-4 py-2.5 bg-sinal-green-600 hover:bg-sinal-green-500 text-white rounded-lg font-bold text-sm transition-all shrink-0"
                                     >
                                         <Phone size={16} /> Chamar
                                     </a>
@@ -1237,10 +1237,10 @@ export const Requests: React.FC = () => {
 
                             {/* Instagram do Cliente */}
                             {selectedRequest.instagram && (
-                                <div className="flex items-center gap-3 p-3 bg-zinc-900 border border-pink-500/30 rounded-xl">
+                                <div className="flex items-center gap-3 p-3 bg-z-cartao border border-pink-500/30 rounded-xl">
                                     <div className="flex-1">
-                                        <p className="text-xs text-zinc-500">Instagram</p>
-                                        <a href={`https://instagram.com/${selectedRequest.instagram.replace('@', '')}`} target="_blank" rel="noopener noreferrer" className="text-pink-400 font-bold text-sm hover:underline">{selectedRequest.instagram}</a>
+                                        <p className="text-xs text-z-apagado">Instagram</p>
+                                        <a href={`https://instagram.com/${selectedRequest.instagram.replace('@', '')}`} target="_blank" rel="noopener noreferrer" className="text-sinal-pink-400 font-bold text-sm hover:underline">{selectedRequest.instagram}</a>
                                     </div>
                                 </div>
                             )}
@@ -1256,10 +1256,10 @@ export const Requests: React.FC = () => {
 
                                 if (extraData.motoColor) {
                                     return (
-                                        <div className="flex items-center gap-3 p-3 bg-zinc-900 border border-blue-500/30 rounded-xl">
+                                        <div className="flex items-center gap-3 p-3 bg-z-cartao border border-blue-500/30 rounded-xl">
                                             <div className="flex-1">
-                                                <p className="text-xs text-zinc-500">Cor da Moto Escolhida</p>
-                                                <p className="text-blue-400 font-bold text-sm">{extraData.motoColor}</p>
+                                                <p className="text-xs text-z-apagado">Cor da Moto Escolhida</p>
+                                                <p className="text-sinal-blue-400 font-bold text-sm">{extraData.motoColor}</p>
                                             </div>
                                         </div>
                                     );
@@ -1269,21 +1269,21 @@ export const Requests: React.FC = () => {
 
                             {/* Termos e Declarações Aceitas */}
                             {(selectedRequest.contractTermsAccepted || selectedRequest.declarationAccepted) && (
-                                <div className="bg-green-900/20 border border-green-600/40 p-4 rounded-xl">
-                                    <h3 className="text-green-400 font-bold text-sm uppercase tracking-wider mb-3 flex items-center gap-2">
+                                <div className="bg-sinal-green-900/20 border border-green-600/40 p-4 rounded-xl">
+                                    <h3 className="text-sinal-green-400 font-bold text-sm uppercase tracking-wider mb-3 flex items-center gap-2">
                                         ✅ Termos Aceitos
                                     </h3>
                                     <div className="space-y-2">
                                         {selectedRequest.contractTermsAccepted && (
                                             <div className="flex items-center gap-2 text-sm">
-                                                <Check size={16} className="text-green-400" />
-                                                <span className="text-white">Termos do Contrato Aceitos</span>
+                                                <Check size={16} className="text-sinal-green-400" />
+                                                <span className="text-tinta">Termos do Contrato Aceitos</span>
                                             </div>
                                         )}
                                         {selectedRequest.declarationAccepted && (
                                             <div className="flex items-center gap-2 text-sm">
-                                                <Check size={16} className="text-green-400" />
-                                                <span className="text-white">Declaração de Veracidade Aceita</span>
+                                                <Check size={16} className="text-sinal-green-400" />
+                                                <span className="text-tinta">Declaração de Veracidade Aceita</span>
                                             </div>
                                         )}
                                     </div>
@@ -1292,16 +1292,16 @@ export const Requests: React.FC = () => {
 
                             {/* Contrato PDF Download */}
                             {selectedRequest.contractPdfUrl && (
-                                <div className="flex items-center gap-3 p-3 bg-zinc-900 border border-emerald-500/30 rounded-xl">
+                                <div className="flex items-center gap-3 p-3 bg-z-cartao border border-emerald-500/30 rounded-xl">
                                     <div className="flex-1">
-                                        <p className="text-xs text-zinc-500">Contrato Assinado (PDF)</p>
-                                        <p className="text-white font-bold text-sm">Documento gerado automaticamente</p>
+                                        <p className="text-xs text-z-apagado">Contrato Assinado (PDF)</p>
+                                        <p className="text-tinta font-bold text-sm">Documento gerado automaticamente</p>
                                     </div>
                                     <a
                                         href={selectedRequest.contractPdfUrl}
                                         target="_blank"
                                         rel="noopener noreferrer"
-                                        className="flex items-center gap-2 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg font-bold text-sm transition-all shrink-0"
+                                        className="flex items-center gap-2 px-4 py-2.5 bg-sinal-emerald-600 hover:bg-sinal-emerald-500 text-white rounded-lg font-bold text-sm transition-all shrink-0"
                                     >
                                         <Download size={16} /> Baixar PDF
                                     </a>
@@ -1319,20 +1319,20 @@ export const Requests: React.FC = () => {
 
                                 if (extraAddr && (extraAddr.address || extraAddr.cep)) {
                                     return (
-                                        <div className="bg-zinc-950 border border-zinc-800 p-4 rounded-xl">
-                                            <h3 className="text-[#D4AF37] font-bold text-sm uppercase tracking-wider mb-4 flex items-center gap-2">
+                                        <div className="bg-z-poco-suave border border-z-divisoria p-4 rounded-xl">
+                                            <h3 className="text-acento-ouro font-bold text-sm uppercase tracking-wider mb-4 flex items-center gap-2">
                                                 <MapPin size={16} /> Endereço do Cliente
                                             </h3>
                                             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                                                <div className="bg-black p-3 rounded-lg border border-zinc-800 md:col-span-2">
-                                                    <p className="text-xs text-zinc-500 uppercase">Endereço</p>
-                                                    <p className="font-bold text-white">
+                                                <div className="bg-base-poco p-3 rounded-lg border border-z-divisoria md:col-span-2">
+                                                    <p className="text-xs text-z-apagado uppercase">Endereço</p>
+                                                    <p className="font-bold text-tinta">
                                                         {extraAddr.address || 'N/A'}{extraAddr.number ? `, ${extraAddr.number}` : ''}
                                                     </p>
                                                 </div>
-                                                <div className="bg-black p-3 rounded-lg border border-zinc-800">
-                                                    <p className="text-xs text-zinc-500 uppercase">CEP</p>
-                                                    <p className="font-bold text-white">{extraAddr.cep || 'N/A'}</p>
+                                                <div className="bg-base-poco p-3 rounded-lg border border-z-divisoria">
+                                                    <p className="text-xs text-z-apagado uppercase">CEP</p>
+                                                    <p className="font-bold text-tinta">{extraAddr.cep || 'N/A'}</p>
                                                 </div>
                                             </div>
                                         </div>
@@ -1343,11 +1343,11 @@ export const Requests: React.FC = () => {
 
                             {/* Supplemental Docs Section (If Active or Completed) */}
                             {selectedRequest.supplementalInfo && (
-                                <div className="bg-blue-900/10 border border-blue-800/50 p-4 rounded-xl">
-                                    <h3 className="text-blue-400 font-bold text-sm uppercase tracking-wider mb-2 flex items-center gap-2">
+                                <div className="bg-sinal-blue-900/10 border border-sinal-blue-800/50 p-4 rounded-xl">
+                                    <h3 className="text-sinal-blue-400 font-bold text-sm uppercase tracking-wider mb-2 flex items-center gap-2">
                                         <FileWarning size={16} /> Solicitação de Documento Extra
                                     </h3>
-                                    <p className="text-zinc-300 text-sm mb-4">
+                                    <p className="text-z-tinta-300 text-sm mb-4">
                                         <strong>Admin pediu:</strong> "{selectedRequest.supplementalInfo.description}"
                                     </p>
 
@@ -1365,7 +1365,7 @@ export const Requests: React.FC = () => {
                                         const docUrls = suppUrls.filter(u => !/\.(mp4|mov|avi|webm|mkv)(\?|$)/i.test(u));
                                         return (
                                             <div className="space-y-4">
-                                                <p className="text-xs text-zinc-500">
+                                                <p className="text-xs text-z-apagado">
                                                     {suppUrls.length} arquivo{suppUrls.length > 1 ? 's' : ''} enviado{suppUrls.length > 1 ? 's' : ''} pelo cliente:
                                                 </p>
                                                 {docUrls.length > 0 && (
@@ -1394,7 +1394,7 @@ export const Requests: React.FC = () => {
                                             </div>
                                         );
                                     })() : (
-                                        <div className="text-yellow-500 text-sm italic">
+                                        <div className="text-sinal-yellow-500 text-sm italic">
                                             Aguardando envio do cliente...
                                         </div>
                                     )}
@@ -1408,8 +1408,8 @@ export const Requests: React.FC = () => {
 
                             {/* References Section - hide for LIMPA_NOME */}
                             {selectedRequest.profileType !== 'LIMPA_NOME' && selectedRequest.references && (
-                                <div className="bg-zinc-950 border border-zinc-800 p-4 rounded-xl">
-                                    <h3 className="text-[#D4AF37] font-bold text-sm uppercase tracking-wider mb-4 flex items-center gap-2">
+                                <div className="bg-z-poco-suave border border-z-divisoria p-4 rounded-xl">
+                                    <h3 className="text-acento-ouro font-bold text-sm uppercase tracking-wider mb-4 flex items-center gap-2">
                                         <Users size={16} /> Referências Pessoais
                                     </h3>
                                     {(() => {
@@ -1428,30 +1428,30 @@ export const Requests: React.FC = () => {
 
                                         return (
                                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                                <div className="bg-black p-3 rounded-lg border border-zinc-800">
-                                                    <p className="text-xs text-zinc-500 uppercase mb-1">Referência 1</p>
+                                                <div className="bg-base-poco p-3 rounded-lg border border-z-divisoria">
+                                                    <p className="text-xs text-z-apagado uppercase mb-1">Referência 1</p>
                                                     {extraData.contactTrust1Name && (
-                                                        <p className="font-bold text-white">{extraData.contactTrust1Name}</p>
+                                                        <p className="font-bold text-tinta">{extraData.contactTrust1Name}</p>
                                                     )}
                                                     <div className="flex items-center gap-2 mt-1">
-                                                        <Phone size={14} className="text-zinc-500" />
-                                                        <p className="text-white text-sm">{selectedRequest.references.fatherPhone || 'N/A'}</p>
+                                                        <Phone size={14} className="text-z-apagado" />
+                                                        <p className="text-tinta text-sm">{selectedRequest.references.fatherPhone || 'N/A'}</p>
                                                     </div>
                                                     {extraData.contactTrust1Relationship && (
-                                                        <p className="text-xs text-[#D4AF37] mt-1">{relationshipLabels[extraData.contactTrust1Relationship] || extraData.contactTrust1Relationship}</p>
+                                                        <p className="text-xs text-acento-ouro mt-1">{relationshipLabels[extraData.contactTrust1Relationship] || extraData.contactTrust1Relationship}</p>
                                                     )}
                                                 </div>
-                                                <div className="bg-black p-3 rounded-lg border border-zinc-800">
-                                                    <p className="text-xs text-zinc-500 uppercase mb-1">Referência 2</p>
+                                                <div className="bg-base-poco p-3 rounded-lg border border-z-divisoria">
+                                                    <p className="text-xs text-z-apagado uppercase mb-1">Referência 2</p>
                                                     {extraData.contactTrust2Name && (
-                                                        <p className="font-bold text-white">{extraData.contactTrust2Name}</p>
+                                                        <p className="font-bold text-tinta">{extraData.contactTrust2Name}</p>
                                                     )}
                                                     <div className="flex items-center gap-2 mt-1">
-                                                        <Phone size={14} className="text-zinc-500" />
-                                                        <p className="text-white text-sm">{selectedRequest.references.motherPhone || 'N/A'}</p>
+                                                        <Phone size={14} className="text-z-apagado" />
+                                                        <p className="text-tinta text-sm">{selectedRequest.references.motherPhone || 'N/A'}</p>
                                                     </div>
                                                     {extraData.contactTrust2Relationship && (
-                                                        <p className="text-xs text-[#D4AF37] mt-1">{relationshipLabels[extraData.contactTrust2Relationship] || extraData.contactTrust2Relationship}</p>
+                                                        <p className="text-xs text-acento-ouro mt-1">{relationshipLabels[extraData.contactTrust2Relationship] || extraData.contactTrust2Relationship}</p>
                                                     )}
                                                 </div>
                                             </div>
@@ -1477,77 +1477,77 @@ export const Requests: React.FC = () => {
                                 if (!hasCompanyData) return null;
 
                                 return (
-                                    <div className="bg-zinc-950 border border-zinc-800 p-4 rounded-xl">
-                                        <h3 className="text-[#D4AF37] font-bold text-sm uppercase tracking-wider mb-4">
+                                    <div className="bg-z-poco-suave border border-z-divisoria p-4 rounded-xl">
+                                        <h3 className="text-acento-ouro font-bold text-sm uppercase tracking-wider mb-4">
                                             {selectedRequest.profileType === 'AUTONOMO' ? 'Dados do Negócio' : 'Dados Profissionais'}
                                         </h3>
                                         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                                             {extraData.occupation && (
-                                                <div className="bg-black p-3 rounded-lg border border-zinc-800">
-                                                    <p className="text-xs text-zinc-500 uppercase">Profissão</p>
-                                                    <p className="font-bold text-white">{extraData.occupation}</p>
+                                                <div className="bg-base-poco p-3 rounded-lg border border-z-divisoria">
+                                                    <p className="text-xs text-z-apagado uppercase">Profissão</p>
+                                                    <p className="font-bold text-tinta">{extraData.occupation}</p>
                                                 </div>
                                             )}
                                             {/* AUTONOMO: CNPJ */}
                                             {selectedRequest.profileType === 'AUTONOMO' && extraData.cnpj && (
-                                                <div className="bg-black p-3 rounded-lg border border-zinc-800">
-                                                    <p className="text-xs text-zinc-500 uppercase">CNPJ do Negócio</p>
-                                                    <p className="font-bold text-white">{extraData.cnpj}</p>
+                                                <div className="bg-base-poco p-3 rounded-lg border border-z-divisoria">
+                                                    <p className="text-xs text-z-apagado uppercase">CNPJ do Negócio</p>
+                                                    <p className="font-bold text-tinta">{extraData.cnpj}</p>
                                                 </div>
                                             )}
                                             {/* AUTONOMO: Endereço do Comércio */}
                                             {selectedRequest.profileType === 'AUTONOMO' && extraData.businessAddress && (
-                                                <div className="bg-black p-3 rounded-lg border border-zinc-800 md:col-span-2">
-                                                    <p className="text-xs text-zinc-500 uppercase">Endereço do Comércio</p>
-                                                    <p className="font-bold text-white">{extraData.businessAddress}</p>
+                                                <div className="bg-base-poco p-3 rounded-lg border border-z-divisoria md:col-span-2">
+                                                    <p className="text-xs text-z-apagado uppercase">Endereço do Comércio</p>
+                                                    <p className="font-bold text-tinta">{extraData.businessAddress}</p>
                                                 </div>
                                             )}
                                             {selectedRequest.companyName && (
-                                                <div className="bg-black p-3 rounded-lg border border-zinc-800">
-                                                    <p className="text-xs text-zinc-500 uppercase">Empresa</p>
-                                                    <p className="font-bold text-white">{selectedRequest.companyName}</p>
+                                                <div className="bg-base-poco p-3 rounded-lg border border-z-divisoria">
+                                                    <p className="text-xs text-z-apagado uppercase">Empresa</p>
+                                                    <p className="font-bold text-tinta">{selectedRequest.companyName}</p>
                                                 </div>
                                             )}
                                             {selectedRequest.companyProfession && (
-                                                <div className="bg-black p-3 rounded-lg border border-zinc-800">
-                                                    <p className="text-xs text-zinc-500 uppercase">Cargo</p>
-                                                    <p className="font-bold text-white">{selectedRequest.companyProfession}</p>
+                                                <div className="bg-base-poco p-3 rounded-lg border border-z-divisoria">
+                                                    <p className="text-xs text-z-apagado uppercase">Cargo</p>
+                                                    <p className="font-bold text-tinta">{selectedRequest.companyProfession}</p>
                                                 </div>
                                             )}
                                             {selectedRequest.companyWorkSince && (
-                                                <div className="bg-black p-3 rounded-lg border border-zinc-800">
-                                                    <p className="text-xs text-zinc-500 uppercase">Trabalha desde</p>
-                                                    <p className="font-bold text-white">{selectedRequest.companyWorkSince}</p>
+                                                <div className="bg-base-poco p-3 rounded-lg border border-z-divisoria">
+                                                    <p className="text-xs text-z-apagado uppercase">Trabalha desde</p>
+                                                    <p className="font-bold text-tinta">{selectedRequest.companyWorkSince}</p>
                                                 </div>
                                             )}
                                             {selectedRequest.companyIncome && (
-                                                <div className="bg-black p-3 rounded-lg border border-zinc-800">
-                                                    <p className="text-xs text-zinc-500 uppercase">Renda da Empresa</p>
-                                                    <p className="font-bold text-green-400">R$ {selectedRequest.companyIncome.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>
+                                                <div className="bg-base-poco p-3 rounded-lg border border-z-divisoria">
+                                                    <p className="text-xs text-z-apagado uppercase">Renda da Empresa</p>
+                                                    <p className="font-bold text-sinal-green-400">R$ {selectedRequest.companyIncome.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>
                                                 </div>
                                             )}
                                             {selectedRequest.companyPaymentDay && (
-                                                <div className="bg-black p-3 rounded-lg border border-zinc-800">
-                                                    <p className="text-xs text-zinc-500 uppercase">Dia do Pagamento</p>
-                                                    <p className="font-bold text-white">Dia {selectedRequest.companyPaymentDay}</p>
+                                                <div className="bg-base-poco p-3 rounded-lg border border-z-divisoria">
+                                                    <p className="text-xs text-z-apagado uppercase">Dia do Pagamento</p>
+                                                    <p className="font-bold text-tinta">Dia {selectedRequest.companyPaymentDay}</p>
                                                 </div>
                                             )}
                                             {extraData.whatsappPersonal && (
-                                                <div className="bg-black p-3 rounded-lg border border-zinc-800">
-                                                    <p className="text-xs text-zinc-500 uppercase">WhatsApp Pessoal</p>
-                                                    <p className="font-bold text-white">{extraData.whatsappPersonal}</p>
+                                                <div className="bg-base-poco p-3 rounded-lg border border-z-divisoria">
+                                                    <p className="text-xs text-z-apagado uppercase">WhatsApp Pessoal</p>
+                                                    <p className="font-bold text-tinta">{extraData.whatsappPersonal}</p>
                                                 </div>
                                             )}
                                             {extraData.companyAddress && (
                                                 <>
-                                                    <div className="bg-black p-3 rounded-lg border border-zinc-800 md:col-span-3">
-                                                        <p className="text-xs text-zinc-500 uppercase mb-1">Endereço da Empresa</p>
-                                                        <p className="font-bold text-white">
+                                                    <div className="bg-base-poco p-3 rounded-lg border border-z-divisoria md:col-span-3">
+                                                        <p className="text-xs text-z-apagado uppercase mb-1">Endereço da Empresa</p>
+                                                        <p className="font-bold text-tinta">
                                                             {extraData.companyAddress.street || ''}
                                                             {extraData.companyAddress.number ? `, ${extraData.companyAddress.number}` : ''}
                                                             {extraData.companyAddress.neighborhood ? ` - ${extraData.companyAddress.neighborhood}` : ''}
                                                         </p>
-                                                        <p className="text-sm text-zinc-400">
+                                                        <p className="text-sm text-z-secundario">
                                                             {extraData.companyAddress.city || ''}{extraData.companyAddress.state ? `/${extraData.companyAddress.state}` : ''}
                                                             {extraData.companyAddress.cep ? ` - CEP: ${extraData.companyAddress.cep}` : ''}
                                                         </p>
@@ -1561,45 +1561,45 @@ export const Requests: React.FC = () => {
 
                             {/* Dados Bancários */}
                             {selectedRequest.profileType !== 'LIMPA_NOME' && (selectedRequest.bankName || selectedRequest.pixKey) && (
-                                <div className="bg-zinc-950 border border-zinc-800 p-4 rounded-xl">
-                                    <h3 className="text-[#D4AF37] font-bold text-sm uppercase tracking-wider mb-4 flex items-center gap-2">
+                                <div className="bg-z-poco-suave border border-z-divisoria p-4 rounded-xl">
+                                    <h3 className="text-acento-ouro font-bold text-sm uppercase tracking-wider mb-4 flex items-center gap-2">
                                         🏦 Dados Bancários
                                     </h3>
                                     <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                                         {selectedRequest.bankName && (
-                                            <div className="bg-black p-3 rounded-lg border border-zinc-800">
-                                                <p className="text-xs text-zinc-500 uppercase">Banco</p>
-                                                <p className="font-bold text-white">{selectedRequest.bankName}</p>
+                                            <div className="bg-base-poco p-3 rounded-lg border border-z-divisoria">
+                                                <p className="text-xs text-z-apagado uppercase">Banco</p>
+                                                <p className="font-bold text-tinta">{selectedRequest.bankName}</p>
                                             </div>
                                         )}
                                         {selectedRequest.bankAgency && (
-                                            <div className="bg-black p-3 rounded-lg border border-zinc-800">
-                                                <p className="text-xs text-zinc-500 uppercase">Agência</p>
-                                                <p className="font-bold text-white">{selectedRequest.bankAgency}</p>
+                                            <div className="bg-base-poco p-3 rounded-lg border border-z-divisoria">
+                                                <p className="text-xs text-z-apagado uppercase">Agência</p>
+                                                <p className="font-bold text-tinta">{selectedRequest.bankAgency}</p>
                                             </div>
                                         )}
                                         {selectedRequest.bankAccount && (
-                                            <div className="bg-black p-3 rounded-lg border border-zinc-800">
-                                                <p className="text-xs text-zinc-500 uppercase">Conta</p>
-                                                <p className="font-bold text-white">{selectedRequest.bankAccount}</p>
+                                            <div className="bg-base-poco p-3 rounded-lg border border-z-divisoria">
+                                                <p className="text-xs text-z-apagado uppercase">Conta</p>
+                                                <p className="font-bold text-tinta">{selectedRequest.bankAccount}</p>
                                                 {selectedRequest.bankAccountType && (
-                                                    <p className="text-xs text-zinc-400 mt-1">Tipo: {selectedRequest.bankAccountType}</p>
+                                                    <p className="text-xs text-z-secundario mt-1">Tipo: {selectedRequest.bankAccountType}</p>
                                                 )}
                                             </div>
                                         )}
                                         {selectedRequest.pixKey && (
-                                            <div className="bg-black p-3 rounded-lg border border-zinc-800 md:col-span-2">
-                                                <p className="text-xs text-zinc-500 uppercase">Chave PIX</p>
-                                                <p className="font-bold text-green-400">{selectedRequest.pixKey}</p>
+                                            <div className="bg-base-poco p-3 rounded-lg border border-z-divisoria md:col-span-2">
+                                                <p className="text-xs text-z-apagado uppercase">Chave PIX</p>
+                                                <p className="font-bold text-sinal-green-400">{selectedRequest.pixKey}</p>
                                                 {selectedRequest.pixKeyType && (
-                                                    <p className="text-xs text-zinc-400 mt-1">Tipo: {selectedRequest.pixKeyType}</p>
+                                                    <p className="text-xs text-z-secundario mt-1">Tipo: {selectedRequest.pixKeyType}</p>
                                                 )}
                                             </div>
                                         )}
                                         {selectedRequest.accountHolderName && (
-                                            <div className="bg-black p-3 rounded-lg border border-zinc-800">
-                                                <p className="text-xs text-zinc-500 uppercase">Titular da Conta</p>
-                                                <p className="font-bold text-white">{selectedRequest.accountHolderName}</p>
+                                            <div className="bg-base-poco p-3 rounded-lg border border-z-divisoria">
+                                                <p className="text-xs text-z-apagado uppercase">Titular da Conta</p>
+                                                <p className="font-bold text-tinta">{selectedRequest.accountHolderName}</p>
                                             </div>
                                         )}
                                         {(() => {
@@ -1612,9 +1612,9 @@ export const Requests: React.FC = () => {
 
                                             if (extraData.accountHolderCpf) {
                                                 return (
-                                                    <div className="bg-black p-3 rounded-lg border border-zinc-800">
-                                                        <p className="text-xs text-zinc-500 uppercase">CPF do Titular</p>
-                                                        <p className="font-bold text-white">{extraData.accountHolderCpf}</p>
+                                                    <div className="bg-base-poco p-3 rounded-lg border border-z-divisoria">
+                                                        <p className="text-xs text-z-apagado uppercase">CPF do Titular</p>
+                                                        <p className="font-bold text-tinta">{extraData.accountHolderCpf}</p>
                                                     </div>
                                                 );
                                             }
@@ -1626,7 +1626,7 @@ export const Requests: React.FC = () => {
 
                             {/* Video Gallery - hide for LIMPA_NOME */}
                             {selectedRequest.profileType !== 'LIMPA_NOME' && selectedRequest.documents && <div className="space-y-4">
-                                <h3 className="text-[#D4AF37] font-bold text-sm uppercase tracking-wider border-b border-zinc-800 pb-2 mb-4 flex items-center gap-2">
+                                <h3 className="text-acento-ouro font-bold text-sm uppercase tracking-wider border-b border-z-divisoria pb-2 mb-4 flex items-center gap-2">
                                     <Video size={16} /> Validação por Vídeo
                                 </h3>
                                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-6">
@@ -1643,7 +1643,7 @@ export const Requests: React.FC = () => {
                                         <VideoCard title="Vídeo do Veículo" url={selectedRequest.documents.videoVehicleUrl} />
                                     )}
                                     {!selectedRequest.documents?.videoSelfieUrl && !selectedRequest.documents?.videoHouseUrl && !selectedRequest.documents?.videoVehicleUrl && (
-                                        <div className="text-zinc-500 italic text-sm p-4">Nenhum vídeo anexado.</div>
+                                        <div className="text-z-apagado italic text-sm p-4">Nenhum vídeo anexado.</div>
                                     )}
                                 </div>
                             </div>}
@@ -1653,7 +1653,7 @@ export const Requests: React.FC = () => {
 
                                 {/* Personal Documents */}
                                 <div>
-                                    <h3 className="text-[#D4AF37] font-bold text-sm uppercase tracking-wider border-b border-zinc-800 pb-2 mb-4">Documentação Pessoal</h3>
+                                    <h3 className="text-acento-ouro font-bold text-sm uppercase tracking-wider border-b border-z-divisoria pb-2 mb-4">Documentação Pessoal</h3>
                                     <div className="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-6">
                                         <DocCard
                                             title="Selfie (Prova de Vida)"
@@ -1675,7 +1675,7 @@ export const Requests: React.FC = () => {
 
                                 {/* Financial Documents */}
                                 <div>
-                                    <h3 className="text-[#D4AF37] font-bold text-sm uppercase tracking-wider border-b border-zinc-800 pb-2 mb-4">Comprovantes</h3>
+                                    <h3 className="text-acento-ouro font-bold text-sm uppercase tracking-wider border-b border-z-divisoria pb-2 mb-4">Comprovantes</h3>
                                     <div className="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-6">
                                         <DocCard
                                             title="Comp. Residência"
@@ -1703,7 +1703,7 @@ export const Requests: React.FC = () => {
 
                                     return (
                                         <div>
-                                            <h3 className="text-[#D4AF37] font-bold text-sm uppercase tracking-wider border-b border-zinc-800 pb-2 mb-4">📋 Documentos CLT</h3>
+                                            <h3 className="text-acento-ouro font-bold text-sm uppercase tracking-wider border-b border-z-divisoria pb-2 mb-4">📋 Documentos CLT</h3>
                                             <div className="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-6">
                                                 {selectedRequest.workCardUrl && ensureArray(selectedRequest.workCardUrl).filter(Boolean).length > 0 ? (
                                                     <DocCard
@@ -1712,9 +1712,9 @@ export const Requests: React.FC = () => {
                                                         onView={() => setViewingImage({ urls: ensureArray(selectedRequest.workCardUrl), title: "Carteira de Trabalho" })}
                                                     />
                                                 ) : (
-                                                    <div className="bg-red-900/20 border border-red-600/40 rounded-lg p-4 md:col-span-3">
-                                                        <p className="text-red-400 text-sm font-bold">⚠️ ATENÇÃO: Carteira de Trabalho NÃO foi enviada pelo cliente!</p>
-                                                        <p className="text-red-300 text-xs mt-1">Este documento é obrigatório para perfil CLT.</p>
+                                                    <div className="bg-sinal-red-900/20 border border-red-600/40 rounded-lg p-4 md:col-span-3">
+                                                        <p className="text-sinal-red-400 text-sm font-bold">⚠️ ATENÇÃO: Carteira de Trabalho NÃO foi enviada pelo cliente!</p>
+                                                        <p className="text-sinal-red-300 text-xs mt-1">Este documento é obrigatório para perfil CLT.</p>
                                                     </div>
                                                 )}
                                             </div>
@@ -1725,7 +1725,7 @@ export const Requests: React.FC = () => {
                                 {/* MOTO/AUTONOMO: CNH */}
                                 {(selectedRequest.profileType === 'MOTO' || selectedRequest.profileType === 'AUTONOMO') && selectedRequest.documents?.idCardUrl && ensureArray(selectedRequest.documents.idCardUrl).length > 0 && (
                                     <div>
-                                        <h3 className="text-[#D4AF37] font-bold text-sm uppercase tracking-wider border-b border-zinc-800 pb-2 mb-4">🏍️ Habilitação (CNH)</h3>
+                                        <h3 className="text-acento-ouro font-bold text-sm uppercase tracking-wider border-b border-z-divisoria pb-2 mb-4">🏍️ Habilitação (CNH)</h3>
                                         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                                             <DocCard
                                                 title="CNH (Carteira de Habilitação)"
@@ -1739,7 +1739,7 @@ export const Requests: React.FC = () => {
                                 {/* Vehicle Documents (Conditional) */}
                                 {selectedRequest.documents?.vehicleUrl && ensureArray(selectedRequest.documents.vehicleUrl).length > 0 && (
                                     <div>
-                                        <h3 className="text-[#D4AF37] font-bold text-sm uppercase tracking-wider border-b border-zinc-800 pb-2 mb-4">Garantia Veicular</h3>
+                                        <h3 className="text-acento-ouro font-bold text-sm uppercase tracking-wider border-b border-z-divisoria pb-2 mb-4">Garantia Veicular</h3>
                                         <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
                                             <DocCard
                                                 title="Veículo (Fotos)"
@@ -1767,29 +1767,29 @@ export const Requests: React.FC = () => {
                                             <div className="space-y-6">
                                                 {/* Localização em Tempo Real */}
                                                 {extraData.location && (
-                                                    <div className="bg-green-900/20 border border-green-600/40 p-4 rounded-xl">
-                                                        <h3 className="text-green-400 font-bold text-sm uppercase tracking-wider mb-4 flex items-center gap-2">
+                                                    <div className="bg-sinal-green-900/20 border border-green-600/40 p-4 rounded-xl">
+                                                        <h3 className="text-sinal-green-400 font-bold text-sm uppercase tracking-wider mb-4 flex items-center gap-2">
                                                             📍 Localização Capturada
                                                         </h3>
                                                         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                                                            <div className="bg-black p-3 rounded-lg border border-zinc-800">
-                                                                <p className="text-xs text-zinc-500">Latitude</p>
-                                                                <p className="font-bold text-white">{extraData.location.latitude?.toFixed(6)}</p>
+                                                            <div className="bg-base-poco p-3 rounded-lg border border-z-divisoria">
+                                                                <p className="text-xs text-z-apagado">Latitude</p>
+                                                                <p className="font-bold text-tinta">{extraData.location.latitude?.toFixed(6)}</p>
                                                             </div>
-                                                            <div className="bg-black p-3 rounded-lg border border-zinc-800">
-                                                                <p className="text-xs text-zinc-500">Longitude</p>
-                                                                <p className="font-bold text-white">{extraData.location.longitude?.toFixed(6)}</p>
+                                                            <div className="bg-base-poco p-3 rounded-lg border border-z-divisoria">
+                                                                <p className="text-xs text-z-apagado">Longitude</p>
+                                                                <p className="font-bold text-tinta">{extraData.location.longitude?.toFixed(6)}</p>
                                                             </div>
-                                                            <div className="bg-black p-3 rounded-lg border border-zinc-800">
-                                                                <p className="text-xs text-zinc-500">Precisão</p>
-                                                                <p className="font-bold text-white">{extraData.location.accuracy?.toFixed(0)}m</p>
+                                                            <div className="bg-base-poco p-3 rounded-lg border border-z-divisoria">
+                                                                <p className="text-xs text-z-apagado">Precisão</p>
+                                                                <p className="font-bold text-tinta">{extraData.location.accuracy?.toFixed(0)}m</p>
                                                             </div>
                                                         </div>
                                                         <a
                                                             href={`https://www.google.com/maps?q=${extraData.location.latitude},${extraData.location.longitude}`}
                                                             target="_blank"
                                                             rel="noopener noreferrer"
-                                                            className="mt-4 inline-block bg-green-800 text-white px-4 py-2 rounded-lg text-sm font-bold hover:bg-green-700 transition"
+                                                            className="mt-4 inline-block bg-green-800 text-white px-4 py-2 rounded-lg text-sm font-bold hover:bg-sinal-green-700 transition"
                                                         >
                                                             🗺️ Ver no Google Maps
                                                         </a>
@@ -1799,7 +1799,7 @@ export const Requests: React.FC = () => {
                                                 {/* Fotos da Casa */}
                                                 {extraData.housePhotos && ensureArray(extraData.housePhotos).length > 0 && (
                                                     <div>
-                                                        <h3 className="text-[#D4AF37] font-bold text-sm uppercase tracking-wider border-b border-zinc-800 pb-2 mb-4">🏠 Fotos da Residência</h3>
+                                                        <h3 className="text-acento-ouro font-bold text-sm uppercase tracking-wider border-b border-z-divisoria pb-2 mb-4">🏠 Fotos da Residência</h3>
                                                         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                                                             <DocCard
                                                                 title="Fachada da Casa"
@@ -1813,7 +1813,7 @@ export const Requests: React.FC = () => {
                                                 {/* Boleto em Nome do Cliente */}
                                                 {extraData.billInName && ensureArray(extraData.billInName).filter(Boolean).length > 0 && (
                                                     <div>
-                                                        <h3 className="text-[#D4AF37] font-bold text-sm uppercase tracking-wider border-b border-zinc-800 pb-2 mb-4">🧾 Boleto em Nome do Cliente</h3>
+                                                        <h3 className="text-acento-ouro font-bold text-sm uppercase tracking-wider border-b border-z-divisoria pb-2 mb-4">🧾 Boleto em Nome do Cliente</h3>
                                                         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                                                             <DocCard
                                                                 title="Boleto/Conta em Seu Nome"
@@ -1827,7 +1827,7 @@ export const Requests: React.FC = () => {
                                                 {/* CNH (MOTO/AUTONOMO) */}
                                                 {extraData.cnh && ensureArray(extraData.cnh).filter(Boolean).length > 0 && (
                                                     <div>
-                                                        <h3 className="text-[#D4AF37] font-bold text-sm uppercase tracking-wider border-b border-zinc-800 pb-2 mb-4">🪪 CNH</h3>
+                                                        <h3 className="text-acento-ouro font-bold text-sm uppercase tracking-wider border-b border-z-divisoria pb-2 mb-4">🪪 CNH</h3>
                                                         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                                                             <DocCard
                                                                 title="CNH - Frente e Verso"
@@ -1842,14 +1842,14 @@ export const Requests: React.FC = () => {
 
                                                 {/* CLT */}
                                                 {selectedRequest.profileType === 'CLT' && extraData.hasMoreThan3MonthsClt !== undefined && (
-                                                    <div className="bg-gray-800/30 border border-gray-600/40 p-4 rounded-xl">
+                                                    <div className="bg-z-apoio-gray/30 border border-gray-600/40 p-4 rounded-xl">
                                                         <h3 className="text-gray-400 font-bold text-sm uppercase tracking-wider mb-4 flex items-center gap-2">
                                                             🏢 Dados CLT
                                                         </h3>
                                                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
-                                                            <div className="bg-black p-3 rounded-lg border border-zinc-800">
-                                                                <p className="text-xs text-zinc-500">Mais de 3 meses de registro?</p>
-                                                                <p className={`font-bold ${extraData.hasMoreThan3MonthsClt ? 'text-green-400' : 'text-red-400'}`}>
+                                                            <div className="bg-base-poco p-3 rounded-lg border border-z-divisoria">
+                                                                <p className="text-xs text-z-apagado">Mais de 3 meses de registro?</p>
+                                                                <p className={`font-bold ${extraData.hasMoreThan3MonthsClt ? 'text-sinal-green-400' : 'text-sinal-red-400'}`}>
                                                                     {extraData.hasMoreThan3MonthsClt ? 'SIM' : 'NÃO'}
                                                                 </p>
                                                             </div>
@@ -1859,21 +1859,21 @@ export const Requests: React.FC = () => {
 
                                                 {/* AUTONOMO / Comércio */}
                                                 {selectedRequest.profileType === 'AUTONOMO' && (
-                                                    <div className="bg-green-900/20 border border-green-600/40 p-4 rounded-xl">
-                                                        <h3 className="text-green-400 font-bold text-sm uppercase tracking-wider mb-4 flex items-center gap-2">
+                                                    <div className="bg-sinal-green-900/20 border border-green-600/40 p-4 rounded-xl">
+                                                        <h3 className="text-sinal-green-400 font-bold text-sm uppercase tracking-wider mb-4 flex items-center gap-2">
                                                             🏪 Dados do Comércio (Capital de Giro)
                                                         </h3>
                                                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
-                                                            <div className="bg-black p-3 rounded-lg border border-zinc-800">
-                                                                <p className="text-xs text-zinc-500">Aceitou Termos de Comércio (Pagamento Diário)?</p>
-                                                                <p className={`font-bold ${extraData.commerceTermsAccepted ? 'text-green-400' : 'text-red-400'}`}>
+                                                            <div className="bg-base-poco p-3 rounded-lg border border-z-divisoria">
+                                                                <p className="text-xs text-z-apagado">Aceitou Termos de Comércio (Pagamento Diário)?</p>
+                                                                <p className={`font-bold ${extraData.commerceTermsAccepted ? 'text-sinal-green-400' : 'text-sinal-red-400'}`}>
                                                                     {extraData.commerceTermsAccepted ? 'SIM' : 'NÃO'}
                                                                 </p>
                                                             </div>
                                                             {extraData.cnpj && (
-                                                                <div className="bg-black p-3 rounded-lg border border-zinc-800">
-                                                                    <p className="text-xs text-zinc-500">CNPJ</p>
-                                                                    <p className="font-bold text-white">{extraData.cnpj}</p>
+                                                                <div className="bg-base-poco p-3 rounded-lg border border-z-divisoria">
+                                                                    <p className="text-xs text-z-apagado">CNPJ</p>
+                                                                    <p className="font-bold text-tinta">{extraData.cnpj}</p>
                                                                 </div>
                                                             )}
                                                         </div>
@@ -1882,21 +1882,21 @@ export const Requests: React.FC = () => {
 
                                                 {/* GARANTIA */}
                                                 {selectedRequest.profileType === 'GARANTIA' && (
-                                                    <div className="bg-yellow-900/20 border border-yellow-600/40 p-4 rounded-xl">
-                                                        <h3 className="text-yellow-400 font-bold text-sm uppercase tracking-wider mb-4 flex items-center gap-2">
+                                                    <div className="bg-sinal-yellow-900/20 border border-yellow-600/40 p-4 rounded-xl">
+                                                        <h3 className="text-sinal-yellow-400 font-bold text-sm uppercase tracking-wider mb-4 flex items-center gap-2">
                                                             🔒 Garantia do Empréstimo
                                                         </h3>
 
                                                         {/* Single Asset Fields (if present) */}
                                                         {(extraData.assetDescription || extraData.assetValue) && (
                                                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
-                                                                <div className="bg-black p-3 rounded-lg border border-zinc-800">
-                                                                    <p className="text-xs text-zinc-500">Descrição do Bem</p>
-                                                                    <p className="font-bold text-white">{extraData.assetDescription || 'N/A'}</p>
+                                                                <div className="bg-base-poco p-3 rounded-lg border border-z-divisoria">
+                                                                    <p className="text-xs text-z-apagado">Descrição do Bem</p>
+                                                                    <p className="font-bold text-tinta">{extraData.assetDescription || 'N/A'}</p>
                                                                 </div>
-                                                                <div className="bg-black p-3 rounded-lg border border-zinc-800">
-                                                                    <p className="text-xs text-zinc-500">Valor Avaliado</p>
-                                                                    <p className="font-bold text-white">R$ {extraData.assetValue?.toLocaleString('pt-BR', {minimumFractionDigits: 2}) || '0,00'}</p>
+                                                                <div className="bg-base-poco p-3 rounded-lg border border-z-divisoria">
+                                                                    <p className="text-xs text-z-apagado">Valor Avaliado</p>
+                                                                    <p className="font-bold text-tinta">R$ {extraData.assetValue?.toLocaleString('pt-BR', {minimumFractionDigits: 2}) || '0,00'}</p>
                                                                 </div>
                                                             </div>
                                                         )}
@@ -1904,21 +1904,21 @@ export const Requests: React.FC = () => {
                                                         {/* Multiple Collateral Items */}
                                                         {extraData.collateralItems && extraData.collateralItems.length > 0 && (
                                                             <div className="space-y-4 mt-4">
-                                                                <p className="text-xs text-zinc-400 font-bold uppercase">Itens em Garantia ({extraData.collateralItems.length})</p>
+                                                                <p className="text-xs text-z-secundario font-bold uppercase">Itens em Garantia ({extraData.collateralItems.length})</p>
                                                                 {extraData.collateralItems.map((item: any, idx: number) => (
-                                                                    <div key={idx} className="bg-black border border-zinc-700 rounded-lg p-4">
+                                                                    <div key={idx} className="bg-base-poco border border-z-borda rounded-lg p-4">
                                                                         <div className="flex justify-between mb-3">
-                                                                            <span className="font-bold text-[#D4AF37]">Item {idx + 1}: {item.type}</span>
-                                                                            <span className="text-green-400 font-bold">R$ {parseFloat(item.estimatedValue || '0').toLocaleString('pt-BR')}</span>
+                                                                            <span className="font-bold text-acento-ouro">Item {idx + 1}: {item.type}</span>
+                                                                            <span className="text-sinal-green-400 font-bold">R$ {parseFloat(item.estimatedValue || '0').toLocaleString('pt-BR')}</span>
                                                                         </div>
-                                                                        <p className="text-sm text-zinc-300 mb-2">{item.description}</p>
-                                                                        <p className="text-xs text-zinc-500 mb-3">Condição: {item.condition}</p>
+                                                                        <p className="text-sm text-z-tinta-300 mb-2">{item.description}</p>
+                                                                        <p className="text-xs text-z-apagado mb-3">Condição: {item.condition}</p>
 
                                                                         <div className="flex flex-wrap gap-2">
                                                                             {item.photos && item.photos.length > 0 && (
                                                                                 <button
                                                                                     onClick={() => setViewingImage({ urls: item.photos, title: `Fotos: ${item.type}` })}
-                                                                                    className="text-xs bg-zinc-800 hover:bg-zinc-700 px-3 py-1.5 rounded-md text-white transition-colors"
+                                                                                    className="text-xs bg-z-apoio hover:bg-z-trilho px-3 py-1.5 rounded-md text-tinta transition-colors"
                                                                                 >
                                                                                     📷 Ver Fotos ({item.photos.length})
                                                                                 </button>
@@ -1926,7 +1926,7 @@ export const Requests: React.FC = () => {
                                                                             {item.invoiceUrl && (
                                                                                 <button
                                                                                     onClick={() => setViewingImage({ urls: [item.invoiceUrl], title: `Nota Fiscal: ${item.type}` })}
-                                                                                    className="text-xs bg-zinc-800 hover:bg-zinc-700 px-3 py-1.5 rounded-md text-white transition-colors"
+                                                                                    className="text-xs bg-z-apoio hover:bg-z-trilho px-3 py-1.5 rounded-md text-tinta transition-colors"
                                                                                 >
                                                                                     🧾 Ver Nota Fiscal
                                                                                 </button>
@@ -1941,21 +1941,21 @@ export const Requests: React.FC = () => {
 
                                                 {/* MOTO */}
                                                 {selectedRequest.profileType === 'MOTO' && (
-                                                    <div className="bg-blue-900/20 border border-blue-600/40 p-4 rounded-xl">
-                                                        <h3 className="text-blue-400 font-bold text-sm uppercase tracking-wider mb-4 flex items-center gap-2">
+                                                    <div className="bg-sinal-blue-900/20 border border-blue-600/40 p-4 rounded-xl">
+                                                        <h3 className="text-sinal-blue-400 font-bold text-sm uppercase tracking-wider mb-4 flex items-center gap-2">
                                                             🏍️ Dados do Financiamento
                                                         </h3>
                                                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
                                                             {extraData.motoModel && (
-                                                                <div className="bg-black p-3 rounded-lg border border-zinc-800">
-                                                                    <p className="text-xs text-zinc-500">Modelo Escolhido</p>
-                                                                    <p className="font-bold text-white">{extraData.motoModel}</p>
+                                                                <div className="bg-base-poco p-3 rounded-lg border border-z-divisoria">
+                                                                    <p className="text-xs text-z-apagado">Modelo Escolhido</p>
+                                                                    <p className="font-bold text-tinta">{extraData.motoModel}</p>
                                                                 </div>
                                                             )}
                                                             {extraData.motoColor && (
-                                                                <div className="bg-black p-3 rounded-lg border border-zinc-800">
-                                                                    <p className="text-xs text-zinc-500">Cor Desejada</p>
-                                                                    <p className="font-bold text-white">{extraData.motoColor}</p>
+                                                                <div className="bg-base-poco p-3 rounded-lg border border-z-divisoria">
+                                                                    <p className="text-xs text-z-apagado">Cor Desejada</p>
+                                                                    <p className="font-bold text-tinta">{extraData.motoColor}</p>
                                                                 </div>
                                                             )}
                                                         </div>
@@ -1964,14 +1964,14 @@ export const Requests: React.FC = () => {
 
                                                 {/* LIMPA NOME */}
                                                 {selectedRequest.profileType === 'LIMPA_NOME' && (
-                                                    <div className="bg-purple-900/20 border border-purple-600/40 p-4 rounded-xl">
-                                                        <h3 className="text-purple-400 font-bold text-sm uppercase tracking-wider mb-4 flex items-center gap-2">
+                                                    <div className="bg-sinal-purple-900/20 border border-purple-600/40 p-4 rounded-xl">
+                                                        <h3 className="text-sinal-purple-400 font-bold text-sm uppercase tracking-wider mb-4 flex items-center gap-2">
                                                             🧹 Limpa Nome
                                                         </h3>
                                                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
-                                                            <div className="bg-black p-3 rounded-lg border border-zinc-800">
-                                                                <p className="text-xs text-zinc-500">Contrato Assinado?</p>
-                                                                <p className={`font-bold ${extraData.limpaNomeContractSigned ? 'text-green-400' : 'text-red-400'}`}>
+                                                            <div className="bg-base-poco p-3 rounded-lg border border-z-divisoria">
+                                                                <p className="text-xs text-z-apagado">Contrato Assinado?</p>
+                                                                <p className={`font-bold ${extraData.limpaNomeContractSigned ? 'text-sinal-green-400' : 'text-sinal-red-400'}`}>
                                                                     {extraData.limpaNomeContractSigned ? 'SIM' : 'NÃO'}
                                                                 </p>
                                                             </div>
@@ -1981,22 +1981,22 @@ export const Requests: React.FC = () => {
 
                                                 {/* Dados da Garantia (Legado) */}
                                                 {extraData.guarantee && (
-                                                    <div className="bg-yellow-900/20 border border-yellow-600/40 p-4 rounded-xl">
-                                                        <h3 className="text-yellow-400 font-bold text-sm uppercase tracking-wider mb-4 flex items-center gap-2">
+                                                    <div className="bg-sinal-yellow-900/20 border border-yellow-600/40 p-4 rounded-xl">
+                                                        <h3 className="text-sinal-yellow-400 font-bold text-sm uppercase tracking-wider mb-4 flex items-center gap-2">
                                                             🔒 Garantia do Empréstimo
                                                         </h3>
                                                         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
-                                                            <div className="bg-black p-3 rounded-lg border border-zinc-800">
-                                                                <p className="text-xs text-zinc-500">Tipo</p>
-                                                                <p className="font-bold text-white">{extraData.guarantee.type || 'N/A'}</p>
+                                                            <div className="bg-base-poco p-3 rounded-lg border border-z-divisoria">
+                                                                <p className="text-xs text-z-apagado">Tipo</p>
+                                                                <p className="font-bold text-tinta">{extraData.guarantee.type || 'N/A'}</p>
                                                             </div>
-                                                            <div className="bg-black p-3 rounded-lg border border-zinc-800">
-                                                                <p className="text-xs text-zinc-500">Descrição</p>
-                                                                <p className="font-bold text-white">{extraData.guarantee.description || 'N/A'}</p>
+                                                            <div className="bg-base-poco p-3 rounded-lg border border-z-divisoria">
+                                                                <p className="text-xs text-z-apagado">Descrição</p>
+                                                                <p className="font-bold text-tinta">{extraData.guarantee.description || 'N/A'}</p>
                                                             </div>
-                                                            <div className="bg-black p-3 rounded-lg border border-zinc-800">
-                                                                <p className="text-xs text-zinc-500">Valor Estimado</p>
-                                                                <p className="font-bold text-green-400">R$ {extraData.guarantee.estimatedValue || '0'}</p>
+                                                            <div className="bg-base-poco p-3 rounded-lg border border-z-divisoria">
+                                                                <p className="text-xs text-z-apagado">Valor Estimado</p>
+                                                                <p className="font-bold text-sinal-green-400">R$ {extraData.guarantee.estimatedValue || '0'}</p>
                                                             </div>
                                                         </div>
                                                         {extraData.guarantee.video && (
@@ -2009,15 +2009,15 @@ export const Requests: React.FC = () => {
                                                 {(extraData.instagram || extraData.occupation) && (
                                                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                                         {extraData.instagram && (
-                                                            <div className="bg-black p-3 rounded-lg border border-zinc-800">
-                                                                <p className="text-xs text-zinc-500">📷 Instagram</p>
-                                                                <a href={`https://instagram.com/${extraData.instagram.replace('@', '')}`} target="_blank" rel="noopener noreferrer" className="font-bold text-pink-400 hover:underline">{extraData.instagram}</a>
+                                                            <div className="bg-base-poco p-3 rounded-lg border border-z-divisoria">
+                                                                <p className="text-xs text-z-apagado">📷 Instagram</p>
+                                                                <a href={`https://instagram.com/${extraData.instagram.replace('@', '')}`} target="_blank" rel="noopener noreferrer" className="font-bold text-sinal-pink-400 hover:underline">{extraData.instagram}</a>
                                                             </div>
                                                         )}
                                                         {extraData.occupation && (
-                                                            <div className="bg-black p-3 rounded-lg border border-zinc-800">
-                                                                <p className="text-xs text-zinc-500">💼 Profissão</p>
-                                                                <p className="font-bold text-white">{extraData.occupation}</p>
+                                                            <div className="bg-base-poco p-3 rounded-lg border border-z-divisoria">
+                                                                <p className="text-xs text-z-apagado">💼 Profissão</p>
+                                                                <p className="font-bold text-tinta">{extraData.occupation}</p>
                                                             </div>
                                                         )}
                                                     </div>
@@ -2033,9 +2033,9 @@ export const Requests: React.FC = () => {
 
                         {/* Actions Footer */}
                         {(selectedRequest.status === LoanStatus.PENDING || selectedRequest.status === LoanStatus.WAITING_DOCS || selectedRequest.status === 'RETURNING_PENDING' || selectedRequest.status === 'APPROVED' || selectedRequest.status === 'ACTIVE') && (
-                            <div className="p-4 md:p-6 border-t border-zinc-800 bg-zinc-950 flex flex-col gap-3 md:gap-4 shrink-0">
+                            <div className="p-4 md:p-6 border-t border-z-divisoria bg-z-poco-suave flex flex-col gap-3 md:gap-4 shrink-0">
                                 {(selectedRequest.status === LoanStatus.PENDING || selectedRequest.status === LoanStatus.WAITING_DOCS || selectedRequest.status === 'RETURNING_PENDING') && (
-                                    <span className="text-xs text-zinc-500 text-center md:text-left">
+                                    <span className="text-xs text-z-apagado text-center md:text-left">
                                         {selectedRequest.supplementalInfo && selectedRequest.supplementalInfo.reviewStatus !== 'APPROVED'
                                             ? 'A aprovação do crédito depende da aprovação dos documentos adicionais.'
                                             : selectedRequest.profileType === 'LIMPA_NOME'
@@ -2053,7 +2053,7 @@ export const Requests: React.FC = () => {
                                     {selectedRequest.status === 'APPROVED' && (
                                         <Button
                                             variant="gold"
-                                            className="w-full md:w-auto bg-green-600 text-white font-bold hover:bg-green-700"
+                                            className="w-full md:w-auto bg-sinal-green-600 text-white font-bold hover:bg-sinal-green-700"
                                             onClick={openActivationModal}
                                         >
                                             <Check size={18} className="mr-2" /> ATIVAR CONTRATO
@@ -2063,7 +2063,7 @@ export const Requests: React.FC = () => {
                                     {(selectedRequest.status === 'ACTIVE' || selectedRequest.status === 'APPROVED') && (
                                         <Button
                                             variant="secondary"
-                                            className="w-full md:w-auto border-blue-600 text-blue-400 hover:bg-blue-900/30"
+                                            className="w-full md:w-auto border-blue-600 text-sinal-blue-400 hover:bg-sinal-blue-900/30"
                                             onClick={() => { setPixUploadUrl(''); setIsPixModalOpen(true); }}
                                         >
                                             <FileText size={18} className="mr-2" /> ANEXAR COMPROVANTE PIX
@@ -2081,7 +2081,7 @@ export const Requests: React.FC = () => {
                                             <Button variant="danger" className="w-full md:w-auto" onClick={() => handleReject(selectedRequest.id)} isLoading={processing === selectedRequest.id}>
                                                 <X size={18} className="mr-2" /> REPROVAR SOLICITAÇÃO
                                             </Button>
-                                            <Button variant="gold" className="w-full md:w-auto bg-[#D4AF37] text-black font-bold hover:bg-[#B5942F]" onClick={openApprovalModal} disabled={!!selectedRequest.supplementalInfo && selectedRequest.supplementalInfo.reviewStatus !== 'APPROVED'} isLoading={processing === selectedRequest.id}>
+                                            <Button variant="gold" className="w-full md:w-auto bg-acento text-base-sobre-destaque font-bold hover:bg-acento-b5942f" onClick={openApprovalModal} disabled={!!selectedRequest.supplementalInfo && selectedRequest.supplementalInfo.reviewStatus !== 'APPROVED'} isLoading={processing === selectedRequest.id}>
                                                 <Check size={18} className="mr-2" /> {selectedRequest.profileType === 'LIMPA_NOME' ? 'APROVAR SERVIÇO' :
                                                     selectedRequest.profileType === 'MOTO' ? 'APROVAR FINANC.' : 'APROVAR'}
                                             </Button>
@@ -2090,7 +2090,7 @@ export const Requests: React.FC = () => {
                                 </div>
 
                                 {/* Botões de Controle Admin */}
-                                <div className="flex gap-2 mt-4 pt-4 border-t border-zinc-800">
+                                <div className="flex gap-2 mt-4 pt-4 border-t border-z-divisoria">
                                     {selectedRequest.status === 'PAUSED' ? (
                                         <Button variant="secondary" onClick={handleResume} className="flex-1">
                                             <Play size={16} className="mr-2" /> Retomar
@@ -2112,14 +2112,14 @@ export const Requests: React.FC = () => {
 
             {/* ── Barra flutuante de seleção ─────────────────────────────────── */}
             {selectedIds.length > 0 && !isBroadcastOpen && (
-                <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 flex items-center gap-3 bg-zinc-900 border border-[#D4AF37] rounded-2xl px-5 py-3 shadow-2xl shadow-black/60 animate-in slide-in-from-bottom duration-200">
-                    <CheckSquare size={20} className="text-[#D4AF37]" />
-                    <span className="text-white font-bold">{selectedIds.length} selecionado{selectedIds.length > 1 ? 's' : ''}</span>
-                    <button onClick={() => setSelectedIds([])} className="text-zinc-500 hover:text-white ml-1">
+                <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 flex items-center gap-3 bg-z-cartao border border-acento-ouro rounded-2xl px-5 py-3 shadow-2xl shadow-black/60 animate-in slide-in-from-bottom duration-200">
+                    <CheckSquare size={20} className="text-acento-marca" />
+                    <span className="text-tinta font-bold">{selectedIds.length} selecionado{selectedIds.length > 1 ? 's' : ''}</span>
+                    <button onClick={() => setSelectedIds([])} className="text-z-apagado hover:text-tinta ml-1">
                         <X size={16} />
                     </button>
-                    <div className="w-px h-5 bg-zinc-700" />
-                    <Button onClick={handleOpenBroadcast} className="bg-gradient-to-r from-[#D4AF37] to-yellow-600 text-black font-bold text-sm py-1.5 px-4 hover:brightness-110">
+                    <div className="w-px h-5 bg-z-trilho" />
+                    <Button onClick={handleOpenBroadcast} className="bg-gradient-to-r from-acento to-acento-yellow-600 text-base-sobre-destaque font-bold text-sm py-1.5 px-4 hover:brightness-110">
                         <Megaphone size={15} className="mr-1.5" /> Enviar Mensagem
                     </Button>
                 </div>
@@ -2128,25 +2128,25 @@ export const Requests: React.FC = () => {
             {/* ── Modal de Broadcast ─────────────────────────────────────────── */}
             {isBroadcastOpen && (
                 <div className="fixed inset-0 bg-black/90 backdrop-blur-md flex items-center justify-center z-[70] p-4">
-                    <div className="bg-zinc-900 border border-zinc-800 rounded-2xl w-full max-w-xl p-6 shadow-2xl animate-in zoom-in duration-200">
+                    <div className="bg-z-cartao border border-z-divisoria rounded-2xl w-full max-w-xl p-6 shadow-2xl animate-in zoom-in duration-200">
                         {/* Header */}
                         <div className="flex items-center justify-between mb-6">
                             <div>
-                                <h3 className="text-xl font-bold text-white flex items-center gap-2">
-                                    <Megaphone size={22} className="text-[#D4AF37]" /> Disparo em Massa
+                                <h3 className="text-xl font-bold text-tinta flex items-center gap-2">
+                                    <Megaphone size={22} className="text-acento-marca" /> Disparo em Massa
                                 </h3>
-                                <p className="text-zinc-400 text-sm mt-1">
-                                    Enviando para <span className="text-[#D4AF37] font-bold">{selectedIds.length} cliente{selectedIds.length > 1 ? 's' : ''}</span> via WhatsApp
+                                <p className="text-z-secundario text-sm mt-1">
+                                    Enviando para <span className="text-acento-ouro font-bold">{selectedIds.length} cliente{selectedIds.length > 1 ? 's' : ''}</span> via WhatsApp
                                 </p>
                             </div>
-                            <button onClick={() => setIsBroadcastOpen(false)} className="text-zinc-400 hover:text-white">
+                            <button onClick={() => setIsBroadcastOpen(false)} className="text-z-secundario hover:text-tinta">
                                 <X size={24} />
                             </button>
                         </div>
 
                         {/* Tipo de mensagem */}
                         <div className="mb-5">
-                            <label className="block text-sm font-bold text-white mb-3">Tipo de mensagem</label>
+                            <label className="block text-sm font-bold text-tinta mb-3">Tipo de mensagem</label>
                             <div className="grid grid-cols-2 gap-2">
                                 {([
                                     { id: 'offer', label: '🔥 Oferta Especial', desc: 'Promover condições exclusivas' },
@@ -2158,12 +2158,12 @@ export const Requests: React.FC = () => {
                                         key={opt.id}
                                         onClick={() => handleBroadcastTypeChange(opt.id)}
                                         className={`text-left p-3 rounded-xl border-2 transition-all ${broadcastType === opt.id
-                                            ? 'border-[#D4AF37] bg-[#D4AF37]/10'
-                                            : 'border-zinc-700 bg-zinc-800 hover:border-zinc-500'
+                                            ? 'border-acento-ouro bg-acento-ouro/10'
+                                            : 'border-z-borda bg-z-apoio hover:border-z-borda-extra'
                                         }`}
                                     >
-                                        <div className="font-bold text-white text-sm">{opt.label}</div>
-                                        <div className="text-zinc-400 text-xs mt-0.5">{opt.desc}</div>
+                                        <div className="font-bold text-tinta text-sm">{opt.label}</div>
+                                        <div className="text-z-secundario text-xs mt-0.5">{opt.desc}</div>
                                     </button>
                                 ))}
                             </div>
@@ -2171,28 +2171,28 @@ export const Requests: React.FC = () => {
 
                         {/* Editor de mensagem */}
                         <div className="mb-5">
-                            <label className="block text-sm font-bold text-white mb-2">
+                            <label className="block text-sm font-bold text-tinta mb-2">
                                 Mensagem
-                                <span className="text-zinc-500 font-normal ml-2 text-xs">Use {'{nome}'} para personalizar</span>
+                                <span className="text-z-apagado font-normal ml-2 text-xs">Use {'{nome}'} para personalizar</span>
                             </label>
                             <textarea
                                 value={broadcastMessage}
                                 onChange={e => setBroadcastMessage(e.target.value)}
                                 placeholder="Digite sua mensagem..."
-                                className="w-full bg-black border border-zinc-700 focus:border-[#D4AF37] rounded-xl px-4 py-3 text-white text-sm resize-none transition-colors outline-none"
+                                className="w-full bg-base-campo border border-z-campo-700 focus:border-acento-foco rounded-xl px-4 py-3 text-tinta text-sm resize-none transition-colors outline-none"
                                 rows={6}
                             />
                             <div className="flex justify-between mt-1">
-                                <span className="text-zinc-600 text-xs">{broadcastMessage.length} caracteres</span>
-                                <span className="text-zinc-600 text-xs">{selectedIds.length} destinatário{selectedIds.length > 1 ? 's' : ''}</span>
+                                <span className="text-z-sutil text-xs">{broadcastMessage.length} caracteres</span>
+                                <span className="text-z-sutil text-xs">{selectedIds.length} destinatário{selectedIds.length > 1 ? 's' : ''}</span>
                             </div>
                         </div>
 
                         {/* Preview */}
                         {broadcastMessage && (
-                            <div className="mb-5 bg-zinc-800 rounded-xl p-4 border border-zinc-700">
-                                <p className="text-xs text-zinc-500 uppercase tracking-wider mb-2 font-medium">Preview</p>
-                                <p className="text-white text-sm whitespace-pre-wrap leading-relaxed">
+                            <div className="mb-5 bg-z-apoio rounded-xl p-4 border border-z-borda">
+                                <p className="text-xs text-z-apagado uppercase tracking-wider mb-2 font-medium">Preview</p>
+                                <p className="text-tinta text-sm whitespace-pre-wrap leading-relaxed">
                                     {broadcastMessage.replace(/\{nome\}/gi, 'João')}
                                 </p>
                             </div>
@@ -2206,7 +2206,7 @@ export const Requests: React.FC = () => {
                             <Button
                                 onClick={handleSendBroadcast}
                                 disabled={isSendingBroadcast || !broadcastMessage.trim()}
-                                className="flex-1 bg-gradient-to-r from-[#D4AF37] to-yellow-600 text-black font-bold hover:brightness-110 disabled:opacity-50"
+                                className="flex-1 bg-gradient-to-r from-acento to-acento-yellow-600 text-base-sobre-destaque font-bold hover:brightness-110 disabled:opacity-50"
                             >
                                 {isSendingBroadcast ? (
                                     <><span className="animate-spin mr-2">⏳</span> Enviando...</>
@@ -2222,37 +2222,37 @@ export const Requests: React.FC = () => {
             {/* PIX Receipt Modal */}
             {isPixModalOpen && selectedRequest && (
                 <div className="fixed inset-0 bg-black/90 backdrop-blur-md flex items-center justify-center z-[60] p-4">
-                    <div className="bg-zinc-900 border border-zinc-800 rounded-2xl w-full max-w-md p-4 md:p-6 shadow-2xl animate-in zoom-in duration-200">
+                    <div className="bg-z-cartao border border-z-divisoria rounded-2xl w-full max-w-md p-4 md:p-6 shadow-2xl animate-in zoom-in duration-200">
                         <div className="flex justify-between items-center mb-4">
-                            <h3 className="text-lg font-bold text-white flex items-center gap-2">
-                                <FileText size={20} className="text-blue-400" /> Comprovante de Transferência PIX
+                            <h3 className="text-lg font-bold text-tinta flex items-center gap-2">
+                                <FileText size={20} className="text-sinal-blue-400" /> Comprovante de Transferência PIX
                             </h3>
                             <button onClick={() => { setIsPixModalOpen(false); setPixUploadUrl(''); }}>
-                                <X size={20} className="text-zinc-500 hover:text-white" />
+                                <X size={20} className="text-z-apagado hover:text-tinta" />
                             </button>
                         </div>
 
-                        <p className="text-zinc-400 text-sm mb-4">
-                            Anexe o comprovante do PIX enviado para <strong className="text-white">{selectedRequest.clientName}</strong>.
+                        <p className="text-z-secundario text-sm mb-4">
+                            Anexe o comprovante do PIX enviado para <strong className="text-tinta">{selectedRequest.clientName}</strong>.
                             O cliente será notificado e poderá visualizar no app.
                         </p>
 
                         {/* Upload Area */}
-                        <div className="border-2 border-dashed border-zinc-700 rounded-xl p-6 text-center hover:border-blue-500 transition-colors mb-4">
+                        <div className="border-2 border-dashed border-z-borda rounded-xl p-6 text-center hover:border-blue-500 transition-colors mb-4">
                             {pixUploadUrl ? (
                                 <div className="space-y-3">
                                     <img
                                         src={pixUploadUrl}
                                         alt="Comprovante PIX"
-                                        className="max-h-48 mx-auto rounded-lg border border-zinc-700 object-contain"
+                                        className="max-h-48 mx-auto rounded-lg border border-z-borda object-contain"
                                         onError={(e) => {
                                             (e.target as HTMLImageElement).style.display = 'none';
                                         }}
                                     />
-                                    <p className="text-xs text-green-400 font-bold">✅ Arquivo carregado</p>
+                                    <p className="text-xs text-sinal-green-400 font-bold">✅ Arquivo carregado</p>
                                     <button
                                         onClick={() => setPixUploadUrl('')}
-                                        className="text-red-400 text-xs hover:text-red-300"
+                                        className="text-sinal-red-400 text-xs hover:text-sinal-red-300"
                                     >
                                         Remover e escolher outro
                                     </button>
@@ -2267,11 +2267,11 @@ export const Requests: React.FC = () => {
                                         disabled={uploadingPixDedicated}
                                     />
                                     <div className="flex flex-col items-center gap-2">
-                                        <FileText size={36} className="text-zinc-500" />
-                                        <p className="text-sm text-zinc-300 font-medium">
+                                        <FileText size={36} className="text-z-apagado" />
+                                        <p className="text-sm text-z-tinta-300 font-medium">
                                             {uploadingPixDedicated ? 'Carregando...' : 'Clique para selecionar o comprovante'}
                                         </p>
-                                        <p className="text-xs text-zinc-600">PNG, JPG ou PDF • máx 5MB</p>
+                                        <p className="text-xs text-z-sutil">PNG, JPG ou PDF • máx 5MB</p>
                                     </div>
                                 </label>
                             )}
@@ -2297,20 +2297,20 @@ export const Requests: React.FC = () => {
             {/* Send Access Modal */}
             {isSendAccessOpen && sendAccessTarget && (
                 <div className="fixed inset-0 bg-black/90 backdrop-blur-md flex items-center justify-center z-[60] p-4">
-                    <div className="bg-zinc-900 border border-zinc-800 rounded-2xl w-full max-w-md p-4 md:p-6 shadow-2xl animate-in zoom-in duration-200">
+                    <div className="bg-z-cartao border border-z-divisoria rounded-2xl w-full max-w-md p-4 md:p-6 shadow-2xl animate-in zoom-in duration-200">
                         <div className="flex justify-between items-center mb-4">
-                            <h3 className="text-lg font-bold text-white flex items-center gap-2">
-                                <Send size={20} className="text-blue-400" /> Enviar Acesso ao App
+                            <h3 className="text-lg font-bold text-tinta flex items-center gap-2">
+                                <Send size={20} className="text-sinal-blue-400" /> Enviar Acesso ao App
                             </h3>
-                            <button onClick={() => { setIsSendAccessOpen(false); setSendAccessTarget(null); }}><X size={20} className="text-zinc-500 hover:text-white" /></button>
+                            <button onClick={() => { setIsSendAccessOpen(false); setSendAccessTarget(null); }}><X size={20} className="text-z-apagado hover:text-tinta" /></button>
                         </div>
-                        <p className="text-zinc-400 text-sm mb-4">
-                            Será criado (ou atualizado) um acesso para o cliente e as credenciais enviadas via <strong className="text-white">WhatsApp</strong>.
+                        <p className="text-z-secundario text-sm mb-4">
+                            Será criado (ou atualizado) um acesso para o cliente e as credenciais enviadas via <strong className="text-tinta">WhatsApp</strong>.
                         </p>
-                        <div className="bg-black border border-zinc-800 rounded-xl p-3 mb-4 space-y-1 text-sm">
-                            <p className="text-white font-bold">{sendAccessTarget.clientName}</p>
-                            <p className="text-zinc-400">{sendAccessTarget.phone}</p>
-                            <p className="text-zinc-400">{sendAccessTarget.email}</p>
+                        <div className="bg-base-poco border border-z-divisoria rounded-xl p-3 mb-4 space-y-1 text-sm">
+                            <p className="text-tinta font-bold">{sendAccessTarget.clientName}</p>
+                            <p className="text-z-secundario">{sendAccessTarget.phone}</p>
+                            <p className="text-z-secundario">{sendAccessTarget.email}</p>
                         </div>
                         <div className="flex gap-3">
                             <Button variant="secondary" className="flex-1" onClick={() => { setIsSendAccessOpen(false); setSendAccessTarget(null); }}>
@@ -2331,14 +2331,14 @@ export const Requests: React.FC = () => {
             {/* Delete Confirmation Modal */}
             {isDeleteModalOpen && selectedRequest && (
                 <div className="fixed inset-0 bg-black/90 backdrop-blur-md flex items-center justify-center z-[70] p-4">
-                    <div className="bg-zinc-900 border border-zinc-800 rounded-2xl w-full max-w-md p-6 shadow-2xl animate-in zoom-in duration-200">
-                        <h3 className="text-xl font-bold text-white mb-4">Excluir Solicitação</h3>
-                        <p className="text-zinc-400 mb-4">Esta ação não pode ser desfeita. O cliente será notificado.</p>
+                    <div className="bg-z-cartao border border-z-divisoria rounded-2xl w-full max-w-md p-6 shadow-2xl animate-in zoom-in duration-200">
+                        <h3 className="text-xl font-bold text-tinta mb-4">Excluir Solicitação</h3>
+                        <p className="text-z-secundario mb-4">Esta ação não pode ser desfeita. O cliente será notificado.</p>
                         <textarea
                             value={deleteReason}
                             onChange={e => setDeleteReason(e.target.value)}
                             placeholder="Motivo da exclusão (opcional)"
-                            className="w-full bg-black border border-zinc-700 rounded-lg px-4 py-2 text-white mb-4 focus:border-[#D4AF37] outline-none"
+                            className="w-full bg-base-campo border border-z-campo-700 rounded-lg px-4 py-2 text-tinta mb-4 focus:border-acento-foco outline-none"
                             rows={3}
                         />
                         <div className="flex gap-3">
@@ -2356,15 +2356,15 @@ export const Requests: React.FC = () => {
             {/* Request Document Modal */}
             {isDocRequestOpen && (
                 <div className="fixed inset-0 bg-black/90 backdrop-blur-md flex items-center justify-center z-[60] p-4">
-                    <div className="bg-zinc-900 border border-zinc-800 rounded-2xl w-full max-w-md p-4 md:p-6 shadow-2xl animate-in zoom-in duration-200">
+                    <div className="bg-z-cartao border border-z-divisoria rounded-2xl w-full max-w-md p-4 md:p-6 shadow-2xl animate-in zoom-in duration-200">
                         <div className="flex justify-between items-center mb-4 md:mb-6">
-                            <h3 className="text-lg md:text-xl font-bold text-white flex items-center gap-2">
-                                <FileWarning size={20} className="text-[#D4AF37]" /> Solicitar Documento
+                            <h3 className="text-lg md:text-xl font-bold text-tinta flex items-center gap-2">
+                                <FileWarning size={20} className="text-acento-marca" /> Solicitar Documento
                             </h3>
-                            <button onClick={() => { setIsDocRequestOpen(false); setDocRequestDesc(''); }}><X size={20} className="text-zinc-500 hover:text-white" /></button>
+                            <button onClick={() => { setIsDocRequestOpen(false); setDocRequestDesc(''); }}><X size={20} className="text-z-apagado hover:text-tinta" /></button>
                         </div>
 
-                        <p className="text-zinc-400 text-xs md:text-sm mb-4">
+                        <p className="text-z-secundario text-xs md:text-sm mb-4">
                             O processo mudará para "AGUARDANDO DOC". O cliente receberá uma notificação para enviar o anexo.
                         </p>
 
@@ -2372,7 +2372,7 @@ export const Requests: React.FC = () => {
                             maxLength={1000} aria-label="Documentos solicitados"
                             value={docRequestDesc}
                             onChange={(e) => setDocRequestDesc(e.target.value)}
-                            className="w-full h-32 bg-black border border-zinc-700 rounded-lg p-3 text-sm md:text-base text-white focus:border-[#D4AF37] outline-none resize-none mb-4"
+                            className="w-full h-32 bg-base-campo border border-z-campo-700 rounded-lg p-3 text-sm md:text-base text-tinta focus:border-acento-foco outline-none resize-none mb-4"
                             placeholder="Ex: Por favor, envie um comprovante de residência atualizado (últimos 60 dias)..."
                         />
 
@@ -2386,30 +2386,30 @@ export const Requests: React.FC = () => {
             {/* Approval Modal with Counteroffer */}
             {isApprovalModalOpen && selectedRequest && (
                 <div className="fixed inset-0 bg-black/90 backdrop-blur-md flex items-center justify-center z-[60] p-4">
-                    <div className="bg-zinc-900 border border-zinc-800 rounded-2xl w-full max-w-lg p-4 md:p-6 shadow-2xl animate-in zoom-in duration-200 max-h-[90vh] overflow-y-auto">
+                    <div className="bg-z-cartao border border-z-divisoria rounded-2xl w-full max-w-lg p-4 md:p-6 shadow-2xl animate-in zoom-in duration-200 max-h-[90vh] overflow-y-auto">
                         <div className="flex justify-between items-center mb-4 md:mb-6">
-                            <h3 className="text-lg md:text-xl font-bold text-white flex items-center gap-2">
-                                <Check size={20} className="text-[#D4AF37]" /> Aprovar Empréstimo
+                            <h3 className="text-lg md:text-xl font-bold text-tinta flex items-center gap-2">
+                                <Check size={20} className="text-acento-marca" /> Aprovar Empréstimo
                             </h3>
                             <button onClick={() => setIsApprovalModalOpen(false)}>
-                                <X size={20} className="text-zinc-500 hover:text-white" />
+                                <X size={20} className="text-z-apagado hover:text-tinta" />
                             </button>
                         </div>
 
                         {/* Valor Solicitado */}
-                        <div className="bg-black border border-zinc-800 rounded-xl p-3 md:p-4 mb-4">
-                            <p className="text-xs text-zinc-500 mb-1">Valor Solicitado pelo Cliente</p>
-                            <p className="text-xl md:text-2xl font-bold text-white">
+                        <div className="bg-base-poco border border-z-divisoria rounded-xl p-3 md:p-4 mb-4">
+                            <p className="text-xs text-z-apagado mb-1">Valor Solicitado pelo Cliente</p>
+                            <p className="text-xl md:text-2xl font-bold text-tinta">
                                 R$ {selectedRequest.amount.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
                             </p>
-                            <p className="text-xs text-zinc-500 mt-1">
+                            <p className="text-xs text-z-apagado mt-1">
                                 Em {recurrenceCount(selectedRequest.installments)}
                             </p>
                         </div>
 
                         {/* Input Valor Aprovado */}
                         <div className="mb-4">
-                            <label className="block text-sm font-bold text-white mb-2">
+                            <label className="block text-sm font-bold text-tinta mb-2">
                                 💰 Valor a Liberar (Contraproposta)
                             </label>
                             <input
@@ -2417,18 +2417,18 @@ export const Requests: React.FC = () => {
                                 step="0.01"
                                 value={approvedAmount}
                                 onChange={(e) => setApprovedAmount(e.target.value)}
-                                className="w-full bg-black border border-zinc-700 rounded-xl p-3 md:p-4 text-white text-xl md:text-2xl font-bold focus:border-[#D4AF37] outline-none"
+                                className="w-full bg-base-campo border border-z-campo-700 rounded-xl p-3 md:p-4 text-tinta text-xl md:text-2xl font-bold focus:border-acento-foco outline-none"
                                 placeholder="0.00"
                             />
-                            <p className="text-xs text-zinc-500 mt-2">
+                            <p className="text-xs text-z-apagado mt-2">
                                 💡 Dica: Você pode liberar um valor menor que o solicitado. O cliente verá apenas o valor aprovado.
                             </p>
                         </div>
 
                         {/* Input Taxa de Juros Negociada */}
                         <div className="mb-4 md:mb-6">
-                            <label className="block text-sm font-bold text-white mb-2">
-                                📊 Taxa de Juros Negociada (% a.m.) <span className="text-zinc-500 font-normal">— opcional</span>
+                            <label className="block text-sm font-bold text-tinta mb-2">
+                                📊 Taxa de Juros Negociada (% a.m.) <span className="text-z-apagado font-normal">— opcional</span>
                             </label>
                             <input
                                 type="number"
@@ -2436,35 +2436,35 @@ export const Requests: React.FC = () => {
                                 min="0"
                                 value={approvedInterestRate}
                                 onChange={(e) => setApprovedInterestRate(e.target.value)}
-                                className="w-full bg-black border border-zinc-700 rounded-xl p-3 md:p-4 text-white text-xl md:text-2xl font-bold focus:border-[#D4AF37] outline-none"
+                                className="w-full bg-base-campo border border-z-campo-700 rounded-xl p-3 md:p-4 text-tinta text-xl md:text-2xl font-bold focus:border-acento-foco outline-none"
                                 placeholder="Ex: 15"
                             />
-                            <p className="text-xs text-zinc-500 mt-2">
+                            <p className="text-xs text-z-apagado mt-2">
                                 Se informado, será salvo junto à contraproposta para uso na ativação do contrato.
                             </p>
                         </div>
 
                         {/* Frequência de Pagamento */}
                         <div className="mb-4 md:mb-6">
-                            <label className="block text-sm font-bold text-white mb-2">
+                            <label className="block text-sm font-bold text-tinta mb-2">
                                 📅 Frequência de Pagamento
                             </label>
                             <select
                                 value={approvedBillingType}
                                 onChange={(e) => setApprovedBillingType(e.target.value as 'DAILY' | 'MONTHLY')}
-                                className="w-full bg-black border border-zinc-700 rounded-xl p-3 md:p-4 text-white focus:border-[#D4AF37] outline-none"
+                                className="w-full bg-base-campo border border-z-campo-700 rounded-xl p-3 md:p-4 text-tinta focus:border-acento-foco outline-none"
                             >
                                 <option value="MONTHLY">Mensal (CLT, Garantia, Moto, Limpa Nome)</option>
                                 <option value="DAILY">Diária (Comércio/Autônomo)</option>
                             </select>
-                            <p className="text-xs text-zinc-500 mt-2">
+                            <p className="text-xs text-z-apagado mt-2">
                                 Define como as recorrências serão geradas. Diária gera uma recorrência por dia útil (seg–sáb).
                             </p>
                         </div>
 
                         {/* Número de Parcelas */}
                         <div className="mb-4 md:mb-6">
-                            <label className="block text-sm font-bold text-white mb-2">
+                            <label className="block text-sm font-bold text-tinta mb-2">
                                 🔢 Número de Recorrências
                             </label>
                             <input
@@ -2477,17 +2477,17 @@ export const Requests: React.FC = () => {
                                         setApprovedCompanyPaymentDay(e.target.value);
                                     }
                                 }}
-                                className="w-full bg-black border border-zinc-700 rounded-xl p-3 md:p-4 text-white text-xl md:text-2xl font-bold focus:border-[#D4AF37] outline-none"
+                                className="w-full bg-base-campo border border-z-campo-700 rounded-xl p-3 md:p-4 text-tinta text-xl md:text-2xl font-bold focus:border-acento-foco outline-none"
                                 placeholder="Ex: 12"
                             />
-                            <p className="text-xs text-zinc-500 mt-2">
+                            <p className="text-xs text-z-apagado mt-2">
                                 Quantidade total de recorrências/diárias. Pode diferir da solicitação original.
                             </p>
                         </div>
 
                         {/* Valor Fixo da Parcela (Opcional) */}
                         <div className="mb-4 md:mb-6">
-                            <label className="block text-sm font-bold text-white mb-2">
+                            <label className="block text-sm font-bold text-tinta mb-2">
                                 💰 Valor Fixo da Recorrência (Opcional)
                             </label>
                             <input
@@ -2496,17 +2496,17 @@ export const Requests: React.FC = () => {
                                 min="0"
                                 value={fixedInstallmentAmount}
                                 onChange={(e) => setFixedInstallmentAmount(e.target.value)}
-                                className="w-full bg-black border border-zinc-700 rounded-xl p-3 md:p-4 text-white text-xl md:text-2xl font-bold focus:border-[#D4AF37] outline-none"
+                                className="w-full bg-base-campo border border-z-campo-700 rounded-xl p-3 md:p-4 text-tinta text-xl md:text-2xl font-bold focus:border-acento-foco outline-none"
                                 placeholder="Ex: 616.00"
                             />
-                            <p className="text-xs text-zinc-500 mt-2">
+                            <p className="text-xs text-z-apagado mt-2">
                                 Se preenchido, todas as recorrências terão este valor fixo (ignora cálculo de juros). Útil para financiamento de moto.
                             </p>
                         </div>
 
                         {selectedRequest.profileType === 'AUTONOMO' && (
                             <div className="mb-4 md:mb-6">
-                                <label className="block text-sm font-bold text-white mb-2">
+                                <label className="block text-sm font-bold text-tinta mb-2">
                                     🗓️ Dias para pagar (Comércio)
                                 </label>
                                 <input
@@ -2518,10 +2518,10 @@ export const Requests: React.FC = () => {
                                         setApprovedCompanyPaymentDay(e.target.value);
                                         setApprovedInstallments(e.target.value);
                                     }}
-                                    className="w-full bg-black border border-zinc-700 rounded-xl p-3 md:p-4 text-white text-xl md:text-2xl font-bold focus:border-[#D4AF37] outline-none"
+                                    className="w-full bg-base-campo border border-z-campo-700 rounded-xl p-3 md:p-4 text-tinta text-xl md:text-2xl font-bold focus:border-acento-foco outline-none"
                                     placeholder="Ex: 30"
                                 />
-                                <p className="text-xs text-zinc-500 mt-2">
+                                <p className="text-xs text-z-apagado mt-2">
                                     O admin pode definir em quantas diárias o cliente vai pagar (1 a 180).
                                 </p>
                             </div>
@@ -2529,14 +2529,14 @@ export const Requests: React.FC = () => {
 
                         {/* Preview da Contraproposta */}
                         {approvedAmount && parseFloat(approvedAmount) > 0 && (
-                            <div className="bg-gradient-to-r from-[#D4AF37]/10 to-orange-500/10 border border-[#D4AF37] rounded-xl p-3 md:p-4 mb-4 md:mb-6">
-                                <p className="text-xs text-zinc-400 mb-2">Preview da Notificação ao Cliente:</p>
-                                <div className="bg-black rounded-lg p-3">
-                                    <p className="text-[#D4AF37] font-bold text-sm">🎉 Crédito Pré-Aprovado!</p>
-                                    <p className="text-white text-lg font-bold mt-1">
+                            <div className="bg-gradient-to-r from-acento-ouro/10 to-orange-500/10 border border-acento-ouro rounded-xl p-3 md:p-4 mb-4 md:mb-6">
+                                <p className="text-xs text-z-secundario mb-2">Preview da Notificação ao Cliente:</p>
+                                <div className="bg-base-poco rounded-lg p-3">
+                                    <p className="text-acento-ouro font-bold text-sm">🎉 Crédito Pré-Aprovado!</p>
+                                    <p className="text-tinta text-lg font-bold mt-1">
                                         R$ {parseFloat(approvedAmount).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
                                     </p>
-                                    <p className="text-xs text-zinc-500 mt-1">
+                                    <p className="text-xs text-z-apagado mt-1">
                                         Cliente precisa aceitar o contrato para liberar o saldo
                                     </p>
                                 </div>
@@ -2554,7 +2554,7 @@ export const Requests: React.FC = () => {
                             </Button>
                             <Button
                                 variant="gold"
-                                className="w-full md:flex-1 bg-[#D4AF37] text-black font-bold hover:bg-[#B5942F]"
+                                className="w-full md:flex-1 bg-acento text-base-sobre-destaque font-bold hover:bg-acento-b5942f"
                                 onClick={handleApproveWithCounteroffer}
                                 isLoading={!!processing}
                                 disabled={!approvedAmount || parseFloat(approvedAmount) <= 0}
@@ -2569,27 +2569,27 @@ export const Requests: React.FC = () => {
             {/* Contract Activation Modal (FASE 2) */}
             {isActivationModalOpen && selectedRequest && (
                 <div className="fixed inset-0 bg-black/90 backdrop-blur-md flex items-center justify-center z-[60] p-0 md:p-4 overflow-y-auto">
-                    <div className="bg-zinc-900 border-0 md:border border-zinc-800 md:rounded-2xl w-full max-w-2xl h-full md:h-auto md:max-h-[90vh] p-4 md:p-6 shadow-2xl animate-in zoom-in duration-200 overflow-y-auto">
-                        <div className="flex justify-between items-center mb-4 md:mb-6 sticky top-0 bg-zinc-900 pb-4 border-b border-zinc-800 md:static md:border-0">
-                            <h3 className="text-lg md:text-xl font-bold text-white flex items-center gap-2">
-                                <Check size={20} className="text-green-500" /> {selectedRequest?.status === 'ACTIVE' ? 'Atualizar Comprovante PIX' : 'Ativar Contrato'}
+                    <div className="bg-z-cartao border-0 md:border border-z-divisoria md:rounded-2xl w-full max-w-2xl h-full md:h-auto md:max-h-[90vh] p-4 md:p-6 shadow-2xl animate-in zoom-in duration-200 overflow-y-auto">
+                        <div className="flex justify-between items-center mb-4 md:mb-6 sticky top-0 bg-z-cartao pb-4 border-b border-z-divisoria md:static md:border-0">
+                            <h3 className="text-lg md:text-xl font-bold text-tinta flex items-center gap-2">
+                                <Check size={20} className="text-sinal-green-500" /> {selectedRequest?.status === 'ACTIVE' ? 'Atualizar Comprovante PIX' : 'Ativar Contrato'}
                             </h3>
                             <button onClick={() => setIsActivationModalOpen(false)}>
-                                <X size={20} className="text-zinc-500 hover:text-white" />
+                                <X size={20} className="text-z-apagado hover:text-tinta" />
                             </button>
                         </div>
 
                         {/* Info da Solicitação */}
-                        <div className="bg-black border border-zinc-800 rounded-xl p-3 md:p-4 mb-4 md:mb-6">
-                            <p className="text-xs text-zinc-500 mb-2">Cliente</p>
-                            <p className="text-base md:text-lg font-bold text-white">{selectedRequest.clientName}</p>
-                            <p className="text-xs text-zinc-400 mt-1">{selectedRequest.email} • {selectedRequest.phone}</p>
+                        <div className="bg-base-poco border border-z-divisoria rounded-xl p-3 md:p-4 mb-4 md:mb-6">
+                            <p className="text-xs text-z-apagado mb-2">Cliente</p>
+                            <p className="text-base md:text-lg font-bold text-tinta">{selectedRequest.clientName}</p>
+                            <p className="text-xs text-z-secundario mt-1">{selectedRequest.email} • {selectedRequest.phone}</p>
                         </div>
 
                         <div className="space-y-4 pb-4">
                             {/* Valor Principal */}
                             <div>
-                                <label className="block text-sm font-bold text-white mb-2">
+                                <label className="block text-sm font-bold text-tinta mb-2">
                                     Valor Principal (R$) *
                                 </label>
                                 <input
@@ -2597,20 +2597,20 @@ export const Requests: React.FC = () => {
                                     step="0.01"
                                     value={contractData.principalAmount}
                                     onChange={(e) => setContractData(prev => ({ ...prev, principalAmount: e.target.value }))}
-                                    className="w-full bg-black border border-zinc-700 rounded-lg p-3 text-white focus:border-[#D4AF37] outline-none"
+                                    className="w-full bg-base-campo border border-z-campo-700 rounded-lg p-3 text-tinta focus:border-acento-foco outline-none"
                                     placeholder="Ex: 5000.00"
                                 />
                             </div>
 
                             {/* Frequência de Pagamento */}
                             <div>
-                                <label className="block text-sm font-bold text-white mb-2">
+                                <label className="block text-sm font-bold text-tinta mb-2">
                                     Frequência de Pagamento *
                                 </label>
                                 <select
                                     value={contractData.paymentFrequency}
                                     onChange={(e) => setContractData(prev => ({ ...prev, paymentFrequency: e.target.value }))}
-                                    className="w-full bg-black border border-zinc-700 rounded-lg p-3 text-white focus:border-[#D4AF37] outline-none"
+                                    className="w-full bg-base-campo border border-z-campo-700 rounded-lg p-3 text-tinta focus:border-acento-foco outline-none"
                                 >
                                     <option value="MONTHLY">Mensal</option>
                                     <option value="WEEKLY">Semanal</option>
@@ -2621,7 +2621,7 @@ export const Requests: React.FC = () => {
                             {/* Valor da Diária (se DAILY) */}
                             {contractData.paymentFrequency === 'DAILY' && (
                                 <div>
-                                    <label className="block text-sm font-bold text-white mb-2">
+                                    <label className="block text-sm font-bold text-tinta mb-2">
                                         Valor da Diária (R$)
                                     </label>
                                     <input
@@ -2629,7 +2629,7 @@ export const Requests: React.FC = () => {
                                         step="0.01"
                                         value={contractData.dailyInstallmentAmount}
                                         onChange={(e) => setContractData(prev => ({ ...prev, dailyInstallmentAmount: e.target.value }))}
-                                        className="w-full bg-black border border-zinc-700 rounded-lg p-3 text-white focus:border-[#D4AF37] outline-none"
+                                        className="w-full bg-base-campo border border-z-campo-700 rounded-lg p-3 text-tinta focus:border-acento-foco outline-none"
                                         placeholder="Ex: 166.67"
                                     />
                                 </div>
@@ -2637,21 +2637,21 @@ export const Requests: React.FC = () => {
 
                             {/* Total de Parcelas */}
                             <div>
-                                <label className="block text-sm font-bold text-white mb-2">
+                                <label className="block text-sm font-bold text-tinta mb-2">
                                     Total de Recorrências/Diárias *
                                 </label>
                                 <input
                                     type="number"
                                     value={contractData.totalInstallments}
                                     onChange={(e) => setContractData(prev => ({ ...prev, totalInstallments: e.target.value }))}
-                                    className="w-full bg-black border border-zinc-700 rounded-lg p-3 text-white focus:border-[#D4AF37] outline-none"
+                                    className="w-full bg-base-campo border border-z-campo-700 rounded-lg p-3 text-tinta focus:border-acento-foco outline-none"
                                     placeholder="Ex: 30"
                                 />
                             </div>
 
                             {/* Valor Fixo da Parcela (Opcional) */}
                             <div>
-                                <label className="block text-sm font-bold text-white mb-2">
+                                <label className="block text-sm font-bold text-tinta mb-2">
                                     💰 Valor Fixo da Recorrência (Opcional)
                                 </label>
                                 <input
@@ -2659,31 +2659,31 @@ export const Requests: React.FC = () => {
                                     step="0.01"
                                     value={contractData.fixedInstallmentAmount}
                                     onChange={(e) => setContractData(prev => ({ ...prev, fixedInstallmentAmount: e.target.value }))}
-                                    className="w-full bg-black border border-zinc-700 rounded-lg p-3 text-white focus:border-[#D4AF37] outline-none"
+                                    className="w-full bg-base-campo border border-z-campo-700 rounded-lg p-3 text-tinta focus:border-acento-foco outline-none"
                                     placeholder="Ex: 616.00"
                                 />
-                                <p className="text-xs text-zinc-500 mt-1">
+                                <p className="text-xs text-z-apagado mt-1">
                                     Se preenchido, todas as recorrências terão este valor fixo (ignora cálculo de juros). Útil para financiamento de moto.
                                 </p>
                             </div>
 
                             {/* Data do Primeiro Pagamento */}
                             <div>
-                                <label className="block text-sm font-bold text-white mb-2">
+                                <label className="block text-sm font-bold text-tinta mb-2">
                                     Data do Primeiro Pagamento *
                                 </label>
                                 <input
                                     type="date"
                                     value={contractData.firstPaymentDate}
                                     onChange={(e) => setContractData(prev => ({ ...prev, firstPaymentDate: e.target.value }))}
-                                    className="w-full bg-black border border-zinc-700 rounded-lg p-3 text-white focus:border-[#D4AF37] outline-none"
+                                    className="w-full bg-base-campo border border-z-campo-700 rounded-lg p-3 text-tinta focus:border-acento-foco outline-none"
                                 />
                             </div>
 
                             {/* Dia de Vencimento (se MONTHLY) */}
                             {contractData.paymentFrequency === 'MONTHLY' && (
                                 <div>
-                                    <label className="block text-sm font-bold text-white mb-2">
+                                    <label className="block text-sm font-bold text-tinta mb-2">
                                         Dia de Vencimento
                                     </label>
                                     <input
@@ -2692,7 +2692,7 @@ export const Requests: React.FC = () => {
                                         max="31"
                                         value={contractData.dueDay}
                                         onChange={(e) => setContractData(prev => ({ ...prev, dueDay: e.target.value }))}
-                                        className="w-full bg-black border border-zinc-700 rounded-lg p-3 text-white focus:border-[#D4AF37] outline-none"
+                                        className="w-full bg-base-campo border border-z-campo-700 rounded-lg p-3 text-tinta focus:border-acento-foco outline-none"
                                         placeholder="Ex: 10"
                                     />
                                 </div>
@@ -2700,7 +2700,7 @@ export const Requests: React.FC = () => {
 
                             {/* Taxa de Juros */}
                             <div>
-                                <label className="block text-sm font-bold text-white mb-2">
+                                <label className="block text-sm font-bold text-tinta mb-2">
                                     Taxa de Juros (% ao mês)
                                 </label>
                                 <input
@@ -2708,27 +2708,27 @@ export const Requests: React.FC = () => {
                                     step="0.01"
                                     value={contractData.interestRate}
                                     onChange={(e) => setContractData(prev => ({ ...prev, interestRate: e.target.value }))}
-                                    className="w-full bg-black border border-zinc-700 rounded-lg p-3 text-white focus:border-[#D4AF37] outline-none"
+                                    className="w-full bg-base-campo border border-z-campo-700 rounded-lg p-3 text-tinta focus:border-acento-foco outline-none"
                                     placeholder="Ex: 30"
                                 />
                             </div>
 
                             {/* Upload Comprovante PIX */}
                             <div>
-                                <label className="block text-sm font-bold text-white mb-2">
+                                <label className="block text-sm font-bold text-tinta mb-2">
                                     Comprovante de PIX * (OBRIGATÓRIO)
                                 </label>
-                                <div className="border-2 border-dashed border-zinc-700 rounded-lg p-6 text-center hover:border-[#D4AF37] transition-colors">
+                                <div className="border-2 border-dashed border-z-borda rounded-lg p-6 text-center hover:border-acento-ouro transition-colors">
                                     {contractData.pixReceiptUrl ? (
                                         <div className="space-y-3">
                                             <img
                                                 src={contractData.pixReceiptUrl}
                                                 alt="Comprovante PIX"
-                                                className="max-h-40 mx-auto rounded-lg border border-zinc-700"
+                                                className="max-h-40 mx-auto rounded-lg border border-z-borda"
                                             />
                                             <button
                                                 onClick={() => setContractData(prev => ({ ...prev, pixReceiptUrl: '' }))}
-                                                className="text-red-400 text-sm hover:text-red-300"
+                                                className="text-sinal-red-400 text-sm hover:text-sinal-red-300"
                                             >
                                                 Remover
                                             </button>
@@ -2743,11 +2743,11 @@ export const Requests: React.FC = () => {
                                                 disabled={uploadingPix}
                                             />
                                             <div className="flex flex-col items-center gap-2">
-                                                <FileText size={32} className="text-zinc-500" />
-                                                <p className="text-sm text-zinc-400">
+                                                <FileText size={32} className="text-z-apagado" />
+                                                <p className="text-sm text-z-secundario">
                                                     {uploadingPix ? 'Carregando...' : 'Clique para anexar o comprovante'}
                                                 </p>
-                                                <p className="text-xs text-zinc-600">PNG, JPG ou PDF (máx 5MB)</p>
+                                                <p className="text-xs text-z-sutil">PNG, JPG ou PDF (máx 5MB)</p>
                                             </div>
                                         </label>
                                     )}
@@ -2756,13 +2756,13 @@ export const Requests: React.FC = () => {
 
                             {/* Observações */}
                             <div>
-                                <label className="block text-sm font-bold text-white mb-2">
+                                <label className="block text-sm font-bold text-tinta mb-2">
                                     Observações do Admin
                                 </label>
                                 <textarea
                                     value={contractData.adminNotes}
                                     onChange={(e) => setContractData(prev => ({ ...prev, adminNotes: e.target.value }))}
-                                    className="w-full bg-black border border-zinc-700 rounded-lg p-3 text-white focus:border-[#D4AF37] outline-none resize-none"
+                                    className="w-full bg-base-campo border border-z-campo-700 rounded-lg p-3 text-tinta focus:border-acento-foco outline-none resize-none"
                                     rows={3}
                                     placeholder="Observações internas sobre o contrato..."
                                 />
@@ -2780,7 +2780,7 @@ export const Requests: React.FC = () => {
                             </Button>
                             <Button
                                 variant="gold"
-                                className="flex-1 bg-green-600 text-white font-bold hover:bg-green-700"
+                                className="flex-1 bg-sinal-green-600 text-white font-bold hover:bg-sinal-green-700"
                                 onClick={handleActivateContract}
                                 isLoading={!!processing}
                                 disabled={!contractData.principalAmount || !contractData.totalInstallments || !contractData.firstPaymentDate || !contractData.pixReceiptUrl}
@@ -2807,9 +2807,9 @@ export const Requests: React.FC = () => {
 // --- Local Components (Reused/Shared logic) ---
 
 const InfoBox = ({ label, value, highlight }: any) => (
-    <div className={`p-3 md:p-4 rounded-xl border ${highlight ? 'bg-zinc-800 border-[#D4AF37]/50' : 'bg-black border-zinc-800'}`}>
-        <p className="text-[10px] md:text-xs text-zinc-500 mb-1 uppercase tracking-wide">{label}</p>
-        <p className={`font-bold text-sm md:text-base truncate ${highlight ? 'text-[#D4AF37]' : 'text-white'}`}>{value}</p>
+    <div className={`p-3 md:p-4 rounded-xl border ${highlight ? 'bg-z-apoio border-acento-ouro/50' : 'bg-base-poco border-z-divisoria'}`}>
+        <p className="text-[10px] md:text-xs text-z-apagado mb-1 uppercase tracking-wide">{label}</p>
+        <p className={`font-bold text-sm md:text-base truncate ${highlight ? 'text-acento-ouro' : 'text-tinta'}`}>{value}</p>
     </div>
 );
 
@@ -2819,22 +2819,22 @@ const VideoCard = ({ title, url }: { title: string, url: string }) => {
 
     return (
         <div className="space-y-2 group">
-            <p className="text-xs text-zinc-400 pl-1">{title}</p>
+            <p className="text-xs text-z-secundario pl-1">{title}</p>
             {!isValidUrl && url ? (
-                <div className="rounded-xl border-2 border-red-600 bg-red-900/20 p-4">
-                    <div className="flex items-center gap-2 text-red-400 mb-2">
+                <div className="rounded-xl border-2 border-red-600 bg-sinal-red-900/20 p-4">
+                    <div className="flex items-center gap-2 text-sinal-red-400 mb-2">
                         <AlertTriangle size={20} />
                         <p className="font-bold text-sm">⚠️ Erro de Upload: Caminho Inválido</p>
                     </div>
-                    <p className="text-xs text-red-300 mb-2">
+                    <p className="text-xs text-sinal-red-300 mb-2">
                         O arquivo não foi enviado corretamente para o Cloudflare R2.
                     </p>
-                    <p className="text-xs text-zinc-400 font-mono bg-black p-2 rounded break-all">
+                    <p className="text-xs text-z-secundario font-mono bg-base-poco p-2 rounded break-all">
                         {url}
                     </p>
                 </div>
             ) : (
-                <div className="rounded-xl border border-zinc-800 bg-black overflow-hidden relative aspect-video">
+                <div className="rounded-xl border border-z-divisoria bg-base-poco overflow-hidden relative aspect-video">
                     {url ? (
                         <video
                             src={url}
@@ -2847,9 +2847,9 @@ const VideoCard = ({ title, url }: { title: string, url: string }) => {
                                 target.style.display = 'none';
                                 if (target.parentElement) {
                                     target.parentElement.innerHTML = `
-                                        <div class="w-full h-full flex items-center justify-center text-zinc-500 text-sm flex-col gap-3 p-4">
+                                        <div class="w-full h-full flex items-center justify-center text-z-apagado text-sm flex-col gap-3 p-4">
                                             <span>Vídeo não carregou</span>
-                                            <a href="${url}" target="_blank" rel="noopener noreferrer" class="bg-[#D4AF37] text-black px-4 py-2 rounded-lg text-sm font-bold hover:opacity-80">📺 Abrir Vídeo</a>
+                                            <a href="${url}" target="_blank" rel="noopener noreferrer" class="bg-acento text-base-sobre-destaque px-4 py-2 rounded-lg text-sm font-bold hover:opacity-80">📺 Abrir Vídeo</a>
                                             <span class="text-[10px] text-zinc-600">Se o vídeo não abrir, verifique se o arquivo foi enviado corretamente</span>
                                         </div>
                                     `;
@@ -2857,7 +2857,7 @@ const VideoCard = ({ title, url }: { title: string, url: string }) => {
                             }}
                         />
                     ) : (
-                        <div className="w-full h-full flex items-center justify-center text-zinc-600 text-sm">
+                        <div className="w-full h-full flex items-center justify-center text-z-sutil text-sm">
                             Nenhum vídeo disponível
                         </div>
                     )}
@@ -2869,7 +2869,7 @@ const VideoCard = ({ title, url }: { title: string, url: string }) => {
                     href={url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-[10px] text-[#D4AF37] hover:underline flex items-center gap-1"
+                    className="text-[10px] text-acento-ouro hover:underline flex items-center gap-1"
                 >
                     📥 Baixar / Abrir em nova aba
                 </a>
@@ -2901,34 +2901,34 @@ const DocCard = ({ title, urls, isSignature, onView }: { title: string, urls: st
 
     return (
         <div className="space-y-2 group">
-            <p className="text-xs text-zinc-400 pl-1">{title}</p>
+            <p className="text-xs text-z-secundario pl-1">{title}</p>
             <div
-                className={`rounded-xl border bg-black overflow-hidden relative transition-all duration-200
+                className={`rounded-xl border bg-base-poco overflow-hidden relative transition-all duration-200
                     ${isSignature ? 'h-24 bg-white/5' : 'aspect-[4/3]'}
-                    ${canView ? 'border-zinc-800 hover:border-[#D4AF37]/60 cursor-pointer' : 'border-zinc-800'}`}
+                    ${canView ? 'border-z-divisoria hover:border-acento-ouro/60 cursor-pointer' : 'border-z-divisoria'}`}
                 onClick={canView ? onView : undefined}
                 title={canView ? `Clique para visualizar: ${title}` : undefined}
             >
                 {!isValidUrl && firstUrl ? (
-                    <div className="w-full h-full flex flex-col items-center justify-center gap-2 p-4 bg-red-900/20">
-                        <AlertTriangle size={36} className="text-red-400" />
-                        <p className="text-xs text-red-300 text-center">Caminho inválido</p>
-                        <p className="text-[10px] text-zinc-500 font-mono break-all text-center px-2">{firstUrl}</p>
+                    <div className="w-full h-full flex flex-col items-center justify-center gap-2 p-4 bg-sinal-red-900/20">
+                        <AlertTriangle size={36} className="text-sinal-red-400" />
+                        <p className="text-xs text-sinal-red-300 text-center">Caminho inválido</p>
+                        <p className="text-[10px] text-z-apagado font-mono break-all text-center px-2">{firstUrl}</p>
                     </div>
                 ) : urls.length > 0 ? (
                     showAsDoc ? (
                         /* Documento (PDF ou sem extensão) */
-                        <div className="w-full h-full flex flex-col items-center justify-center gap-2 p-4 bg-zinc-950">
-                            <div className={`p-3 rounded-xl ${isPdf ? 'bg-red-900/30' : 'bg-[#D4AF37]/10'}`}>
-                                <FileText size={32} className={isPdf ? 'text-red-400' : 'text-[#D4AF37]'} />
+                        <div className="w-full h-full flex flex-col items-center justify-center gap-2 p-4 bg-z-poco-suave">
+                            <div className={`p-3 rounded-xl ${isPdf ? 'bg-sinal-red-900/30' : 'bg-acento-marca-suave/10'}`}>
+                                <FileText size={32} className={isPdf ? 'text-sinal-red-400' : 'text-acento-marca'} />
                             </div>
-                            <p className="text-xs text-zinc-300 font-bold text-center">
+                            <p className="text-xs text-z-tinta-300 font-bold text-center">
                                 {isPdf ? 'Documento PDF' : 'Documento Enviado'}
                             </p>
-                            <p className="text-[10px] text-zinc-600 text-center px-2 line-clamp-2">
+                            <p className="text-[10px] text-z-sutil text-center px-2 line-clamp-2">
                                 {firstUrl.split('/').pop()?.substring(0, 35)}
                             </p>
-                            <span className="text-[10px] text-[#D4AF37] font-bold mt-1 flex items-center gap-1">
+                            <span className="text-[10px] text-acento-ouro font-bold mt-1 flex items-center gap-1">
                                 <Maximize size={10} /> Clique para abrir
                             </span>
                         </div>
@@ -2942,7 +2942,7 @@ const DocCard = ({ title, urls, isSignature, onView }: { title: string, urls: st
                         />
                     )
                 ) : (
-                    <div className="w-full h-full flex items-center justify-center text-zinc-600 text-xs">Pendente</div>
+                    <div className="w-full h-full flex items-center justify-center text-z-sutil text-xs">Pendente</div>
                 )}
 
                 {/* Badge múltiplos */}
@@ -2955,7 +2955,7 @@ const DocCard = ({ title, urls, isSignature, onView }: { title: string, urls: st
                 {/* Overlay hover para imagens */}
                 {canView && !showAsDoc && (
                     <div className="absolute inset-0 bg-black/0 group-hover:bg-black/50 transition-colors flex items-center justify-center opacity-0 group-hover:opacity-100">
-                        <div className="flex items-center gap-2 bg-black/80 border border-[#D4AF37]/60 text-[#D4AF37] text-xs font-bold px-3 py-2 rounded-lg shadow-xl">
+                        <div className="flex items-center gap-2 bg-base-fundo/80 border border-acento-ouro/60 text-acento-ouro text-xs font-bold px-3 py-2 rounded-lg shadow-xl">
                             <Maximize size={14} /> Visualizar
                         </div>
                     </div>

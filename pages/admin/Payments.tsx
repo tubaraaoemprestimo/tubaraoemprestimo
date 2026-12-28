@@ -138,41 +138,41 @@ export const PaymentsPage: React.FC = () => {
     const totalPending = payments.filter(p => !p.confirmed).reduce((sum, p) => sum + p.amount, 0);
 
     return (
-        <div className="p-4 md:p-8 bg-black min-h-screen text-white pb-32">
+        <div className="p-4 md:p-8 bg-base-fundo min-h-screen text-tinta pb-32">
             {/* Header */}
             <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4">
-                <h1 className="text-3xl font-bold text-[#D4AF37] flex items-center gap-2">
+                <h1 className="text-3xl font-bold text-acento-ouro flex items-center gap-2">
                     <DollarSign size={32} /> Controle de Pagamentos
                 </h1>
-                <Button onClick={() => setIsModalOpen(true)} className="bg-[#D4AF37] text-black hover:bg-[#B5942F]">
+                <Button onClick={() => setIsModalOpen(true)} className="bg-acento text-base-sobre-destaque hover:bg-acento-b5942f">
                     <Plus size={18} className="mr-2" /> Registrar Pagamento
                 </Button>
             </div>
 
             {/* KPIs */}
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
-                <div className="bg-gradient-to-br from-green-500/20 to-green-900/10 border border-green-500/30 rounded-2xl p-6">
+                <div className="bg-gradient-to-br from-green-500/20 to-sinal-green-900/10 border border-green-500/30 rounded-2xl p-6">
                     <div className="flex items-center gap-2 mb-2">
-                        <CheckCircle2 className="text-green-400" size={20} />
-                        <span className="text-zinc-400 text-sm">Total Confirmado</span>
+                        <CheckCircle2 className="text-sinal-green-400" size={20} />
+                        <span className="text-z-secundario text-sm">Total Confirmado</span>
                     </div>
-                    <p className="text-2xl font-bold text-white">R$ {totalConfirmed.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>
+                    <p className="text-2xl font-bold text-tinta">R$ {totalConfirmed.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>
                 </div>
 
-                <div className="bg-gradient-to-br from-yellow-500/20 to-yellow-900/10 border border-yellow-500/30 rounded-2xl p-6">
+                <div className="bg-gradient-to-br from-yellow-500/20 to-sinal-yellow-900/10 border border-yellow-500/30 rounded-2xl p-6">
                     <div className="flex items-center gap-2 mb-2">
-                        <Clock className="text-yellow-400" size={20} />
-                        <span className="text-zinc-400 text-sm">Pendente Confirmação</span>
+                        <Clock className="text-sinal-yellow-400" size={20} />
+                        <span className="text-z-secundario text-sm">Pendente Confirmação</span>
                     </div>
-                    <p className="text-2xl font-bold text-white">R$ {totalPending.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>
+                    <p className="text-2xl font-bold text-tinta">R$ {totalPending.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>
                 </div>
 
-                <div className="bg-gradient-to-br from-blue-500/20 to-blue-900/10 border border-blue-500/30 rounded-2xl p-6">
+                <div className="bg-gradient-to-br from-blue-500/20 to-sinal-blue-900/10 border border-blue-500/30 rounded-2xl p-6">
                     <div className="flex items-center gap-2 mb-2">
-                        <Calendar className="text-blue-400" size={20} />
-                        <span className="text-zinc-400 text-sm">Total Registros</span>
+                        <Calendar className="text-sinal-blue-400" size={20} />
+                        <span className="text-z-secundario text-sm">Total Registros</span>
                     </div>
-                    <p className="text-2xl font-bold text-white">{payments.length}</p>
+                    <p className="text-2xl font-bold text-tinta">{payments.length}</p>
                 </div>
             </div>
 
@@ -183,7 +183,7 @@ export const PaymentsPage: React.FC = () => {
                         <button
                             key={f}
                             onClick={() => setFilter(f)}
-                            className={`px-4 py-2 rounded-lg text-sm font-bold transition-all ${filter === f ? 'bg-[#D4AF37] text-black' : 'bg-zinc-800 text-zinc-400 hover:bg-zinc-700'
+                            className={`px-4 py-2 rounded-lg text-sm font-bold transition-all ${filter === f ? 'bg-acento text-base-sobre-destaque' : 'bg-z-apoio text-z-secundario hover:bg-z-trilho'
                                 }`}
                         >
                             {f === 'all' ? 'Todos' : f === 'pending' ? 'Pendentes' : 'Confirmados'}
@@ -191,71 +191,71 @@ export const PaymentsPage: React.FC = () => {
                     ))}
                 </div>
                 <div className="relative flex-1 max-w-xs">
-                    <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500" />
+                    <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-z-apagado" />
                     <input
                         type="text"
                         placeholder="Buscar cliente..."
                         value={searchTerm}
                         onChange={e => setSearchTerm(e.target.value)}
-                        className="w-full pl-10 pr-4 py-2 bg-zinc-900 border border-zinc-700 rounded-lg text-white focus:border-[#D4AF37] outline-none"
+                        className="w-full pl-10 pr-4 py-2 bg-z-cartao border border-z-campo-700 rounded-lg text-tinta focus:border-acento-foco outline-none"
                     />
                 </div>
             </div>
 
             {/* Tabela de Pagamentos */}
-            <div className="bg-zinc-900 border border-zinc-800 rounded-2xl overflow-hidden">
+            <div className="bg-z-cartao border border-z-divisoria rounded-2xl overflow-hidden">
                 {loading ? (
-                    <div className="p-8 text-center text-zinc-500">Carregando...</div>
+                    <div className="p-8 text-center text-z-apagado">Carregando...</div>
                 ) : filteredPayments.length === 0 ? (
-                    <div className="p-8 text-center text-zinc-500">
+                    <div className="p-8 text-center text-z-apagado">
                         Nenhum pagamento encontrado
                     </div>
                 ) : (
                     <div className="overflow-x-auto">
                         <table className="w-full">
-                            <thead className="bg-zinc-950">
-                                <tr className="border-b border-zinc-800">
-                                    <th className="text-left p-4 text-zinc-400 text-sm font-medium">Cliente</th>
-                                    <th className="text-left p-4 text-zinc-400 text-sm font-medium">Tipo</th>
-                                    <th className="text-left p-4 text-zinc-400 text-sm font-medium">Valor</th>
-                                    <th className="text-left p-4 text-zinc-400 text-sm font-medium">Data</th>
-                                    <th className="text-left p-4 text-zinc-400 text-sm font-medium">Referência</th>
-                                    <th className="text-left p-4 text-zinc-400 text-sm font-medium">Status</th>
-                                    <th className="text-left p-4 text-zinc-400 text-sm font-medium">Comprovante</th>
-                                    <th className="text-right p-4 text-zinc-400 text-sm font-medium">Ações</th>
+                            <thead className="bg-z-poco-suave">
+                                <tr className="border-b border-z-divisoria">
+                                    <th className="text-left p-4 text-z-secundario text-sm font-medium">Cliente</th>
+                                    <th className="text-left p-4 text-z-secundario text-sm font-medium">Tipo</th>
+                                    <th className="text-left p-4 text-z-secundario text-sm font-medium">Valor</th>
+                                    <th className="text-left p-4 text-z-secundario text-sm font-medium">Data</th>
+                                    <th className="text-left p-4 text-z-secundario text-sm font-medium">Referência</th>
+                                    <th className="text-left p-4 text-z-secundario text-sm font-medium">Status</th>
+                                    <th className="text-left p-4 text-z-secundario text-sm font-medium">Comprovante</th>
+                                    <th className="text-right p-4 text-z-secundario text-sm font-medium">Ações</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 {filteredPayments.map(payment => (
-                                    <tr key={payment.id} className="border-b border-zinc-800/50 hover:bg-zinc-800/30">
+                                    <tr key={payment.id} className="border-b border-z-divisoria/50 hover:bg-z-apoio/30">
                                         <td className="p-4">
-                                            <p className="font-bold text-white">{getRequestName(payment.request_id)}</p>
+                                            <p className="font-bold text-tinta">{getRequestName(payment.request_id)}</p>
                                         </td>
                                         <td className="p-4">
-                                            <span className={`px-2 py-1 rounded text-xs font-bold ${payment.payment_type === 'JUROS' ? 'bg-yellow-900/30 text-yellow-400' :
-                                                payment.payment_type === 'PARCELA' ? 'bg-blue-900/30 text-blue-400' :
-                                                    payment.payment_type === 'TOTAL' ? 'bg-green-900/30 text-green-400' :
-                                                        'bg-red-900/30 text-red-400'
+                                            <span className={`px-2 py-1 rounded text-xs font-bold ${payment.payment_type === 'JUROS' ? 'bg-sinal-yellow-900/30 text-sinal-yellow-400' :
+                                                payment.payment_type === 'PARCELA' ? 'bg-sinal-blue-900/30 text-sinal-blue-400' :
+                                                    payment.payment_type === 'TOTAL' ? 'bg-sinal-green-900/30 text-sinal-green-400' :
+                                                        'bg-sinal-red-900/30 text-sinal-red-400'
                                                 }`}>
                                                 {payment.payment_type === 'PARCELA' ? 'RECORRÊNCIA' : payment.payment_type}
                                             </span>
                                         </td>
-                                        <td className="p-4 font-bold text-green-400">
+                                        <td className="p-4 font-bold text-sinal-green-400">
                                             R$ {payment.amount.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
                                         </td>
-                                        <td className="p-4 text-zinc-400">
+                                        <td className="p-4 text-z-secundario">
                                             {new Date(payment.payment_date).toLocaleDateString('pt-BR')}
                                         </td>
-                                        <td className="p-4 text-zinc-500 text-sm">
+                                        <td className="p-4 text-z-apagado text-sm">
                                             {payment.reference_month || '-'}
                                         </td>
                                         <td className="p-4">
                                             {payment.confirmed ? (
-                                                <span className="flex items-center gap-1 text-green-400 text-sm">
+                                                <span className="flex items-center gap-1 text-sinal-green-400 text-sm">
                                                     <CheckCircle2 size={14} /> Confirmado
                                                 </span>
                                             ) : (
-                                                <span className="flex items-center gap-1 text-yellow-400 text-sm">
+                                                <span className="flex items-center gap-1 text-sinal-yellow-400 text-sm">
                                                     <Clock size={14} /> Pendente
                                                 </span>
                                             )}
@@ -266,12 +266,12 @@ export const PaymentsPage: React.FC = () => {
                                                     href={payment.proof_url}
                                                     target="_blank"
                                                     rel="noopener noreferrer"
-                                                    className="text-[#D4AF37] hover:underline text-sm flex items-center gap-1"
+                                                    className="text-acento-ouro hover:underline text-sm flex items-center gap-1"
                                                 >
                                                     <Eye size={14} /> Ver
                                                 </a>
                                             ) : (
-                                                <span className="text-zinc-600 text-sm">-</span>
+                                                <span className="text-z-sutil text-sm">-</span>
                                             )}
                                         </td>
                                         <td className="p-4 text-right">
@@ -279,7 +279,7 @@ export const PaymentsPage: React.FC = () => {
                                                 {!payment.confirmed && (
                                                     <button
                                                         onClick={() => handleConfirmPayment(payment.id!)}
-                                                        className="p-2 bg-green-900/30 text-green-400 rounded-lg hover:bg-green-900/50 transition-colors"
+                                                        className="p-2 bg-sinal-green-900/30 text-sinal-green-400 rounded-lg hover:bg-sinal-green-900/50 transition-colors"
                                                         title="Confirmar"
                                                     >
                                                         <Check size={16} />
@@ -287,7 +287,7 @@ export const PaymentsPage: React.FC = () => {
                                                 )}
                                                 <button
                                                     onClick={() => handleDeletePayment(payment.id!)}
-                                                    className="p-2 bg-red-900/30 text-red-400 rounded-lg hover:bg-red-900/50 transition-colors"
+                                                    className="p-2 bg-sinal-red-900/30 text-sinal-red-400 rounded-lg hover:bg-sinal-red-900/50 transition-colors"
                                                     title="Excluir"
                                                 >
                                                     <Trash2 size={16} />
@@ -305,24 +305,24 @@ export const PaymentsPage: React.FC = () => {
             {/* Modal de Novo Pagamento */}
             {isModalOpen && (
                 <div className="fixed inset-0 bg-black/90 backdrop-blur-md flex items-center justify-center z-50 p-4">
-                    <div className="bg-zinc-900 border border-zinc-800 rounded-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto shadow-2xl animate-in zoom-in duration-200">
-                        <div className="sticky top-0 bg-zinc-900 p-6 pb-4 border-b border-zinc-800 flex justify-between items-center">
-                            <h3 className="text-xl font-bold text-white flex items-center gap-2">
-                                <DollarSign className="text-[#D4AF37]" /> Registrar Pagamento
+                    <div className="bg-z-cartao border border-z-divisoria rounded-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto shadow-2xl animate-in zoom-in duration-200">
+                        <div className="sticky top-0 bg-z-cartao p-6 pb-4 border-b border-z-divisoria flex justify-between items-center">
+                            <h3 className="text-xl font-bold text-tinta flex items-center gap-2">
+                                <DollarSign className="text-acento-marca" /> Registrar Pagamento
                             </h3>
                             <button onClick={() => { setIsModalOpen(false); resetForm(); }}>
-                                <X className="text-zinc-500 hover:text-white" />
+                                <X className="text-z-apagado hover:text-tinta" />
                             </button>
                         </div>
 
                         <div className="p-6 space-y-4">
                             {/* Cliente */}
                             <div>
-                                <label className="block text-sm font-bold text-zinc-400 mb-1">Cliente / Solicitação *</label>
+                                <label className="block text-sm font-bold text-z-secundario mb-1">Cliente / Solicitação *</label>
                                 <select
                                     value={selectedRequestId}
                                     onChange={e => setSelectedRequestId(e.target.value)}
-                                    className="w-full bg-black border border-zinc-700 rounded-lg p-3 text-white focus:border-[#D4AF37] outline-none"
+                                    className="w-full bg-base-campo border border-z-campo-700 rounded-lg p-3 text-tinta focus:border-acento-foco outline-none"
                                 >
                                     <option value="">Selecione...</option>
                                     {requests.map(req => (
@@ -335,15 +335,15 @@ export const PaymentsPage: React.FC = () => {
 
                             {/* Tipo de Pagamento */}
                             <div>
-                                <label className="block text-sm font-bold text-zinc-400 mb-1">Tipo de Pagamento *</label>
+                                <label className="block text-sm font-bold text-z-secundario mb-1">Tipo de Pagamento *</label>
                                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                                     {(['JUROS', 'PARCELA', 'TOTAL', 'MULTA'] as const).map(type => (
                                         <button
                                             key={type}
                                             onClick={() => setPaymentType(type)}
                                             className={`p-2 rounded-lg text-sm font-bold transition-all ${paymentType === type
-                                                ? 'bg-[#D4AF37] text-black'
-                                                : 'bg-zinc-800 text-zinc-400 hover:bg-zinc-700'
+                                                ? 'bg-acento text-base-sobre-destaque'
+                                                : 'bg-z-apoio text-z-secundario hover:bg-z-trilho'
                                                 }`}
                                         >
                                             {type === 'PARCELA' ? 'RECORRÊNCIA' : type}
@@ -355,40 +355,40 @@ export const PaymentsPage: React.FC = () => {
                             {/* Valor e Data */}
                             <div className="grid grid-cols-2 gap-4">
                                 <div>
-                                    <label className="block text-sm font-bold text-zinc-400 mb-1">Valor (R$) *</label>
+                                    <label className="block text-sm font-bold text-z-secundario mb-1">Valor (R$) *</label>
                                     <input
                                         type="text"
                                         value={amount}
                                         onChange={e => setAmount(e.target.value)}
                                         placeholder="0,00"
-                                        className="w-full bg-black border border-zinc-700 rounded-lg p-3 text-white focus:border-[#D4AF37] outline-none"
+                                        className="w-full bg-base-campo border border-z-campo-700 rounded-lg p-3 text-tinta focus:border-acento-foco outline-none"
                                     />
                                 </div>
                                 <div>
-                                    <label className="block text-sm font-bold text-zinc-400 mb-1">Data do Pagamento *</label>
+                                    <label className="block text-sm font-bold text-z-secundario mb-1">Data do Pagamento *</label>
                                     <input
                                         type="date"
                                         value={paymentDate}
                                         onChange={e => setPaymentDate(e.target.value)}
-                                        className="w-full bg-black border border-zinc-700 rounded-lg p-3 text-white focus:border-[#D4AF37] outline-none"
+                                        className="w-full bg-base-campo border border-z-campo-700 rounded-lg p-3 text-tinta focus:border-acento-foco outline-none"
                                     />
                                 </div>
                             </div>
 
                             {/* Mês de Referência */}
                             <div>
-                                <label className="block text-sm font-bold text-zinc-400 mb-1">Mês de Referência</label>
+                                <label className="block text-sm font-bold text-z-secundario mb-1">Mês de Referência</label>
                                 <input
                                     type="month"
                                     value={referenceMonth}
                                     onChange={e => setReferenceMonth(e.target.value)}
-                                    className="w-full bg-black border border-zinc-700 rounded-lg p-3 text-white focus:border-[#D4AF37] outline-none"
+                                    className="w-full bg-base-campo border border-z-campo-700 rounded-lg p-3 text-tinta focus:border-acento-foco outline-none"
                                 />
                             </div>
 
                             {/* Comprovante */}
                             <div>
-                                <label className="block text-sm font-bold text-zinc-400 mb-1">Comprovante</label>
+                                <label className="block text-sm font-bold text-z-secundario mb-1">Comprovante</label>
                                 <div className="relative">
                                     <input
                                         type="file"
@@ -399,10 +399,10 @@ export const PaymentsPage: React.FC = () => {
                                     />
                                     <label
                                         htmlFor="proof-upload"
-                                        className="flex items-center justify-center gap-2 w-full p-3 border border-dashed border-zinc-700 rounded-lg cursor-pointer hover:border-[#D4AF37] transition-colors"
+                                        className="flex items-center justify-center gap-2 w-full p-3 border border-dashed border-z-borda rounded-lg cursor-pointer hover:border-acento-ouro transition-colors"
                                     >
-                                        <Upload size={18} className="text-zinc-500" />
-                                        <span className="text-zinc-400">
+                                        <Upload size={18} className="text-z-apagado" />
+                                        <span className="text-z-secundario">
                                             {proofFile ? proofFile.name : 'Clique para anexar'}
                                         </span>
                                     </label>
@@ -411,16 +411,16 @@ export const PaymentsPage: React.FC = () => {
 
                             {/* Observações */}
                             <div>
-                                <label className="block text-sm font-bold text-zinc-400 mb-1">Observações</label>
+                                <label className="block text-sm font-bold text-z-secundario mb-1">Observações</label>
                                 <textarea
                                     value={notes}
                                     onChange={e => setNotes(e.target.value)}
                                     placeholder="Informações adicionais..."
-                                    className="w-full h-20 bg-black border border-zinc-700 rounded-lg p-3 text-white focus:border-[#D4AF37] outline-none resize-none"
+                                    className="w-full h-20 bg-base-campo border border-z-campo-700 rounded-lg p-3 text-tinta focus:border-acento-foco outline-none resize-none"
                                 />
                             </div>
 
-                            <Button onClick={handleCreatePayment} isLoading={saving} className="w-full bg-[#D4AF37] text-black">
+                            <Button onClick={handleCreatePayment} isLoading={saving} className="w-full bg-acento text-base-sobre-destaque">
                                 <Check size={18} className="mr-2" /> Registrar Pagamento
                             </Button>
                         </div>

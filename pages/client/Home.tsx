@@ -51,7 +51,7 @@ export const Home: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-black text-white">
+    <div className="min-h-screen bg-base-fundo text-tinta">
       {/* Hero Section */}
       <div className="relative overflow-hidden">
         <div className="absolute top-0 left-0 w-full h-full bg-[radial-gradient(circle_at_50%_0,rgba(212,175,55,0.15),transparent_70%)]"></div>
@@ -64,9 +64,9 @@ export const Home: React.FC = () => {
             </div>
 
             <h1 className="text-4xl md:text-6xl font-bold mb-6 tracking-tight">
-              Crédito <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#D4AF37] to-[#FFF]">Premium</span> para seus Sonhos
+              Crédito <span className="text-transparent bg-clip-text bg-gradient-to-r from-acento to-[#FFF]">Premium</span> para seus Sonhos
             </h1>
-            <p className="text-xl text-zinc-400 mb-8">
+            <p className="text-xl text-z-secundario mb-8">
               Aprovação rápida, taxas competitivas e a segurança que você merece.
             </p>
             <Button onClick={() => document.getElementById('simulator')?.scrollIntoView({ behavior: 'smooth'})}>
@@ -75,11 +75,11 @@ export const Home: React.FC = () => {
           </div>
 
           {/* Simulator Card */}
-          <div id="simulator" className="max-w-4xl mx-auto bg-zinc-900/50 backdrop-blur-xl border border-zinc-800 rounded-3xl p-8 shadow-2xl shadow-[#D4AF37]/5">
+          <div id="simulator" className="max-w-4xl mx-auto bg-z-cartao/50 backdrop-blur-xl border border-z-divisoria rounded-3xl p-8 shadow-2xl shadow-acento/5">
             <div className="grid md:grid-cols-2 gap-12">
               <div className="space-y-8">
                 <div>
-                  <label className="block text-[#D4AF37] mb-2 font-semibold">Quanto você precisa?</label>
+                  <label className="block text-acento-ouro mb-2 font-semibold">Quanto você precisa?</label>
                   <div className="text-4xl font-bold mb-4">R$ {amount.toLocaleString('pt-BR')}</div>
                   <input 
                     type="range" 
@@ -88,16 +88,16 @@ export const Home: React.FC = () => {
                     step="500" 
                     value={amount}
                     onChange={(e) => setAmount(Number(e.target.value))}
-                    className="w-full h-2 bg-zinc-700 rounded-lg appearance-none cursor-pointer accent-[#D4AF37]"
+                    className="w-full h-2 bg-z-trilho rounded-lg appearance-none cursor-pointer accent-acento"
                   />
-                  <div className="flex justify-between text-xs text-zinc-500 mt-2">
+                  <div className="flex justify-between text-xs text-z-apagado mt-2">
                     <span>R$ 500</span>
                     <span>R$ 50.000</span>
                   </div>
                 </div>
 
                 <div>
-                  <label className="block text-[#D4AF37] mb-2 font-semibold">Em quantas vezes?</label>
+                  <label className="block text-acento-ouro mb-2 font-semibold">Em quantas vezes?</label>
                   <div className="text-4xl font-bold mb-4">{recurrenceCount(installments)}</div>
                   <input 
                     type="range" 
@@ -106,33 +106,33 @@ export const Home: React.FC = () => {
                     step="1" 
                     value={installments}
                     onChange={(e) => setInstallments(Number(e.target.value))}
-                    className="w-full h-2 bg-zinc-700 rounded-lg appearance-none cursor-pointer accent-[#D4AF37]"
+                    className="w-full h-2 bg-z-trilho rounded-lg appearance-none cursor-pointer accent-acento"
                   />
-                  <div className="flex justify-between text-xs text-zinc-500 mt-2">
+                  <div className="flex justify-between text-xs text-z-apagado mt-2">
                     <span>3x</span>
                     <span>48x</span>
                   </div>
                 </div>
               </div>
 
-              <div className="bg-black/50 rounded-2xl p-6 border border-zinc-800 flex flex-col justify-between">
+              <div className="bg-base-rebaixo/50 rounded-2xl p-6 border border-z-divisoria flex flex-col justify-between">
                 <div>
-                  <h3 className="text-zinc-400 text-sm uppercase tracking-wider mb-4">Resumo da Simulação</h3>
+                  <h3 className="text-z-secundario text-sm uppercase tracking-wider mb-4">Resumo da Simulação</h3>
                   <div className="space-y-3">
                     <div className="flex justify-between">
-                      <span className="text-zinc-300">Pacote Sugerido</span>
-                      <span className="text-[#D4AF37] font-medium">{selectedPackage?.name || 'Calculando...'}</span>
+                      <span className="text-z-tinta-300">Pacote Sugerido</span>
+                      <span className="text-acento-ouro font-medium">{selectedPackage?.name || 'Calculando...'}</span>
                     </div>
                     <div className="flex justify-between">
-                      <span className="text-zinc-300">Taxa Mensal</span>
-                      <span className="text-white font-medium">{selectedPackage?.interestRate}% a.m.</span>
+                      <span className="text-z-tinta-300">Taxa Mensal</span>
+                      <span className="text-tinta font-medium">{selectedPackage?.interestRate}% a.m.</span>
                     </div>
                   </div>
                 </div>
 
-                <div className="mt-8 pt-8 border-t border-zinc-800">
-                  <div className="text-zinc-400 text-sm mb-1">Juros do Mês</div>
-                  <div className="text-4xl font-bold text-white mb-6">
+                <div className="mt-8 pt-8 border-t border-z-divisoria">
+                  <div className="text-z-secundario text-sm mb-1">Juros do Mês</div>
+                  <div className="text-4xl font-bold text-tinta mb-6">
                     R$ {calculateMonthly().toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                   </div>
                   <Button
@@ -153,17 +153,17 @@ export const Home: React.FC = () => {
       <div className="container mx-auto px-4 py-20">
         <div className="grid md:grid-cols-3 gap-8">
           <FeatureCard 
-            icon={<Zap className="text-[#D4AF37]" size={32} />}
+            icon={<Zap className="text-acento-marca" size={32} />}
             title="Aprovação Relâmpago"
             desc="Nossa IA analisa seu perfil em segundos para liberar seu crédito."
           />
           <FeatureCard 
-            icon={<ShieldCheck className="text-[#D4AF37]" size={32} />}
+            icon={<ShieldCheck className="text-acento-marca" size={32} />}
             title="Segurança Total"
             desc="Seus dados protegidos com criptografia de ponta a ponta e conformidade LGPD."
           />
           <FeatureCard 
-            icon={<DollarSign className="text-[#D4AF37]" size={32} />}
+            icon={<DollarSign className="text-acento-marca" size={32} />}
             title="Taxas Justas"
             desc="Condições personalizadas baseadas no seu perfil e garantias oferecidas."
           />
@@ -174,9 +174,9 @@ export const Home: React.FC = () => {
 };
 
 const FeatureCard = ({ icon, title, desc }: { icon: React.ReactNode, title: string, desc: string }) => (
-  <div className="p-8 rounded-2xl bg-zinc-900 border border-zinc-800 hover:border-[#D4AF37]/50 transition-all duration-300 group">
-    <div className="mb-4 p-3 bg-black rounded-lg w-fit group-hover:scale-110 transition-transform">{icon}</div>
-    <h3 className="text-xl font-bold mb-3 text-white">{title}</h3>
-    <p className="text-zinc-400 leading-relaxed">{desc}</p>
+  <div className="p-8 rounded-2xl bg-z-cartao border border-z-divisoria hover:border-acento-ouro/50 transition-all duration-300 group">
+    <div className="mb-4 p-3 bg-base-poco rounded-lg w-fit group-hover:scale-110 transition-transform">{icon}</div>
+    <h3 className="text-xl font-bold mb-3 text-tinta">{title}</h3>
+    <p className="text-z-secundario leading-relaxed">{desc}</p>
   </div>
 );

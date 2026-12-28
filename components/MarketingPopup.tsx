@@ -63,43 +63,43 @@ export const MarketingPopup: React.FC = () => {
 
   return (
     <div className="fixed inset-0 z-[80] bg-black/90 backdrop-blur-sm flex items-center justify-center p-6 animate-in fade-in duration-300">
-        <div className="bg-zinc-900 border border-[#D4AF37] rounded-3xl w-full max-w-sm overflow-hidden shadow-[0_0_50px_rgba(212,175,55,0.2)] relative animate-in zoom-in-95 duration-300">
+        <div className="bg-z-cartao border border-acento-ouro rounded-3xl w-full max-w-sm overflow-hidden shadow-[0_0_50px_rgba(212,175,55,0.2)] relative animate-in zoom-in-95 duration-300">
             {/* Close Button */}
             <button 
                 onClick={handleClose}
-                className="absolute top-4 right-4 bg-black/50 hover:bg-black text-white p-2 rounded-full z-10 backdrop-blur-md transition-colors"
+                className="absolute top-4 right-4 bg-black/50 hover:bg-base-poco text-white p-2 rounded-full z-10 backdrop-blur-md transition-colors"
             >
                 <X size={20} />
             </button>
 
             {/* Image */}
-            <div className="relative aspect-video bg-black">
+            <div className="relative aspect-video bg-base-poco">
                 {campaign.imageUrl ? (
                     <img src={campaign.imageUrl} alt={campaign.title} className="w-full h-full object-cover" />
                 ) : (
-                    <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-[#D4AF37] to-black">
+                    <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-acento to-base-fundo">
                         <span className="text-4xl">🎁</span>
                     </div>
                 )}
-                <div className="absolute inset-0 bg-gradient-to-t from-zinc-900 to-transparent"></div>
+                <div className="absolute inset-0 bg-gradient-to-t from-z-cartao to-transparent"></div>
             </div>
 
             {/* Content */}
             <div className="p-6 pt-2 text-center">
-                <h3 className="text-2xl font-bold text-white mb-2 leading-tight">{campaign.title}</h3>
-                <p className="text-zinc-400 text-sm mb-6 leading-relaxed">
+                <h3 className="text-2xl font-bold text-tinta mb-2 leading-tight">{campaign.title}</h3>
+                <p className="text-z-secundario text-sm mb-6 leading-relaxed">
                     {campaign.description}
                 </p>
 
                 <div className="space-y-3">
                     {campaign.link && (
-                        <Button onClick={handleAction} className="w-full shadow-lg shadow-[#D4AF37]/20">
+                        <Button onClick={handleAction} className="w-full shadow-lg shadow-acento/20">
                             Aprovar Oferta <ExternalLink size={16} className="ml-2" />
                         </Button>
                     )}
                     <button 
                         onClick={handleClose}
-                        className="text-zinc-500 text-xs hover:text-white transition-colors uppercase tracking-widest"
+                        className="text-z-apagado text-xs hover:text-tinta transition-colors uppercase tracking-widest"
                     >
                         Dispensar
                     </button>

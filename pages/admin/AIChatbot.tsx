@@ -326,7 +326,7 @@ export const AIChatbot: React.FC = () => {
     if (loading) {
         return (
             <div className="flex items-center justify-center h-64">
-                <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#D4AF37]"></div>
+                <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-acento"></div>
             </div>
         );
     }
@@ -336,12 +336,12 @@ export const AIChatbot: React.FC = () => {
             {/* Header */}
             <div className="flex items-center justify-between">
                 <div className="flex items-center gap-3">
-                    <div className="p-3 bg-gradient-to-br from-purple-500 to-pink-500 rounded-xl">
+                    <div className="p-3 bg-gradient-to-br from-sinal-purple-500 to-sinal-pink-500 rounded-xl">
                         <Bot size={28} className="text-white" />
                     </div>
                     <div>
-                        <h1 className="text-2xl font-bold text-white">Chatbot IA</h1>
-                        <p className="text-zinc-400 text-sm">Configure o assistente virtual para atendimento automático</p>
+                        <h1 className="text-2xl font-bold text-tinta">Chatbot IA</h1>
+                        <p className="text-z-secundario text-sm">Configure o assistente virtual para atendimento automático</p>
                     </div>
                 </div>
                 <Button onClick={handleSave} isLoading={saving}>
@@ -350,15 +350,15 @@ export const AIChatbot: React.FC = () => {
             </div>
 
             {/* Status Card */}
-            <div className={`p-4 rounded-xl border ${config.enabled ? 'bg-green-900/20 border-green-500' : 'bg-zinc-800 border-zinc-700'}`}>
+            <div className={`p-4 rounded-xl border ${config.enabled ? 'bg-sinal-green-900/20 border-green-500' : 'bg-z-apoio border-z-borda'}`}>
                 <div className="flex items-center justify-between">
                     <div className="flex items-center gap-3">
-                        <div className={`w-3 h-3 rounded-full ${config.enabled ? 'bg-green-500 animate-pulse' : 'bg-zinc-500'}`}></div>
-                        <span className="text-white font-medium">
+                        <div className={`w-3 h-3 rounded-full ${config.enabled ? 'bg-sinal-green-500 animate-pulse' : 'bg-z-trilho-extra'}`}></div>
+                        <span className="text-tinta font-medium">
                             Chatbot {config.enabled ? 'ATIVO' : 'DESATIVADO'}
                         </span>
                         {config.enabled && (
-                            <span className="text-xs text-zinc-400 bg-zinc-800 px-2 py-1 rounded">
+                            <span className="text-xs text-z-secundario bg-z-apoio px-2 py-1 rounded">
                                 {config.provider === 'gemini' ? '🔷 Gemini' : '🟣 Perplexity'}
                             </span>
                         )}
@@ -370,75 +370,75 @@ export const AIChatbot: React.FC = () => {
                             onChange={(e) => setConfig({ ...config, enabled: e.target.checked })}
                             className="sr-only peer"
                         />
-                        <div className="w-14 h-7 bg-zinc-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-0.5 after:left-[4px] after:bg-white after:rounded-full after:h-6 after:w-6 after:transition-all peer-checked:bg-green-500"></div>
+                        <div className="w-14 h-7 bg-z-trilho peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-0.5 after:left-[4px] after:bg-white after:rounded-full after:h-6 after:w-6 after:transition-all peer-checked:bg-sinal-green-500"></div>
                     </label>
                 </div>
             </div>
 
             {/* Tabs */}
-            <div className="flex gap-2 border-b border-zinc-800 overflow-x-auto">
+            <div className="flex gap-2 border-b border-z-divisoria overflow-x-auto">
                 <button
                     onClick={() => setActiveTab('config')}
-                    className={`px-4 py-3 font-medium flex items-center gap-2 border-b-2 transition-all whitespace-nowrap ${activeTab === 'config' ? 'text-[#D4AF37] border-[#D4AF37]' : 'text-zinc-400 border-transparent hover:text-white'
+                    className={`px-4 py-3 font-medium flex items-center gap-2 border-b-2 transition-all whitespace-nowrap ${activeTab === 'config' ? 'text-acento-ouro border-acento-ouro' : 'text-z-secundario border-transparent hover:text-tinta'
                         }`}
                 >
                     <Settings2 size={18} /> Configurações
                 </button>
                 <button
                     onClick={() => setActiveTab('prompt')}
-                    className={`px-4 py-3 font-medium flex items-center gap-2 border-b-2 transition-all whitespace-nowrap ${activeTab === 'prompt' ? 'text-[#D4AF37] border-[#D4AF37]' : 'text-zinc-400 border-transparent hover:text-white'
+                    className={`px-4 py-3 font-medium flex items-center gap-2 border-b-2 transition-all whitespace-nowrap ${activeTab === 'prompt' ? 'text-acento-ouro border-acento-ouro' : 'text-z-secundario border-transparent hover:text-tinta'
                         }`}
                 >
                     <Brain size={18} /> Treinamento (Prompt)
                 </button>
                 <button
                     onClick={() => setActiveTab('test')}
-                    className={`px-4 py-3 font-medium flex items-center gap-2 border-b-2 transition-all whitespace-nowrap ${activeTab === 'test' ? 'text-[#D4AF37] border-[#D4AF37]' : 'text-zinc-400 border-transparent hover:text-white'
+                    className={`px-4 py-3 font-medium flex items-center gap-2 border-b-2 transition-all whitespace-nowrap ${activeTab === 'test' ? 'text-acento-ouro border-acento-ouro' : 'text-z-secundario border-transparent hover:text-tinta'
                         }`}
                 >
                     <TestTube size={18} /> Testar IA
                 </button>
                 <button
                     onClick={() => setActiveTab('history')}
-                    className={`px-4 py-3 font-medium flex items-center gap-2 border-b-2 transition-all whitespace-nowrap ${activeTab === 'history' ? 'text-[#D4AF37] border-[#D4AF37]' : 'text-zinc-400 border-transparent hover:text-white'
+                    className={`px-4 py-3 font-medium flex items-center gap-2 border-b-2 transition-all whitespace-nowrap ${activeTab === 'history' ? 'text-acento-ouro border-acento-ouro' : 'text-z-secundario border-transparent hover:text-tinta'
                         }`}
                 >
                     <History size={18} /> Histórico
                     {historyStats.total > 0 && (
-                        <span className="bg-zinc-700 text-zinc-300 text-xs px-2 py-0.5 rounded-full">{historyStats.total}</span>
+                        <span className="bg-z-trilho text-z-tinta-300 text-xs px-2 py-0.5 rounded-full">{historyStats.total}</span>
                     )}
                 </button>
             </div>
 
             {/* Tab Content */}
-            <div className="bg-zinc-900 rounded-xl border border-zinc-800 p-6">
+            <div className="bg-z-cartao rounded-xl border border-z-divisoria p-6">
                 {activeTab === 'config' && (
                     <div className="space-y-6">
                         {/* Provider */}
                         <div>
-                            <label className="block text-sm font-medium text-zinc-400 mb-2">Provedor de IA</label>
+                            <label className="block text-sm font-medium text-z-secundario mb-2">Provedor de IA</label>
                             <div className="grid grid-cols-2 gap-4">
                                 <button
                                     onClick={() => setConfig({ ...config, provider: 'gemini' })}
                                     className={`p-4 rounded-xl border-2 transition-all ${config.provider === 'gemini'
                                         ? 'border-blue-500 bg-blue-500/10'
-                                        : 'border-zinc-700 hover:border-zinc-600'
+                                        : 'border-z-borda hover:border-z-borda-forte'
                                         }`}
                                 >
                                     <div className="text-2xl mb-2">🔷</div>
-                                    <div className="font-bold text-white">Google Gemini</div>
-                                    <div className="text-xs text-zinc-400">Gratuito para uso moderado</div>
+                                    <div className="font-bold text-tinta">Google Gemini</div>
+                                    <div className="text-xs text-z-secundario">Gratuito para uso moderado</div>
                                 </button>
                                 <button
                                     onClick={() => setConfig({ ...config, provider: 'perplexity' })}
                                     className={`p-4 rounded-xl border-2 transition-all ${config.provider === 'perplexity'
                                         ? 'border-purple-500 bg-purple-500/10'
-                                        : 'border-zinc-700 hover:border-zinc-600'
+                                        : 'border-z-borda hover:border-z-borda-forte'
                                         }`}
                                 >
                                     <div className="text-2xl mb-2">🟣</div>
-                                    <div className="font-bold text-white">Perplexity AI</div>
-                                    <div className="text-xs text-zinc-400">Respostas com busca online</div>
+                                    <div className="font-bold text-tinta">Perplexity AI</div>
+                                    <div className="text-xs text-z-secundario">Respostas com busca online</div>
                                 </button>
                             </div>
                         </div>
@@ -446,41 +446,41 @@ export const AIChatbot: React.FC = () => {
                         {/* API Keys */}
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                             <div>
-                                <label className="block text-sm font-medium text-zinc-400 mb-2">
-                                    Chave API Gemini {config.provider === 'gemini' && <span className="text-green-400">(ativo)</span>}
+                                <label className="block text-sm font-medium text-z-secundario mb-2">
+                                    Chave API Gemini {config.provider === 'gemini' && <span className="text-sinal-green-400">(ativo)</span>}
                                 </label>
                                 <input
                                     type="password"
                                     value={config.geminiApiKey}
                                     onChange={(e) => setConfig({ ...config, geminiApiKey: e.target.value })}
-                                    className="w-full bg-black border border-zinc-700 rounded-lg p-3 text-white focus:border-[#D4AF37] outline-none"
+                                    className="w-full bg-base-campo border border-z-campo-700 rounded-lg p-3 text-tinta focus:border-acento-foco outline-none"
                                     placeholder="AIzaSy..."
                                 />
                                 <a
                                     href="https://aistudio.google.com/apikey"
                                     target="_blank"
                                     rel="noopener noreferrer"
-                                    className="text-xs text-blue-400 hover:underline mt-1 inline-flex items-center gap-1"
+                                    className="text-xs text-sinal-blue-400 hover:underline mt-1 inline-flex items-center gap-1"
                                 >
                                     <ExternalLink size={12} /> Obter chave gratuita
                                 </a>
                             </div>
                             <div>
-                                <label className="block text-sm font-medium text-zinc-400 mb-2">
-                                    Chave API Perplexity {config.provider === 'perplexity' && <span className="text-green-400">(ativo)</span>}
+                                <label className="block text-sm font-medium text-z-secundario mb-2">
+                                    Chave API Perplexity {config.provider === 'perplexity' && <span className="text-sinal-green-400">(ativo)</span>}
                                 </label>
                                 <input
                                     type="password"
                                     value={config.perplexityApiKey}
                                     onChange={(e) => setConfig({ ...config, perplexityApiKey: e.target.value })}
-                                    className="w-full bg-black border border-zinc-700 rounded-lg p-3 text-white focus:border-[#D4AF37] outline-none"
+                                    className="w-full bg-base-campo border border-z-campo-700 rounded-lg p-3 text-tinta focus:border-acento-foco outline-none"
                                     placeholder="pplx-..."
                                 />
                                 <a
                                     href="https://www.perplexity.ai/settings/api"
                                     target="_blank"
                                     rel="noopener noreferrer"
-                                    className="text-xs text-purple-400 hover:underline mt-1 inline-flex items-center gap-1"
+                                    className="text-xs text-sinal-purple-400 hover:underline mt-1 inline-flex items-center gap-1"
                                 >
                                     <ExternalLink size={12} /> Obter chave API
                                 </a>
@@ -489,43 +489,43 @@ export const AIChatbot: React.FC = () => {
 
                         {/* Messages */}
                         <div>
-                            <label className="block text-sm font-medium text-zinc-400 mb-2">Mensagem de Boas-vindas</label>
+                            <label className="block text-sm font-medium text-z-secundario mb-2">Mensagem de Boas-vindas</label>
                             <textarea
                                 value={config.welcomeMessage}
                                 onChange={(e) => setConfig({ ...config, welcomeMessage: e.target.value })}
-                                className="w-full bg-black border border-zinc-700 rounded-lg p-3 text-white focus:border-[#D4AF37] outline-none h-20 resize-none"
+                                className="w-full bg-base-campo border border-z-campo-700 rounded-lg p-3 text-tinta focus:border-acento-foco outline-none h-20 resize-none"
                                 placeholder="Olá! Como posso ajudar?"
                             />
                         </div>
 
                         <div>
-                            <label className="block text-sm font-medium text-zinc-400 mb-2">Mensagem de Fallback (quando IA falha)</label>
+                            <label className="block text-sm font-medium text-z-secundario mb-2">Mensagem de Fallback (quando IA falha)</label>
                             <textarea
                                 value={config.fallbackMessage}
                                 onChange={(e) => setConfig({ ...config, fallbackMessage: e.target.value })}
-                                className="w-full bg-black border border-zinc-700 rounded-lg p-3 text-white focus:border-[#D4AF37] outline-none h-20 resize-none"
+                                className="w-full bg-base-campo border border-z-campo-700 rounded-lg p-3 text-tinta focus:border-acento-foco outline-none h-20 resize-none"
                                 placeholder="Desculpe, não entendi..."
                             />
                         </div>
 
                         <div>
-                            <label className="block text-sm font-medium text-zinc-400 mb-2">
+                            <label className="block text-sm font-medium text-z-secundario mb-2">
                                 Palavras para Transferir para Humano (separadas por vírgula)
                             </label>
                             <input
                                 value={config.transferKeywords}
                                 onChange={(e) => setConfig({ ...config, transferKeywords: e.target.value })}
-                                className="w-full bg-black border border-zinc-700 rounded-lg p-3 text-white focus:border-[#D4AF37] outline-none"
+                                className="w-full bg-base-campo border border-z-campo-700 rounded-lg p-3 text-tinta focus:border-acento-foco outline-none"
                                 placeholder="atendente, humano, pessoa"
                             />
                         </div>
 
                         {/* Working Hours */}
-                        <div className="p-4 bg-zinc-800 rounded-xl">
+                        <div className="p-4 bg-z-apoio rounded-xl">
                             <div className="flex items-center justify-between mb-4">
                                 <div className="flex items-center gap-2">
-                                    <Clock size={18} className="text-zinc-400" />
-                                    <span className="text-white font-medium">Responder apenas em horário comercial</span>
+                                    <Clock size={18} className="text-z-secundario" />
+                                    <span className="text-tinta font-medium">Responder apenas em horário comercial</span>
                                 </div>
                                 <label className="relative inline-flex items-center cursor-pointer">
                                     <input
@@ -534,27 +534,27 @@ export const AIChatbot: React.FC = () => {
                                         onChange={(e) => setConfig({ ...config, workingHoursOnly: e.target.checked })}
                                         className="sr-only peer"
                                     />
-                                    <div className="w-11 h-6 bg-zinc-700 rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[#D4AF37]"></div>
+                                    <div className="w-11 h-6 bg-z-trilho rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-acento"></div>
                                 </label>
                             </div>
                             {config.workingHoursOnly && (
                                 <div className="flex gap-4">
                                     <div>
-                                        <label className="text-xs text-zinc-400">Início</label>
+                                        <label className="text-xs text-z-secundario">Início</label>
                                         <input
                                             type="time"
                                             value={config.workingHoursStart}
                                             onChange={(e) => setConfig({ ...config, workingHoursStart: e.target.value })}
-                                            className="w-full bg-black border border-zinc-700 rounded-lg p-2 text-white"
+                                            className="w-full bg-base-campo border border-z-campo-700 rounded-lg p-2 text-tinta"
                                         />
                                     </div>
                                     <div>
-                                        <label className="text-xs text-zinc-400">Fim</label>
+                                        <label className="text-xs text-z-secundario">Fim</label>
                                         <input
                                             type="time"
                                             value={config.workingHoursEnd}
                                             onChange={(e) => setConfig({ ...config, workingHoursEnd: e.target.value })}
-                                            className="w-full bg-black border border-zinc-700 rounded-lg p-2 text-white"
+                                            className="w-full bg-base-campo border border-z-campo-700 rounded-lg p-2 text-tinta"
                                         />
                                     </div>
                                 </div>
@@ -562,11 +562,11 @@ export const AIChatbot: React.FC = () => {
                         </div>
 
                         {/* Auto Reply Toggle */}
-                        <div className="p-4 bg-zinc-800 rounded-xl">
+                        <div className="p-4 bg-z-apoio rounded-xl">
                             <div className="flex items-center justify-between">
                                 <div className="flex items-center gap-2">
-                                    <MessageSquare size={18} className="text-zinc-400" />
-                                    <span className="text-white font-medium">Resposta automática (WhatsApp)</span>
+                                    <MessageSquare size={18} className="text-z-secundario" />
+                                    <span className="text-tinta font-medium">Resposta automática (WhatsApp)</span>
                                 </div>
                                 <label className="relative inline-flex items-center cursor-pointer">
                                     <input
@@ -575,7 +575,7 @@ export const AIChatbot: React.FC = () => {
                                         onChange={(e) => setConfig({ ...config, autoReplyEnabled: e.target.checked })}
                                         className="sr-only peer"
                                     />
-                                    <div className="w-11 h-6 bg-zinc-700 rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[#D4AF37]"></div>
+                                    <div className="w-11 h-6 bg-z-trilho rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-acento"></div>
                                 </label>
                             </div>
                         </div>
@@ -585,23 +585,23 @@ export const AIChatbot: React.FC = () => {
                 {activeTab === 'prompt' && (
                     <div className="space-y-4">
                         <div className="flex items-center gap-2 p-3 bg-purple-500/10 border border-purple-500/30 rounded-lg">
-                            <Brain className="text-purple-400" size={20} />
-                            <span className="text-purple-300 text-sm">
+                            <Brain className="text-sinal-purple-400" size={20} />
+                            <span className="text-sinal-purple-300 text-sm">
                                 O prompt é a "personalidade" da IA. Aqui você define como ela deve se comportar e responder.
                             </span>
                         </div>
 
-                        <label className="block text-sm font-medium text-zinc-400">System Prompt (Treinamento da IA)</label>
+                        <label className="block text-sm font-medium text-z-secundario">System Prompt (Treinamento da IA)</label>
                         <textarea
                             value={config.systemPrompt}
                             onChange={(e) => setConfig({ ...config, systemPrompt: e.target.value })}
-                            className="w-full bg-black border border-zinc-700 rounded-lg p-4 text-white focus:border-[#D4AF37] outline-none h-96 resize-none font-mono text-sm"
+                            className="w-full bg-base-campo border border-z-campo-700 rounded-lg p-4 text-tinta focus:border-acento-foco outline-none h-96 resize-none font-mono text-sm"
                             placeholder="Você é um assistente..."
                         />
 
-                        <div className="p-4 bg-zinc-800 rounded-lg">
-                            <h4 className="text-white font-medium mb-2">💡 Dicas para um bom prompt:</h4>
-                            <ul className="text-zinc-400 text-sm space-y-1">
+                        <div className="p-4 bg-z-apoio rounded-lg">
+                            <h4 className="text-tinta font-medium mb-2">💡 Dicas para um bom prompt:</h4>
+                            <ul className="text-z-secundario text-sm space-y-1">
                                 <li>• Defina claramente o papel da IA (ex: "Você é um assistente de empréstimos")</li>
                                 <li>• Liste as funções que ela deve exercer</li>
                                 <li>• Defina regras do que NÃO fazer (ex: "Nunca invente valores")</li>
@@ -615,8 +615,8 @@ export const AIChatbot: React.FC = () => {
                 {activeTab === 'test' && (
                     <div className="space-y-4">
                         <div className="flex items-center gap-2 p-3 bg-blue-500/10 border border-blue-500/30 rounded-lg">
-                            <TestTube className="text-blue-400" size={20} />
-                            <span className="text-blue-300 text-sm">
+                            <TestTube className="text-sinal-blue-400" size={20} />
+                            <span className="text-sinal-blue-300 text-sm">
                                 Teste como a IA irá responder às mensagens dos clientes.
                             </span>
                         </div>
@@ -626,7 +626,7 @@ export const AIChatbot: React.FC = () => {
                                 value={testMessage}
                                 onChange={(e) => setTestMessage(e.target.value)}
                                 onKeyPress={(e) => e.key === 'Enter' && handleTest()}
-                                className="flex-1 bg-black border border-zinc-700 rounded-lg p-3 text-white focus:border-[#D4AF37] outline-none"
+                                className="flex-1 bg-base-campo border border-z-campo-700 rounded-lg p-3 text-tinta focus:border-acento-foco outline-none"
                                 placeholder="Digite uma mensagem para testar..."
                             />
                             <Button onClick={handleTest} isLoading={testing}>
@@ -635,14 +635,14 @@ export const AIChatbot: React.FC = () => {
                         </div>
 
                         {testResponse && (
-                            <div className="p-4 bg-zinc-800 rounded-xl">
+                            <div className="p-4 bg-z-apoio rounded-xl">
                                 <div className="flex items-start gap-3">
-                                    <div className="p-2 bg-gradient-to-br from-purple-500 to-pink-500 rounded-lg">
+                                    <div className="p-2 bg-gradient-to-br from-sinal-purple-500 to-sinal-pink-500 rounded-lg">
                                         <Bot size={20} className="text-white" />
                                     </div>
                                     <div>
-                                        <div className="text-xs text-zinc-400 mb-1">Resposta da IA:</div>
-                                        <div className="text-white whitespace-pre-wrap">{testResponse}</div>
+                                        <div className="text-xs text-z-secundario mb-1">Resposta da IA:</div>
+                                        <div className="text-tinta whitespace-pre-wrap">{testResponse}</div>
                                     </div>
                                 </div>
                             </div>
@@ -651,19 +651,19 @@ export const AIChatbot: React.FC = () => {
                         <div className="grid grid-cols-3 gap-2">
                             <button
                                 onClick={() => setTestMessage('Qual é o valor da minha recorrência?')}
-                                className="p-2 bg-zinc-800 hover:bg-zinc-700 rounded-lg text-sm text-zinc-300 transition-colors"
+                                className="p-2 bg-z-apoio hover:bg-z-trilho rounded-lg text-sm text-z-tinta-300 transition-colors"
                             >
                                 💰 Valor da recorrência
                             </button>
                             <button
                                 onClick={() => setTestMessage('Quero negociar minha dívida')}
-                                className="p-2 bg-zinc-800 hover:bg-zinc-700 rounded-lg text-sm text-zinc-300 transition-colors"
+                                className="p-2 bg-z-apoio hover:bg-z-trilho rounded-lg text-sm text-z-tinta-300 transition-colors"
                             >
                                 🤝 Negociar dívida
                             </button>
                             <button
                                 onClick={() => setTestMessage('Como faço para pegar um empréstimo?')}
-                                className="p-2 bg-zinc-800 hover:bg-zinc-700 rounded-lg text-sm text-zinc-300 transition-colors"
+                                className="p-2 bg-z-apoio hover:bg-z-trilho rounded-lg text-sm text-z-tinta-300 transition-colors"
                             >
                                 📋 Novo empréstimo
                             </button>
@@ -675,41 +675,41 @@ export const AIChatbot: React.FC = () => {
                     <div className="space-y-4">
                         {/* Stats */}
                         <div className="grid grid-cols-3 gap-4">
-                            <div className="bg-zinc-800 rounded-xl p-4">
-                                <div className="text-2xl font-bold text-white">{historyStats.total}</div>
-                                <div className="text-xs text-zinc-400">Mensagens totais</div>
+                            <div className="bg-z-apoio rounded-xl p-4">
+                                <div className="text-2xl font-bold text-tinta">{historyStats.total}</div>
+                                <div className="text-xs text-z-secundario">Mensagens totais</div>
                             </div>
-                            <div className="bg-zinc-800 rounded-xl p-4">
-                                <div className="text-2xl font-bold text-green-400">{historyStats.today}</div>
-                                <div className="text-xs text-zinc-400">Mensagens hoje</div>
+                            <div className="bg-z-apoio rounded-xl p-4">
+                                <div className="text-2xl font-bold text-sinal-green-400">{historyStats.today}</div>
+                                <div className="text-xs text-z-secundario">Mensagens hoje</div>
                             </div>
-                            <div className="bg-zinc-800 rounded-xl p-4">
-                                <div className="text-2xl font-bold text-blue-400">{historyStats.uniquePhones}</div>
-                                <div className="text-xs text-zinc-400">Conversas únicas</div>
+                            <div className="bg-z-apoio rounded-xl p-4">
+                                <div className="text-2xl font-bold text-sinal-blue-400">{historyStats.uniquePhones}</div>
+                                <div className="text-xs text-z-secundario">Conversas únicas</div>
                             </div>
                         </div>
 
                         {/* Search and Actions */}
                         <div className="flex gap-2">
                             <div className="flex-1 relative">
-                                <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500" />
+                                <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-z-apagado" />
                                 <input
                                     value={searchPhone}
                                     onChange={(e) => setSearchPhone(e.target.value)}
-                                    className="w-full bg-black border border-zinc-700 rounded-lg p-3 pl-10 text-white focus:border-[#D4AF37] outline-none"
+                                    className="w-full bg-base-campo border border-z-campo-700 rounded-lg p-3 pl-10 text-tinta focus:border-acento-foco outline-none"
                                     placeholder="Buscar por telefone..."
                                 />
                             </div>
                             <button
                                 onClick={loadHistory}
-                                className="p-3 bg-zinc-800 hover:bg-zinc-700 rounded-lg transition-colors"
+                                className="p-3 bg-z-apoio hover:bg-z-trilho rounded-lg transition-colors"
                                 title="Atualizar"
                             >
-                                <RefreshCw size={18} className={`text-zinc-400 ${historyLoading ? 'animate-spin' : ''}`} />
+                                <RefreshCw size={18} className={`text-z-secundario ${historyLoading ? 'animate-spin' : ''}`} />
                             </button>
                             <button
                                 onClick={() => handleClearHistory()}
-                                className="p-3 bg-red-900/30 hover:bg-red-900/50 rounded-lg transition-colors text-red-400"
+                                className="p-3 bg-sinal-red-900/30 hover:bg-sinal-red-900/50 rounded-lg transition-colors text-sinal-red-400"
                                 title="Limpar todo histórico"
                             >
                                 <Trash2 size={18} />
@@ -719,33 +719,33 @@ export const AIChatbot: React.FC = () => {
                         {/* Conversations List */}
                         {historyLoading ? (
                             <div className="flex items-center justify-center h-40">
-                                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#D4AF37]"></div>
+                                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-acento"></div>
                             </div>
                         ) : filteredConversations.length === 0 ? (
-                            <div className="text-center py-12 text-zinc-500">
+                            <div className="text-center py-12 text-z-apagado">
                                 <History size={40} className="mx-auto mb-3 opacity-50" />
                                 <p>Nenhuma conversa encontrada</p>
                             </div>
                         ) : (
                             <div className="space-y-2 max-h-[500px] overflow-y-auto">
                                 {filteredConversations.map((conv) => (
-                                    <div key={conv.phone} className="bg-zinc-800 rounded-xl overflow-hidden">
+                                    <div key={conv.phone} className="bg-z-apoio rounded-xl overflow-hidden">
                                         <button
                                             onClick={() => setExpandedConversation(
                                                 expandedConversation === conv.phone ? null : conv.phone
                                             )}
-                                            className="w-full p-4 flex items-center justify-between hover:bg-zinc-700/50 transition-colors"
+                                            className="w-full p-4 flex items-center justify-between hover:bg-z-trilho/50 transition-colors"
                                         >
                                             <div className="flex items-center gap-3">
-                                                <div className="w-10 h-10 bg-zinc-700 rounded-full flex items-center justify-center">
-                                                    <Phone size={18} className="text-zinc-400" />
+                                                <div className="w-10 h-10 bg-z-trilho rounded-full flex items-center justify-center">
+                                                    <Phone size={18} className="text-z-secundario" />
                                                 </div>
                                                 <div className="text-left">
-                                                    <div className="text-white font-medium">{formatPhone(conv.phone)}</div>
-                                                    <div className="text-xs text-zinc-400 flex items-center gap-2">
+                                                    <div className="text-tinta font-medium">{formatPhone(conv.phone)}</div>
+                                                    <div className="text-xs text-z-secundario flex items-center gap-2">
                                                         <Calendar size={12} />
                                                         {formatDate(conv.lastMessageTime)}
-                                                        <span className="bg-zinc-700 px-1.5 py-0.5 rounded">
+                                                        <span className="bg-z-trilho px-1.5 py-0.5 rounded">
                                                             {conv.messages.length} msgs
                                                         </span>
                                                     </div>
@@ -757,20 +757,20 @@ export const AIChatbot: React.FC = () => {
                                                         e.stopPropagation();
                                                         handleClearHistory(conv.phone);
                                                     }}
-                                                    className="p-2 hover:bg-red-900/30 rounded-lg text-red-400"
+                                                    className="p-2 hover:bg-sinal-red-900/30 rounded-lg text-sinal-red-400"
                                                 >
                                                     <Trash2 size={14} />
                                                 </button>
                                                 {expandedConversation === conv.phone ? (
-                                                    <ChevronUp size={18} className="text-zinc-400" />
+                                                    <ChevronUp size={18} className="text-z-secundario" />
                                                 ) : (
-                                                    <ChevronDown size={18} className="text-zinc-400" />
+                                                    <ChevronDown size={18} className="text-z-secundario" />
                                                 )}
                                             </div>
                                         </button>
 
                                         {expandedConversation === conv.phone && (
-                                            <div className="border-t border-zinc-700 p-4 bg-zinc-900/50 space-y-3 max-h-80 overflow-y-auto">
+                                            <div className="border-t border-z-borda p-4 bg-z-cartao/50 space-y-3 max-h-80 overflow-y-auto">
                                                 {conv.messages.map((msg) => (
                                                     <div
                                                         key={msg.id}
@@ -778,8 +778,8 @@ export const AIChatbot: React.FC = () => {
                                                     >
                                                         <div
                                                             className={`max-w-[80%] p-3 rounded-xl text-sm ${msg.role === 'user'
-                                                                ? 'bg-[#D4AF37] text-black rounded-tr-none'
-                                                                : 'bg-zinc-800 text-gray-200 rounded-tl-none border border-zinc-700'
+                                                                ? 'bg-acento text-base-sobre-destaque rounded-tr-none'
+                                                                : 'bg-z-apoio text-z-tinta-gray-200 rounded-tl-none border border-z-borda'
                                                                 }`}
                                                         >
                                                             <div className="whitespace-pre-wrap">{msg.message}</div>

@@ -39,19 +39,19 @@ const Contrato: React.FC<{ id: string }> = ({ id }) => {
   const outraConta = async () => { destino.guardar(aqui); await apiService.auth.signOut(); navigate('/login', { replace: true }); };
 
   return (
-    <main className="min-h-dvh bg-black text-white px-4 py-8 flex items-center justify-center">
+    <main className="min-h-dvh bg-base-poco text-tinta px-4 py-8 flex items-center justify-center">
       <div className="w-full max-w-sm space-y-6 text-center">
         {url ? <>
-          <FileText size={56} className="mx-auto text-[#D4AF37]" />
+          <FileText size={56} className="mx-auto text-acento-marca" />
           <h1 className="text-xl font-bold">Seu contrato</h1>
-          <a href={url} target="_blank" rel="noopener noreferrer" className={`${botao} bg-[#D4AF37] text-black`}>Abrir contrato</a>
+          <a href={url} target="_blank" rel="noopener noreferrer" className={`${botao} bg-acento text-base-sobre-destaque`}>Abrir contrato</a>
         </> : erro ? <div role="alert" className="space-y-4">
-          <AlertTriangle size={48} className="mx-auto text-yellow-500" />
+          <AlertTriangle size={48} className="mx-auto text-sinal-yellow-500" />
           <p>{erro}</p>
-          <button onClick={() => setVez(v => v + 1)} className={`${botao} bg-[#D4AF37] text-black`}>Tentar de novo</button>
-          <button onClick={outraConta} className={`${botao} bg-zinc-800`}>Entrar com outra conta</button>
-        </div> : <Loader2 size={32} aria-label="Carregando" className="mx-auto text-[#D4AF37] animate-spin" />}
-        <button onClick={() => { destino.esquecer(); navigate(inicio); }} className="w-full min-h-[44px] text-sm text-zinc-400 hover:text-white">Ir para o início</button>
+          <button onClick={() => setVez(v => v + 1)} className={`${botao} bg-acento text-base-sobre-destaque`}>Tentar de novo</button>
+          <button onClick={outraConta} className={`${botao} bg-z-apoio`}>Entrar com outra conta</button>
+        </div> : <Loader2 size={32} aria-label="Carregando" className="mx-auto text-acento-marca animate-spin" />}
+        <button onClick={() => { destino.esquecer(); navigate(inicio); }} className="w-full min-h-[44px] text-sm text-z-secundario hover:text-tinta">Ir para o início</button>
       </div>
     </main>
   );

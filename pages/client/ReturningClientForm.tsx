@@ -33,13 +33,13 @@ const Input: React.FC<{
 
     return (
         <div className="space-y-2">
-            <label className="text-sm text-zinc-400 font-medium flex items-center gap-1">
+            <label className="text-sm text-z-secundario font-medium flex items-center gap-1">
                 {label}
-                {required && <span className="text-red-500">*</span>}
+                {required && <span className="text-sinal-red-500">*</span>}
             </label>
             <div className="relative">
                 {icon && (
-                    <div className="absolute left-4 top-1/2 -translate-y-1/2 text-zinc-500">
+                    <div className="absolute left-4 top-1/2 -translate-y-1/2 text-z-apagado">
                         {icon}
                     </div>
                 )}
@@ -49,7 +49,7 @@ const Input: React.FC<{
                     value={value}
                     onChange={handleChange}
                     placeholder={placeholder}
-                    className={`w-full bg-black border border-zinc-700 rounded-xl py-4 text-white placeholder:text-zinc-600 focus:border-emerald-500 outline-none transition-colors ${icon ? 'pl-12 pr-4' : 'px-4'}`}
+                    className={`w-full bg-base-campo border border-z-campo-700 rounded-xl py-4 text-tinta placeholder:text-z-sutil focus:border-emerald-500 outline-none transition-colors ${icon ? 'pl-12 pr-4' : 'px-4'}`}
                 />
             </div>
         </div>
@@ -223,26 +223,26 @@ export const ReturningClientForm: React.FC = () => {
     // Tela de sucesso
     if (success) {
         return (
-            <div className="min-h-screen bg-black flex items-center justify-center px-4">
+            <div className="min-h-screen bg-base-fundo flex items-center justify-center px-4">
                 <div className="max-w-md w-full text-center">
                     <div className="w-24 h-24 bg-emerald-500/20 rounded-full flex items-center justify-center mx-auto mb-6 animate-bounce">
-                        <CheckCircle size={48} className="text-emerald-400" />
+                        <CheckCircle size={48} className="text-sinal-emerald-400" />
                     </div>
-                    <h1 className="text-3xl font-bold text-white mb-4">
+                    <h1 className="text-3xl font-bold text-tinta mb-4">
                         Solicitação Enviada!
                     </h1>
-                    <p className="text-zinc-400 mb-8">
+                    <p className="text-z-secundario mb-8">
                         Recebemos sua solicitação de migração de contrato. Nossa equipe irá validar os dados e entrar em contato em breve.
                     </p>
-                    <div className="bg-zinc-900/50 border border-zinc-800 rounded-2xl p-6 mb-8">
+                    <div className="bg-z-cartao/50 border border-z-divisoria rounded-2xl p-6 mb-8">
                         <div className="flex items-center gap-3 text-left mb-4">
-                            <Clock size={24} className="text-[#D4AF37]" />
+                            <Clock size={24} className="text-acento-marca" />
                             <div>
-                                <div className="font-bold text-white">Status: Pendente Validação</div>
-                                <div className="text-sm text-zinc-400">Aguardando análise manual</div>
+                                <div className="font-bold text-tinta">Status: Pendente Validação</div>
+                                <div className="text-sm text-z-secundario">Aguardando análise manual</div>
                             </div>
                         </div>
-                        <div className="text-sm text-zinc-500 bg-black/30 rounded-lg p-4">
+                        <div className="text-sm text-z-apagado bg-base-rebaixo/30 rounded-lg p-4">
                             <p className="mb-2">📋 Próximos passos:</p>
                             <ul className="list-disc list-inside space-y-1">
                                 <li>Nossa equipe irá validar seus dados cadastrais</li>
@@ -253,7 +253,7 @@ export const ReturningClientForm: React.FC = () => {
                     </div>
                     <button
                         onClick={() => navigate('/client/dashboard')}
-                        className="w-full bg-[#D4AF37] hover:bg-[#b5952f] text-black font-bold py-4 rounded-xl transition-colors"
+                        className="w-full bg-acento hover:bg-acento-b5952f text-base-sobre-destaque font-bold py-4 rounded-xl transition-colors"
                     >
                         Voltar ao início
                     </button>
@@ -263,19 +263,19 @@ export const ReturningClientForm: React.FC = () => {
     }
 
     return (
-        <div className="min-h-screen bg-black text-white">
+        <div className="min-h-screen bg-base-fundo text-tinta">
             {/* Background */}
             <div className="fixed inset-0 pointer-events-none z-0">
-                <div className="absolute top-[-10%] left-[-10%] w-[500px] h-[500px] bg-emerald-900/15 rounded-full blur-[128px]" />
-                <div className="absolute bottom-[20%] right-[-10%] w-[400px] h-[400px] bg-[#D4AF37]/10 rounded-full blur-[128px]" />
+                <div className="absolute top-[-10%] left-[-10%] w-[500px] h-[500px] bg-sinal-emerald-900/15 rounded-full blur-[128px]" />
+                <div className="absolute bottom-[20%] right-[-10%] w-[400px] h-[400px] bg-acento-ouro/10 rounded-full blur-[128px]" />
             </div>
 
             {/* Header */}
-            <header className="relative z-10 border-b border-zinc-800 bg-black/80 backdrop-blur-md">
+            <header className="relative z-10 border-b border-z-divisoria bg-base-fundo/80 backdrop-blur-md">
                 <div className="container mx-auto px-6 h-20 flex items-center justify-between">
                     <button
                         onClick={() => navigate('/client/welcome')}
-                        className="flex items-center gap-2 text-zinc-400 hover:text-white transition-colors"
+                        className="flex items-center gap-2 text-z-secundario hover:text-tinta transition-colors"
                     >
                         <ArrowLeft size={20} />
                         Voltar
@@ -290,27 +290,27 @@ export const ReturningClientForm: React.FC = () => {
                 {/* Title */}
                 <div className="text-center mb-8">
                     <div className="w-16 h-16 bg-emerald-500/20 rounded-2xl flex items-center justify-center mx-auto mb-4">
-                        <UserCheck size={32} className="text-emerald-400" />
+                        <UserCheck size={32} className="text-sinal-emerald-400" />
                     </div>
                     <h1 className="text-2xl font-bold mb-2">Bem-vindo de volta!</h1>
-                    <p className="text-zinc-400">Preencha seus dados para renovar seu empréstimo</p>
+                    <p className="text-z-secundario">Preencha seus dados para renovar seu empréstimo</p>
                 </div>
 
                 {/* Badge */}
-                <div className="bg-emerald-900/20 border border-emerald-500/30 rounded-2xl p-4 mb-8 flex items-center gap-3">
-                    <Sparkles size={20} className="text-emerald-400" />
+                <div className="bg-sinal-emerald-900/20 border border-emerald-500/30 rounded-2xl p-4 mb-8 flex items-center gap-3">
+                    <Sparkles size={20} className="text-sinal-emerald-400" />
                     <div>
-                        <div className="font-bold text-emerald-400">Processo Simplificado</div>
-                        <div className="text-sm text-zinc-400">Sem necessidade de enviar documentos novamente</div>
+                        <div className="font-bold text-sinal-emerald-400">Processo Simplificado</div>
+                        <div className="text-sm text-z-secundario">Sem necessidade de enviar documentos novamente</div>
                     </div>
                 </div>
 
                 {/* Form Card */}
-                <div className="bg-zinc-900/50 border border-zinc-800 rounded-3xl p-6 space-y-5">
+                <div className="bg-z-cartao/50 border border-z-divisoria rounded-3xl p-6 space-y-5">
                     {/* Etapa 1: Atualização Cadastral */}
                     <div className="mb-6">
-                        <h3 className="font-bold text-white mb-4 flex items-center gap-2">
-                            <User size={18} className="text-emerald-400" />
+                        <h3 className="font-bold text-tinta mb-4 flex items-center gap-2">
+                            <User size={18} className="text-sinal-emerald-400" />
                             Etapa 1: Atualização Cadastral
                         </h3>
 
@@ -423,9 +423,9 @@ export const ReturningClientForm: React.FC = () => {
 
                             {/* Upload de Comprovante de Residência */}
                             <div className="space-y-2">
-                                <label className="text-sm text-zinc-400 font-medium flex items-center gap-1">
+                                <label className="text-sm text-z-secundario font-medium flex items-center gap-1">
                                     Comprovante de Residência
-                                    <span className="text-red-500">*</span>
+                                    <span className="text-sinal-red-500">*</span>
                                 </label>
                                 <PaymentReceiptUpload
                                     onUpload={(url) => setFormData(prev => ({ ...prev, proofOfResidenceUrl: url }))}
@@ -433,7 +433,7 @@ export const ReturningClientForm: React.FC = () => {
                                     onRemove={() => setFormData(prev => ({ ...prev, proofOfResidenceUrl: '' }))}
                                 />
                                 {formData.proofOfResidenceUrl && (
-                                    <div className="flex items-center gap-2 text-sm text-emerald-400">
+                                    <div className="flex items-center gap-2 text-sm text-sinal-emerald-400">
                                         <CheckCircle size={16} />
                                         Comprovante enviado
                                     </div>
@@ -442,9 +442,9 @@ export const ReturningClientForm: React.FC = () => {
 
                             {/* Upload de Selfie */}
                             <div className="space-y-2">
-                                <label className="text-sm text-zinc-400 font-medium flex items-center gap-1">
+                                <label className="text-sm text-z-secundario font-medium flex items-center gap-1">
                                     Selfie para Validação
-                                    <span className="text-red-500">*</span>
+                                    <span className="text-sinal-red-500">*</span>
                                 </label>
                                 <PaymentReceiptUpload
                                     onUpload={(url) => setFormData(prev => ({ ...prev, selfieUrl: url }))}
@@ -452,7 +452,7 @@ export const ReturningClientForm: React.FC = () => {
                                     onRemove={() => setFormData(prev => ({ ...prev, selfieUrl: '' }))}
                                 />
                                 {formData.selfieUrl && (
-                                    <div className="flex items-center gap-2 text-sm text-emerald-400">
+                                    <div className="flex items-center gap-2 text-sm text-sinal-emerald-400">
                                         <CheckCircle size={16} />
                                         Selfie enviada
                                     </div>
@@ -462,34 +462,34 @@ export const ReturningClientForm: React.FC = () => {
                     </div>
 
                     {/* Etapa 2: Dados do Contrato Atual */}
-                    <div className="pt-6 border-t border-zinc-800">
-                        <h3 className="font-bold text-white mb-4 flex items-center gap-2">
-                            <DollarSign size={18} className="text-[#D4AF37]" />
+                    <div className="pt-6 border-t border-z-divisoria">
+                        <h3 className="font-bold text-tinta mb-4 flex items-center gap-2">
+                            <DollarSign size={18} className="text-acento-marca" />
                             Etapa 2: Dados do Contrato Atual
                         </h3>
 
                         <div className="space-y-4">
                             <div className="space-y-2">
-                                <label className="text-sm text-zinc-400 font-medium">
-                                    Valor do Empréstimo <span className="text-red-500">*</span>
+                                <label className="text-sm text-z-secundario font-medium">
+                                    Valor do Empréstimo <span className="text-sinal-red-500">*</span>
                                 </label>
                                 <div className="relative">
-                                    <span className="absolute left-4 top-1/2 -translate-y-1/2 text-zinc-500">R$</span>
+                                    <span className="absolute left-4 top-1/2 -translate-y-1/2 text-z-apagado">R$</span>
                                     <input
                                         type="number"
                                         name="loanAmount"
                                         value={formData.loanAmount}
                                         onChange={handleChange}
                                         placeholder="0,00"
-                                        className="w-full bg-black border border-zinc-700 rounded-xl pl-12 pr-4 py-4 text-white text-xl font-bold focus:border-emerald-500 outline-none"
+                                        className="w-full bg-base-campo border border-z-campo-700 rounded-xl pl-12 pr-4 py-4 text-tinta text-xl font-bold focus:border-emerald-500 outline-none"
                                     />
                                 </div>
                             </div>
 
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                 <div className="space-y-2">
-                                    <label className="text-sm text-zinc-400 font-medium">
-                                        Taxa de Juros (%) <span className="text-red-500">*</span>
+                                    <label className="text-sm text-z-secundario font-medium">
+                                        Taxa de Juros (%) <span className="text-sinal-red-500">*</span>
                                     </label>
                                     <input
                                         type="number"
@@ -498,33 +498,33 @@ export const ReturningClientForm: React.FC = () => {
                                         value={formData.interestRate}
                                         onChange={handleChange}
                                         placeholder="10.00"
-                                        className="w-full bg-black border border-zinc-700 rounded-xl px-4 py-4 text-white focus:border-emerald-500 outline-none"
+                                        className="w-full bg-base-campo border border-z-campo-700 rounded-xl px-4 py-4 text-tinta focus:border-emerald-500 outline-none"
                                     />
                                 </div>
 
                                 <div className="space-y-2">
-                                    <label className="text-sm text-zinc-400 font-medium">
-                                        Data de Vencimento <span className="text-red-500">*</span>
+                                    <label className="text-sm text-z-secundario font-medium">
+                                        Data de Vencimento <span className="text-sinal-red-500">*</span>
                                     </label>
                                     <input
                                         type="date"
                                         name="dueDate"
                                         value={formData.dueDate}
                                         onChange={handleChange}
-                                        className="w-full bg-black border border-zinc-700 rounded-xl px-4 py-4 text-white focus:border-emerald-500 outline-none"
+                                        className="w-full bg-base-campo border border-z-campo-700 rounded-xl px-4 py-4 text-tinta focus:border-emerald-500 outline-none"
                                     />
                                 </div>
                             </div>
 
                             <div className="space-y-2">
-                                <label className="text-sm text-zinc-400 font-medium">
-                                    Tipo de Cobrança <span className="text-red-500">*</span>
+                                <label className="text-sm text-z-secundario font-medium">
+                                    Tipo de Cobrança <span className="text-sinal-red-500">*</span>
                                 </label>
                                 <select
                                     name="chargeType"
                                     value={formData.chargeType}
                                     onChange={handleChange}
-                                    className="w-full bg-black border border-zinc-700 rounded-xl px-4 py-4 text-white focus:border-emerald-500 outline-none"
+                                    className="w-full bg-base-campo border border-z-campo-700 rounded-xl px-4 py-4 text-tinta focus:border-emerald-500 outline-none"
                                 >
                                     <option value="MENSAL">Mensal</option>
                                     <option value="DIARIA">Diária</option>
@@ -532,7 +532,7 @@ export const ReturningClientForm: React.FC = () => {
                             </div>
 
                             <div className="space-y-2">
-                                <label className="text-sm text-zinc-400 font-medium">
+                                <label className="text-sm text-z-secundario font-medium">
                                     Observações (opcional)
                                 </label>
                                 <textarea
@@ -540,7 +540,7 @@ export const ReturningClientForm: React.FC = () => {
                                     value={formData.notes}
                                     onChange={(e) => setFormData(prev => ({ ...prev, notes: e.target.value }))}
                                     placeholder="Informações adicionais sobre o contrato..."
-                                    className="w-full bg-black border border-zinc-700 rounded-xl px-4 py-4 text-white focus:border-emerald-500 outline-none resize-none"
+                                    className="w-full bg-base-campo border border-z-campo-700 rounded-xl px-4 py-4 text-tinta focus:border-emerald-500 outline-none resize-none"
                                     rows={3}
                                 />
                             </div>
@@ -551,7 +551,7 @@ export const ReturningClientForm: React.FC = () => {
                     <button
                         onClick={handleSubmit}
                         disabled={loading}
-                        className="w-full bg-emerald-600 hover:bg-emerald-500 disabled:bg-zinc-700 text-white font-bold py-4 rounded-xl transition-colors flex items-center justify-center gap-2 mt-6"
+                        className="w-full bg-sinal-emerald-600 hover:bg-sinal-emerald-500 disabled:bg-z-trilho text-white font-bold py-4 rounded-xl transition-colors flex items-center justify-center gap-2 mt-6"
                     >
                         {loading ? (
                             <>
@@ -566,7 +566,7 @@ export const ReturningClientForm: React.FC = () => {
                         )}
                     </button>
 
-                    <p className="text-center text-xs text-zinc-500 mt-4">
+                    <p className="text-center text-xs text-z-apagado mt-4">
                         Ao enviar, você concorda com nossos termos de uso e política de privacidade.
                     </p>
                 </div>

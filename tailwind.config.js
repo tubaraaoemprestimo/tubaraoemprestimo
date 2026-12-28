@@ -1,3 +1,5 @@
+import { coresDoTailwind, variaveisDoTema } from './tema/cores.js';
+
 /** @type {import('tailwindcss').Config} */
 export default {
     content: [
@@ -16,6 +18,7 @@ export default {
                 shark: 'var(--color-primary)',
                 background: 'var(--color-background)',
             },
+            ...coresDoTailwind,
             fontFamily: {
                 sans: ['Inter', 'system-ui', 'sans-serif'],
             },
@@ -28,36 +31,36 @@ export default {
                 DEFAULT: {
                     css: {
                         maxWidth: 'none',
-                        color: '#a1a1aa',
+                        color: 'rgb(var(--t-letra-z-secundario))',
                         a: {
-                            color: '#D4AF37',
+                            color: 'rgb(var(--t-letra-acento-ouro))',
                             '&:hover': {
                                 color: '#B8860B',
                             },
                         },
                         strong: {
-                            color: '#ffffff',
+                            color: 'rgb(var(--t-letra-tinta))',
                         },
                         h1: {
-                            color: '#ffffff',
+                            color: 'rgb(var(--t-letra-tinta))',
                         },
                         h2: {
-                            color: '#ffffff',
+                            color: 'rgb(var(--t-letra-tinta))',
                         },
                         h3: {
-                            color: '#ffffff',
+                            color: 'rgb(var(--t-letra-tinta))',
                         },
                         h4: {
-                            color: '#ffffff',
+                            color: 'rgb(var(--t-letra-tinta))',
                         },
                         code: {
-                            color: '#D4AF37',
+                            color: 'rgb(var(--t-letra-acento-ouro))',
                         },
                         'ul > li::marker': {
-                            color: '#D4AF37',
+                            color: 'rgb(var(--t-letra-acento-ouro))',
                         },
                         'ol > li::marker': {
-                            color: '#D4AF37',
+                            color: 'rgb(var(--t-letra-acento-ouro))',
                         },
                     },
                 },
@@ -66,5 +69,6 @@ export default {
     },
     plugins: [
         require('@tailwindcss/typography'),
+        ({ addBase }) => addBase(variaveisDoTema),
     ],
 }

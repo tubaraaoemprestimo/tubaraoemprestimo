@@ -43,12 +43,12 @@ const unitTitle = (u: InventoryUnit) => [u.sku?.model, u.sku?.storage, u.sku?.co
 const applicationSku = (a: AdminApplication) => (a.sku ? [a.sku.brand, a.sku.model, a.sku.storage, a.sku.color].filter(Boolean).join(' · ') || a.sku.sku : 'Cotação sem modelo');
 const toInt = (v: string) => (v.trim() === '' ? null : Number.isInteger(Number(v)) ? Number(v) : NaN);
 
-const H2: React.FC<{ children: React.ReactNode }> = ({ children }) => <h2 className="text-lg font-bold text-white mb-3">{children}</h2>;
+const H2: React.FC<{ children: React.ReactNode }> = ({ children }) => <h2 className="text-lg font-bold text-tinta mb-3">{children}</h2>;
 
 // ---------- Painel ----------
 
 const Stat: React.FC<{ label: string; value: React.ReactNode }> = ({ label, value }) => (
-    <div className="bg-zinc-900 rounded-xl p-3"><p className="text-xs text-zinc-400">{label}</p><p className="text-xl font-bold text-white">{value}</p></div>
+    <div className="bg-z-cartao rounded-xl p-3"><p className="text-xs text-z-secundario">{label}</p><p className="text-xl font-bold text-tinta">{value}</p></div>
 );
 
 const DashboardTab: React.FC = () => {
@@ -57,7 +57,7 @@ const DashboardTab: React.FC = () => {
     if (error || !data) return <ErrorBox message={error} onRetry={reload} />;
     return (
         <div className="space-y-4">
-            <p className="text-xs text-zinc-500">Indicadores exclusivos do financiamento de celulares — não somados aos empréstimos.</p>
+            <p className="text-xs text-z-apagado">Indicadores exclusivos do financiamento de celulares — não somados aos empréstimos.</p>
             <section data-tb-tour="admin.celulares.propostas" className={cardCls}><H2>Propostas</H2><div className="grid grid-cols-2 md:grid-cols-4 gap-2">
                 <Stat label="Recebidas" value={data.applications.submitted} /><Stat label="Em análise" value={data.applications.under_review} />
                 <Stat label="Aprovadas" value={data.applications.approved} /><Stat label="Recusadas" value={data.applications.rejected} />
@@ -69,7 +69,7 @@ const DashboardTab: React.FC = () => {
             <section data-tb-tour="admin.celulares.carteira" className={cardCls}><H2>Vendas e carteira</H2><div className="grid grid-cols-2 md:grid-cols-3 gap-2">
                 <Stat label="Ativas" value={data.sales.active} /><Stat label="Quitadas" value={data.sales.paid_off} /><Stat label="Em cobrança" value={data.sales.in_collection} />
                 <Stat label="A receber" value={formatCents(data.receivableCents)} /><Stat label="Recebido" value={formatCents(data.receivedCents)} />
-                <Stat label="Em atraso" value={<span className="text-red-400">{formatCents(data.overdueCents)}</span>} />
+                <Stat label="Em atraso" value={<span className="text-sinal-red-400">{formatCents(data.overdueCents)}</span>} />
             </div></section>
             <section className={cardCls}><H2>Apple MDM</H2><div className="grid grid-cols-3 gap-2">
                 <Stat label="Gerenciados" value={data.mdm.managed} /><Stat label="Não gerenciados" value={data.mdm.unmanaged} /><Stat label="Liberação pendente" value={data.mdm.releasePending} />
@@ -127,15 +127,15 @@ const ApplicationsTab: React.FC = () => {
                     <input id="app-q" className={inputCls} placeholder="Protocolo, nome ou CPF" value={q} onChange={e => setQ(e.target.value)} />
                     <Button type="submit" variant="secondary" aria-label="Buscar"><Search size={18} /></Button>
                 </form>
-                {loading ? <Loading /> : error ? <ErrorBox message={error} onRetry={reload} /> : !data?.length ? <p className="text-sm text-zinc-500">Nenhuma proposta.</p> : (
+                {loading ? <Loading /> : error ? <ErrorBox message={error} onRetry={reload} /> : !data?.length ? <p className="text-sm text-z-apagado">Nenhuma proposta.</p> : (
                     <ul className="space-y-2">
                         {data.map(a => (
                             <li key={a.id}>
                                 <button type="button" onClick={() => setSel(a)}
-                                    className={`w-full text-left ${cardCls} focus-visible:ring-2 focus-visible:ring-[#D4AF37] ${sel?.id === a.id ? 'border-[#D4AF37]' : 'hover:border-zinc-600'}`}>
-                                    <div className="flex justify-between gap-2"><span className="font-mono text-sm text-[#D4AF37]">{a.protocol}</span><Badge status={a.status}>{statusLabel(a.status)}</Badge></div>
-                                    <p className="text-sm text-white">{a.customer.name} <span className="text-zinc-500">· {a.customer.cpfMasked}</span></p>
-                                    <p className="text-xs text-zinc-400">{applicationSku(a)} · {formatDate(a.createdAt)}</p>
+                                    className={`w-full text-left ${cardCls} focus-visible:ring-2 focus-visible:ring-acento-foco ${sel?.id === a.id ? 'border-acento-ouro' : 'hover:border-z-borda-forte'}`}>
+                                    <div className="flex justify-between gap-2"><span className="font-mono text-sm text-acento-ouro">{a.protocol}</span><Badge status={a.status}>{statusLabel(a.status)}</Badge></div>
+                                    <p className="text-sm text-tinta">{a.customer.name} <span className="text-z-apagado">· {a.customer.cpfMasked}</span></p>
+                                    <p className="text-xs text-z-secundario">{applicationSku(a)} · {formatDate(a.createdAt)}</p>
                                 </button>
                             </li>
                         ))}
@@ -146,8 +146,8 @@ const ApplicationsTab: React.FC = () => {
             {sel && (
                 <section data-tb-tour="admin.celulares.detalhe" className={`${cardCls} space-y-4 lg:sticky lg:top-4 self-start`} aria-label="Detalhe da proposta">
                     <div className="flex justify-between items-start">
-                        <div><p className="font-mono text-[#D4AF37]">{sel.protocol}</p><p className="font-bold text-white">{sel.customer.name}</p></div>
-                        <button type="button" onClick={() => setSel(null)} aria-label="Fechar detalhe" className="text-zinc-400 hover:text-white"><X size={20} /></button>
+                        <div><p className="font-mono text-acento-ouro">{sel.protocol}</p><p className="font-bold text-tinta">{sel.customer.name}</p></div>
+                        <button type="button" onClick={() => setSel(null)} aria-label="Fechar detalhe" className="text-z-secundario hover:text-tinta"><X size={20} /></button>
                     </div>
                     <div>
                         <Row label="Status" value={<Badge status={sel.status}>{statusLabel(sel.status)}</Badge>} />
@@ -158,18 +158,18 @@ const ApplicationsTab: React.FC = () => {
                         <Row label="Recorrências pretendidas" value={sel.requestedInstallments ? `${recurrenceCount(sel.requestedInstallments)}` : '—'} />
                         {sel.monthlyIncomeCents != null && <Row label="Renda mensal" value={formatCents(sel.monthlyIncomeCents)} />}
                         {sel.occupation && <Row label="Ocupação" value={sel.occupation} />}
-                        {sel.notes && <p className="text-sm text-zinc-300 mt-2 whitespace-pre-line">{sel.notes}</p>}
+                        {sel.notes && <p className="text-sm text-z-tinta-300 mt-2 whitespace-pre-line">{sel.notes}</p>}
                     </div>
                     <div>
-                        <h3 className="text-sm font-semibold text-zinc-300 mb-2">Documentos</h3>
-                        {!sel.documents?.length ? <p className="text-sm text-zinc-500">Nenhum documento.</p> : (
+                        <h3 className="text-sm font-semibold text-z-tinta-300 mb-2">Documentos</h3>
+                        {!sel.documents?.length ? <p className="text-sm text-z-apagado">Nenhum documento.</p> : (
                             <ul className="space-y-1">{sel.documents.map((d, i) => (
-                                <li key={i}><a href={d.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-sm text-[#D4AF37] hover:underline">{d.kind} <ExternalLink size={14} aria-hidden="true" /></a></li>
+                                <li key={i}><a href={d.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-sm text-acento-ouro hover:underline">{d.kind} <ExternalLink size={14} aria-hidden="true" /></a></li>
                             ))}</ul>
                         )}
                     </div>
-                    <div className="space-y-2 pt-3 border-t border-zinc-800">
-                        <h3 className="text-sm font-semibold text-zinc-300">Alterar status</h3>
+                    <div className="space-y-2 pt-3 border-t border-z-divisoria">
+                        <h3 className="text-sm font-semibold text-z-tinta-300">Alterar status</h3>
                         <Field id="new-status" label="Novo status">
                             <select id="new-status" className={inputCls} value={newStatus} onChange={e => setNewStatus(e.target.value as ApplicationStatus)}>
                                 <option value="">Selecione</option>
@@ -181,8 +181,8 @@ const ApplicationsTab: React.FC = () => {
                         </Field>
                         <Button size="sm" variant="gold" isLoading={busy === 'status'} disabled={!newStatus || (needsReason && !reason.trim())} onClick={changeStatus}>Aplicar</Button>
                     </div>
-                    <div className="space-y-2 pt-3 border-t border-zinc-800">
-                        <h3 className="text-sm font-semibold text-zinc-300">Reservar unidade (72h)</h3>
+                    <div className="space-y-2 pt-3 border-t border-z-divisoria">
+                        <h3 className="text-sm font-semibold text-z-tinta-300">Reservar unidade (72h)</h3>
                         <Field id="reserve-unit" label="Unidade disponível">
                             <select id="reserve-unit" className={inputCls} value={unitId} onChange={e => setUnitId(e.target.value)}>
                                 <option value="">Selecione</option>
@@ -210,7 +210,7 @@ const ProductForm: React.FC<{ onDone: () => void }> = ({ onDone }) => {
     };
     return (
         <form onSubmit={save} className={`${cardCls} grid sm:grid-cols-2 gap-3`}>
-            <h3 className="sm:col-span-2 font-semibold text-white">Novo produto</h3>
+            <h3 className="sm:col-span-2 font-semibold text-tinta">Novo produto</h3>
             <Field id="p-brand" label="Marca"><input id="p-brand" required className={inputCls} value={f.brand} onChange={set('brand')} /></Field>
             <Field id="p-model" label="Modelo"><input id="p-model" required className={inputCls} value={f.model} onChange={set('model')} /></Field>
             <Field id="p-line" label="Linha (opcional)"><input id="p-line" className={inputCls} value={f.line} onChange={set('line')} /></Field>
@@ -239,7 +239,7 @@ const SkuForm: React.FC<{ products: PhoneProduct[]; onDone: () => void }> = ({ p
     };
     return (
         <form onSubmit={save} className={`${cardCls} grid sm:grid-cols-2 gap-3`}>
-            <h3 className="sm:col-span-2 font-semibold text-white">Novo SKU</h3>
+            <h3 className="sm:col-span-2 font-semibold text-tinta">Novo SKU</h3>
             <Field id="s-prod" label="Produto"><select id="s-prod" required className={inputCls} value={f.productId} onChange={set('productId')}>
                 <option value="">Selecione</option>{products.map(p => <option key={p.id} value={p.id}>{p.brand} {p.model}</option>)}
             </select></Field>
@@ -279,7 +279,7 @@ const UnitForm: React.FC<{ products: PhoneProduct[]; onDone: () => void }> = ({ 
     };
     return (
         <form onSubmit={save} className={`${cardCls} grid sm:grid-cols-2 lg:grid-cols-3 gap-3`} autoComplete="off">
-            <h3 className="sm:col-span-2 lg:col-span-3 font-semibold text-white">Nova unidade</h3>
+            <h3 className="sm:col-span-2 lg:col-span-3 font-semibold text-tinta">Nova unidade</h3>
             <Field id="u-sku" label="SKU"><select id="u-sku" required className={inputCls} value={skuId} onChange={e => setSkuId(e.target.value)}>
                 <option value="">Selecione</option>
                 {products.flatMap(p => p.skus.map(s => <option key={s.id} value={s.id}>{p.model} · {s.sku}</option>))}
@@ -310,9 +310,9 @@ const CsvImport: React.FC<{ onDone: () => void }> = ({ onDone }) => {
     };
     return (
         <div className={`${cardCls} space-y-3`}>
-            <h3 className="font-semibold text-white">Importar CSV</h3>
-            <p className="text-xs text-zinc-400">Colunas: <code>sku,serial,imei,imei2,invoice,supplier,location</code>. Primeiro valide; depois confirme.</p>
-            <label className="inline-flex items-center gap-2 text-sm text-[#D4AF37] cursor-pointer focus-within:ring-2 focus-within:ring-[#D4AF37] rounded">
+            <h3 className="font-semibold text-tinta">Importar CSV</h3>
+            <p className="text-xs text-z-secundario">Colunas: <code>sku,serial,imei,imei2,invoice,supplier,location</code>. Primeiro valide; depois confirme.</p>
+            <label className="inline-flex items-center gap-2 text-sm text-acento-ouro cursor-pointer focus-within:ring-2 focus-within:ring-acento-foco rounded">
                 <Upload size={16} aria-hidden="true" /> Carregar arquivo
                 <input type="file" accept=".csv,text/csv" className="sr-only" onChange={async e => { const file = e.target.files?.[0]; if (file) { setCsv(await file.text()); setPreview(null); } }} />
             </label>
@@ -322,9 +322,9 @@ const CsvImport: React.FC<{ onDone: () => void }> = ({ onDone }) => {
             <ErrorBox message={error} />
             {preview && (
                 <div className="text-sm space-y-1" aria-live="polite">
-                    <p className="text-green-400">{preview.valid} linha(s) válida(s).</p>
+                    <p className="text-sinal-green-400">{preview.valid} linha(s) válida(s).</p>
                     {preview.errors.length > 0 && (
-                        <ul role="alert" className="text-red-300 text-xs max-h-40 overflow-auto space-y-0.5">
+                        <ul role="alert" className="text-sinal-red-300 text-xs max-h-40 overflow-auto space-y-0.5">
                             {preview.errors.map((er, i) => <li key={i}>Linha {er.line}: {er.message}</li>)}
                         </ul>
                     )}
@@ -350,11 +350,11 @@ const InventoryTab: React.FC = () => {
         <div className="space-y-4">
             <section data-tb-tour="admin.celulares.produtos" className={cardCls}>
                 <H2>Produtos e SKUs</H2>
-                {products.loading ? <Loading /> : products.error ? <ErrorBox message={products.error} onRetry={products.reload} /> : !list.length ? <p className="text-sm text-zinc-500">Nenhum produto.</p> : (
+                {products.loading ? <Loading /> : products.error ? <ErrorBox message={products.error} onRetry={products.reload} /> : !list.length ? <p className="text-sm text-z-apagado">Nenhum produto.</p> : (
                     <ul className="space-y-3">{list.map(p => (
                         <li key={p.id}>
-                            <p className="font-semibold text-white">{p.brand} {p.model} {p.active === false && <Badge status="cancelled">Inativo</Badge>}</p>
-                            <ul className="text-sm text-zinc-400 pl-3">{p.skus.map(s => (
+                            <p className="font-semibold text-tinta">{p.brand} {p.model} {p.active === false && <Badge status="cancelled">Inativo</Badge>}</p>
+                            <ul className="text-sm text-z-secundario pl-3">{p.skus.map(s => (
                                 <li key={s.id}>{s.sku} · {[s.storage, s.color, s.condition].filter(Boolean).join(' · ')} · {formatCents(s.cashPriceCents)} · {s.availableUnits} disp.</li>
                             ))}</ul>
                         </li>
@@ -378,18 +378,18 @@ const InventoryTab: React.FC = () => {
                 {inventory.loading ? <Loading /> : inventory.error ? <ErrorBox message={inventory.error} onRetry={inventory.reload} /> : (
                     <div data-ui="table" aria-label="Tabela com rolagem horizontal" className="overflow-x-auto">
                         <table className="w-full text-sm">
-                            <thead className="text-left text-zinc-400"><tr><th className="py-2 pr-3">Aparelho</th><th className="pr-3">Série</th><th className="pr-3">IMEI</th><th className="pr-3">Comercial</th><th>MDM</th></tr></thead>
+                            <thead className="text-left text-z-secundario"><tr><th className="py-2 pr-3">Aparelho</th><th className="pr-3">Série</th><th className="pr-3">IMEI</th><th className="pr-3">Comercial</th><th>MDM</th></tr></thead>
                             <tbody>{(inventory.data ?? []).map(u => (
-                                <tr key={u.id} className="border-t border-zinc-800">
-                                    <td className="py-2 pr-3 text-white">{u.sku?.model || u.skuId}</td>
+                                <tr key={u.id} className="border-t border-z-divisoria">
+                                    <td className="py-2 pr-3 text-tinta">{u.sku?.model || u.skuId}</td>
                                     <td className="pr-3 font-mono">{u.serialMasked}</td>
                                     <td className="pr-3 font-mono">{u.imeiMasked || '—'}</td>
                                     <td className="pr-3"><Badge status={u.commercialStatus}>{INVENTORY_LABELS[u.commercialStatus] || u.commercialStatus}</Badge></td>
-                                    <td className="text-zinc-300">{u.mdmStatus || '—'}{u.mdmStatusSource && <span className="text-zinc-500 text-xs"> ({u.mdmStatusSource})</span>}</td>
+                                    <td className="text-z-tinta-300">{u.mdmStatus || '—'}{u.mdmStatusSource && <span className="text-z-apagado text-xs"> ({u.mdmStatusSource})</span>}</td>
                                 </tr>
                             ))}</tbody>
                         </table>
-                        {!inventory.data?.length && <p className="text-sm text-zinc-500 py-2">Nenhuma unidade.</p>}
+                        {!inventory.data?.length && <p className="text-sm text-z-apagado py-2">Nenhuma unidade.</p>}
                     </div>
                 )}
             </section>
@@ -423,7 +423,7 @@ const SaleCreateForm: React.FC<{ onDone: () => void }> = ({ onDone }) => {
     };
     return (
         <form data-tb-tour="admin.celulares.nova-venda" onSubmit={save} className={`${cardCls} grid sm:grid-cols-2 lg:grid-cols-5 gap-3`}>
-            <h3 className="sm:col-span-2 lg:col-span-5 font-semibold text-white">Nova venda (proposta aprovada)</h3>
+            <h3 className="sm:col-span-2 lg:col-span-5 font-semibold text-tinta">Nova venda (proposta aprovada)</h3>
             <Field id="v-app" label="Proposta"><select id="v-app" className={inputCls} value={f.applicationId} onChange={set('applicationId')}>
                 <option value="">Selecione</option>{(apps.data ?? []).map(a => <option key={a.id} value={a.id}>{a.protocol} · {a.customer.name}</option>)}
             </select></Field>
@@ -468,8 +468,8 @@ const SaleDetail: React.FC<{ id: string; onClose: () => void }> = ({ id, onClose
     return (
         <section className={`${cardCls} space-y-5`} aria-label="Detalhe da venda">
             <div className="flex justify-between items-start">
-                <div><p className="font-bold text-white">{sale.customer?.name || 'Venda'} · {sale.device?.model}</p><p className="text-xs text-zinc-500">{sale.device?.serialMasked} · {sale.device?.imeiMasked}</p></div>
-                <button type="button" onClick={onClose} aria-label="Fechar detalhe" className="text-zinc-400 hover:text-white"><X size={20} /></button>
+                <div><p className="font-bold text-tinta">{sale.customer?.name || 'Venda'} · {sale.device?.model}</p><p className="text-xs text-z-apagado">{sale.device?.serialMasked} · {sale.device?.imeiMasked}</p></div>
+                <button type="button" onClick={onClose} aria-label="Fechar detalhe" className="text-z-secundario hover:text-tinta"><X size={20} /></button>
             </div>
             <div className="grid sm:grid-cols-2 gap-x-6">
                 <Row label="Status" value={<Badge status={sale.status}>{sale.status}</Badge>} />
@@ -481,11 +481,11 @@ const SaleDetail: React.FC<{ id: string; onClose: () => void }> = ({ id, onClose
             </div>
 
             <div>
-                <h3 className="text-sm font-semibold text-zinc-300 mb-2">Recorrências</h3>
+                <h3 className="text-sm font-semibold text-z-tinta-300 mb-2">Recorrências</h3>
                 <div data-ui="table" aria-label="Tabela com rolagem horizontal" className="overflow-x-auto"><table className="w-full text-sm">
-                    <thead className="text-left text-zinc-400"><tr><th className="py-1 pr-3">Nº</th><th className="pr-3">Vencimento</th><th className="pr-3">Valor</th><th className="pr-3">Pago</th><th>Status</th></tr></thead>
+                    <thead className="text-left text-z-secundario"><tr><th className="py-1 pr-3">Nº</th><th className="pr-3">Vencimento</th><th className="pr-3">Valor</th><th className="pr-3">Pago</th><th>Status</th></tr></thead>
                     <tbody>{(sale.installments ?? []).map(i => (
-                        <tr key={i.id} className="border-t border-zinc-800">
+                        <tr key={i.id} className="border-t border-z-divisoria">
                             <td className="py-1.5 pr-3">{i.number}</td><td className="pr-3">{formatDate(i.dueDate)}</td><td className="pr-3">{formatCents(i.amountCents)}</td>
                             <td className="pr-3">{formatCents(i.paidCents)}</td><td><Badge status={i.status.toLowerCase()}>{i.status}</Badge></td>
                         </tr>
@@ -494,14 +494,14 @@ const SaleDetail: React.FC<{ id: string; onClose: () => void }> = ({ id, onClose
             </div>
 
             <div>
-                <h3 className="text-sm font-semibold text-zinc-300 mb-2">Pagamentos</h3>
-                {!sale.payments?.length ? <p className="text-sm text-zinc-500">Nenhum pagamento.</p> : (
+                <h3 className="text-sm font-semibold text-z-tinta-300 mb-2">Pagamentos</h3>
+                {!sale.payments?.length ? <p className="text-sm text-z-apagado">Nenhum pagamento.</p> : (
                     <ul className="space-y-2">{sale.payments.map(p => (
-                        <li key={p.id} className="flex flex-wrap items-center gap-2 text-sm bg-zinc-900 rounded-xl p-2.5">
-                            <span className="text-white">{formatCents(p.amountCents)}</span>
-                            <span className="text-zinc-500">{p.method} · {formatDateTime(p.createdAt)}</span>
+                        <li key={p.id} className="flex flex-wrap items-center gap-2 text-sm bg-z-cartao rounded-xl p-2.5">
+                            <span className="text-tinta">{formatCents(p.amountCents)}</span>
+                            <span className="text-z-apagado">{p.method} · {formatDateTime(p.createdAt)}</span>
                             <Badge status={p.status}>{p.status}</Badge>
-                            {p.receiptUrl && <a href={p.receiptUrl} target="_blank" rel="noopener noreferrer" className="text-[#D4AF37] hover:underline">Comprovante</a>}
+                            {p.receiptUrl && <a href={p.receiptUrl} target="_blank" rel="noopener noreferrer" className="text-acento-ouro hover:underline">Comprovante</a>}
                             {(p.needsSecondApproval || /second|awaiting/i.test(p.status)) && (
                                 <Button size="sm" variant="outline" className="ml-auto" isLoading={busy === `pa-${p.id}`}
                                     onClick={() => act(`pa-${p.id}`, () => svc.admin.secondApprovePayment(p.id), 'Baixa efetivada.')}>2ª aprovação</Button>
@@ -511,13 +511,13 @@ const SaleDetail: React.FC<{ id: string; onClose: () => void }> = ({ id, onClose
                 )}
             </div>
 
-            <form className="space-y-2 pt-3 border-t border-zinc-800" onSubmit={e => {
+            <form className="space-y-2 pt-3 border-t border-z-divisoria" onSubmit={e => {
                 e.preventDefault();
                 if (!manual.installmentId || !manualCents || !manual.receiptUrl || !manual.note.trim()) return;
                 act('manual', () => svc.admin.manualPayment(sale.id, { installmentId: manual.installmentId, amountCents: manualCents, receiptUrl: manual.receiptUrl, note: manual.note.trim() }),
                     'Baixa manual registrada. Acima do limite, exige 2ª aprovação por outro admin.').then(() => setManual({ installmentId: '', amount: '', receiptUrl: '', note: '' }));
             }}>
-                <h3 className="text-sm font-semibold text-zinc-300">Baixa manual</h3>
+                <h3 className="text-sm font-semibold text-z-tinta-300">Baixa manual</h3>
                 <div className="grid sm:grid-cols-2 gap-2">
                     <Field id="m-inst" label="Recorrência"><select id="m-inst" className={inputCls} value={manual.installmentId} onChange={e => setManual({ ...manual, installmentId: e.target.value })}>
                         <option value="">Selecione</option>{(sale.installments ?? []).filter(i => i.status.toLowerCase() !== 'paid').map(i => <option key={i.id} value={i.id}>{i.number}ª · {formatDate(i.dueDate)} · {formatCents(i.amountCents - i.paidCents)}</option>)}
@@ -525,8 +525,8 @@ const SaleDetail: React.FC<{ id: string; onClose: () => void }> = ({ id, onClose
                     <Field id="m-amount" label="Valor (R$)"><input id="m-amount" inputMode="decimal" className={inputCls} value={manual.amount} onChange={e => setManual({ ...manual, amount: e.target.value })} /></Field>
                     <Field id="m-note" label="Observação (obrigatória)"><input id="m-note" className={inputCls} value={manual.note} onChange={e => setManual({ ...manual, note: e.target.value })} /></Field>
                     <div className="space-y-1">
-                        <span className="block text-sm font-medium text-zinc-300">Comprovante (obrigatório)</span>
-                        <label className="flex items-center gap-2 text-sm text-[#D4AF37] cursor-pointer py-2.5 focus-within:ring-2 focus-within:ring-[#D4AF37] rounded">
+                        <span className="block text-sm font-medium text-z-tinta-300">Comprovante (obrigatório)</span>
+                        <label className="flex items-center gap-2 text-sm text-acento-ouro cursor-pointer py-2.5 focus-within:ring-2 focus-within:ring-acento-foco rounded">
                             {uploadingReceipt ? <Loader2 size={16} className="animate-spin" aria-hidden="true" /> : <Upload size={16} aria-hidden="true" />}
                             {manual.receiptUrl ? 'Comprovante enviado — trocar' : 'Enviar comprovante'}
                             <input type="file" accept="image/*,application/pdf" className="sr-only" onChange={e => { uploadReceipt(e.target.files?.[0]); e.target.value = ''; }} />
@@ -536,22 +536,22 @@ const SaleDetail: React.FC<{ id: string; onClose: () => void }> = ({ id, onClose
                 <Button type="submit" size="sm" variant="gold" isLoading={busy === 'manual'} disabled={uploadingReceipt || !manual.installmentId || !manualCents || !manual.receiptUrl || !manual.note.trim()}>Registrar baixa</Button>
             </form>
 
-            <div className="space-y-2 pt-3 border-t border-zinc-800">
-                <h3 className="text-sm font-semibold text-zinc-300">Contrato</h3>
+            <div className="space-y-2 pt-3 border-t border-z-divisoria">
+                <h3 className="text-sm font-semibold text-z-tinta-300">Contrato</h3>
                 {sale.contract ? (
                     <div className="flex flex-wrap items-center gap-2 text-sm">
                         <Badge status={sale.contract.status}>{sale.contract.status === 'legal_template_pending' ? 'Modelo jurídico pendente' : sale.contract.status}</Badge>
-                        {sale.contract.templateVersion && <span className="text-zinc-500">v{sale.contract.templateVersion}</span>}
-                        {sale.contract.pdfUrl && <a href={sale.contract.pdfUrl} target="_blank" rel="noopener noreferrer" className="text-[#D4AF37] hover:underline">PDF</a>}
+                        {sale.contract.templateVersion && <span className="text-z-apagado">v{sale.contract.templateVersion}</span>}
+                        {sale.contract.pdfUrl && <a href={sale.contract.pdfUrl} target="_blank" rel="noopener noreferrer" className="text-acento-ouro hover:underline">PDF</a>}
                     </div>
-                ) : <p className="text-sm text-zinc-500">Não gerado.</p>}
+                ) : <p className="text-sm text-z-apagado">Não gerado.</p>}
                 <Button size="sm" variant="outline" isLoading={busy === 'contract'} onClick={() => act('contract', async () => {
                     const c = await svc.admin.generateContract(sale.id);
                     if (c.status === 'legal_template_pending') throw new Error('Modelo jurídico ainda não aprovado. Contrato não gerado.');
                 }, 'Contrato gerado.')}>Gerar contrato</Button>
             </div>
 
-            <form className="space-y-2 pt-3 border-t border-zinc-800" onSubmit={e => {
+            <form className="space-y-2 pt-3 border-t border-z-divisoria" onSubmit={e => {
                 e.preventDefault();
                 if (!delivery.deliveredAt || !delivery.receivedBy.trim()) return;
                 act('delivery', () => svc.admin.registerDelivery(sale.id, {
@@ -559,8 +559,8 @@ const SaleDetail: React.FC<{ id: string; onClose: () => void }> = ({ id, onClose
                     receiptUrl: delivery.receiptUrl.trim() || undefined, notes: delivery.notes.trim() || undefined,
                 }), 'Entrega registrada.');
             }}>
-                <h3 className="text-sm font-semibold text-zinc-300">Entrega {sale.deliveries?.length ? `(${sale.deliveries.length} registrada)` : ''}</h3>
-                {sale.deliveries?.map(d => <p key={d.id} className="text-sm text-zinc-400">{formatDateTime(d.deliveredAt)} — recebido por {d.receivedBy}</p>)}
+                <h3 className="text-sm font-semibold text-z-tinta-300">Entrega {sale.deliveries?.length ? `(${sale.deliveries.length} registrada)` : ''}</h3>
+                {sale.deliveries?.map(d => <p key={d.id} className="text-sm text-z-secundario">{formatDateTime(d.deliveredAt)} — recebido por {d.receivedBy}</p>)}
                 <div className="grid sm:grid-cols-2 gap-2">
                     <Field id="d-at" label="Data/hora da entrega"><input id="d-at" type="datetime-local" className={inputCls} value={delivery.deliveredAt} onChange={e => setDelivery({ ...delivery, deliveredAt: e.target.value })} /></Field>
                     <Field id="d-by" label="Recebido por"><input id="d-by" className={inputCls} value={delivery.receivedBy} onChange={e => setDelivery({ ...delivery, receivedBy: e.target.value })} /></Field>
@@ -570,8 +570,8 @@ const SaleDetail: React.FC<{ id: string; onClose: () => void }> = ({ id, onClose
                 <Button type="submit" size="sm" variant="outline" isLoading={busy === 'delivery'} disabled={!delivery.deliveredAt || !delivery.receivedBy.trim()}>Registrar entrega</Button>
             </form>
 
-            <div className="space-y-2 pt-3 border-t border-zinc-800">
-                <h3 className="text-sm font-semibold text-zinc-300">Transferência de titularidade</h3>
+            <div className="space-y-2 pt-3 border-t border-z-divisoria">
+                <h3 className="text-sm font-semibold text-z-tinta-300">Transferência de titularidade</h3>
                 <div className="flex flex-wrap items-end gap-2">
                     <Field id="t-date" label="Data da transferência"><input id="t-date" type="date" className={inputCls} value={transferDate} onChange={e => setTransferDate(e.target.value)} /></Field>
                     <Button size="sm" variant="outline" isLoading={busy === 'title'} disabled={!transferDate}
@@ -579,12 +579,12 @@ const SaleDetail: React.FC<{ id: string; onClose: () => void }> = ({ id, onClose
                 </div>
                 {sale.releaseCase && (
                     <div className="space-y-2">
-                        <h4 className="text-xs font-semibold text-zinc-400">Checklist de liberação</h4>
+                        <h4 className="text-xs font-semibold text-z-secundario">Checklist de liberação</h4>
                         {(sale.releaseCase.steps ?? []).map(s => {
                             const ed = stepEdits[s.step] ?? { status: s.status, evidence: s.evidence || '' };
                             return (
-                                <div key={s.step} className="bg-zinc-900 rounded-xl p-2.5 grid sm:grid-cols-[1fr_auto_2fr_auto] gap-2 items-end">
-                                    <span className="text-sm text-white">{s.label || s.step}</span>
+                                <div key={s.step} className="bg-z-cartao rounded-xl p-2.5 grid sm:grid-cols-[1fr_auto_2fr_auto] gap-2 items-end">
+                                    <span className="text-sm text-tinta">{s.label || s.step}</span>
                                     <label className="sr-only" htmlFor={`rs-${s.step}`}>Status de {s.label || s.step}</label>
                                     <select id={`rs-${s.step}`} className={inputCls} value={ed.status} onChange={e => setStepEdits({ ...stepEdits, [s.step]: { ...ed, status: e.target.value } })}>
                                         {RELEASE_STEP_STATUS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
@@ -620,12 +620,12 @@ const SalesTab: React.FC = () => {
                             <option value="">Todas</option><option value="active">Ativas</option><option value="paid_off">Quitadas</option><option value="in_collection">Em cobrança</option>
                         </select>
                     </div>
-                    {sales.loading ? <Loading /> : sales.error ? <ErrorBox message={sales.error} onRetry={sales.reload} /> : !sales.data?.length ? <p className="text-sm text-zinc-500">Nenhuma venda.</p> : (
+                    {sales.loading ? <Loading /> : sales.error ? <ErrorBox message={sales.error} onRetry={sales.reload} /> : !sales.data?.length ? <p className="text-sm text-z-apagado">Nenhuma venda.</p> : (
                         <ul className="space-y-2">{sales.data.map(s => (
                             <li key={s.id}>
-                                <button type="button" onClick={() => setSel(s.id)} className={`w-full text-left p-3 rounded-xl border focus-visible:ring-2 focus-visible:ring-[#D4AF37] ${sel === s.id ? 'border-[#D4AF37]' : 'border-zinc-800 hover:border-zinc-600'}`}>
-                                    <div className="flex justify-between gap-2"><span className="text-sm text-white">{s.customer?.name || s.id}</span><Badge status={s.status}>{s.status}</Badge></div>
-                                    <p className="text-xs text-zinc-400">{s.device?.model} · saldo {formatCents(s.balanceCents)}</p>
+                                <button type="button" onClick={() => setSel(s.id)} className={`w-full text-left p-3 rounded-xl border focus-visible:ring-2 focus-visible:ring-acento-foco ${sel === s.id ? 'border-acento-ouro' : 'border-z-divisoria hover:border-z-borda-forte'}`}>
+                                    <div className="flex justify-between gap-2"><span className="text-sm text-tinta">{s.customer?.name || s.id}</span><Badge status={s.status}>{s.status}</Badge></div>
+                                    <p className="text-xs text-z-secundario">{s.device?.model} · saldo {formatCents(s.balanceCents)}</p>
                                 </button>
                             </li>
                         ))}</ul>
@@ -668,7 +668,7 @@ const CollectionTab: React.FC = () => {
         <div className="space-y-4">
             <form data-tb-tour="admin.celulares.politica" onSubmit={save} className={`${cardCls} space-y-3`}>
                 <H2>Política de cobrança</H2>
-                <p className="text-xs text-zinc-400">Lembretes respeitosos, dentro do horário configurado. Nenhuma ação sobre o aparelho é usada como cobrança.</p>
+                <p className="text-xs text-z-secundario">Lembretes respeitosos, dentro do horário configurado. Nenhuma ação sobre o aparelho é usada como cobrança.</p>
                 {policy.loading ? <Loading /> : policy.error ? <ErrorBox message={policy.error} onRetry={policy.reload} /> : (
                     <div className="grid sm:grid-cols-3 gap-3">
                         <Field id="c-rem" label="Lembrete (dias antes)"><input id="c-rem" type="number" min={0} className={inputCls} value={f.reminderDaysBefore} onChange={e => setF({ ...f, reminderDaysBefore: e.target.value })} /></Field>
@@ -689,8 +689,8 @@ const CollectionTab: React.FC = () => {
                 </Field>
                 {saleId && (sale.loading ? <Loading /> : sale.error ? <ErrorBox message={sale.error} onRetry={sale.reload} /> : (
                     <ul className="space-y-2">{(sale.data?.installments ?? []).filter(i => i.status.toLowerCase() !== 'paid').map(i => (
-                        <li key={i.id} className="flex items-center gap-3 bg-zinc-900 rounded-xl p-2.5 text-sm">
-                            <span className="flex-1 text-white">{i.number}ª · {formatDate(i.dueDate)} · {formatCents(i.amountCents - i.paidCents)}</span>
+                        <li key={i.id} className="flex items-center gap-3 bg-z-cartao rounded-xl p-2.5 text-sm">
+                            <span className="flex-1 text-tinta">{i.number}ª · {formatDate(i.dueDate)} · {formatCents(i.amountCents - i.paidCents)}</span>
                             {i.collectionPaused && <Badge status="pending">Pausada</Badge>}
                             <Button size="sm" variant="secondary" isLoading={busy === `cp-${i.id}`}
                                 onClick={async () => { if (await exec(`cp-${i.id}`, () => svc.admin.pauseInstallmentCollection(i.id, !i.collectionPaused), i.collectionPaused ? 'Cobrança retomada.' : 'Cobrança pausada.')) sale.reload(); }}>
@@ -743,10 +743,10 @@ const SettingsTab: React.FC = () => {
         <form onSubmit={save} className="space-y-4">
             {legalPending && (
                 <div data-tb-tour="admin.celulares.juridico" role="alert" className="flex gap-3 p-4 rounded-2xl border-2 border-yellow-500/60 bg-yellow-500/10">
-                    <AlertTriangle className="text-yellow-400 shrink-0" aria-hidden="true" />
+                    <AlertTriangle className="text-sinal-yellow-400 shrink-0" aria-hidden="true" />
                     <div className="text-sm">
-                        <p className="font-bold text-yellow-200">Modelo jurídico pendente ({data.legalTemplateStatus || 'legal_template_pending'})</p>
-                        <p className="text-yellow-100/80">Enquanto o contrato não for aprovado pelo jurídico, a oferta não pode ser ligada para clientes e nenhum contrato é gerado.</p>
+                        <p className="font-bold text-sinal-yellow-200">Modelo jurídico pendente ({data.legalTemplateStatus || 'legal_template_pending'})</p>
+                        <p className="text-sinal-yellow-100/80">Enquanto o contrato não for aprovado pelo jurídico, a oferta não pode ser ligada para clientes e nenhum contrato é gerado.</p>
                     </div>
                 </div>
             )}
@@ -760,11 +760,11 @@ const SettingsTab: React.FC = () => {
                 <Field id="st-terms" label="Texto de condições exibido ao cliente">
                     <textarea id="st-terms" rows={4} className={inputCls} value={f.commercialTerms} onChange={e => setF({ ...f, commercialTerms: e.target.value })} />
                 </Field>
-                <label className="flex items-center gap-3 text-sm text-white">
-                    <input type="checkbox" className="accent-[#D4AF37] w-4 h-4" checked={f.offerEnabled} onChange={e => setF({ ...f, offerEnabled: e.target.checked })} />
+                <label className="flex items-center gap-3 text-sm text-tinta">
+                    <input type="checkbox" className="accent-acento w-4 h-4" checked={f.offerEnabled} onChange={e => setF({ ...f, offerEnabled: e.target.checked })} />
                     Oferta ligada para clientes
                 </label>
-                {f.offerEnabled && legalPending && <p className="text-xs text-yellow-300" role="alert">Será recusado pelo servidor (OFFER_NOT_READY) enquanto o modelo jurídico estiver pendente.</p>}
+                {f.offerEnabled && legalPending && <p className="text-xs text-sinal-yellow-300" role="alert">Será recusado pelo servidor (OFFER_NOT_READY) enquanto o modelo jurídico estiver pendente.</p>}
                 <ErrorBox message={err} />
                 <Button type="submit" size="sm" variant="gold" isLoading={busy === 'settings'}>Salvar</Button>
             </div>
@@ -788,19 +788,19 @@ export const PhoneFinancingAdmin: React.FC = () => {
     const [nonce, setNonce] = useState(0);
     const Active = TABS.find(t => t.id === tab)!.C;
     return (
-        <div data-tb-ctx={`admin.celulares.${tab}`} data-ui="module" className="p-4 md:p-8 bg-black min-h-screen text-white">
+        <div data-tb-ctx={`admin.celulares.${tab}`} data-ui="module" className="p-4 md:p-8 bg-base-fundo min-h-screen text-tinta">
             <div data-ui="page-heading" className="flex flex-wrap items-center justify-between gap-3 mb-6">
-                <h1 className="text-2xl md:text-3xl font-bold text-[#D4AF37]">Financiamento de Celulares</h1>
+                <h1 className="text-2xl md:text-3xl font-bold text-acento-ouro">Financiamento de Celulares</h1>
                 <Button size="sm" variant="secondary" onClick={() => setNonce(n => n + 1)} aria-label="Recarregar aba"><RefreshCw size={16} /> Recarregar</Button>
             </div>
             <div data-tb-tour="admin.celulares.abas" data-ui="tabs" role="tablist" aria-label="Seções" className="flex gap-2 overflow-x-auto pb-2 mb-4">
                 {TABS.map(t => (
                     <button key={t.id} type="button" role="tab" id={`tab-${t.id}`} aria-selected={tab === t.id} aria-controls="pf-panel" onClick={() => setTab(t.id)}
-                        className={`shrink-0 px-4 py-2 rounded-lg text-sm font-semibold border focus-visible:ring-2 focus-visible:ring-[#D4AF37] ${tab === t.id ? 'bg-[#D4AF37] text-black border-[#D4AF37]' : 'bg-zinc-900 text-zinc-300 border-zinc-800 hover:border-zinc-600'}`}>
+                        className={`shrink-0 px-4 py-2 rounded-lg text-sm font-semibold border focus-visible:ring-2 focus-visible:ring-acento-foco ${tab === t.id ? 'bg-acento text-base-sobre-destaque border-acento' : 'bg-z-cartao text-z-tinta-300 border-z-divisoria hover:border-z-borda-forte'}`}>
                         {t.label}
                     </button>
                 ))}
-                <Link to="/admin/phone-financing/mdm" className="shrink-0 px-4 py-2 rounded-lg text-sm font-semibold border bg-zinc-900 text-zinc-300 border-zinc-800 hover:border-zinc-600 focus-visible:ring-2 focus-visible:ring-[#D4AF37] inline-flex items-center gap-1">
+                <Link to="/admin/phone-financing/mdm" className="shrink-0 px-4 py-2 rounded-lg text-sm font-semibold border bg-z-cartao text-z-tinta-300 border-z-divisoria hover:border-z-borda-forte focus-visible:ring-2 focus-visible:ring-acento-foco inline-flex items-center gap-1">
                     Apple / MDM <ExternalLink size={14} aria-hidden="true" />
                 </Link>
             </div>

@@ -16,7 +16,7 @@ export function JanelasPromessa({ alvo, versao, janela, setJanela, origem, atalh
   if ('ver' in janela) return <PromessaDetalhe key={janela.ver.id} inicial={janela.ver} detalhar={detalhar} situacao={situacaoDa} onFechar={() => setJanela(null)} atalhos={atalhos?.(janela.ver)} />;
   if (!ficha || !ficha.contratos.ok) return (
     <Janela titulo="Registrar promessa" onFechar={() => setJanela(null)} rodape={<Botao onClick={() => setJanela(null)}>Fechar</Botao>}>
-      {!ficha && carregando ? <p role="status" className="text-sm text-zinc-300">Carregando os contratos…</p>
+      {!ficha && carregando ? <p role="status" className="text-sm text-z-tinta-300">Carregando os contratos…</p>
         : identidade === 'PENDENTE' ? <Aviso>Identifique o cliente na ficha ao lado antes de registrar uma promessa.</Aviso>
         : <Aviso tom="erro">Os contratos estão indisponíveis agora. Sem eles não dá para registrar a promessa. <button type="button" onClick={recarregar} className="min-h-[36px] font-semibold underline">Tentar de novo</button></Aviso>}
     </Janela>
@@ -31,38 +31,38 @@ export function FaixaPromessas({ conversaId, versao, onVer }: { conversaId: stri
   const abertas = ficha?.promessas?.ok ? ficha.promessas.dados.itens.filter(p => p.estado === 'OPEN') : [];
   if (!abertas.length) return null;
   return (
-    <div className="flex gap-2 overflow-x-auto border-b border-zinc-800 bg-[#1d190b] px-3 py-1.5" aria-label="Promessas em aberto">
-      {abertas.map(p => <button key={p.id} type="button" onClick={() => onVer(p)} className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-lg px-2 text-left text-sm text-zinc-100 hover:bg-black/30"><CalendarClock size={15} className="text-[#D4AF37]" aria-hidden="true" /> Prometeu <strong>{reais(p.valorCentavos)}</strong> para {diaBR(p.data)}{p.hora ? ` às ${p.hora}` : ''} <span className={p.prazo === 'PRAZO_PASSADO' ? 'text-red-300' : 'text-zinc-400'}>· {situacaoDa(p)}</span></button>)}
+    <div className="flex gap-2 overflow-x-auto border-b border-z-divisoria bg-faixa-ouro px-3 py-1.5" aria-label="Promessas em aberto">
+      {abertas.map(p => <button key={p.id} type="button" onClick={() => onVer(p)} className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-lg px-2 text-left text-sm text-z-tinta-100 hover:bg-base-rebaixo/30"><CalendarClock size={15} className="text-acento-marca" aria-hidden="true" /> Prometeu <strong>{reais(p.valorCentavos)}</strong> para {diaBR(p.data)}{p.hora ? ` às ${p.hora}` : ''} <span className={p.prazo === 'PRAZO_PASSADO' ? 'text-sinal-red-300' : 'text-z-secundario'}>· {situacaoDa(p)}</span></button>)}
     </div>
   );
 }
 
 function Bloco<T>({ titulo, secao, children, acao }: { titulo: string; secao: Secao<T>; children: (d: T) => React.ReactNode; acao?: React.ReactNode }) {
   return (
-    <section className="rounded-xl border border-zinc-800 p-3 text-sm">
-      <div className="mb-2 flex flex-wrap items-center justify-between gap-2"><h4 className="font-semibold text-white">{titulo}</h4>{acao}</div>
-      {'dados' in secao ? children(secao.dados) : <p className="text-amber-200">Indisponível agora. As outras partes continuam valendo.</p>}
-      <p className="mt-2 text-[11px] text-zinc-500">Origem: {secao.origem}</p>
+    <section className="rounded-xl border border-z-divisoria p-3 text-sm">
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-2"><h4 className="font-semibold text-tinta">{titulo}</h4>{acao}</div>
+      {'dados' in secao ? children(secao.dados) : <p className="text-sinal-amber-200">Indisponível agora. As outras partes continuam valendo.</p>}
+      <p className="mt-2 text-[11px] text-z-apagado">Origem: {secao.origem}</p>
     </section>
   );
 }
 const SITUACAO: Record<string, string> = { ACTIVE: 'Ativo', DEFAULT: 'Inadimplente', DEFAULTED: 'Inadimplente', LATE: 'Em atraso', OVERDUE: 'Em atraso', APPROVED: 'Aprovado', COMPLETED: 'Quitado', PAID: 'Quitado', PAUSED: 'Pausado', CANCELLED: 'Cancelado', active: 'Ativo', in_collection: 'Em cobrança', paid_off: 'Quitado', cancelled: 'Cancelado', pending_contract: 'Contrato pendente' };
-const valor = (c: number | null) => reais(c) ?? <span className="text-zinc-400">não conferido</span>;
+const valor = (c: number | null) => reais(c) ?? <span className="text-z-secundario">não conferido</span>;
 
 function CartaoContrato({ c }: { c: Contrato }) {
   return (
-    <li className={`rounded-lg p-2.5 ${c.vivo ? 'bg-black' : 'bg-black/40 text-zinc-400'}`}>
-      <p className="font-semibold">{c.produto} <span className="font-normal text-zinc-500">{c.ref}</span> · {SITUACAO[c.situacao] || c.situacao}{c.antigo ? ' · contrato antigo' : ''}</p>
+    <li className={`rounded-lg p-2.5 ${c.vivo ? 'bg-base-poco' : 'bg-base-rebaixo/40 text-z-secundario'}`}>
+      <p className="font-semibold">{c.produto} <span className="font-normal text-z-apagado">{c.ref}</span> · {SITUACAO[c.situacao] || c.situacao}{c.antigo ? ' · contrato antigo' : ''}</p>
       {c.vivo && <dl className="mt-1 grid grid-cols-[1fr_auto] gap-x-3 gap-y-0.5 text-[13px]">
         {c.modalidade === 'LOAN' ? <>
-          <dt className="text-zinc-400">Principal em aberto</dt><dd className="text-right font-semibold text-[#D4AF37]">{valor(c.principalCentavos)}</dd>
-          <dt className="text-zinc-400">Juros e encargos do ciclo</dt><dd className="text-right">{valor(c.cobrancasCentavos)}</dd>
-          <dt className="text-zinc-400">Para quitar hoje</dt><dd className="text-right">{valor(c.quitacaoCentavos)}</dd>
-        </> : <><dt className="text-zinc-400">Recorrências em aberto</dt><dd className="text-right font-semibold text-[#D4AF37]">{valor(c.cobrancasCentavos)}</dd></>}
-        <dt className="text-zinc-400">Próximo vencimento</dt><dd className="text-right">{c.proxima ? `${diaBR(c.proxima.vencimento)} · ${reais(c.proxima.abertoCentavos)}` : 'nenhum'}</dd>
-        {c.parcelas.vencidas > 0 && <><dt className="text-red-300">Vencido, {c.diasAtraso} dia(s)</dt><dd className="text-right text-red-300">{reais(c.vencidoCentavos)}</dd></>}
+          <dt className="text-z-secundario">Principal em aberto</dt><dd className="text-right font-semibold text-acento-ouro">{valor(c.principalCentavos)}</dd>
+          <dt className="text-z-secundario">Juros e encargos do ciclo</dt><dd className="text-right">{valor(c.cobrancasCentavos)}</dd>
+          <dt className="text-z-secundario">Para quitar hoje</dt><dd className="text-right">{valor(c.quitacaoCentavos)}</dd>
+        </> : <><dt className="text-z-secundario">Recorrências em aberto</dt><dd className="text-right font-semibold text-acento-ouro">{valor(c.cobrancasCentavos)}</dd></>}
+        <dt className="text-z-secundario">Próximo vencimento</dt><dd className="text-right">{c.proxima ? `${diaBR(c.proxima.vencimento)} · ${reais(c.proxima.abertoCentavos)}` : 'nenhum'}</dd>
+        {c.parcelas.vencidas > 0 && <><dt className="text-sinal-red-300">Vencido, {c.diasAtraso} dia(s)</dt><dd className="text-right text-sinal-red-300">{reais(c.vencidoCentavos)}</dd></>}
       </dl>}
-      <p className="mt-1 text-xs text-zinc-500">{c.parcelas.pagas} paga(s) · {c.parcelas.abertas} em aberto · {c.parcelas.vencidas} vencida(s)</p>
+      <p className="mt-1 text-xs text-z-apagado">{c.parcelas.pagas} paga(s) · {c.parcelas.abertas} em aberto · {c.parcelas.vencidas} vencida(s)</p>
     </li>
   );
 }
@@ -72,11 +72,11 @@ export function ListaPromessas({ clienteId, dados, onVer }: { clienteId: string;
   useEffect(() => setAntigas(null), [dados]); // a ficha foi relida: volta à primeira página
   const itens = [...dados.itens, ...(antigas?.itens || [])], haMais = antigas ? antigas.haMais : dados.haMais;
   const mais = async () => { const pagina = (antigas?.pagina || 1) + 1, { data } = await lerPromessasDoCliente(clienteId, pagina); if (data) setAntigas(a => ({ itens: [...(a?.itens || []), ...data.itens], haMais: data.haMais, pagina })); };
-  if (!itens.length) return <p className="text-zinc-400">Nenhuma promessa registrada.</p>;
-  return <><ul className="divide-y divide-zinc-900">{itens.map(p => (
-    <li key={p.id}><button type="button" onClick={() => onVer(p)} className="flex min-h-[48px] w-full items-center justify-between gap-3 py-2 text-left hover:bg-zinc-900">
-      <span className="min-w-0"><span className="block font-semibold">{reais(p.valorCentavos)} para {diaBR(p.data)}{p.hora ? ` às ${p.hora}` : ''}</span><span className="block truncate text-xs text-zinc-400">{p.produto} {p.contratoRef} · {p.responsavel.nome || 'sem responsável'}</span></span>
-      <span className={`shrink-0 rounded px-1.5 py-0.5 text-xs ${p.prazo === 'PRAZO_PASSADO' ? 'bg-red-900/60 text-red-200' : p.estado === 'OPEN' ? 'bg-amber-900/50 text-amber-200' : 'bg-zinc-800 text-zinc-300'}`}>{situacaoDa(p)}</span>
+  if (!itens.length) return <p className="text-z-secundario">Nenhuma promessa registrada.</p>;
+  return <><ul className="divide-y divide-z-linha">{itens.map(p => (
+    <li key={p.id}><button type="button" onClick={() => onVer(p)} className="flex min-h-[48px] w-full items-center justify-between gap-3 py-2 text-left hover:bg-z-cartao">
+      <span className="min-w-0"><span className="block font-semibold">{reais(p.valorCentavos)} para {diaBR(p.data)}{p.hora ? ` às ${p.hora}` : ''}</span><span className="block truncate text-xs text-z-secundario">{p.produto} {p.contratoRef} · {p.responsavel.nome || 'sem responsável'}</span></span>
+      <span className={`shrink-0 rounded px-1.5 py-0.5 text-xs ${p.prazo === 'PRAZO_PASSADO' ? 'bg-sinal-red-900/60 text-sinal-red-200' : p.estado === 'OPEN' ? 'bg-sinal-amber-900/50 text-sinal-amber-200' : 'bg-z-apoio text-z-tinta-300'}`}>{situacaoDa(p)}</span>
     </button></li>))}</ul>{haMais && <Botao className="mt-2 w-full" onClick={mais}>Ver anteriores</Botao>}</>;
 }
 
@@ -88,30 +88,30 @@ export function Cliente360({ alvo, versao, onJanela, semAtalho, onContratos, con
   const contratos360: Contratos360 = ficha ? (ficha.contratos.ok ? 'mostrando' : 'fora') : carregando ? 'carregando' : 'fora';
   useEffect(() => { onContratos?.(contratos360); }, [contratos360]);
   if (erro && !ficha) return <Aviso tom="erro">{erro} <button type="button" onClick={recarregar} className="ml-1 min-h-[36px] font-semibold underline">Tentar de novo</button></Aviso>;
-  if (!ficha) return carregando ? <p role="status" className="p-3 text-sm text-zinc-400">Carregando a ficha…</p> : null;
+  if (!ficha) return carregando ? <p role="status" className="p-3 text-sm text-z-secundario">Carregando a ficha…</p> : null;
   const { cliente: c } = ficha, contratos = ficha.contratos.ok ? ficha.contratos.dados : [];
   const podePrometer = caps.promessas && ficha.promessas?.ok && contratos.some(x => x.vivo && (x.elegiveis.length || x.permiteSemParcela));
   const vivos = contratos.filter(x => x.vivo), encerrados = contratos.filter(x => !x.vivo);
   return (
     <div className="space-y-3" aria-busy={carregando} data-tb-tour="admin.cliente360">
       {identidade === 'CONFERENCIA' && <Aviso><ShieldCheck size={14} className="mr-1 inline" aria-hidden="true" />Identidade conferida só para este atendimento, por 30 minutos. Nenhum vínculo foi gravado.</Aviso>}
-      {caps.cliente && <section className="rounded-xl border border-zinc-800 p-3 text-sm">
-        <div className="flex items-start justify-between gap-2"><p className="min-w-0 break-words text-base font-semibold text-[#D4AF37]">{c.nome}</p>
-          <button type="button" onClick={recarregar} disabled={carregando} aria-label="Atualizar ficha" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-zinc-400 hover:bg-zinc-800"><RefreshCw size={15} className={carregando ? 'animate-spin motion-reduce:animate-none' : ''} /></button></div>
-        <p className="text-zinc-400">{c.contato || 'Sem telefone válido'} · cadastro {c.situacao === 'ACTIVE' ? 'ativo' : c.situacao === 'BLOCKED' ? 'bloqueado' : c.situacao} · score {c.score ?? 'indisponível'}</p>
-        <p className="text-zinc-400">{!ficha.atendimento.ok ? 'Último atendimento indisponível' : ficha.atendimento.dados ? `Último atendimento em ${momento(ficha.atendimento.dados.em)}${ficha.atendimento.dados.responsavel ? `, com ${ficha.atendimento.dados.responsavel}` : ''}` : 'Sem atendimento vinculado'}</p>
-        {!semAtalho && <Link to={`/admin/customers?open=${c.id}`} className="mt-2 inline-flex min-h-[40px] items-center gap-1 rounded-lg bg-zinc-800 px-3 font-semibold hover:bg-zinc-700">Abrir ficha completa <ExternalLink size={13} aria-hidden="true" /></Link>}
+      {caps.cliente && <section className="rounded-xl border border-z-divisoria p-3 text-sm">
+        <div className="flex items-start justify-between gap-2"><p className="min-w-0 break-words text-base font-semibold text-acento-ouro">{c.nome}</p>
+          <button type="button" onClick={recarregar} disabled={carregando} aria-label="Atualizar ficha" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-z-secundario hover:bg-z-apoio"><RefreshCw size={15} className={carregando ? 'animate-spin motion-reduce:animate-none' : ''} /></button></div>
+        <p className="text-z-secundario">{c.contato || 'Sem telefone válido'} · cadastro {c.situacao === 'ACTIVE' ? 'ativo' : c.situacao === 'BLOCKED' ? 'bloqueado' : c.situacao} · score {c.score ?? 'indisponível'}</p>
+        <p className="text-z-secundario">{!ficha.atendimento.ok ? 'Último atendimento indisponível' : ficha.atendimento.dados ? `Último atendimento em ${momento(ficha.atendimento.dados.em)}${ficha.atendimento.dados.responsavel ? `, com ${ficha.atendimento.dados.responsavel}` : ''}` : 'Sem atendimento vinculado'}</p>
+        {!semAtalho && <Link to={`/admin/customers?open=${c.id}`} className="mt-2 inline-flex min-h-[40px] items-center gap-1 rounded-lg bg-z-apoio px-3 font-semibold hover:bg-z-trilho">Abrir ficha completa <ExternalLink size={13} aria-hidden="true" /></Link>}
       </section>}
       {ficha.promessas && <Bloco titulo="Promessas de pagamento" secao={ficha.promessas} acao={podePrometer ? <Botao tom="dourado" className="px-3" onClick={() => onJanela({ nova: {} })}>Registrar promessa</Botao> : undefined}>{d => <ListaPromessas clienteId={c.id} dados={d} onVer={p => onJanela({ ver: p })} />}</Bloco>}
       {caps.cliente && <>
-        {!(contratosOriginais && !ficha.contratos.ok) && <Bloco titulo="Contratos" secao={ficha.contratos}>{() => !contratos.length ? <p className="text-zinc-400">Nenhum contrato.</p> : <>
+        {!(contratosOriginais && !ficha.contratos.ok) && <Bloco titulo="Contratos" secao={ficha.contratos}>{() => !contratos.length ? <p className="text-z-secundario">Nenhum contrato.</p> : <>
           <ul className="space-y-2">{vivos.map(x => <CartaoContrato key={x.modalidade + x.id} c={x} />)}</ul>
-          {encerrados.length > 0 && <details className="mt-2"><summary className="min-h-[40px] cursor-pointer py-2 text-zinc-400">Encerrados ({encerrados.length})</summary><ul className="space-y-2">{encerrados.map(x => <CartaoContrato key={x.modalidade + x.id} c={x} />)}</ul></details>}</>}</Bloco>}
-        <Bloco titulo="Comprovantes aguardando conferência" secao={ficha.comprovantes}>{d => d.length ? <ul className="space-y-1">{d.map(r => <li key={r.id} className="flex justify-between gap-2"><span className="text-zinc-400">{momento(r.em)}</span><span>{reais(r.valorCentavos) ?? 'valor não informado'}</span></li>)}</ul> : <p className="text-zinc-400">Nenhum pendente.</p>}</Bloco>
-        <Bloco titulo="Últimos pagamentos confirmados" secao={ficha.pagamentos}>{d => d.length ? <ul className="space-y-1">{d.map(r => <li key={r.id} className="flex justify-between gap-2"><span className="min-w-0 truncate text-zinc-400">{momento(r.em)} · {r.tipo} {r.contratoRef}</span><span className="shrink-0">{reais(r.valorCentavos) ?? 'valor não registrado'}</span></li>)}</ul> : <p className="text-zinc-400">Nenhum pagamento confirmado.</p>}</Bloco>
+          {encerrados.length > 0 && <details className="mt-2"><summary className="min-h-[40px] cursor-pointer py-2 text-z-secundario">Encerrados ({encerrados.length})</summary><ul className="space-y-2">{encerrados.map(x => <CartaoContrato key={x.modalidade + x.id} c={x} />)}</ul></details>}</>}</Bloco>}
+        <Bloco titulo="Comprovantes aguardando conferência" secao={ficha.comprovantes}>{d => d.length ? <ul className="space-y-1">{d.map(r => <li key={r.id} className="flex justify-between gap-2"><span className="text-z-secundario">{momento(r.em)}</span><span>{reais(r.valorCentavos) ?? 'valor não informado'}</span></li>)}</ul> : <p className="text-z-secundario">Nenhum pendente.</p>}</Bloco>
+        <Bloco titulo="Últimos pagamentos confirmados" secao={ficha.pagamentos}>{d => d.length ? <ul className="space-y-1">{d.map(r => <li key={r.id} className="flex justify-between gap-2"><span className="min-w-0 truncate text-z-secundario">{momento(r.em)} · {r.tipo} {r.contratoRef}</span><span className="shrink-0">{reais(r.valorCentavos) ?? 'valor não registrado'}</span></li>)}</ul> : <p className="text-z-secundario">Nenhum pagamento confirmado.</p>}</Bloco>
       </>}
       {erro && <Aviso tom="erro">Não foi possível atualizar. Os dados abaixo do horário continuam os da última leitura.</Aviso>}
-      <p className="text-xs text-zinc-500">Atualizado em {momento(ficha.geradaEm)}. Consulta: pagamentos e ajustes continuam em Contratos e Financeiro.</p>
+      <p className="text-xs text-z-apagado">Atualizado em {momento(ficha.geradaEm)}. Consulta: pagamentos e ajustes continuam em Contratos e Financeiro.</p>
     </div>
   );
 }
@@ -134,11 +134,11 @@ export function IdentificarCliente({ conversaId, telefone, versao }: { conversaI
     if (x) setErro(x.mensagem);
   };
   return (
-    <section className="space-y-3 rounded-xl border border-[#D4AF37]/40 p-3 text-sm" aria-label="Identifique o cliente">
-      <div><p className="font-semibold text-[#D4AF37]">Identifique o cliente</p><p className="text-xs text-zinc-400">O telefone sozinho não confirma quem é. Saldo, contrato e promessa só aparecem depois da conferência.</p></div>
+    <section className="space-y-3 rounded-xl border border-acento-ouro/40 p-3 text-sm" aria-label="Identifique o cliente">
+      <div><p className="font-semibold text-acento-ouro">Identifique o cliente</p><p className="text-xs text-z-secundario">O telefone sozinho não confirma quem é. Saldo, contrato e promessa só aparecem depois da conferência.</p></div>
       <form onSubmit={buscar} className="flex gap-2"><input value={q} onChange={e => setQ(e.target.value)} aria-label="Nome, telefone ou CPF" placeholder={telefone ? 'Nome, CPF ou este telefone' : 'Nome, telefone ou CPF'} className={campo} /><Botao type="submit" disabled={ocupado || (!q.trim() && !telefone)} aria-label="Buscar cliente" className="px-3"><Search size={16} /></Botao></form>
-      {itens && (itens.length ? <ul className="space-y-1">{itens.map(c => <li key={c.id}><button type="button" aria-pressed={sel?.id === c.id} onClick={() => { setSel(c); setErro(''); setFinal(''); }} className={`w-full rounded-lg border p-2 text-left ${sel?.id === c.id ? 'border-[#D4AF37]' : 'border-zinc-800 hover:bg-zinc-900'}`}><span className="block font-semibold">{c.nome}</span><span className="block text-xs text-zinc-400">CPF {c.cpf || 'não informado'} · {c.telefone || 'sem telefone'} · {c.contratos} contrato(s)</span></button></li>)}</ul>
-        : <p className="text-zinc-400">Nenhum cadastro encontrado. O atendimento continua normalmente.</p>)}
+      {itens && (itens.length ? <ul className="space-y-1">{itens.map(c => <li key={c.id}><button type="button" aria-pressed={sel?.id === c.id} onClick={() => { setSel(c); setErro(''); setFinal(''); }} className={`w-full rounded-lg border p-2 text-left ${sel?.id === c.id ? 'border-acento-ouro' : 'border-z-divisoria hover:bg-z-cartao'}`}><span className="block font-semibold">{c.nome}</span><span className="block text-xs text-z-secundario">CPF {c.cpf || 'não informado'} · {c.telefone || 'sem telefone'} · {c.contratos} contrato(s)</span></button></li>)}</ul>
+        : <p className="text-z-secundario">Nenhum cadastro encontrado. O atendimento continua normalmente.</p>)}
       {sel && (sel.podeConferir ? <form onSubmit={conferir} className="space-y-2"><label className="block"><span className="mb-1 block">Peça ao cliente os 4 últimos números do CPF</span><input value={final} onChange={e => setFinal(e.target.value.replace(/\D/g, '').slice(0, 4))} inputMode="numeric" autoComplete="off" className={`${campo} tracking-[0.4em]`} /></label><Botao type="submit" tom="dourado" disabled={final.length !== 4 || ocupado}>{ocupado ? 'Conferindo…' : 'Conferir identidade'}</Botao></form>
         : <Aviso>Este cadastro não tem CPF para conferir. Confira pela ficha original e use Vincular, abaixo.</Aviso>)}
       {erro && <Aviso tom="erro">{erro}</Aviso>}
@@ -149,5 +149,5 @@ export function IdentificarCliente({ conversaId, telefone, versao }: { conversaI
 /** Mesma ficha na Gestão de Clientes. */
 export function Cliente360NoCadastro({ clienteId }: { clienteId: string }) {
   const [janela, setJanela] = useState<JanelaPromessa>(null);
-  return <div className="rounded-xl border border-zinc-800 bg-zinc-950 p-3 text-white"><h4 className="mb-3 text-sm font-bold">Cliente 360</h4><Cliente360 alvo={{ clienteId }} onJanela={setJanela} semAtalho /><JanelasPromessa alvo={{ clienteId }} janela={janela} setJanela={setJanela} origem="FICHA" /></div>;
+  return <div className="rounded-xl border border-z-divisoria bg-z-poco-suave p-3 text-tinta"><h4 className="mb-3 text-sm font-bold">Cliente 360</h4><Cliente360 alvo={{ clienteId }} onJanela={setJanela} semAtalho /><JanelasPromessa alvo={{ clienteId }} janela={janela} setJanela={setJanela} origem="FICHA" /></div>;
 }

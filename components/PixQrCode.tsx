@@ -170,31 +170,31 @@ export const PixQrCode: React.FC<PixQrCodeProps> = ({
 
     if (!pixKey) {
         return (
-            <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-6 text-center">
-                <AlertCircle size={48} className="mx-auto mb-4 text-yellow-500 opacity-70" />
-                <p className="text-zinc-400">Chave PIX não configurada</p>
-                <p className="text-xs text-zinc-600 mt-2">O administrador deve configurar a chave PIX nas configurações.</p>
+            <div className="bg-z-cartao border border-z-divisoria rounded-xl p-6 text-center">
+                <AlertCircle size={48} className="mx-auto mb-4 text-sinal-yellow-500 opacity-70" />
+                <p className="text-z-secundario">Chave PIX não configurada</p>
+                <p className="text-xs text-z-sutil mt-2">O administrador deve configurar a chave PIX nas configurações.</p>
             </div>
         );
     }
 
     return (
-        <div className="bg-gradient-to-br from-zinc-900 to-black border border-zinc-800 rounded-2xl p-6">
+        <div className="bg-gradient-to-br from-z-cartao to-base-fundo border border-z-divisoria rounded-2xl p-6">
             {/* Header */}
             <div className="flex items-center gap-3 mb-6">
-                <div className="p-3 bg-[#D4AF37]/20 rounded-xl">
-                    <CreditCard size={24} className="text-[#D4AF37]" />
+                <div className="p-3 bg-acento-marca-suave/20 rounded-xl">
+                    <CreditCard size={24} className="text-acento-marca" />
                 </div>
                 <div>
-                    <h3 className="text-lg font-bold text-white">Pagamento via PIX</h3>
-                    <p className="text-xs text-zinc-500">Escaneie o QR Code ou copie a chave</p>
+                    <h3 className="text-lg font-bold text-tinta">Pagamento via PIX</h3>
+                    <p className="text-xs text-z-apagado">Escaneie o QR Code ou copie a chave</p>
                 </div>
             </div>
 
             {/* Amount Display */}
-            <div className="bg-black/50 rounded-xl p-4 mb-6 border border-zinc-800">
-                <p className="text-xs text-zinc-500 mb-1">Valor a pagar</p>
-                <p className="text-3xl font-bold text-[#D4AF37]">
+            <div className="bg-base-rebaixo/50 rounded-xl p-4 mb-6 border border-z-divisoria">
+                <p className="text-xs text-z-apagado mb-1">Valor a pagar</p>
+                <p className="text-3xl font-bold text-acento-ouro">
                     R$ {amount.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
                 </p>
             </div>
@@ -202,8 +202,8 @@ export const PixQrCode: React.FC<PixQrCodeProps> = ({
             {/* QR Code */}
             <div className="flex justify-center mb-6">
                 {loading ? (
-                    <div className="w-48 h-48 bg-zinc-800 rounded-xl flex items-center justify-center animate-pulse">
-                        <QrCode size={64} className="text-zinc-600" />
+                    <div className="w-48 h-48 bg-z-apoio rounded-xl flex items-center justify-center animate-pulse">
+                        <QrCode size={64} className="text-z-sutil" />
                     </div>
                 ) : (
                     <div className="bg-white p-3 rounded-xl shadow-lg">
@@ -218,19 +218,19 @@ export const PixQrCode: React.FC<PixQrCodeProps> = ({
 
             {/* PIX Key Display */}
             <div className="space-y-4">
-                <div className="bg-black/50 rounded-xl p-4 border border-zinc-800">
+                <div className="bg-base-rebaixo/50 rounded-xl p-4 border border-z-divisoria">
                     <div className="flex justify-between items-center mb-2">
-                        <span className="text-xs text-zinc-500 uppercase font-bold">{pixKeyType}</span>
+                        <span className="text-xs text-z-apagado uppercase font-bold">{pixKeyType}</span>
                         <button
                             onClick={handleCopyKey}
-                            className="flex items-center gap-1 text-xs text-[#D4AF37] hover:text-[#B5942F] transition-colors"
+                            className="flex items-center gap-1 text-xs text-acento-ouro hover:text-acento-ouro-b5942f transition-colors"
                         >
                             {copied ? <Check size={14} /> : <Copy size={14} />}
                             {copied ? 'Copiado!' : 'Copiar'}
                         </button>
                     </div>
-                    <p className="text-white font-mono text-sm break-all">{formatPixKey(pixKey, pixKeyType)}</p>
-                    <p className="text-zinc-400 text-xs mt-2">{receiverName}</p>
+                    <p className="text-tinta font-mono text-sm break-all">{formatPixKey(pixKey, pixKeyType)}</p>
+                    <p className="text-z-secundario text-xs mt-2">{receiverName}</p>
                 </div>
 
                 {/* Copy Full PIX Code */}
@@ -245,8 +245,8 @@ export const PixQrCode: React.FC<PixQrCodeProps> = ({
             </div>
 
             {/* Instructions */}
-            <div className="mt-6 pt-6 border-t border-zinc-800">
-                <p className="text-xs text-zinc-500 text-center flex items-center justify-center gap-2">
+            <div className="mt-6 pt-6 border-t border-z-divisoria">
+                <p className="text-xs text-z-apagado text-center flex items-center justify-center gap-2">
                     <Clock size={14} />
                     Após o pagamento, anexe o comprovante abaixo
                 </p>

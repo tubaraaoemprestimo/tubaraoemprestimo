@@ -713,22 +713,22 @@ export const Customers: React.FC = () => {
   };
 
   return (
-    <div data-ui="customers" className="p-4 md:p-8 bg-black min-h-screen text-white">
+    <div data-ui="customers" className="p-4 md:p-8 bg-base-fundo min-h-screen text-tinta">
       <div data-ui="customer-head" className="flex flex-col xl:flex-row justify-between items-start xl:items-center mb-8 gap-4">
         <div>
           <div className="flex flex-wrap items-center gap-3">
-            <h1 className="text-3xl font-bold text-[#D4AF37]">Gestão de Clientes</h1>
-            <a href="#/admin/legacy-clients" className="inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-[#D4AF37] px-4 text-sm font-bold text-black hover:bg-[#c9a432]">
+            <h1 className="text-3xl font-bold text-acento-ouro">Gestão de Clientes</h1>
+            <a href="#/admin/legacy-clients" className="inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-acento px-4 text-sm font-bold text-base-sobre-destaque hover:bg-acento-c9a432">
               <UserPlus size={18} /> Cadastrar cliente antigo
             </a>
           </div>
-          <p className="text-zinc-500 text-sm mt-1">
+          <p className="text-z-apagado text-sm mt-1">
             {customers.length} total • {filteredCustomers.length} visíveis • {totalImported} importados
           </p>
           {selectedIds.length > 0 && (
-            <div className="mt-2 text-white bg-zinc-800 px-3 py-1 rounded-full text-sm inline-flex items-center gap-2 animate-in fade-in">
-              <span className="font-bold text-[#D4AF37]">{selectedIds.length}</span> selecionados
-              <button onClick={handleBulkDelete} className="text-red-400 hover:text-red-300 ml-2 font-bold underline flex items-center">
+            <div className="mt-2 text-tinta bg-z-apoio px-3 py-1 rounded-full text-sm inline-flex items-center gap-2 animate-in fade-in">
+              <span className="font-bold text-acento-ouro">{selectedIds.length}</span> selecionados
+              <button onClick={handleBulkDelete} className="text-sinal-red-400 hover:text-sinal-red-300 ml-2 font-bold underline flex items-center">
                 <Trash2 size={12} className="mr-1" /> Excluir
               </button>
             </div>
@@ -737,60 +737,60 @@ export const Customers: React.FC = () => {
         <div data-ui="customer-tools" className="flex flex-col gap-4 w-full xl:w-auto min-w-0">
           <div data-tb-tour="admin.clientes.filtros" data-ui="customer-filters" className="flex gap-2 w-full xl:w-auto overflow-x-auto pb-2 xl:pb-0">
             {/* Filtro por tipo de cliente */}
-            <div className="flex bg-zinc-900 rounded-lg p-1 border border-zinc-800">
-              <button onClick={() => setClientTypeFilter('ALL')} className={`px-3 py-1 rounded-md text-sm transition-colors ${clientTypeFilter === 'ALL' ? 'bg-[#D4AF37] text-black font-bold' : 'text-zinc-400 hover:text-white'}`}>
+            <div className="flex bg-z-cartao rounded-lg p-1 border border-z-divisoria">
+              <button onClick={() => setClientTypeFilter('ALL')} className={`px-3 py-1 rounded-md text-sm transition-colors ${clientTypeFilter === 'ALL' ? 'bg-acento text-base-sobre-destaque font-bold' : 'text-z-secundario hover:text-tinta'}`}>
                 Todos <span className="text-xs opacity-70">({customers.length})</span>
               </button>
-              <button onClick={() => setClientTypeFilter('NEVER_REQUESTED')} className={`px-3 py-1 rounded-md text-sm transition-colors ${clientTypeFilter === 'NEVER_REQUESTED' ? 'bg-blue-600 text-white font-bold' : 'text-zinc-400 hover:text-white'}`} title="Nunca solicitou empréstimo — campanhas e ofertas">
+              <button onClick={() => setClientTypeFilter('NEVER_REQUESTED')} className={`px-3 py-1 rounded-md text-sm transition-colors ${clientTypeFilter === 'NEVER_REQUESTED' ? 'bg-blue-600 text-white font-bold' : 'text-z-secundario hover:text-tinta'}`} title="Nunca solicitou empréstimo — campanhas e ofertas">
                 Só Cadastrado <span className="text-xs opacity-70">({neverRequestedCount})</span>
               </button>
-              <button onClick={() => setClientTypeFilter('ACTIVE_CLIENTS')} className={`px-3 py-1 rounded-md text-sm transition-colors ${clientTypeFilter === 'ACTIVE_CLIENTS' ? 'bg-green-600 text-white font-bold' : 'text-zinc-400 hover:text-white'}`}>
+              <button onClick={() => setClientTypeFilter('ACTIVE_CLIENTS')} className={`px-3 py-1 rounded-md text-sm transition-colors ${clientTypeFilter === 'ACTIVE_CLIENTS' ? 'bg-sinal-green-600 text-white font-bold' : 'text-z-secundario hover:text-tinta'}`}>
                 Clientes Ativos <span className="text-xs opacity-70">({activeClientsCount})</span>
               </button>
-              <button onClick={() => setClientTypeFilter('INACTIVE_CLIENTS')} className={`px-3 py-1 rounded-md text-sm transition-colors ${clientTypeFilter === 'INACTIVE_CLIENTS' ? 'bg-zinc-600 text-white font-bold' : 'text-zinc-400 hover:text-white'}`} title="Já solicitou mas sem contrato ativo">
+              <button onClick={() => setClientTypeFilter('INACTIVE_CLIENTS')} className={`px-3 py-1 rounded-md text-sm transition-colors ${clientTypeFilter === 'INACTIVE_CLIENTS' ? 'bg-z-trilho-forte text-tinta font-bold' : 'text-z-secundario hover:text-tinta'}`} title="Já solicitou mas sem contrato ativo">
                 Histórico <span className="text-xs opacity-70">({inactiveClientsCount})</span>
               </button>
-              <button onClick={() => setClientTypeFilter('WHATSAPP')} className={`px-3 py-1 rounded-md text-sm transition-colors ${clientTypeFilter === 'WHATSAPP' ? 'bg-green-700 text-white font-bold' : 'text-zinc-400 hover:text-white'}`} title="Cadastrados via WhatsApp automatico">
+              <button onClick={() => setClientTypeFilter('WHATSAPP')} className={`px-3 py-1 rounded-md text-sm transition-colors ${clientTypeFilter === 'WHATSAPP' ? 'bg-sinal-green-700 text-white font-bold' : 'text-z-secundario hover:text-tinta'}`} title="Cadastrados via WhatsApp automatico">
                 📱 WhatsApp <span className="text-xs opacity-70">({whatsappOnboardingCount})</span>
               </button>
             </div>
-            <div className="flex bg-zinc-900 rounded-lg p-1 border border-zinc-800">
-              <button onClick={() => setStatusFilter('ALL')} className={`px-3 py-1 rounded-md text-sm transition-colors ${statusFilter === 'ALL' ? 'bg-[#D4AF37] text-black font-bold' : 'text-zinc-400 hover:text-white'}`}>Todos</button>
-              <button onClick={() => setStatusFilter('ACTIVE')} className={`px-3 py-1 rounded-md text-sm transition-colors ${statusFilter === 'ACTIVE' ? 'bg-green-600 text-white font-bold' : 'text-zinc-400 hover:text-white'}`}>Ativos</button>
-              <button onClick={() => setStatusFilter('BLOCKED')} className={`px-3 py-1 rounded-md text-sm transition-colors ${statusFilter === 'BLOCKED' ? 'bg-red-600 text-white font-bold' : 'text-zinc-400 hover:text-white'}`}>Bloqueados</button>
+            <div className="flex bg-z-cartao rounded-lg p-1 border border-z-divisoria">
+              <button onClick={() => setStatusFilter('ALL')} className={`px-3 py-1 rounded-md text-sm transition-colors ${statusFilter === 'ALL' ? 'bg-acento text-base-sobre-destaque font-bold' : 'text-z-secundario hover:text-tinta'}`}>Todos</button>
+              <button onClick={() => setStatusFilter('ACTIVE')} className={`px-3 py-1 rounded-md text-sm transition-colors ${statusFilter === 'ACTIVE' ? 'bg-sinal-green-600 text-white font-bold' : 'text-z-secundario hover:text-tinta'}`}>Ativos</button>
+              <button onClick={() => setStatusFilter('BLOCKED')} className={`px-3 py-1 rounded-md text-sm transition-colors ${statusFilter === 'BLOCKED' ? 'bg-sinal-red-600 text-white font-bold' : 'text-z-secundario hover:text-tinta'}`}>Bloqueados</button>
             </div>
-            <div className="flex bg-zinc-900 rounded-lg p-1 border border-zinc-800">
-              <button onClick={() => setOriginFilter('ALL')} className={`px-3 py-1 rounded-md text-sm transition-colors ${originFilter === 'ALL' ? 'bg-blue-600 text-white font-bold' : 'text-zinc-400 hover:text-white'}`}>Tudo</button>
-              <button onClick={() => setOriginFilter('IMPORTED')} className={`px-3 py-1 rounded-md text-sm transition-colors ${originFilter === 'IMPORTED' ? 'bg-blue-600/50 text-blue-200 border border-blue-500/50' : 'text-zinc-400 hover:text-white'}`}>Importados</button>
-              <button onClick={() => setOriginFilter('ORGANIC')} className={`px-3 py-1 rounded-md text-sm transition-colors ${originFilter === 'ORGANIC' ? 'bg-zinc-700 text-zinc-200' : 'text-zinc-400 hover:text-white'}`}>Site</button>
+            <div className="flex bg-z-cartao rounded-lg p-1 border border-z-divisoria">
+              <button onClick={() => setOriginFilter('ALL')} className={`px-3 py-1 rounded-md text-sm transition-colors ${originFilter === 'ALL' ? 'bg-blue-600 text-white font-bold' : 'text-z-secundario hover:text-tinta'}`}>Tudo</button>
+              <button onClick={() => setOriginFilter('IMPORTED')} className={`px-3 py-1 rounded-md text-sm transition-colors ${originFilter === 'IMPORTED' ? 'bg-blue-600/50 text-sinal-blue-200 border border-blue-500/50' : 'text-z-secundario hover:text-tinta'}`}>Importados</button>
+              <button onClick={() => setOriginFilter('ORGANIC')} className={`px-3 py-1 rounded-md text-sm transition-colors ${originFilter === 'ORGANIC' ? 'bg-z-trilho text-z-tinta-200' : 'text-z-secundario hover:text-tinta'}`}>Site</button>
             </div>
           </div>
 
           <div data-tb-tour="admin.clientes.entrada" data-ui="customer-actions" className="flex flex-col md:flex-row md:flex-wrap gap-4">
             <div data-tb-tour="admin.clientes.busca" className="relative w-full md:w-auto">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500" size={20} />
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-z-apagado" size={20} />
               <input
                 type="text"
                 placeholder="Buscar nome, CPF ou telefone..."
                 value={filter}
                 onChange={(e) => setFilter(e.target.value)}
-                className="w-full md:w-80 bg-zinc-900 border border-zinc-800 rounded-lg pl-10 pr-4 py-2 text-white focus:border-[#D4AF37] outline-none"
+                className="w-full md:w-80 bg-z-cartao border border-z-campo-800 rounded-lg pl-10 pr-4 py-2 text-tinta focus:border-acento-foco outline-none"
               />
             </div>
-            <Button onClick={() => setOnboardingModalOpen(true)} variant="secondary" className="w-full md:w-auto bg-green-900/30 text-green-400 border border-green-700 hover:bg-green-900/50" title="Cadastrar cliente antigo via WhatsApp">
+            <Button onClick={() => setOnboardingModalOpen(true)} variant="secondary" className="w-full md:w-auto bg-sinal-green-900/30 text-sinal-green-400 border border-sinal-green-700 hover:bg-sinal-green-900/50" title="Cadastrar cliente antigo via WhatsApp">
               <Smartphone size={18} className="mr-2" /> Cadastrar via WhatsApp
             </Button>
-            <Button onClick={() => fileInputRef.current?.click()} variant="secondary" className="w-full md:w-auto bg-blue-900/20 text-blue-500 border border-blue-900/50 hover:bg-blue-900/30">
+            <Button onClick={() => fileInputRef.current?.click()} variant="secondary" className="w-full md:w-auto bg-sinal-blue-900/20 text-sinal-blue-500 border border-sinal-blue-900/50 hover:bg-sinal-blue-900/30">
               <Upload size={18} className="mr-2" /> Importar
             </Button>
             <input type="file" accept=".vcf" ref={fileInputRef} className="hidden" onChange={handleImportVCF} />
-            <Button onClick={handleExportCSV} variant="secondary" className="w-full md:w-auto bg-zinc-900 border border-zinc-800 hover:border-[#D4AF37]">
+            <Button onClick={handleExportCSV} variant="secondary" className="w-full md:w-auto bg-z-cartao border border-z-divisoria hover:border-acento-ouro">
               <Download size={18} className="mr-2" /> CSV
             </Button>
-            <Button data-ui="sync" aria-label="Sincronizar WhatsApp" onClick={handleSyncContacts} variant="secondary" className="w-full md:w-auto bg-green-900/20 text-green-500 border border-green-900/50 hover:bg-green-900/30" title="Sincronizar Whats">
+            <Button data-ui="sync" aria-label="Sincronizar WhatsApp" onClick={handleSyncContacts} variant="secondary" className="w-full md:w-auto bg-sinal-green-900/20 text-sinal-green-500 border border-sinal-green-900/50 hover:bg-sinal-green-900/30" title="Sincronizar Whats">
               <RotateCcw size={18} />
             </Button>
-            <Button data-ui="clear-imports" aria-label="Limpar importados" onClick={handleUndoSync} variant="secondary" className="w-full md:w-auto bg-red-900/20 text-red-500 border border-red-900/50 hover:bg-red-900/30" title="Limpar Importados">
+            <Button data-ui="clear-imports" aria-label="Limpar importados" onClick={handleUndoSync} variant="secondary" className="w-full md:w-auto bg-sinal-red-900/20 text-sinal-red-500 border border-sinal-red-900/50 hover:bg-sinal-red-900/30" title="Limpar Importados">
               <Trash2 size={18} />
             </Button>
           </div>
@@ -801,50 +801,50 @@ export const Customers: React.FC = () => {
       {/* Cartões até 1024 px: no tablet o menu lateral fixo deixa a tabela sem espaço para as ações. */}
       <div data-tb-tour="admin.clientes.lista" className="xl:hidden space-y-3 md:grid md:grid-cols-2 md:gap-3 md:space-y-0" aria-label="Lista de clientes">
         {loading ? (
-          <p className="p-8 text-center text-zinc-500">Carregando carteira de clientes...</p>
+          <p className="p-8 text-center text-z-apagado">Carregando carteira de clientes...</p>
         ) : filteredCustomers.length === 0 ? (
-          <p className="p-8 text-center text-zinc-500">Nenhum cliente encontrado.</p>
+          <p className="p-8 text-center text-z-apagado">Nenhum cliente encontrado.</p>
         ) : (
           <>
-            <label className="flex min-h-[44px] items-center gap-2 text-sm text-zinc-400 px-1 md:col-span-2">
+            <label className="flex min-h-[44px] items-center gap-2 text-sm text-z-secundario px-1 md:col-span-2">
               <input type="checkbox" checked={selectedIds.length === filteredCustomers.length} onChange={toggleSelectAll}
-                className="h-5 w-5 rounded bg-zinc-800 border-zinc-700 text-[#D4AF37]" />
+                className="h-5 w-5 rounded bg-z-apoio border-z-campo-700 text-acento-ouro" />
               Selecionar todos ({filteredCustomers.length})
             </label>
             {visibleCustomers.map(cust => (
-              <article key={cust.id} className={`bg-zinc-900 border rounded-2xl p-4 space-y-3 ${selectedIds.includes(cust.id) ? 'border-[#D4AF37]/60' : 'border-zinc-800'}`}>
+              <article key={cust.id} className={`bg-z-cartao border rounded-2xl p-4 space-y-3 ${selectedIds.includes(cust.id) ? 'border-acento-ouro/60' : 'border-z-divisoria'}`}>
                 <div className="flex items-start gap-3">
                   <label className="alvo-toque mt-1 h-5 w-5 shrink-0">
                     <input type="checkbox" checked={selectedIds.includes(cust.id)} onChange={() => toggleSelectOne(cust.id)}
-                      aria-label={`Selecionar ${cust.name}`} className="block h-5 w-5 rounded bg-zinc-800 border-zinc-700 text-[#D4AF37]" />
+                      aria-label={`Selecionar ${cust.name}`} className="block h-5 w-5 rounded bg-z-apoio border-z-campo-700 text-acento-ouro" />
                   </label>
                   <div className="min-w-0 flex-1">
-                    <p className="font-bold text-white break-words">{cust.name}</p>
-                    <p className="text-xs text-zinc-500 break-all">{cust.cpf} • {formatPhone(cust.phone)}</p>
+                    <p className="font-bold text-tinta break-words">{cust.name}</p>
+                    <p className="text-xs text-z-apagado break-all">{cust.cpf} • {formatPhone(cust.phone)}</p>
                   </div>
-                  <span className={`shrink-0 px-2 py-1 rounded-full text-xs font-bold ${cust.status === 'ACTIVE' ? 'bg-green-900/30 text-green-400' : 'bg-red-900/30 text-red-400'}`}>
+                  <span className={`shrink-0 px-2 py-1 rounded-full text-xs font-bold ${cust.status === 'ACTIVE' ? 'bg-sinal-green-900/30 text-sinal-green-400' : 'bg-sinal-red-900/30 text-sinal-red-400'}`}>
                     {cust.status === 'ACTIVE' ? 'Ativo' : 'Bloqueado'}
                   </span>
                 </div>
-                <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-zinc-400">
-                  {(cust.activeLoansCount || 0) > 0 && <span className="text-green-400">{cust.activeLoansCount} contrato(s) ativo(s)</span>}
+                <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-z-secundario">
+                  {(cust.activeLoansCount || 0) > 0 && <span className="text-sinal-green-400">{cust.activeLoansCount} contrato(s) ativo(s)</span>}
                   {(cust.loanRequestsCount || 0) > 0 && <span>{cust.loanRequestsCount} solicitação(ões)</span>}
                   {cust.joinedAt && !Number.isNaN(new Date(cust.joinedAt).getTime()) && <span>Desde {new Date(cust.joinedAt).toLocaleDateString('pt-BR')}</span>}
                 </div>
                 <div className="grid grid-cols-2 gap-2">
                   <button type="button" onClick={() => openHistoryModal(cust)}
-                    className="min-h-[48px] col-span-2 inline-flex items-center justify-center gap-2 rounded-xl bg-[#D4AF37] text-black font-bold">
+                    className="min-h-[48px] col-span-2 inline-flex items-center justify-center gap-2 rounded-xl bg-acento text-base-sobre-destaque font-bold">
                     <BarChart2 size={18} aria-hidden="true" /> Ficha completa
                   </button>
                   {cust.phone && (
                     <a href={`https://wa.me/${onlyDigits(cust.phone).startsWith('55') ? onlyDigits(cust.phone) : `55${onlyDigits(cust.phone)}`}`} target="_blank" rel="noopener noreferrer"
-                      className="min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl bg-green-700 text-white text-sm font-semibold">
+                      className="min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl bg-sinal-green-700 text-white text-sm font-semibold">
                       <MessageSquare size={16} aria-hidden="true" /> WhatsApp
                     </a>
                   )}
                   <details className="group relative">
-                    <summary className="min-h-[44px] list-none cursor-pointer inline-flex w-full items-center justify-center rounded-xl bg-zinc-800 text-sm text-zinc-200">Mais ações</summary>
-                    <div className="absolute right-0 z-20 mt-2 w-60 rounded-xl border border-zinc-700 bg-zinc-950 p-2 shadow-2xl flex flex-col">
+                    <summary className="min-h-[44px] list-none cursor-pointer inline-flex w-full items-center justify-center rounded-xl bg-z-apoio text-sm text-z-tinta-200">Mais ações</summary>
+                    <div className="absolute right-0 z-20 mt-2 w-60 rounded-xl border border-z-borda bg-z-poco-suave p-2 shadow-2xl flex flex-col">
                       {[
                         { label: 'Configurar taxas', icon: <Percent size={16} />, run: () => openRatesModal(cust) },
                         { label: 'Enviar pré-aprovação', icon: <DollarSign size={16} />, run: () => openPreApproveModal(cust) },
@@ -860,7 +860,7 @@ export const Customers: React.FC = () => {
                       ].map(a => (
                         <button key={a.label} type="button"
                           onClick={e => { (e.currentTarget.closest('details') as HTMLDetailsElement).open = false; a.run(); }}
-                          className={`min-h-[44px] flex items-center gap-2 rounded-lg px-3 text-left text-sm hover:bg-zinc-800 ${a.danger ? 'text-red-400' : 'text-zinc-200'}`}>
+                          className={`min-h-[44px] flex items-center gap-2 rounded-lg px-3 text-left text-sm hover:bg-z-apoio ${a.danger ? 'text-sinal-red-400' : 'text-z-tinta-200'}`}>
                           {a.icon} {a.label}
                         </button>
                       ))}
@@ -873,10 +873,10 @@ export const Customers: React.FC = () => {
         )}
       </div>
 
-      <div data-tb-tour="admin.clientes.lista" data-ui="customer-list" className="hidden xl:block bg-zinc-900 border border-zinc-800 rounded-2xl overflow-hidden shadow-2xl">
+      <div data-tb-tour="admin.clientes.lista" data-ui="customer-list" className="hidden xl:block bg-z-cartao border border-z-divisoria rounded-2xl overflow-hidden shadow-2xl">
         <div data-ui="table" aria-label="Tabela com rolagem horizontal" className="overflow-x-auto">
           <table className="w-full text-left min-w-[800px]">
-            <thead className="bg-zinc-950 text-zinc-400 text-sm uppercase tracking-wider">
+            <thead className="bg-z-poco-suave text-z-secundario text-sm uppercase tracking-wider">
               <tr>
                 <th className="p-4 w-10">
                   <label className="alvo-toque inline-block align-middle">
@@ -885,7 +885,7 @@ export const Customers: React.FC = () => {
                       checked={filteredCustomers.length > 0 && selectedIds.length === filteredCustomers.length}
                       onChange={toggleSelectAll}
                       aria-label="Selecionar todos os clientes"
-                      className="rounded bg-zinc-800 border-zinc-700 text-[#D4AF37] focus:ring-[#D4AF37]"
+                      className="rounded bg-z-apoio border-z-campo-700 text-acento-ouro focus:ring-acento-foco"
                     />
                   </label>
                 </th>
@@ -898,18 +898,18 @@ export const Customers: React.FC = () => {
                 <th className="p-4 text-right">Ações</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-zinc-800">
+            <tbody className="divide-y divide-z-divisoria">
               {loading ? (
                 <tr>
-                  <td colSpan={7} className="p-8 text-center text-zinc-500">Carregando carteira de clientes...</td>
+                  <td colSpan={7} className="p-8 text-center text-z-apagado">Carregando carteira de clientes...</td>
                 </tr>
               ) : filteredCustomers.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="p-8 text-center text-zinc-500">Nenhum cliente encontrado.</td>
+                  <td colSpan={7} className="p-8 text-center text-z-apagado">Nenhum cliente encontrado.</td>
                 </tr>
               ) : (
                 visibleCustomers.map((cust) => (
-                  <tr key={cust.id} className={`hover:bg-zinc-800/50 transition-colors group ${selectedIds.includes(cust.id) ? 'bg-zinc-800/30' : ''}`}>
+                  <tr key={cust.id} className={`hover:bg-z-apoio/50 transition-colors group ${selectedIds.includes(cust.id) ? 'bg-z-apoio/30' : ''}`}>
                     <td className="p-4">
                       <label className="alvo-toque inline-block align-middle">
                         <input
@@ -917,21 +917,21 @@ export const Customers: React.FC = () => {
                           checked={selectedIds.includes(cust.id)}
                           onChange={() => toggleSelectOne(cust.id)}
                           aria-label={`Selecionar ${cust.name}`}
-                          className="rounded bg-zinc-800 border-zinc-700 text-[#D4AF37] focus:ring-[#D4AF37]"
+                          className="rounded bg-z-apoio border-z-campo-700 text-acento-ouro focus:ring-acento-foco"
                         />
                       </label>
                     </td>
-                    <td className="p-4 sticky left-0 bg-zinc-900 z-[1]">
-                      <div className="font-bold text-white flex items-center gap-2">
-                        <div className="w-8 h-8 rounded-full bg-zinc-800 flex items-center justify-center text-[#D4AF37] text-xs">
+                    <td className="p-4 sticky left-0 bg-z-cartao z-[1]">
+                      <div className="font-bold text-tinta flex items-center gap-2">
+                        <div className="w-8 h-8 rounded-full bg-z-apoio flex items-center justify-center text-acento-ouro text-xs">
                           {cust.name.substring(0, 2).toUpperCase()}
                         </div>
                         {cust.name}
                       </div>
-                      <div className="text-xs text-zinc-500 pl-10">{cust.cpf} • {formatPhone(cust.phone)}</div>
+                      <div className="text-xs text-z-apagado pl-10">{cust.cpf} • {formatPhone(cust.phone)}</div>
                     </td>
                     <td className="p-4">
-                      <span className={`px-2 py-1 rounded-full text-xs font-bold flex w-fit items-center gap-1 ${cust.status === 'ACTIVE' ? 'bg-green-900/30 text-green-400' : 'bg-red-900/30 text-red-400'
+                      <span className={`px-2 py-1 rounded-full text-xs font-bold flex w-fit items-center gap-1 ${cust.status === 'ACTIVE' ? 'bg-sinal-green-900/30 text-sinal-green-400' : 'bg-sinal-red-900/30 text-sinal-red-400'
                         }`}>
                         {cust.status === 'ACTIVE' ? <UserCheck size={12} /> : <UserX size={12} />}
                         {cust.status === 'ACTIVE' ? 'Ativo' : 'Bloqueado'}
@@ -939,9 +939,9 @@ export const Customers: React.FC = () => {
                     </td>
                     <td className="p-4">
                       <div className="flex items-center gap-2">
-                        <div className="flex-1 w-24 h-2 bg-zinc-800 rounded-full overflow-hidden">
+                        <div className="flex-1 w-24 h-2 bg-z-apoio rounded-full overflow-hidden">
                           <div
-                            className={`h-full rounded-full ${cust.internalScore > 700 ? 'bg-green-500' : cust.internalScore > 500 ? 'bg-yellow-500' : 'bg-red-500'
+                            className={`h-full rounded-full ${cust.internalScore > 700 ? 'bg-sinal-green-500' : cust.internalScore > 500 ? 'bg-yellow-500' : 'bg-sinal-red-500'
                               }`}
                             style={{ width: `${cust.internalScore / 10}%` }}
                           ></div>
@@ -950,18 +950,18 @@ export const Customers: React.FC = () => {
                       </div>
                     </td>
                     <td className="p-4">
-                      <div className="font-bold text-white">R$ {(cust.totalDebt ?? 0).toLocaleString()}</div>
+                      <div className="font-bold text-tinta">R$ {(cust.totalDebt ?? 0).toLocaleString()}</div>
                     </td>
                     <td className="p-4">
                       {cust.preApprovedOffer ? (
-                        <div className="flex items-center gap-1 text-[#D4AF37] font-bold text-xs bg-[#D4AF37]/10 px-2 py-1 rounded-full w-fit">
+                        <div className="flex items-center gap-1 text-acento-ouro font-bold text-xs bg-acento-ouro/10 px-2 py-1 rounded-full w-fit">
                           <Sparkles size={12} /> R$ {cust.preApprovedOffer.amount.toLocaleString()}
                         </div>
                       ) : (
-                        <span className="text-zinc-600 text-xs">-</span>
+                        <span className="text-z-sutil text-xs">-</span>
                       )}
                     </td>
-                    <td className="p-4 text-zinc-500 text-sm">
+                    <td className="p-4 text-z-apagado text-sm">
                       {cust.joinedAt && !Number.isNaN(new Date(cust.joinedAt).getTime()) ? new Date(cust.joinedAt).toLocaleDateString() : '—'}
                     </td>
                     <td className="p-4 text-right">
@@ -971,7 +971,7 @@ export const Customers: React.FC = () => {
                           variant="secondary"
                           onClick={() => openHistoryModal(cust)}
                           title="Ficha completa do cliente"
-                          className="text-black bg-[#D4AF37] hover:bg-[#B5942F] font-bold"
+                          className="text-base-sobre-destaque bg-acento hover:bg-acento-b5942f font-bold"
                         >
                           <BarChart2 size={16} className="mr-1" /> Ficha
                         </Button>
@@ -980,7 +980,7 @@ export const Customers: React.FC = () => {
                           variant="secondary"
                           onClick={() => openRatesModal(cust)}
                           title="Configurar Taxas"
-                          className={cust.customRates ? 'text-purple-400 bg-purple-900/20 border border-purple-700/50' : ''}
+                          className={cust.customRates ? 'text-sinal-purple-400 bg-sinal-purple-900/20 border border-sinal-purple-700/50' : ''}
                         >
                           <Percent size={16} />
                         </Button>
@@ -989,7 +989,7 @@ export const Customers: React.FC = () => {
                           variant="secondary"
                           onClick={() => openPreApproveModal(cust)}
                           title="Enviar Pré-Aprovação"
-                          className="text-[#D4AF37] hover:text-[#B5942F]"
+                          className="text-acento-ouro hover:text-acento-ouro-b5942f"
                         >
                           <DollarSign size={16} />
                         </Button>
@@ -998,7 +998,7 @@ export const Customers: React.FC = () => {
                           variant="secondary"
                           onClick={() => openInstallmentOfferModal(cust)}
                           title="Enviar Oferta de Parcelamento"
-                          className="text-emerald-400 hover:text-emerald-300 bg-emerald-900/20 border border-emerald-700/50"
+                          className="text-sinal-emerald-400 hover:text-sinal-emerald-300 bg-sinal-emerald-900/20 border border-sinal-emerald-700/50"
                         >
                           <Calculator size={16} />
                         </Button>
@@ -1010,7 +1010,7 @@ export const Customers: React.FC = () => {
                               variant="secondary"
                               onClick={() => openInstallmentOfferModal(cust, true)}
                               title="Editar Oferta"
-                              className="text-blue-400 hover:text-blue-300 bg-blue-900/20 border border-blue-700/50"
+                              className="text-sinal-blue-400 hover:text-sinal-blue-300 bg-sinal-blue-900/20 border border-sinal-blue-700/50"
                             >
                               <Edit2 size={14} />
                             </Button>
@@ -1019,7 +1019,7 @@ export const Customers: React.FC = () => {
                               variant="secondary"
                               onClick={() => handleDeleteOffer(cust)}
                               title="Remover Oferta"
-                              className="text-red-400 hover:text-red-300 bg-red-900/20 border border-red-700/50"
+                              className="text-sinal-red-400 hover:text-sinal-red-300 bg-sinal-red-900/20 border border-sinal-red-700/50"
                             >
                               <Trash2 size={14} />
                             </Button>
@@ -1030,7 +1030,7 @@ export const Customers: React.FC = () => {
                           variant="secondary"
                           onClick={() => openEditModal(cust)}
                           title="Editar Cliente"
-                          className="text-cyan-400 hover:text-cyan-300 bg-cyan-900/20 border border-cyan-700/50"
+                          className="text-sinal-cyan-400 hover:text-sinal-cyan-300 bg-sinal-cyan-900/20 border border-sinal-cyan-700/50"
                         >
                           <Edit2 size={14} />
                         </Button>
@@ -1039,7 +1039,7 @@ export const Customers: React.FC = () => {
                           variant="secondary"
                           onClick={() => openCreateUserModal(cust)}
                           title="Criar Acesso para Cliente"
-                          className="text-amber-400 hover:text-amber-300 bg-amber-900/20 border border-amber-700/50"
+                          className="text-sinal-amber-400 hover:text-sinal-amber-300 bg-sinal-amber-900/20 border border-sinal-amber-700/50"
                         >
                           <UserPlus size={14} />
                         </Button>
@@ -1051,7 +1051,7 @@ export const Customers: React.FC = () => {
                           variant={cust.status === 'ACTIVE' ? 'danger' : 'secondary'}
                           onClick={() => handleToggleStatus(cust)}
                           title={cust.status === 'ACTIVE' ? 'Bloquear Cliente' : 'Desbloquear Cliente'}
-                          className={cust.status === 'ACTIVE' ? 'bg-red-900/20 text-red-500 border border-red-900/50' : 'bg-green-900/20 text-green-500 border border-green-900/50'}
+                          className={cust.status === 'ACTIVE' ? 'bg-sinal-red-900/20 text-sinal-red-500 border border-sinal-red-900/50' : 'bg-sinal-green-900/20 text-sinal-green-500 border border-sinal-green-900/50'}
                         >
                           {cust.status === 'ACTIVE' ? <ShieldAlert size={16} /> : <ShieldCheck size={16} />}
                         </Button>
@@ -1076,27 +1076,27 @@ export const Customers: React.FC = () => {
       {/* Message Modal */}
       {msgModalOpen && selectedCustomer && (
         <div className="fixed inset-0 bg-black/90 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="bg-zinc-900 border border-zinc-800 rounded-2xl w-full max-w-md p-6 shadow-2xl animate-in fade-in zoom-in duration-200">
-            <div className="flex justify-between items-center mb-6 border-b border-zinc-800 pb-4">
-              <h3 className="text-xl font-bold text-white flex items-center gap-2">
-                <MessageSquare className="text-green-500" /> WhatsApp
+          <div className="bg-z-cartao border border-z-divisoria rounded-2xl w-full max-w-md p-6 shadow-2xl animate-in fade-in zoom-in duration-200">
+            <div className="flex justify-between items-center mb-6 border-b border-z-divisoria pb-4">
+              <h3 className="text-xl font-bold text-tinta flex items-center gap-2">
+                <MessageSquare className="text-sinal-green-500" /> WhatsApp
               </h3>
-              <button onClick={() => setMsgModalOpen(false)} className="text-zinc-500 hover:text-white"><X /></button>
+              <button onClick={() => setMsgModalOpen(false)} className="text-z-apagado hover:text-tinta"><X /></button>
             </div>
 
             <div className="space-y-4">
-              <div className="text-sm text-zinc-400">
-                Enviando para: <span className="text-white font-bold">{selectedCustomer.name}</span> ({selectedCustomer.phone})
+              <div className="text-sm text-z-secundario">
+                Enviando para: <span className="text-tinta font-bold">{selectedCustomer.name}</span> ({selectedCustomer.phone})
               </div>
 
               <textarea
                 value={messageText}
                 onChange={(e) => setMessageText(e.target.value)}
-                className="w-full h-32 bg-black border border-zinc-700 rounded-lg p-3 text-white focus:border-[#D4AF37] outline-none resize-none"
+                className="w-full h-32 bg-base-campo border border-z-campo-700 rounded-lg p-3 text-tinta focus:border-acento-foco outline-none resize-none"
                 placeholder="Digite sua mensagem aqui..."
               />
 
-              <Button onClick={handleSendMessage} isLoading={sending} className="w-full bg-green-600 hover:bg-green-700 text-white border-none shadow-lg shadow-green-900/20">
+              <Button onClick={handleSendMessage} isLoading={sending} className="w-full bg-sinal-green-600 hover:bg-sinal-green-700 text-white border-none shadow-lg shadow-green-900/20">
                 <Send size={18} className="mr-2" /> Enviar Mensagem
               </Button>
             </div>
@@ -1107,30 +1107,30 @@ export const Customers: React.FC = () => {
       {/* Pre-Approval Modal */}
       {preApproveOpen && selectedCustomer && (
         <div className="fixed inset-0 bg-black/90 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="bg-zinc-900 border border-zinc-800 rounded-2xl w-full max-w-md p-6 shadow-2xl animate-in fade-in zoom-in duration-200">
-            <div className="flex justify-between items-center mb-6 border-b border-zinc-800 pb-4">
-              <h3 className="text-xl font-bold text-[#D4AF37] flex items-center gap-2">
+          <div className="bg-z-cartao border border-z-divisoria rounded-2xl w-full max-w-md p-6 shadow-2xl animate-in fade-in zoom-in duration-200">
+            <div className="flex justify-between items-center mb-6 border-b border-z-divisoria pb-4">
+              <h3 className="text-xl font-bold text-acento-ouro flex items-center gap-2">
                 <Sparkles size={20} /> Crédito Pré-Aprovado
               </h3>
-              <button onClick={() => setPreApproveOpen(false)} className="text-zinc-500 hover:text-white"><X /></button>
+              <button onClick={() => setPreApproveOpen(false)} className="text-z-apagado hover:text-tinta"><X /></button>
             </div>
 
-            <p className="text-zinc-400 text-sm mb-6">
+            <p className="text-z-secundario text-sm mb-6">
               Envie uma notificação para <strong>{selectedCustomer.name}</strong> informando que ele possui um limite pré-aprovado.
             </p>
 
             <div className="space-y-4">
               <div>
-                <label className="text-xs text-zinc-500 uppercase font-bold mb-2 block">Valor da Oferta (R$)</label>
+                <label className="text-xs text-z-apagado uppercase font-bold mb-2 block">Valor da Oferta (R$)</label>
                 <input
                   type="number"
                   value={preApproveAmount}
                   onChange={(e) => setPreApproveAmount(Number(e.target.value))}
-                  className="w-full bg-black border border-zinc-700 rounded-xl p-4 text-2xl font-bold text-white text-center focus:border-[#D4AF37] outline-none"
+                  className="w-full bg-base-campo border border-z-campo-700 rounded-xl p-4 text-2xl font-bold text-tinta text-center focus:border-acento-foco outline-none"
                 />
               </div>
 
-              <Button onClick={handleSendPreApproval} isLoading={sending} className="w-full bg-[#D4AF37] text-black hover:bg-[#B5942F]">
+              <Button onClick={handleSendPreApproval} isLoading={sending} className="w-full bg-acento text-base-sobre-destaque hover:bg-acento-b5942f">
                 Enviar Oferta Agora
               </Button>
             </div>
@@ -1141,28 +1141,28 @@ export const Customers: React.FC = () => {
       {/* Rates Modal */}
       {ratesModalOpen && selectedCustomer && (
         <div className="fixed inset-0 bg-black/90 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="bg-zinc-900 border border-zinc-800 rounded-2xl w-full max-w-md p-6 shadow-2xl animate-in fade-in zoom-in duration-200">
-            <div className="flex justify-between items-center mb-6 border-b border-zinc-800 pb-4">
-              <h3 className="text-xl font-bold text-purple-400 flex items-center gap-2">
+          <div className="bg-z-cartao border border-z-divisoria rounded-2xl w-full max-w-md p-6 shadow-2xl animate-in fade-in zoom-in duration-200">
+            <div className="flex justify-between items-center mb-6 border-b border-z-divisoria pb-4">
+              <h3 className="text-xl font-bold text-sinal-purple-400 flex items-center gap-2">
                 <Percent size={20} /> Taxas Personalizadas
               </h3>
-              <button onClick={() => setRatesModalOpen(false)} className="text-zinc-500 hover:text-white"><X /></button>
+              <button onClick={() => setRatesModalOpen(false)} className="text-z-apagado hover:text-tinta"><X /></button>
             </div>
 
-            <p className="text-zinc-400 text-sm mb-4">
+            <p className="text-z-secundario text-sm mb-4">
               Configure taxas específicas para <strong>{selectedCustomer.name}</strong> que sobrescrevem as taxas globais.
             </p>
 
             <div className="space-y-4">
               {/* Toggle */}
-              <div className="flex items-center justify-between bg-black p-4 rounded-xl border border-zinc-800">
+              <div className="flex items-center justify-between bg-base-poco p-4 rounded-xl border border-z-divisoria">
                 <div>
-                  <p className="text-white font-bold">Usar taxas personalizadas</p>
-                  <p className="text-xs text-zinc-500">Se desativado, usa taxa global</p>
+                  <p className="text-tinta font-bold">Usar taxas personalizadas</p>
+                  <p className="text-xs text-z-apagado">Se desativado, usa taxa global</p>
                 </div>
                 <button
                   onClick={() => setCustomRates({ ...customRates, useCustomRates: !customRates.useCustomRates })}
-                  className={`w-12 h-6 rounded-full transition-colors ${customRates.useCustomRates ? 'bg-purple-500' : 'bg-zinc-700'}`}
+                  className={`w-12 h-6 rounded-full transition-colors ${customRates.useCustomRates ? 'bg-sinal-purple-500' : 'bg-z-trilho'}`}
                 >
                   <div className={`w-5 h-5 rounded-full bg-white shadow-md transition-transform ${customRates.useCustomRates ? 'translate-x-6' : 'translate-x-1'}`}></div>
                 </button>
@@ -1171,59 +1171,59 @@ export const Customers: React.FC = () => {
               {customRates.useCustomRates && (
                 <div className="space-y-4 animate-in slide-in-from-top-2">
                   <div>
-                    <label className="text-xs text-zinc-500 uppercase font-bold mb-2 block">Taxa Mensal Empréstimo (%)</label>
+                    <label className="text-xs text-z-apagado uppercase font-bold mb-2 block">Taxa Mensal Empréstimo (%)</label>
                     <input
                       type="number"
                       step="0.1"
                       value={customRates.monthlyInterestRate}
                       onChange={(e) => setCustomRates({ ...customRates, monthlyInterestRate: Number(e.target.value) })}
-                      className="w-full bg-black border border-zinc-700 rounded-lg p-3 text-white focus:border-purple-500 outline-none"
+                      className="w-full bg-base-campo border border-z-campo-700 rounded-lg p-3 text-tinta focus:border-purple-500 outline-none"
                     />
                   </div>
 
                   <div className="grid grid-cols-2 gap-4">
                     <div>
-                      <label className="text-xs text-zinc-500 uppercase font-bold mb-2 block">Multa Atraso (R$)</label>
+                      <label className="text-xs text-z-apagado uppercase font-bold mb-2 block">Multa Atraso (R$)</label>
                       <input
                         type="number"
                         step="0.01"
                         value={customRates.lateFixedFee}
                         onChange={(e) => setCustomRates({ ...customRates, lateFixedFee: Number(e.target.value) })}
-                        className="w-full bg-black border border-zinc-700 rounded-lg p-3 text-white focus:border-purple-500 outline-none"
+                        className="w-full bg-base-campo border border-z-campo-700 rounded-lg p-3 text-tinta focus:border-purple-500 outline-none"
                       />
                     </div>
                     <div>
-                      <label className="text-xs text-zinc-500 uppercase font-bold mb-2 block">Juros/Dia (%)</label>
+                      <label className="text-xs text-z-apagado uppercase font-bold mb-2 block">Juros/Dia (%)</label>
                       <input
                         type="number"
                         step="0.01"
                         value={customRates.lateInterestDaily}
                         onChange={(e) => setCustomRates({ ...customRates, lateInterestDaily: Number(e.target.value) })}
-                        className="w-full bg-black border border-zinc-700 rounded-lg p-3 text-white focus:border-purple-500 outline-none"
+                        className="w-full bg-base-campo border border-z-campo-700 rounded-lg p-3 text-tinta focus:border-purple-500 outline-none"
                       />
                     </div>
                   </div>
 
                   <div>
-                    <label className="text-xs text-zinc-500 uppercase font-bold mb-2 block">Juros/Mês (%)</label>
+                    <label className="text-xs text-z-apagado uppercase font-bold mb-2 block">Juros/Mês (%)</label>
                     <input
                       type="number"
                       step="0.1"
                       value={customRates.lateInterestMonthly}
                       onChange={(e) => setCustomRates({ ...customRates, lateInterestMonthly: Number(e.target.value) })}
-                      className="w-full bg-black border border-zinc-700 rounded-lg p-3 text-white focus:border-purple-500 outline-none"
+                      className="w-full bg-base-campo border border-z-campo-700 rounded-lg p-3 text-tinta focus:border-purple-500 outline-none"
                     />
                   </div>
                 </div>
               )}
 
               {!customRates.useCustomRates && (
-                <div className="bg-zinc-800/50 p-4 rounded-xl text-center">
-                  <p className="text-zinc-400 text-sm">Este cliente usará as taxas globais configuradas no sistema.</p>
+                <div className="bg-z-apoio/50 p-4 rounded-xl text-center">
+                  <p className="text-z-secundario text-sm">Este cliente usará as taxas globais configuradas no sistema.</p>
                 </div>
               )}
 
-              <Button onClick={handleSaveRates} isLoading={sending} className="w-full bg-purple-500 hover:bg-purple-600 text-white">
+              <Button onClick={handleSaveRates} isLoading={sending} className="w-full bg-sinal-purple-500 hover:bg-purple-600 text-white">
                 Salvar Taxas
               </Button>
             </div>
@@ -1234,41 +1234,41 @@ export const Customers: React.FC = () => {
       {/* Installment Offer Modal */}
       {installmentOfferOpen && selectedCustomer && (
         <div className="fixed inset-0 bg-black/90 backdrop-blur-sm flex items-center justify-center z-50 p-4 overflow-y-auto">
-          <div className="bg-zinc-900 border border-zinc-800 rounded-2xl w-full max-w-md p-5 shadow-2xl animate-in fade-in zoom-in duration-200 my-4 max-h-[90vh] overflow-y-auto">
-            <div className="flex justify-between items-center mb-4 border-b border-zinc-800 pb-3">
-              <h3 className="text-lg font-bold text-emerald-400 flex items-center gap-2">
+          <div className="bg-z-cartao border border-z-divisoria rounded-2xl w-full max-w-md p-5 shadow-2xl animate-in fade-in zoom-in duration-200 my-4 max-h-[90vh] overflow-y-auto">
+            <div className="flex justify-between items-center mb-4 border-b border-z-divisoria pb-3">
+              <h3 className="text-lg font-bold text-sinal-emerald-400 flex items-center gap-2">
                 <Calculator size={18} /> {isEditingOffer ? 'Editar Oferta' : 'Nova Oferta'}
               </h3>
-              <button onClick={() => setInstallmentOfferOpen(false)} className="text-zinc-500 hover:text-white"><X /></button>
+              <button onClick={() => setInstallmentOfferOpen(false)} className="text-z-apagado hover:text-tinta"><X /></button>
             </div>
 
-            <p className="text-zinc-400 text-sm mb-4">
+            <p className="text-z-secundario text-sm mb-4">
               {isEditingOffer ? 'Editando oferta de' : 'Configure uma oferta para'} <strong>{selectedCustomer.name}</strong>.
             </p>
 
             <div className="space-y-3">
               {/* Valor */}
               <div>
-                <label className="text-xs text-zinc-500 uppercase font-bold mb-1 block">Valor (R$)</label>
+                <label className="text-xs text-z-apagado uppercase font-bold mb-1 block">Valor (R$)</label>
                 <input
                   type="number"
                   value={installmentOffer.amount}
                   onChange={(e) => setInstallmentOffer(prev => ({ ...prev, amount: Number(e.target.value) }))}
-                  className="w-full bg-black border border-zinc-700 rounded-lg p-3 text-lg font-bold text-white text-center focus:border-emerald-500 outline-none"
+                  className="w-full bg-base-campo border border-z-campo-700 rounded-lg p-3 text-lg font-bold text-tinta text-center focus:border-emerald-500 outline-none"
                 />
               </div>
 
               {/* Parcelas */}
               <div>
-                <label className="text-xs text-zinc-500 uppercase font-bold mb-1 block">Recorrências</label>
+                <label className="text-xs text-z-apagado uppercase font-bold mb-1 block">Recorrências</label>
                 <div className="grid grid-cols-4 gap-1.5">
                   {[2, 3, 4, 6, 8, 10, 12, 24].map((num) => (
                     <button
                       key={num}
                       onClick={() => setInstallmentOffer(prev => ({ ...prev, installments: num }))}
                       className={`p-2 rounded-lg border text-sm font-bold transition-all ${installmentOffer.installments === num
-                        ? 'border-emerald-500 bg-emerald-900/30 text-emerald-400'
-                        : 'border-zinc-700 bg-black text-zinc-400 hover:border-zinc-500'
+                        ? 'border-emerald-500 bg-sinal-emerald-900/30 text-sinal-emerald-400'
+                        : 'border-z-borda bg-base-poco text-z-secundario hover:border-z-borda-extra'
                         }`}
                     >
                       {num}x
@@ -1279,55 +1279,55 @@ export const Customers: React.FC = () => {
 
               {/* Taxa de Juros */}
               <div>
-                <label className="text-xs text-zinc-500 uppercase font-bold mb-1 block">Taxa Mensal (%)</label>
+                <label className="text-xs text-z-apagado uppercase font-bold mb-1 block">Taxa Mensal (%)</label>
                 <input
                   type="number"
                   step="0.1"
                   value={installmentOffer.interestRate}
                   onChange={(e) => setInstallmentOffer(prev => ({ ...prev, interestRate: Number(e.target.value) }))}
-                  className="w-full bg-black border border-zinc-700 rounded-lg p-2.5 text-white focus:border-emerald-500 outline-none"
+                  className="w-full bg-base-campo border border-z-campo-700 rounded-lg p-2.5 text-tinta focus:border-emerald-500 outline-none"
                 />
               </div>
 
               {/* Validade */}
               <div>
-                <label className="text-xs text-zinc-500 uppercase font-bold mb-1 block">Válido até</label>
+                <label className="text-xs text-z-apagado uppercase font-bold mb-1 block">Válido até</label>
                 <input
                   type="date"
                   value={installmentOffer.expiresAt}
                   onChange={(e) => setInstallmentOffer(prev => ({ ...prev, expiresAt: e.target.value }))}
-                  className="w-full bg-black border border-zinc-700 rounded-lg p-2.5 text-white focus:border-emerald-500 outline-none"
+                  className="w-full bg-base-campo border border-z-campo-700 rounded-lg p-2.5 text-tinta focus:border-emerald-500 outline-none"
                 />
               </div>
 
               {/* Resumo do Cálculo */}
-              <div className="bg-emerald-900/20 border border-emerald-700/50 rounded-xl p-3">
-                <h4 className="text-emerald-400 font-bold text-xs uppercase flex items-center gap-2 mb-2">
+              <div className="bg-sinal-emerald-900/20 border border-sinal-emerald-700/50 rounded-xl p-3">
+                <h4 className="text-sinal-emerald-400 font-bold text-xs uppercase flex items-center gap-2 mb-2">
                   <Calculator size={14} /> Resumo
                 </h4>
                 <div className="grid grid-cols-2 gap-2 text-sm">
                   <div>
-                    <p className="text-zinc-500 text-xs">Valor</p>
-                    <p className="text-white font-bold">R$ {installmentOffer.amount.toLocaleString('pt-BR')}</p>
+                    <p className="text-z-apagado text-xs">Valor</p>
+                    <p className="text-tinta font-bold">R$ {installmentOffer.amount.toLocaleString('pt-BR')}</p>
                   </div>
                   <div>
-                    <p className="text-zinc-500 text-xs">Taxa</p>
-                    <p className="text-white font-bold">{installmentOffer.interestRate}% a.m.</p>
+                    <p className="text-z-apagado text-xs">Taxa</p>
+                    <p className="text-tinta font-bold">{installmentOffer.interestRate}% a.m.</p>
                   </div>
                   <div>
-                    <p className="text-zinc-500 text-xs">Total</p>
-                    <p className="text-white font-bold">R$ {installmentOffer.totalAmount.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>
+                    <p className="text-z-apagado text-xs">Total</p>
+                    <p className="text-tinta font-bold">R$ {installmentOffer.totalAmount.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>
                   </div>
                   <div>
-                    <p className="text-zinc-500 text-xs">Recorrência</p>
-                    <p className="text-emerald-400 font-bold">
+                    <p className="text-z-apagado text-xs">Recorrência</p>
+                    <p className="text-sinal-emerald-400 font-bold">
                       {recurrenceCount(installmentOffer.installments)} de R$ {installmentOffer.installmentValue.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
                     </p>
                   </div>
                 </div>
               </div>
 
-              <Button onClick={handleSendInstallmentOffer} isLoading={sending} className="w-full bg-emerald-500 hover:bg-emerald-600 text-white">
+              <Button onClick={handleSendInstallmentOffer} isLoading={sending} className="w-full bg-sinal-emerald-500 hover:bg-sinal-emerald-600 text-white">
                 <Send size={16} className="mr-2" /> {isEditingOffer ? 'Atualizar Oferta' : 'Enviar Oferta'}
               </Button>
             </div>
@@ -1338,36 +1338,36 @@ export const Customers: React.FC = () => {
       {/* Edit Customer Modal */}
       {editModalOpen && selectedCustomer && (
         <div className="fixed inset-0 bg-black/90 backdrop-blur-sm flex items-center justify-center z-50 p-4 overflow-y-auto">
-          <div className="bg-zinc-900 border border-zinc-800 rounded-2xl w-full max-w-2xl p-6 shadow-2xl animate-in fade-in zoom-in duration-200 my-8">
-            <div className="flex justify-between items-center mb-6 border-b border-zinc-800 pb-4">
-              <h3 className="text-xl font-bold text-cyan-400 flex items-center gap-2">
+          <div className="bg-z-cartao border border-z-divisoria rounded-2xl w-full max-w-2xl p-6 shadow-2xl animate-in fade-in zoom-in duration-200 my-8">
+            <div className="flex justify-between items-center mb-6 border-b border-z-divisoria pb-4">
+              <h3 className="text-xl font-bold text-sinal-cyan-400 flex items-center gap-2">
                 <Edit2 size={20} /> Editar Cliente
               </h3>
-              <button onClick={() => setEditModalOpen(false)} className="text-zinc-500 hover:text-white"><X /></button>
+              <button onClick={() => setEditModalOpen(false)} className="text-z-apagado hover:text-tinta"><X /></button>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 max-h-[60vh] overflow-y-auto pr-2">
               <div>
-                <label className="text-xs text-zinc-500 uppercase font-bold mb-1 block">Nome Completo</label>
+                <label className="text-xs text-z-apagado uppercase font-bold mb-1 block">Nome Completo</label>
                 <input
                   value={editData.name}
                   onChange={(e) => setEditData(prev => ({ ...prev, name: e.target.value }))}
-                  className="w-full bg-black border border-zinc-700 rounded-lg p-2.5 text-white focus:border-cyan-500 outline-none"
+                  className="w-full bg-base-campo border border-z-campo-700 rounded-lg p-2.5 text-tinta focus:border-cyan-500 outline-none"
                 />
               </div>
               <div>
-                <label className="text-xs text-zinc-500 uppercase font-bold mb-1 block">CPF</label>
+                <label className="text-xs text-z-apagado uppercase font-bold mb-1 block">CPF</label>
                 <div className="flex gap-2">
                   <input
                     value={editData.cpf}
                     onChange={(e) => setEditData(prev => ({ ...prev, cpf: e.target.value }))}
-                    className="flex-1 bg-black border border-zinc-700 rounded-lg p-2.5 text-white focus:border-cyan-500 outline-none"
+                    className="flex-1 bg-base-campo border border-z-campo-700 rounded-lg p-2.5 text-tinta focus:border-cyan-500 outline-none"
                     placeholder="Apenas números"
                   />
                   <Button
                     type="button"
                     variant="secondary"
-                    className="bg-cyan-900/30 text-cyan-400 border border-cyan-700/50"
+                    className="bg-sinal-cyan-900/30 text-sinal-cyan-400 border border-sinal-cyan-700/50"
                     onClick={handleEnrichData}
                     isLoading={sending}
                     title="Buscar dados na Receita/Bureaus"
@@ -1377,77 +1377,77 @@ export const Customers: React.FC = () => {
                 </div>
               </div>
               <div>
-                <label className="text-xs text-zinc-500 uppercase font-bold mb-1 block">Email</label>
+                <label className="text-xs text-z-apagado uppercase font-bold mb-1 block">Email</label>
                 <input
                   type="email"
                   value={editData.email}
                   onChange={(e) => setEditData(prev => ({ ...prev, email: e.target.value }))}
-                  className="w-full bg-black border border-zinc-700 rounded-lg p-2.5 text-white focus:border-cyan-500 outline-none"
+                  className="w-full bg-base-campo border border-z-campo-700 rounded-lg p-2.5 text-tinta focus:border-cyan-500 outline-none"
                 />
               </div>
               <div>
-                <label className="text-xs text-zinc-500 uppercase font-bold mb-1 block">Telefone</label>
+                <label className="text-xs text-z-apagado uppercase font-bold mb-1 block">Telefone</label>
                 <input
                   value={editData.phone}
                   onChange={(e) => setEditData(prev => ({ ...prev, phone: e.target.value }))}
-                  className="w-full bg-black border border-zinc-700 rounded-lg p-2.5 text-white focus:border-cyan-500 outline-none"
+                  className="w-full bg-base-campo border border-z-campo-700 rounded-lg p-2.5 text-tinta focus:border-cyan-500 outline-none"
                 />
               </div>
               <div className="md:col-span-2">
-                <label className="text-xs text-zinc-500 uppercase font-bold mb-1 block">Endereço</label>
+                <label className="text-xs text-z-apagado uppercase font-bold mb-1 block">Endereço</label>
                 <input
                   value={editData.address}
                   onChange={(e) => setEditData(prev => ({ ...prev, address: e.target.value }))}
-                  className="w-full bg-black border border-zinc-700 rounded-lg p-2.5 text-white focus:border-cyan-500 outline-none"
+                  className="w-full bg-base-campo border border-z-campo-700 rounded-lg p-2.5 text-tinta focus:border-cyan-500 outline-none"
                 />
               </div>
               <div>
-                <label className="text-xs text-zinc-500 uppercase font-bold mb-1 block">Bairro</label>
+                <label className="text-xs text-z-apagado uppercase font-bold mb-1 block">Bairro</label>
                 <input
                   value={editData.neighborhood}
                   onChange={(e) => setEditData(prev => ({ ...prev, neighborhood: e.target.value }))}
-                  className="w-full bg-black border border-zinc-700 rounded-lg p-2.5 text-white focus:border-cyan-500 outline-none"
+                  className="w-full bg-base-campo border border-z-campo-700 rounded-lg p-2.5 text-tinta focus:border-cyan-500 outline-none"
                 />
               </div>
               <div>
-                <label className="text-xs text-zinc-500 uppercase font-bold mb-1 block">Cidade</label>
+                <label className="text-xs text-z-apagado uppercase font-bold mb-1 block">Cidade</label>
                 <input
                   value={editData.city}
                   onChange={(e) => setEditData(prev => ({ ...prev, city: e.target.value }))}
-                  className="w-full bg-black border border-zinc-700 rounded-lg p-2.5 text-white focus:border-cyan-500 outline-none"
+                  className="w-full bg-base-campo border border-z-campo-700 rounded-lg p-2.5 text-tinta focus:border-cyan-500 outline-none"
                 />
               </div>
               <div>
-                <label className="text-xs text-zinc-500 uppercase font-bold mb-1 block">Estado</label>
+                <label className="text-xs text-z-apagado uppercase font-bold mb-1 block">Estado</label>
                 <input
                   value={editData.state}
                   onChange={(e) => setEditData(prev => ({ ...prev, state: e.target.value }))}
                   maxLength={2}
                   placeholder="SP"
-                  className="w-full bg-black border border-zinc-700 rounded-lg p-2.5 text-white focus:border-cyan-500 outline-none uppercase"
+                  className="w-full bg-base-campo border border-z-campo-700 rounded-lg p-2.5 text-tinta focus:border-cyan-500 outline-none uppercase"
                 />
               </div>
               <div>
-                <label className="text-xs text-zinc-500 uppercase font-bold mb-1 block">CEP</label>
+                <label className="text-xs text-z-apagado uppercase font-bold mb-1 block">CEP</label>
                 <input
                   value={editData.zipCode}
                   onChange={(e) => setEditData(prev => ({ ...prev, zipCode: e.target.value }))}
-                  className="w-full bg-black border border-zinc-700 rounded-lg p-2.5 text-white focus:border-cyan-500 outline-none"
+                  className="w-full bg-base-campo border border-z-campo-700 rounded-lg p-2.5 text-tinta focus:border-cyan-500 outline-none"
                 />
               </div>
               <div>
-                <label className="text-xs text-zinc-500 uppercase font-bold mb-1 block">Renda Mensal</label>
+                <label className="text-xs text-z-apagado uppercase font-bold mb-1 block">Renda Mensal</label>
                 <input
                   type="number"
                   value={editData.monthlyIncome}
                   onChange={(e) => setEditData(prev => ({ ...prev, monthlyIncome: Number(e.target.value) }))}
-                  className="w-full bg-black border border-zinc-700 rounded-lg p-2.5 text-white focus:border-cyan-500 outline-none"
+                  className="w-full bg-base-campo border border-z-campo-700 rounded-lg p-2.5 text-tinta focus:border-cyan-500 outline-none"
                 />
               </div>
             </div>
 
-            <div className="mt-6 pt-4 border-t border-zinc-800">
-              <Button onClick={handleSaveCustomer} isLoading={sending} className="w-full bg-cyan-600 hover:bg-cyan-700 text-white">
+            <div className="mt-6 pt-4 border-t border-z-divisoria">
+              <Button onClick={handleSaveCustomer} isLoading={sending} className="w-full bg-sinal-cyan-600 hover:bg-cyan-700 text-white">
                 <Save size={16} className="mr-2" /> Salvar Alterações
               </Button>
             </div>
@@ -1458,23 +1458,23 @@ export const Customers: React.FC = () => {
       {/* Create User Modal */}
       {createUserModalOpen && selectedCustomer && (
         <div className="fixed inset-0 bg-black/90 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="bg-zinc-900 border border-zinc-800 rounded-2xl w-full max-w-md p-6 shadow-2xl animate-in fade-in zoom-in duration-200">
-            <div className="flex justify-between items-center mb-6 border-b border-zinc-800 pb-4">
-              <h3 className="text-xl font-bold text-amber-400 flex items-center gap-2">
+          <div className="bg-z-cartao border border-z-divisoria rounded-2xl w-full max-w-md p-6 shadow-2xl animate-in fade-in zoom-in duration-200">
+            <div className="flex justify-between items-center mb-6 border-b border-z-divisoria pb-4">
+              <h3 className="text-xl font-bold text-sinal-amber-400 flex items-center gap-2">
                 <UserPlus size={20} /> Criar Acesso
               </h3>
-              <button onClick={() => setCreateUserModalOpen(false)} className="text-zinc-500 hover:text-white"><X /></button>
+              <button onClick={() => setCreateUserModalOpen(false)} className="text-z-apagado hover:text-tinta"><X /></button>
             </div>
 
             <div className="space-y-4">
-              <div className="bg-zinc-800/50 rounded-xl p-4">
-                <p className="text-zinc-400 text-sm mb-2">Criando acesso para:</p>
-                <p className="text-white font-bold">{selectedCustomer.name}</p>
-                <p className="text-zinc-500 text-sm">{selectedCustomer.email}</p>
+              <div className="bg-z-apoio/50 rounded-xl p-4">
+                <p className="text-z-secundario text-sm mb-2">Criando acesso para:</p>
+                <p className="text-tinta font-bold">{selectedCustomer.name}</p>
+                <p className="text-z-apagado text-sm">{selectedCustomer.email}</p>
               </div>
 
               <div>
-                <label className="text-xs text-zinc-500 uppercase font-bold mb-1 block">
+                <label className="text-xs text-z-apagado uppercase font-bold mb-1 block">
                   <Key size={12} className="inline mr-1" /> Definir Senha
                 </label>
                 <input
@@ -1482,16 +1482,16 @@ export const Customers: React.FC = () => {
                   value={newUserPassword}
                   onChange={(e) => setNewUserPassword(e.target.value)}
                   placeholder="Mínimo 6 caracteres"
-                  className="w-full bg-black border border-zinc-700 rounded-lg p-3 text-white focus:border-amber-500 outline-none"
+                  className="w-full bg-base-campo border border-z-campo-700 rounded-lg p-3 text-tinta focus:border-amber-500 outline-none"
                 />
               </div>
 
-              <div className="bg-amber-900/20 border border-amber-700/50 rounded-xl p-3 text-sm">
-                <p className="text-amber-400 font-bold mb-1">⚠️ Importante</p>
-                <p className="text-zinc-400">O cliente poderá fazer login com o email cadastrado e essa senha.</p>
+              <div className="bg-sinal-amber-900/20 border border-sinal-amber-700/50 rounded-xl p-3 text-sm">
+                <p className="text-sinal-amber-400 font-bold mb-1">⚠️ Importante</p>
+                <p className="text-z-secundario">O cliente poderá fazer login com o email cadastrado e essa senha.</p>
               </div>
 
-              <Button onClick={handleCreateUser} isLoading={sending} className="w-full bg-amber-600 hover:bg-amber-700 text-white">
+              <Button onClick={handleCreateUser} isLoading={sending} className="w-full bg-sinal-amber-600 hover:bg-amber-700 text-white">
                 <UserPlus size={16} className="mr-2" /> Criar Usuário
               </Button>
             </div>
@@ -1510,25 +1510,25 @@ export const Customers: React.FC = () => {
       {/* ===== MODAL: ONBOARDING VIA WHATSAPP ===== */}
       {onboardingModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4">
-          <div className="bg-zinc-900 border border-zinc-700 rounded-2xl w-full max-w-md p-6 space-y-6">
+          <div className="bg-z-cartao border border-z-borda rounded-2xl w-full max-w-md p-6 space-y-6">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
-                <div className="bg-green-900/30 p-2 rounded-xl">
-                  <Smartphone size={24} className="text-green-400" />
+                <div className="bg-sinal-green-900/30 p-2 rounded-xl">
+                  <Smartphone size={24} className="text-sinal-green-400" />
                 </div>
                 <div>
-                  <h2 className="text-lg font-bold text-white">Cadastrar Cliente via WhatsApp</h2>
-                  <p className="text-xs text-zinc-400">O sistema irá enviar as perguntas automaticamente</p>
+                  <h2 className="text-lg font-bold text-tinta">Cadastrar Cliente via WhatsApp</h2>
+                  <p className="text-xs text-z-secundario">O sistema irá enviar as perguntas automaticamente</p>
                 </div>
               </div>
-              <button onClick={() => setOnboardingModalOpen(false)} className="text-zinc-500 hover:text-white">
+              <button onClick={() => setOnboardingModalOpen(false)} className="text-z-apagado hover:text-tinta">
                 <X size={20} />
               </button>
             </div>
 
-            <div className="bg-zinc-800 border border-zinc-700 rounded-xl p-4 space-y-2 text-sm text-zinc-300">
-              <p className="font-bold text-white">Como funciona:</p>
-              <ol className="list-decimal list-inside space-y-1 text-zinc-400">
+            <div className="bg-z-apoio border border-z-borda rounded-xl p-4 space-y-2 text-sm text-z-tinta-300">
+              <p className="font-bold text-tinta">Como funciona:</p>
+              <ol className="list-decimal list-inside space-y-1 text-z-secundario">
                 <li>Você informa o WhatsApp do cliente</li>
                 <li>O sistema envia as perguntas automaticamente</li>
                 <li>Cliente responde: nome, e-mail, CPF, valor emprestado, juros, pago, devedor e vencimento</li>
@@ -1538,16 +1538,16 @@ export const Customers: React.FC = () => {
             </div>
 
             <div className="space-y-2">
-              <label className="block text-sm font-bold text-zinc-300">WhatsApp do Cliente (com DDD)</label>
+              <label className="block text-sm font-bold text-z-tinta-300">WhatsApp do Cliente (com DDD)</label>
               <input
                 type="tel"
                 value={onboardingPhone}
                 onChange={(e) => setOnboardingPhone(e.target.value)}
                 placeholder="Ex: 11999999999"
-                className="w-full bg-black border border-zinc-700 rounded-xl p-4 text-white text-xl font-bold focus:border-green-500 outline-none"
+                className="w-full bg-base-campo border border-z-campo-700 rounded-xl p-4 text-tinta text-xl font-bold focus:border-green-500 outline-none"
                 onKeyDown={(e) => e.key === 'Enter' && handleStartOnboarding()}
               />
-              <p className="text-xs text-zinc-500">Apenas números com DDD. Ex: 11999999999</p>
+              <p className="text-xs text-z-apagado">Apenas números com DDD. Ex: 11999999999</p>
             </div>
 
             <div className="flex gap-3">
@@ -1557,7 +1557,7 @@ export const Customers: React.FC = () => {
               <button
                 onClick={handleStartOnboarding}
                 disabled={onboardingLoading}
-                className="flex-1 bg-green-600 hover:bg-green-500 disabled:bg-zinc-700 text-white font-bold py-3 px-4 rounded-xl transition-colors flex items-center justify-center gap-2"
+                className="flex-1 bg-sinal-green-600 hover:bg-sinal-green-500 disabled:bg-z-trilho text-white font-bold py-3 px-4 rounded-xl transition-colors flex items-center justify-center gap-2"
               >
                 {onboardingLoading ? (
                   <svg className="animate-spin h-5 w-5" viewBox="0 0 24 24" fill="none">
@@ -1657,7 +1657,7 @@ const DocViewer: React.FC<{ url: string; label: string }> = ({ url, label }) => 
     <>
       <button
         onClick={handleOpen}
-        className="flex items-center gap-1 text-xs bg-zinc-800 hover:bg-[#D4AF37]/20 hover:text-[#D4AF37] border border-zinc-700 hover:border-[#D4AF37]/40 text-zinc-300 px-3 py-1.5 rounded-lg transition-colors"
+        className="flex items-center gap-1 text-xs bg-z-apoio hover:bg-acento-ouro/20 hover:text-acento-ouro border border-z-borda hover:border-acento-ouro/40 text-z-tinta-300 px-3 py-1.5 rounded-lg transition-colors"
       >
         <span>🔍</span> {label}
       </button>
@@ -1670,15 +1670,15 @@ const Field: React.FC<{ label: string; value?: string | number | null }> = ({ la
   if (!value && value !== 0) return null;
   return (
     <div>
-      <p className="text-zinc-500 text-xs">{label}</p>
-      <p className="text-white font-semibold text-sm">{value}</p>
+      <p className="text-z-apagado text-xs">{label}</p>
+      <p className="text-tinta font-semibold text-sm">{value}</p>
     </div>
   );
 };
 
 const SectionCard: React.FC<{ title: string; children: React.ReactNode }> = ({ title, children }) => (
-  <div className="bg-zinc-950 border border-zinc-800 rounded-xl p-4">
-    <h4 className="text-white font-bold mb-3 text-sm">{title}</h4>
+  <div className="bg-z-poco-suave border border-z-divisoria rounded-xl p-4">
+    <h4 className="text-tinta font-bold mb-3 text-sm">{title}</h4>
     {children}
   </div>
 );
@@ -1700,7 +1700,7 @@ const MapPortal: React.FC<{ lat: number; lng: number; label?: string }> = ({ lat
     <>
       <button
         onClick={() => setOpen(true)}
-        className="flex items-center gap-1.5 text-xs bg-blue-900/30 hover:bg-blue-800/50 border border-blue-700/40 text-blue-400 px-3 py-1.5 rounded-lg transition-colors font-semibold"
+        className="flex items-center gap-1.5 text-xs bg-sinal-blue-900/30 hover:bg-sinal-blue-800/50 border border-sinal-blue-700/40 text-sinal-blue-400 px-3 py-1.5 rounded-lg transition-colors font-semibold"
       >
         📍 Ver no Mapa
       </button>
@@ -1754,22 +1754,22 @@ const CapivaraPanel: React.FC<{ cpf: string }> = ({ cpf }) => {
   const fmtPhone = (t: string) => t ? t.replace(/(\d{2})(\d{4,5})(\d{4})/, '($1) $2-$3') : '';
 
   if (status === 'idle') return (
-    <button onClick={pull} className="flex items-center gap-2 text-sm bg-gradient-to-r from-[#D4AF37]/20 to-yellow-900/20 hover:from-[#D4AF37]/40 hover:to-yellow-900/40 border border-[#D4AF37]/40 text-[#D4AF37] px-4 py-2 rounded-xl transition-all font-bold">
+    <button onClick={pull} className="flex items-center gap-2 text-sm bg-gradient-to-r from-acento-ouro/20 to-sinal-yellow-900/20 hover:from-acento-ouro/40 hover:to-sinal-yellow-900/40 border border-acento-ouro/40 text-acento-ouro px-4 py-2 rounded-xl transition-all font-bold">
       🦦 Puxar Capivara (TrackFlow)
     </button>
   );
 
   if (status === 'loading') return (
-    <div className="flex items-center gap-3 bg-zinc-950 border border-zinc-800 rounded-xl p-4">
-      <div className="w-5 h-5 border-2 border-[#D4AF37] border-t-transparent rounded-full animate-spin" />
-      <span className="text-zinc-400 text-sm">Consultando TrackFlow... Aguarde</span>
+    <div className="flex items-center gap-3 bg-z-poco-suave border border-z-divisoria rounded-xl p-4">
+      <div className="w-5 h-5 border-2 border-acento border-t-transparent rounded-full animate-spin" />
+      <span className="text-z-secundario text-sm">Consultando TrackFlow... Aguarde</span>
     </div>
   );
 
   if (status === 'error') return (
-    <div className="bg-red-900/20 border border-red-700/40 rounded-xl p-4 flex items-center justify-between">
-      <span className="text-red-400 text-sm">❌ {error}</span>
-      <button onClick={pull} className="text-xs bg-zinc-800 text-zinc-300 px-3 py-1.5 rounded-lg hover:bg-zinc-700">Tentar novamente</button>
+    <div className="bg-sinal-red-900/20 border border-sinal-red-700/40 rounded-xl p-4 flex items-center justify-between">
+      <span className="text-sinal-red-400 text-sm">❌ {error}</span>
+      <button onClick={pull} className="text-xs bg-z-apoio text-z-tinta-300 px-3 py-1.5 rounded-lg hover:bg-z-trilho">Tentar novamente</button>
     </div>
   );
 
@@ -1787,23 +1787,23 @@ const CapivaraPanel: React.FC<{ cpf: string }> = ({ cpf }) => {
     const fotos: any[] = pessoa?.fotos || [];
 
     const sRow = (label: string, val: any) => val ? (
-      <div key={label} className="flex justify-between py-1 border-b border-zinc-800/50 text-sm">
-        <span className="text-zinc-500">{label}</span>
-        <span className="text-white font-semibold text-right max-w-[60%]">{fmt(val)}</span>
+      <div key={label} className="flex justify-between py-1 border-b border-z-divisoria/50 text-sm">
+        <span className="text-z-apagado">{label}</span>
+        <span className="text-tinta font-semibold text-right max-w-[60%]">{fmt(val)}</span>
       </div>
     ) : null;
 
     return (
       <div className="space-y-4 mt-2">
         <div className="flex items-center justify-between">
-          <p className="text-[#D4AF37] font-bold flex items-center gap-2">🦦 Capivara TrackFlow <span className="text-xs text-green-400 bg-green-900/30 px-2 py-0.5 rounded-full">✓ Consultado</span></p>
-          <button onClick={() => setStatus('idle')} className="text-xs text-zinc-500 hover:text-white">Ocultar</button>
+          <p className="text-acento-ouro font-bold flex items-center gap-2">🦦 Capivara TrackFlow <span className="text-xs text-sinal-green-400 bg-sinal-green-900/30 px-2 py-0.5 rounded-full">✓ Consultado</span></p>
+          <button onClick={() => setStatus('idle')} className="text-xs text-z-apagado hover:text-tinta">Ocultar</button>
         </div>
 
         {/* Fotos */}
         {fotos.length > 0 && (
-          <div className="bg-black border border-zinc-800 rounded-xl p-4">
-            <p className="text-zinc-400 text-xs font-bold uppercase mb-2">📸 Fotos ({fotos.length})</p>
+          <div className="bg-base-poco border border-z-divisoria rounded-xl p-4">
+            <p className="text-z-secundario text-xs font-bold uppercase mb-2">📸 Fotos ({fotos.length})</p>
             <div className="grid grid-cols-3 md:grid-cols-5 gap-2">
               {fotos.slice(0, 10).map((f: any, i: number) => (
                 <DocViewer key={i} url={f.url || f.foto || f} label={`Foto ${i + 1}`} />
@@ -1813,8 +1813,8 @@ const CapivaraPanel: React.FC<{ cpf: string }> = ({ cpf }) => {
         )}
 
         {/* Cadastral */}
-        <div className="bg-black border border-zinc-800 rounded-xl p-4">
-          <p className="text-zinc-400 text-xs font-bold uppercase mb-2">📋 Dados Cadastrais</p>
+        <div className="bg-base-poco border border-z-divisoria rounded-xl p-4">
+          <p className="text-z-secundario text-xs font-bold uppercase mb-2">📋 Dados Cadastrais</p>
           <div className="space-y-0.5">
             {sRow('Nome', cad.nome)}
             {sRow('CPF', cad.cpf)}
@@ -1833,14 +1833,14 @@ const CapivaraPanel: React.FC<{ cpf: string }> = ({ cpf }) => {
 
         {/* Endereços */}
         {enderecos.length > 0 && (
-          <div className="bg-black border border-zinc-800 rounded-xl p-4">
-            <p className="text-zinc-400 text-xs font-bold uppercase mb-2">🏠 Endereços ({enderecos.length})</p>
+          <div className="bg-base-poco border border-z-divisoria rounded-xl p-4">
+            <p className="text-z-secundario text-xs font-bold uppercase mb-2">🏠 Endereços ({enderecos.length})</p>
             <div className="space-y-2">
               {enderecos.slice(0, 5).map((e: any, i: number) => (
-                <div key={i} className="bg-zinc-900 rounded-lg p-3 text-sm">
-                  <p className="text-white font-semibold">{e.endereco}{e.numero ? `, ${e.numero}` : ''}{e.complemento ? ` — ${e.complemento}` : ''}</p>
-                  <p className="text-zinc-400">{e.bairro} · {e.cidade}/{e.uf} · CEP {e.cep}</p>
-                  {e.classificacao && <span className={`text-xs px-1.5 py-0.5 rounded mt-1 inline-block font-bold ${e.classificacao === 'A' ? 'bg-green-900/50 text-green-400' : 'bg-zinc-700 text-zinc-400'}`}>{e.classificacao}</span>}
+                <div key={i} className="bg-z-cartao rounded-lg p-3 text-sm">
+                  <p className="text-tinta font-semibold">{e.endereco}{e.numero ? `, ${e.numero}` : ''}{e.complemento ? ` — ${e.complemento}` : ''}</p>
+                  <p className="text-z-secundario">{e.bairro} · {e.cidade}/{e.uf} · CEP {e.cep}</p>
+                  {e.classificacao && <span className={`text-xs px-1.5 py-0.5 rounded mt-1 inline-block font-bold ${e.classificacao === 'A' ? 'bg-sinal-green-900/50 text-sinal-green-400' : 'bg-z-trilho text-z-secundario'}`}>{e.classificacao}</span>}
                 </div>
               ))}
             </div>
@@ -1849,19 +1849,19 @@ const CapivaraPanel: React.FC<{ cpf: string }> = ({ cpf }) => {
 
         {/* Telefones */}
         {telefones.length > 0 && (
-          <div className="bg-black border border-zinc-800 rounded-xl p-4">
-            <p className="text-zinc-400 text-xs font-bold uppercase mb-2">📞 Telefones ({telefones.length})</p>
+          <div className="bg-base-poco border border-z-divisoria rounded-xl p-4">
+            <p className="text-z-secundario text-xs font-bold uppercase mb-2">📞 Telefones ({telefones.length})</p>
             <div className="grid grid-cols-2 gap-2">
               {telefones.slice(0, 10).map((t: any, i: number) => (
-                <div key={i} className="bg-zinc-900 rounded-lg p-2 text-sm flex items-center gap-2">
+                <div key={i} className="bg-z-cartao rounded-lg p-2 text-sm flex items-center gap-2">
                   {t.fotoWhatsapp && (
-                    <img src={t.fotoWhatsapp} alt="WhatsApp" className="w-10 h-10 rounded-full object-cover border border-zinc-700" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />
+                    <img src={t.fotoWhatsapp} alt="WhatsApp" className="w-10 h-10 rounded-full object-cover border border-z-borda" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />
                   )}
                   <div className="flex-1">
-                    <p className="text-white font-semibold">{fmtPhone(t.telefone || t.ddd + t.numero)}</p>
-                    <p className="text-zinc-500 text-xs">{t.tipo === 3 ? 'Celular' : t.tipo === 1 ? 'Fixo' : 'Outro'}{t.classificacao ? ` · ${t.classificacao}` : ''}</p>
+                    <p className="text-tinta font-semibold">{fmtPhone(t.telefone || t.ddd + t.numero)}</p>
+                    <p className="text-z-apagado text-xs">{t.tipo === 3 ? 'Celular' : t.tipo === 1 ? 'Fixo' : 'Outro'}{t.classificacao ? ` · ${t.classificacao}` : ''}</p>
                   </div>
-                  <a href={`https://wa.me/55${(t.telefone || t.ddd + t.numero)?.replace(/\D/g, '')}`} target="_blank" rel="noopener noreferrer" className="text-green-400 hover:text-green-300 text-xs">💬</a>
+                  <a href={`https://wa.me/55${(t.telefone || t.ddd + t.numero)?.replace(/\D/g, '')}`} target="_blank" rel="noopener noreferrer" className="text-sinal-green-400 hover:text-sinal-green-300 text-xs">💬</a>
                 </div>
               ))}
             </div>
@@ -1870,11 +1870,11 @@ const CapivaraPanel: React.FC<{ cpf: string }> = ({ cpf }) => {
 
         {/* E-mails */}
         {emails.length > 0 && (
-          <div className="bg-black border border-zinc-800 rounded-xl p-4">
-            <p className="text-zinc-400 text-xs font-bold uppercase mb-2">✉️ E-mails ({emails.length})</p>
+          <div className="bg-base-poco border border-z-divisoria rounded-xl p-4">
+            <p className="text-z-secundario text-xs font-bold uppercase mb-2">✉️ E-mails ({emails.length})</p>
             <div className="space-y-1">
               {emails.slice(0, 6).map((e: any, i: number) => (
-                <p key={i} className="text-white text-sm bg-zinc-900 rounded-lg px-3 py-2">{e.email || e}</p>
+                <p key={i} className="text-tinta text-sm bg-z-cartao rounded-lg px-3 py-2">{e.email || e}</p>
               ))}
             </div>
           </div>
@@ -1882,15 +1882,15 @@ const CapivaraPanel: React.FC<{ cpf: string }> = ({ cpf }) => {
 
         {/* Empregos */}
         {empregos.length > 0 && (
-          <div className="bg-black border border-zinc-800 rounded-xl p-4">
-            <p className="text-zinc-400 text-xs font-bold uppercase mb-2">💼 Empregos ({empregos.length})</p>
+          <div className="bg-base-poco border border-z-divisoria rounded-xl p-4">
+            <p className="text-z-secundario text-xs font-bold uppercase mb-2">💼 Empregos ({empregos.length})</p>
             <div className="space-y-2">
               {empregos.slice(0, 5).map((e: any, i: number) => (
-                <div key={i} className="bg-zinc-900 rounded-lg p-3 text-sm">
-                  <p className="text-white font-semibold">{e.razaoSocial || e.empresa || e.nome}</p>
-                  {e.cnpj && <p className="text-zinc-400 text-xs">CNPJ: {e.cnpj}</p>}
-                  {e.cargo && <p className="text-zinc-400 text-xs">Cargo: {e.cargo}</p>}
-                  {e.salario && <p className="text-[#D4AF37] text-xs font-bold">Salário: R$ {Number(e.salario).toLocaleString('pt-BR')}</p>}
+                <div key={i} className="bg-z-cartao rounded-lg p-3 text-sm">
+                  <p className="text-tinta font-semibold">{e.razaoSocial || e.empresa || e.nome}</p>
+                  {e.cnpj && <p className="text-z-secundario text-xs">CNPJ: {e.cnpj}</p>}
+                  {e.cargo && <p className="text-z-secundario text-xs">Cargo: {e.cargo}</p>}
+                  {e.salario && <p className="text-acento-ouro text-xs font-bold">Salário: R$ {Number(e.salario).toLocaleString('pt-BR')}</p>}
                 </div>
               ))}
             </div>
@@ -1899,14 +1899,14 @@ const CapivaraPanel: React.FC<{ cpf: string }> = ({ cpf }) => {
 
         {/* Dívidas / Restrições */}
         {dividas.length > 0 && (
-          <div className="bg-red-950/30 border border-red-800/40 rounded-xl p-4">
-            <p className="text-red-400 text-xs font-bold uppercase mb-2">⚠️ Restrições / Dívidas ({dividas.length})</p>
+          <div className="bg-sinal-red-950/30 border border-sinal-red-800/40 rounded-xl p-4">
+            <p className="text-sinal-red-400 text-xs font-bold uppercase mb-2">⚠️ Restrições / Dívidas ({dividas.length})</p>
             <div className="space-y-1">
               {dividas.slice(0, 5).map((d: any, i: number) => (
-                <div key={i} className="bg-black rounded-lg p-3 text-sm">
-                  <p className="text-white font-semibold">{d.credor || d.empresa || d.nome || 'Restrição'}</p>
-                  {d.valor && <p className="text-red-400 font-bold">R$ {Number(d.valor).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>}
-                  {d.dataOcorrencia && <p className="text-zinc-500 text-xs">{d.dataOcorrencia}</p>}
+                <div key={i} className="bg-base-poco rounded-lg p-3 text-sm">
+                  <p className="text-tinta font-semibold">{d.credor || d.empresa || d.nome || 'Restrição'}</p>
+                  {d.valor && <p className="text-sinal-red-400 font-bold">R$ {Number(d.valor).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>}
+                  {d.dataOcorrencia && <p className="text-z-apagado text-xs">{d.dataOcorrencia}</p>}
                 </div>
               ))}
             </div>
@@ -1915,14 +1915,14 @@ const CapivaraPanel: React.FC<{ cpf: string }> = ({ cpf }) => {
 
         {/* Vínculos */}
         {vinculos.length > 0 && (
-          <div className="bg-black border border-zinc-800 rounded-xl p-4">
-            <p className="text-zinc-400 text-xs font-bold uppercase mb-2">🔗 Vínculos ({vinculos.length})</p>
+          <div className="bg-base-poco border border-z-divisoria rounded-xl p-4">
+            <p className="text-z-secundario text-xs font-bold uppercase mb-2">🔗 Vínculos ({vinculos.length})</p>
             <div className="space-y-1">
               {vinculos.slice(0, 5).map((v: any, i: number) => (
-                <div key={i} className="bg-zinc-900 rounded-lg p-2 text-sm">
-                  <p className="text-white">{v.nome || v.razaoSocial}</p>
-                  {v.cpf && <p className="text-zinc-500 text-xs">CPF: {v.cpf}</p>}
-                  {v.tipo && <p className="text-zinc-500 text-xs">{v.tipo}</p>}
+                <div key={i} className="bg-z-cartao rounded-lg p-2 text-sm">
+                  <p className="text-tinta">{v.nome || v.razaoSocial}</p>
+                  {v.cpf && <p className="text-z-apagado text-xs">CPF: {v.cpf}</p>}
+                  {v.tipo && <p className="text-z-apagado text-xs">{v.tipo}</p>}
                 </div>
               ))}
             </div>
@@ -1930,24 +1930,24 @@ const CapivaraPanel: React.FC<{ cpf: string }> = ({ cpf }) => {
         )}
 
         {protestos.length > 0 && (
-          <div className="bg-red-950/20 border border-red-800/40 rounded-xl p-4">
-            <p className="text-red-400 text-xs font-bold uppercase mb-2">🚨 Protestos ({protestos.length})</p>
+          <div className="bg-sinal-red-950/20 border border-sinal-red-800/40 rounded-xl p-4">
+            <p className="text-sinal-red-400 text-xs font-bold uppercase mb-2">🚨 Protestos ({protestos.length})</p>
             {protestos.slice(0, 3).map((p: any, i: number) => (
-              <div key={i} className="bg-black rounded-lg p-2 text-sm mb-1">
-                <p className="text-white">{p.cartorio || p.nome}</p>
-                {p.valor && <p className="text-red-400 font-bold">R$ {Number(p.valor).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>}
+              <div key={i} className="bg-base-poco rounded-lg p-2 text-sm mb-1">
+                <p className="text-tinta">{p.cartorio || p.nome}</p>
+                {p.valor && <p className="text-sinal-red-400 font-bold">R$ {Number(p.valor).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>}
               </div>
             ))}
           </div>
         )}
 
         {processos.length > 0 && (
-          <div className="bg-orange-950/20 border border-orange-800/40 rounded-xl p-4">
-            <p className="text-orange-400 text-xs font-bold uppercase mb-2">⚖️ Processos ({processos.length})</p>
+          <div className="bg-sinal-orange-950/20 border border-sinal-orange-800/40 rounded-xl p-4">
+            <p className="text-sinal-orange-400 text-xs font-bold uppercase mb-2">⚖️ Processos ({processos.length})</p>
             {processos.slice(0, 3).map((p: any, i: number) => (
-              <div key={i} className="bg-black rounded-lg p-2 text-sm mb-1">
-                <p className="text-white">{p.numero || p.processo || 'Processo'}</p>
-                {p.vara && <p className="text-zinc-400 text-xs">{p.vara}</p>}
+              <div key={i} className="bg-base-poco rounded-lg p-2 text-sm mb-1">
+                <p className="text-tinta">{p.numero || p.processo || 'Processo'}</p>
+                {p.vara && <p className="text-z-secundario text-xs">{p.vara}</p>}
               </div>
             ))}
           </div>
@@ -1966,11 +1966,11 @@ const HistoryModal: React.FC<{ customer: any; loading: boolean; onClose: () => v
   const fmtDate = (d: string) => d ? new Date(d).toLocaleDateString('pt-BR') : '-';
 
   const statusColor = (s: string) => {
-    if (['APPROVED', 'PENDING_ACCEPTANCE', 'ACTIVE'].includes(s)) return 'bg-green-900/30 text-green-400';
-    if (['REJECTED', 'CANCELLED'].includes(s)) return 'bg-red-900/30 text-red-400';
-    if (s === 'PENDING') return 'bg-yellow-900/30 text-yellow-400';
-    if (s === 'PAUSED') return 'bg-zinc-700 text-zinc-300';
-    return 'bg-blue-900/30 text-blue-400';
+    if (['APPROVED', 'PENDING_ACCEPTANCE', 'ACTIVE'].includes(s)) return 'bg-sinal-green-900/30 text-sinal-green-400';
+    if (['REJECTED', 'CANCELLED'].includes(s)) return 'bg-sinal-red-900/30 text-sinal-red-400';
+    if (s === 'PENDING') return 'bg-sinal-yellow-900/30 text-sinal-yellow-400';
+    if (s === 'PAUSED') return 'bg-z-trilho text-z-tinta-300';
+    return 'bg-sinal-blue-900/30 text-sinal-blue-400';
   };
 
   const getUrl = (v: string | string[] | null | undefined) => {
@@ -2003,34 +2003,34 @@ const HistoryModal: React.FC<{ customer: any; loading: boolean; onClose: () => v
   return (
     <div role="dialog" aria-modal="true" aria-label="Ficha completa do cliente"
       className="fixed inset-0 bg-black/90 backdrop-blur-md flex items-start justify-center z-50 md:p-4 overflow-y-auto overscroll-contain">
-      <div className="bg-zinc-900 md:border border-zinc-800 md:rounded-2xl w-full max-w-4xl shadow-2xl min-h-full md:min-h-0 md:my-4">
-        <div className="sticky top-0 bg-zinc-900 flex items-center gap-2 px-3 py-3 md:p-6 border-b border-zinc-800 z-10 md:rounded-t-2xl" style={{ paddingTop: 'max(0.75rem, env(safe-area-inset-top))' }}>
-          <button onClick={onClose} aria-label="Voltar para a lista" className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center gap-1 rounded-lg bg-zinc-800 px-3 text-sm text-white md:hidden">
+      <div className="bg-z-cartao md:border border-z-divisoria md:rounded-2xl w-full max-w-4xl shadow-2xl min-h-full md:min-h-0 md:my-4">
+        <div className="sticky top-0 bg-z-cartao flex items-center gap-2 px-3 py-3 md:p-6 border-b border-z-divisoria z-10 md:rounded-t-2xl" style={{ paddingTop: 'max(0.75rem, env(safe-area-inset-top))' }}>
+          <button onClick={onClose} aria-label="Voltar para a lista" className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center gap-1 rounded-lg bg-z-apoio px-3 text-sm text-tinta md:hidden">
             ← Voltar
           </button>
           <div className="min-w-0 flex-1">
-            <h3 className="text-base md:text-xl font-bold text-[#D4AF37] flex items-center gap-2">
+            <h3 className="text-base md:text-xl font-bold text-acento-ouro flex items-center gap-2">
               <BarChart2 size={20} aria-hidden="true" className="hidden md:block" /> Ficha completa
             </h3>
-            {customer && <p className="text-white text-sm font-semibold truncate">{customer.name}</p>}
+            {customer && <p className="text-tinta text-sm font-semibold truncate">{customer.name}</p>}
           </div>
           {customer?.cpf && <div className="hidden md:block"><CapivaraPanel cpf={customer.cpf} /></div>}
-          <button onClick={onClose} aria-label="Fechar ficha" className="hidden md:inline-flex text-zinc-500 hover:text-white p-1"><X /></button>
+          <button onClick={onClose} aria-label="Fechar ficha" className="hidden md:inline-flex text-z-apagado hover:text-tinta p-1"><X /></button>
         </div>
 
         <div className="p-3 md:p-6 space-y-5" style={{ paddingBottom: 'max(1rem, env(safe-area-inset-bottom))' }}>
           {loading ? (
-            <div className="text-center text-zinc-500 py-16">Carregando ficha...</div>
+            <div className="text-center text-z-apagado py-16">Carregando ficha...</div>
           ) : !customer ? (
-            <div className="text-center text-zinc-500 py-16">Nenhum dado encontrado.</div>
+            <div className="text-center text-z-apagado py-16">Nenhum dado encontrado.</div>
           ) : (
             <>
               {/* ── Resumo (só contagens de dados registrados; valores devidos ficam no contrato) ── */}
               <div className="grid grid-cols-2 md:grid-cols-4 gap-2 text-sm">
-                <div className="bg-zinc-950 rounded-xl p-3"><p className="text-zinc-500 text-xs">Cadastro</p><p className={`font-bold ${customer.status === 'ACTIVE' ? 'text-green-400' : 'text-red-400'}`}>{customer.status === 'ACTIVE' ? 'Ativo' : 'Bloqueado'}</p></div>
-                <div className="bg-zinc-950 rounded-xl p-3"><p className="text-zinc-500 text-xs">Contratos</p><p className="font-bold text-white">{loans.length}</p></div>
-                <div className="bg-zinc-950 rounded-xl p-3"><p className="text-zinc-500 text-xs">Cobranças vencidas</p><p className={`font-bold ${overdue.length ? 'text-red-400' : 'text-white'}`}>{overdue.length}</p></div>
-                <div className="bg-zinc-950 rounded-xl p-3"><p className="text-zinc-500 text-xs">Próximo vencimento</p><p className="font-bold text-white">{nextDue ? fmtDate(nextDue) : '—'}</p></div>
+                <div className="bg-z-poco-suave rounded-xl p-3"><p className="text-z-apagado text-xs">Cadastro</p><p className={`font-bold ${customer.status === 'ACTIVE' ? 'text-sinal-green-400' : 'text-sinal-red-400'}`}>{customer.status === 'ACTIVE' ? 'Ativo' : 'Bloqueado'}</p></div>
+                <div className="bg-z-poco-suave rounded-xl p-3"><p className="text-z-apagado text-xs">Contratos</p><p className="font-bold text-tinta">{loans.length}</p></div>
+                <div className="bg-z-poco-suave rounded-xl p-3"><p className="text-z-apagado text-xs">Cobranças vencidas</p><p className={`font-bold ${overdue.length ? 'text-sinal-red-400' : 'text-tinta'}`}>{overdue.length}</p></div>
+                <div className="bg-z-poco-suave rounded-xl p-3"><p className="text-z-apagado text-xs">Próximo vencimento</p><p className="font-bold text-tinta">{nextDue ? fmtDate(nextDue) : '—'}</p></div>
               </div>
 
               <CustomerQuickAccess customer={customer} renderDoc={(url, label) => <DocViewer url={url} label={label} />} />
@@ -2059,11 +2059,11 @@ const HistoryModal: React.FC<{ customer: any; loading: boolean; onClose: () => v
                   <Field label="Data de Nascimento" value={pick('birthDate')} />
                   {instagram && (
                     <div>
-                      <p className="text-zinc-500 text-xs">Instagram</p>
+                      <p className="text-z-apagado text-xs">Instagram</p>
                       <a
                         href={`https://instagram.com/${instagram}`}
                         target="_blank" rel="noopener noreferrer"
-                        className="text-pink-400 hover:text-pink-300 font-semibold text-sm flex items-center gap-1"
+                        className="text-sinal-pink-400 hover:text-sinal-pink-300 font-semibold text-sm flex items-center gap-1"
                       >
                         📸 @{instagram}
                       </a>
@@ -2089,7 +2089,7 @@ const HistoryModal: React.FC<{ customer: any; loading: boolean; onClose: () => v
                     <Field label="Cidade / UF" value={pick('city') ? `${pick('city')}${pick('state') ? `/${pick('state')}` : ''}` : null} />
                     <Field label="CEP" value={pick('zipCode')} />
                   </div>
-                  {!customer.address && fromReq('address') && <p className="text-zinc-600 text-xs mt-2">Endereço da solicitação mais recente (o cadastro não tem endereço).</p>}
+                  {!customer.address && fromReq('address') && <p className="text-z-sutil text-xs mt-2">Endereço da solicitação mais recente (o cadastro não tem endereço).</p>}
                 </SectionCard>
               )}
 
@@ -2099,15 +2099,15 @@ const HistoryModal: React.FC<{ customer: any; loading: boolean; onClose: () => v
               {/* ── Contratos ── */}
               {customer.loans && customer.loans.length > 0 && (
                 <div>
-                  <h4 className="text-white font-bold mb-3">📋 Contratos ({customer.loans.length})</h4>
+                  <h4 className="text-tinta font-bold mb-3">📋 Contratos ({customer.loans.length})</h4>
                   <div className="space-y-3">
                     {customer.loans.map((loan: any) => (
-                      <div key={loan.id} className="bg-zinc-950 border border-zinc-800 rounded-xl p-4">
+                      <div key={loan.id} className="bg-z-poco-suave border border-z-divisoria rounded-xl p-4">
                         <div className="flex items-center justify-between gap-2 mb-3">
                           <span className={`px-2 py-1 rounded-full text-xs font-bold ${statusColor(loan.status)}`}>{loan.status}</span>
-                          <span className="text-zinc-500 text-xs flex-1">{fmtDate(loan.startDate || loan.createdAt)}</span>
+                          <span className="text-z-apagado text-xs flex-1">{fmtDate(loan.startDate || loan.createdAt)}</span>
                           {/* Abre o contrato direto (saldo atualizado, comprovantes, pagamentos e edição). */}
-                          <a href={`#/admin/contracts?loan=${loan.id}`} className="min-h-[40px] inline-flex items-center rounded-lg bg-[#D4AF37] px-3 text-xs font-bold text-black">
+                          <a href={`#/admin/contracts?loan=${loan.id}`} className="min-h-[40px] inline-flex items-center rounded-lg bg-acento px-3 text-xs font-bold text-base-sobre-destaque">
                             Abrir contrato
                           </a>
                         </div>
@@ -2131,13 +2131,13 @@ const HistoryModal: React.FC<{ customer: any; loading: boolean; onClose: () => v
                         </div>
                         {loan.installments && loan.installments.length > 0 && (
                           <div>
-                            <p className="text-zinc-500 text-xs mb-2">Recorrências</p>
+                            <p className="text-z-apagado text-xs mb-2">Recorrências</p>
                             <div className="space-y-1 max-h-48 overflow-y-auto">
                               {loan.installments.map((inst: any, idx: number) => (
-                                <div key={idx} className="flex items-center justify-between bg-black rounded-lg p-2 text-xs">
-                                  <span className="text-zinc-400">Recorrência {inst.installmentNumber || idx + 1} — {fmtDate(inst.dueDate)}</span>
-                                  <span className="text-white">{fmt(inst.amount)}</span>
-                                  <span className={`px-2 py-0.5 rounded font-bold ${inst.status === 'PAID' ? 'bg-green-900/50 text-green-400' : inst.status === 'CANCELLED' ? 'bg-zinc-700 text-zinc-400' : 'bg-yellow-900/50 text-yellow-400'}`}>{inst.status}</span>
+                                <div key={idx} className="flex items-center justify-between bg-base-poco rounded-lg p-2 text-xs">
+                                  <span className="text-z-secundario">Recorrência {inst.installmentNumber || idx + 1} — {fmtDate(inst.dueDate)}</span>
+                                  <span className="text-tinta">{fmt(inst.amount)}</span>
+                                  <span className={`px-2 py-0.5 rounded font-bold ${inst.status === 'PAID' ? 'bg-sinal-green-900/50 text-sinal-green-400' : inst.status === 'CANCELLED' ? 'bg-z-trilho text-z-secundario' : 'bg-sinal-yellow-900/50 text-sinal-yellow-400'}`}>{inst.status}</span>
                                 </div>
                               ))}
                             </div>
@@ -2152,14 +2152,14 @@ const HistoryModal: React.FC<{ customer: any; loading: boolean; onClose: () => v
               {/* ── Solicitações ── */}
               {customer.loanRequests && customer.loanRequests.length > 0 && (
                 <div>
-                  <h4 className="text-white font-bold mb-3">📝 Solicitações ({customer.loanRequests.length})</h4>
+                  <h4 className="text-tinta font-bold mb-3">📝 Solicitações ({customer.loanRequests.length})</h4>
                   <div className="space-y-4">
                     {customer.loanRequests.map((req: any) => (
-                      <div key={req.id} className="bg-zinc-950 border border-zinc-800 rounded-xl p-4 space-y-4">
+                      <div key={req.id} className="bg-z-poco-suave border border-z-divisoria rounded-xl p-4 space-y-4">
                         {/* Header */}
                         <div className="flex items-center justify-between">
                           <span className={`px-2 py-1 rounded-full text-xs font-bold ${statusColor(req.status)}`}>{req.status}</span>
-                          <span className="text-zinc-500 text-xs">{fmtDate(req.createdAt)}</span>
+                          <span className="text-z-apagado text-xs">{fmtDate(req.createdAt)}</span>
                         </div>
 
                         {/* Dados da Solicitação */}
@@ -2175,7 +2175,7 @@ const HistoryModal: React.FC<{ customer: any; loading: boolean; onClose: () => v
                         {/* Endereço da solicitação */}
                         {(req.address || req.city) && (
                           <div>
-                            <p className="text-zinc-500 text-xs mb-1 font-semibold uppercase">Endereço</p>
+                            <p className="text-z-apagado text-xs mb-1 font-semibold uppercase">Endereço</p>
                             <div className="grid grid-cols-2 md:grid-cols-3 gap-2 text-sm">
                               <Field label="Endereço" value={req.address} />
                               <Field label="Bairro" value={req.neighborhood} />
@@ -2188,7 +2188,7 @@ const HistoryModal: React.FC<{ customer: any; loading: boolean; onClose: () => v
                         {/* Dados de Emprego */}
                         {(req.companyName || req.companyProfession) && (
                           <div>
-                            <p className="text-zinc-500 text-xs mb-1 font-semibold uppercase">Emprego</p>
+                            <p className="text-z-apagado text-xs mb-1 font-semibold uppercase">Emprego</p>
                             <div className="grid grid-cols-2 md:grid-cols-3 gap-2 text-sm">
                               <Field label="Empresa" value={req.companyName} />
                               <Field label="Profissão" value={req.companyProfession} />
@@ -2202,7 +2202,7 @@ const HistoryModal: React.FC<{ customer: any; loading: boolean; onClose: () => v
                         {/* Dados Bancários / PIX */}
                         {(req.pixKey || req.bankName) && (
                           <div>
-                            <p className="text-zinc-500 text-xs mb-1 font-semibold uppercase">Dados Bancários / PIX</p>
+                            <p className="text-z-apagado text-xs mb-1 font-semibold uppercase">Dados Bancários / PIX</p>
                             <div className="grid grid-cols-2 md:grid-cols-3 gap-2 text-sm">
                               <Field label="Chave PIX" value={req.pixKey} />
                               <Field label="Tipo de Chave" value={req.pixKeyType} />
@@ -2217,7 +2217,7 @@ const HistoryModal: React.FC<{ customer: any; loading: boolean; onClose: () => v
                         {/* Contatos de Referência */}
                         {(req.fatherPhone || req.motherPhone || req.spousePhone) && (
                           <div>
-                            <p className="text-zinc-500 text-xs mb-1 font-semibold uppercase">Contatos de Referência</p>
+                            <p className="text-z-apagado text-xs mb-1 font-semibold uppercase">Contatos de Referência</p>
                             <div className="grid grid-cols-2 md:grid-cols-3 gap-2 text-sm">
                               <Field label="Pai / Responsável" value={req.fatherPhone ? `${req.fatherPhone}${req.fatherPhoneRelationship ? ` (${req.fatherPhoneRelationship})` : ''}` : null} />
                               <Field label="Mãe / Responsável" value={req.motherPhone ? `${req.motherPhone}${req.motherPhoneRelationship ? ` (${req.motherPhoneRelationship})` : ''}` : null} />
@@ -2229,7 +2229,7 @@ const HistoryModal: React.FC<{ customer: any; loading: boolean; onClose: () => v
                         {/* Documentos */}
                         {(req.selfieUrl || req.idCardUrl || req.idCardBackUrl || req.proofOfAddressUrl || req.proofIncomeUrl || req.workCardUrl || req.vehicleUrl || req.videoSelfieUrl || req.videoHouseUrl || req.videoVehicleUrl || req.supplementalDocUrl || req.signatureUrl) && (
                           <div>
-                            <p className="text-zinc-500 text-xs mb-2 font-semibold uppercase">Documentos</p>
+                            <p className="text-z-apagado text-xs mb-2 font-semibold uppercase">Documentos</p>
                             <div className="flex flex-wrap gap-2">
                               {req.selfieUrl && <DocViewer url={getUrl(req.selfieUrl)!} label="📷 Selfie" />}
                               {req.idCardUrl && <DocViewer url={getUrl(req.idCardUrl)!} label="🪪 RG/CNH Frente" />}
@@ -2243,7 +2243,7 @@ const HistoryModal: React.FC<{ customer: any; loading: boolean; onClose: () => v
                               {req.videoVehicleUrl && <DocViewer url={getUrl(req.videoVehicleUrl)!} label="🚗 Vídeo Veículo" />}
                               {req.supplementalDocUrl && <DocViewer url={getUrl(req.supplementalDocUrl)!} label="📎 Doc. Suplementar" />}
                               {req.signatureUrl && <DocViewer url={getUrl(req.signatureUrl)!} label="✍️ Assinatura" />}
-                              {req.contractPdfUrl && <a href={req.contractPdfUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 text-xs bg-zinc-800 hover:bg-blue-900/30 hover:text-blue-400 border border-zinc-700 text-zinc-300 px-3 py-1.5 rounded-lg transition-colors">📑 Contrato PDF</a>}
+                              {req.contractPdfUrl && <a href={req.contractPdfUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 text-xs bg-z-apoio hover:bg-sinal-blue-900/30 hover:text-sinal-blue-400 border border-z-borda text-z-tinta-300 px-3 py-1.5 rounded-lg transition-colors">📑 Contrato PDF</a>}
                             </div>
                           </div>
                         )}
@@ -2255,19 +2255,19 @@ const HistoryModal: React.FC<{ customer: any; loading: boolean; onClose: () => v
 
                           if (!parsed) return (
                             <div>
-                              <p className="text-zinc-500 text-xs mb-1 font-semibold uppercase">Observações</p>
-                              <p className="text-zinc-300 text-sm bg-black rounded-lg p-3">{req.supplementalDescription}</p>
+                              <p className="text-z-apagado text-xs mb-1 font-semibold uppercase">Observações</p>
+                              <p className="text-z-tinta-300 text-sm bg-base-poco rounded-lg p-3">{req.supplementalDescription}</p>
                             </div>
                           );
 
                           return (
                             <div className="space-y-3">
-                              <p className="text-zinc-500 text-xs font-semibold uppercase">Dados Adicionais</p>
+                              <p className="text-z-apagado text-xs font-semibold uppercase">Dados Adicionais</p>
 
                               {/* Endereço (do JSON) */}
                               {(parsed.address || parsed.cep) && (
                                 <div className="grid grid-cols-2 md:grid-cols-3 gap-2 text-sm">
-                                  {parsed.address && <div className="col-span-2"><p className="text-zinc-500 text-xs">Endereço</p><p className="text-white font-semibold">{parsed.address}{parsed.number ? `, nº ${parsed.number}` : ''}</p></div>}
+                                  {parsed.address && <div className="col-span-2"><p className="text-z-apagado text-xs">Endereço</p><p className="text-tinta font-semibold">{parsed.address}{parsed.number ? `, nº ${parsed.number}` : ''}</p></div>}
                                   {parsed.cep && <Field label="CEP" value={parsed.cep} />}
                                 </div>
                               )}
@@ -2275,8 +2275,8 @@ const HistoryModal: React.FC<{ customer: any; loading: boolean; onClose: () => v
                               {/* Endereço da empresa */}
                               {parsed.companyAddress && (
                                 <div>
-                                  <p className="text-zinc-500 text-xs mb-1">Endereço da Empresa</p>
-                                  <p className="text-white text-sm">{parsed.companyAddress.street}, {parsed.companyAddress.number} — {parsed.companyAddress.neighborhood}, {parsed.companyAddress.city}/{parsed.companyAddress.state} — CEP {parsed.companyAddress.cep}</p>
+                                  <p className="text-z-apagado text-xs mb-1">Endereço da Empresa</p>
+                                  <p className="text-tinta text-sm">{parsed.companyAddress.street}, {parsed.companyAddress.number} — {parsed.companyAddress.neighborhood}, {parsed.companyAddress.city}/{parsed.companyAddress.state} — CEP {parsed.companyAddress.cep}</p>
                                 </div>
                               )}
 
@@ -2292,8 +2292,8 @@ const HistoryModal: React.FC<{ customer: any; loading: boolean; onClose: () => v
                               <div className="grid grid-cols-2 md:grid-cols-3 gap-2 text-sm">
                                 {parsed.instagram && (
                                   <div>
-                                    <p className="text-zinc-500 text-xs">Instagram</p>
-                                    <a href={`https://instagram.com/${parsed.instagram.replace(/^@/, '')}`} target="_blank" rel="noopener noreferrer" className="text-pink-400 hover:text-pink-300 font-semibold text-sm flex items-center gap-1">
+                                    <p className="text-z-apagado text-xs">Instagram</p>
+                                    <a href={`https://instagram.com/${parsed.instagram.replace(/^@/, '')}`} target="_blank" rel="noopener noreferrer" className="text-sinal-pink-400 hover:text-sinal-pink-300 font-semibold text-sm flex items-center gap-1">
                                       📸 @{parsed.instagram.replace(/^@/, '')}
                                     </a>
                                   </div>
@@ -2306,8 +2306,8 @@ const HistoryModal: React.FC<{ customer: any; loading: boolean; onClose: () => v
                               {parsed.location?.latitude && parsed.location?.longitude && (
                                 <div className="flex items-center gap-3">
                                   <div>
-                                    <p className="text-zinc-500 text-xs">Localização GPS</p>
-                                    <p className="text-zinc-300 text-sm">{parsed.location.latitude.toFixed(6)}, {parsed.location.longitude.toFixed(6)}</p>
+                                    <p className="text-z-apagado text-xs">Localização GPS</p>
+                                    <p className="text-z-tinta-300 text-sm">{parsed.location.latitude.toFixed(6)}, {parsed.location.longitude.toFixed(6)}</p>
                                   </div>
                                   <MapPortal lat={parsed.location.latitude} lng={parsed.location.longitude} label={parsed.address || 'Localização capturada'} />
                                 </div>
@@ -2316,7 +2316,7 @@ const HistoryModal: React.FC<{ customer: any; loading: boolean; onClose: () => v
                               {/* Fotos da casa */}
                               {parsed.housePhotos && parsed.housePhotos.length > 0 && (
                                 <div>
-                                  <p className="text-zinc-500 text-xs mb-2">Fotos da Residência</p>
+                                  <p className="text-z-apagado text-xs mb-2">Fotos da Residência</p>
                                   <div className="flex flex-wrap gap-2">
                                     {parsed.housePhotos.map((url: string, i: number) => (
                                       <DocViewer key={i} url={url} label={`🏠 Foto Residência ${i + 1}`} />
@@ -2328,7 +2328,7 @@ const HistoryModal: React.FC<{ customer: any; loading: boolean; onClose: () => v
                               {/* Conta de água/luz em nome */}
                               {parsed.billInName && parsed.billInName.length > 0 && (
                                 <div>
-                                  <p className="text-zinc-500 text-xs mb-2">Conta em Nome (água/luz)</p>
+                                  <p className="text-z-apagado text-xs mb-2">Conta em Nome (água/luz)</p>
                                   <div className="flex flex-wrap gap-2">
                                     {parsed.billInName.map((url: string, i: number) => (
                                       <DocViewer key={i} url={url} label={`📄 Conta em Nome ${i + 1}`} />
@@ -2340,7 +2340,7 @@ const HistoryModal: React.FC<{ customer: any; loading: boolean; onClose: () => v
                               {/* CNH (MOTO/AUTONOMO) */}
                               {Array.isArray(parsed.cnh) && parsed.cnh.length > 0 && (
                                 <div>
-                                  <p className="text-zinc-500 text-xs mb-2">CNH</p>
+                                  <p className="text-z-apagado text-xs mb-2">CNH</p>
                                   <div className="flex flex-wrap gap-2">
                                     {parsed.cnh.map((url: string, i: number) => (
                                       <DocViewer key={i} url={url} label={`🪪 CNH ${i + 1}`} />

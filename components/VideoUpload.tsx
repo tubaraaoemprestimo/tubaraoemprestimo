@@ -385,22 +385,22 @@ export const VideoUpload: React.FC<VideoUploadProps> = ({ label, onUpload, onRem
   return (
     <div className="space-y-2">
       <div className="flex justify-between items-center">
-        <label className="text-[#D4AF37] font-semibold text-sm flex items-center gap-2">
+        <label className="text-acento-ouro font-semibold text-sm flex items-center gap-2">
           <Video size={16} /> {label}
-          {videoUrl && <CheckCircle size={14} className="text-green-500" />}
+          {videoUrl && <CheckCircle size={14} className="text-sinal-green-500" />}
         </label>
         {videoUrl && (
-          <button onClick={onRemove} className="text-red-500 hover:text-red-400 text-xs flex items-center gap-1">
+          <button onClick={onRemove} className="text-sinal-red-500 hover:text-sinal-red-400 text-xs flex items-center gap-1">
             <Trash2 size={12} /> Remover
           </button>
         )}
       </div>
 
-      {subtitle && <p className="text-xs text-zinc-500">{subtitle}</p>}
+      {subtitle && <p className="text-xs text-z-apagado">{subtitle}</p>}
 
       {/* Erro de duração */}
       {durationError && (
-        <div className="flex items-center gap-2 p-3 rounded-lg bg-red-900/20 border border-red-800 text-red-400 text-sm">
+        <div className="flex items-center gap-2 p-3 rounded-lg bg-sinal-red-900/20 border border-sinal-red-800 text-sinal-red-400 text-sm">
           <AlertCircle size={16} className="flex-shrink-0" />
           {durationError}
         </div>
@@ -408,7 +408,7 @@ export const VideoUpload: React.FC<VideoUploadProps> = ({ label, onUpload, onRem
 
       {/* Status de upload em progresso */}
       {uploading && (
-        <div className="flex items-center gap-2 p-3 rounded-lg bg-blue-900/20 border border-blue-800 text-blue-300 text-sm">
+        <div className="flex items-center gap-2 p-3 rounded-lg bg-sinal-blue-900/20 border border-sinal-blue-800 text-sinal-blue-300 text-sm">
           <Loader2 size={16} className="animate-spin flex-shrink-0" />
           Enviando vídeo para o servidor... Aguarde.
         </div>
@@ -426,7 +426,7 @@ export const VideoUpload: React.FC<VideoUploadProps> = ({ label, onUpload, onRem
 
       {videoUrl ? (
         // Video Preview — só mostra se for URL http (já no R2)
-        <div className="relative rounded-xl overflow-hidden border border-green-700/50 bg-black aspect-video">
+        <div className="relative rounded-xl overflow-hidden border border-sinal-green-700/50 bg-base-poco aspect-video">
           <video
             src={videoUrl}
             controls
@@ -434,13 +434,13 @@ export const VideoUpload: React.FC<VideoUploadProps> = ({ label, onUpload, onRem
             preload="metadata"
             className="w-full h-full object-contain"
           />
-          <div className="absolute top-2 right-2 bg-green-600 text-white text-xs px-2 py-1 rounded-full flex items-center gap-1">
+          <div className="absolute top-2 right-2 bg-sinal-green-600 text-white text-xs px-2 py-1 rounded-full flex items-center gap-1">
             <CheckCircle size={12} /> Salvo
           </div>
         </div>
       ) : showRecorder ? (
         // Camera/Recording Mode (Desktop e Android com MediaRecorder)
-        <div className="relative rounded-xl overflow-hidden border-2 border-[#D4AF37] bg-black aspect-video">
+        <div className="relative rounded-xl overflow-hidden border-2 border-acento-ouro bg-base-poco aspect-video">
           <video
             ref={videoPreviewRef}
             autoPlay
@@ -454,7 +454,7 @@ export const VideoUpload: React.FC<VideoUploadProps> = ({ label, onUpload, onRem
           <div className="absolute top-3 left-3 right-3 flex items-center gap-2 bg-black/70 px-3 py-1.5 rounded-full">
             {isRecording ? (
               <>
-                <div className="w-3 h-3 bg-red-600 rounded-full animate-pulse flex-shrink-0"></div>
+                <div className="w-3 h-3 bg-sinal-red-600 rounded-full animate-pulse flex-shrink-0"></div>
                 <span className="text-white text-sm font-mono">
                   {recordingTime}s
                   {recordingTime < MIN_RECORDING_TIME ? (
@@ -473,7 +473,7 @@ export const VideoUpload: React.FC<VideoUploadProps> = ({ label, onUpload, onRem
               </>
             ) : cameraReady ? (
               <>
-                <div className="w-3 h-3 bg-green-500 rounded-full flex-shrink-0"></div>
+                <div className="w-3 h-3 bg-sinal-green-500 rounded-full flex-shrink-0"></div>
                 <span className="text-white text-sm">Pronta - Mín. {MIN_RECORDING_TIME}s</span>
               </>
             ) : (
@@ -486,10 +486,10 @@ export const VideoUpload: React.FC<VideoUploadProps> = ({ label, onUpload, onRem
 
           {/* Progress bar */}
           {isRecording && (
-            <div className="absolute bottom-0 left-0 w-full h-1.5 bg-zinc-800">
+            <div className="absolute bottom-0 left-0 w-full h-1.5 bg-z-apoio">
               <div
                 className={`h-full transition-all duration-1000 ${
-                  recordingTime < MIN_RECORDING_TIME ? 'bg-yellow-500' : 'bg-green-500'
+                  recordingTime < MIN_RECORDING_TIME ? 'bg-yellow-500' : 'bg-sinal-green-500'
                 }`}
                 style={{ width: `${Math.min((recordingTime / MIN_RECORDING_TIME) * 100, 100)}%` }}
               ></div>
@@ -500,7 +500,7 @@ export const VideoUpload: React.FC<VideoUploadProps> = ({ label, onUpload, onRem
           <div className="absolute bottom-4 left-1/2 transform -translate-x-1/2 flex items-center gap-4">
             <button
               onClick={cancelRecording}
-              className="p-3 bg-zinc-800 border border-zinc-600 rounded-full text-zinc-300 hover:bg-zinc-700 transition-colors"
+              className="p-3 bg-z-apoio border border-z-borda-forte rounded-full text-z-tinta-300 hover:bg-z-trilho transition-colors"
               title="Cancelar"
             >
               <Trash2 size={20} />
@@ -509,7 +509,7 @@ export const VideoUpload: React.FC<VideoUploadProps> = ({ label, onUpload, onRem
             {!isRecording && cameraReady ? (
               <button
                 onClick={startRecording}
-                className="p-4 bg-red-600 rounded-full text-white hover:bg-red-700 transition-colors shadow-lg shadow-red-500/30 flex items-center gap-2"
+                className="p-4 bg-sinal-red-600 rounded-full text-white hover:bg-sinal-red-700 transition-colors shadow-lg shadow-red-500/30 flex items-center gap-2"
               >
                 <Video size={24} />
                 <span className="text-sm font-bold pr-2">Gravar {MIN_RECORDING_TIME}s</span>
@@ -518,10 +518,10 @@ export const VideoUpload: React.FC<VideoUploadProps> = ({ label, onUpload, onRem
               <button
                 onClick={stopRecording}
                 disabled={recordingTime < MIN_RECORDING_TIME}
-                className={`p-4 rounded-full text-white transition-colors shadow-lg flex items-center gap-2 ${
+                className={`p-4 rounded-full transition-colors shadow-lg flex items-center gap-2 ${
                   recordingTime < MIN_RECORDING_TIME
-                    ? 'bg-zinc-700 cursor-not-allowed opacity-50'
-                    : 'bg-green-600 hover:bg-green-700 shadow-green-500/30'
+                    ? 'bg-z-trilho text-tinta cursor-not-allowed opacity-50'
+                    : 'bg-sinal-green-600 text-white hover:bg-sinal-green-700 shadow-green-500/30'
                 }`}
                 title={recordingTime < MIN_RECORDING_TIME ? `Aguarde mais ${MIN_RECORDING_TIME - recordingTime}s` : 'Finalizar gravação'}
               >
@@ -548,20 +548,20 @@ export const VideoUpload: React.FC<VideoUploadProps> = ({ label, onUpload, onRem
             <label
               htmlFor={inputId}
               className={`flex items-center justify-center gap-3 w-full p-4 rounded-xl border-2 border-dashed cursor-pointer transition-all ${isProcessing
-                ? 'border-zinc-700 bg-zinc-900 opacity-50'
-                : 'border-[#D4AF37] bg-zinc-900/50 hover:bg-zinc-800'
+                ? 'border-z-borda bg-z-cartao opacity-50'
+                : 'border-acento-ouro bg-z-cartao/50 hover:bg-z-apoio'
                 }`}
             >
               {isProcessing ? (
-                <Loader2 size={24} className="text-[#D4AF37] animate-spin" />
+                <Loader2 size={24} className="text-acento-marca animate-spin" />
               ) : (
-                <Upload size={24} className="text-[#D4AF37]" />
+                <Upload size={24} className="text-acento-marca" />
               )}
               <div className="text-left">
-                <span className="block text-sm font-bold text-white">
+                <span className="block text-sm font-bold text-tinta">
                   {uploading ? "Enviando para o servidor..." : loading ? "Processando..." : "Enviar Vídeo da Galeria"}
                 </span>
-                <span className="text-xs text-zinc-500">Mínimo: {MIN_RECORDING_TIME} segundos</span>
+                <span className="text-xs text-z-apagado">Mínimo: {MIN_RECORDING_TIME} segundos</span>
               </div>
             </label>
           </div>
@@ -570,16 +570,16 @@ export const VideoUpload: React.FC<VideoUploadProps> = ({ label, onUpload, onRem
           <button
             onClick={handleStartRecorder}
             disabled={isProcessing}
-            className="flex items-center justify-center gap-3 w-full p-4 rounded-xl border border-zinc-700 bg-black hover:bg-zinc-900 transition-all cursor-pointer group disabled:opacity-50"
+            className="flex items-center justify-center gap-3 w-full p-4 rounded-xl border border-z-borda bg-base-poco hover:bg-z-cartao transition-all cursor-pointer group disabled:opacity-50"
           >
-            <div className="p-2 bg-zinc-800 rounded-full text-white group-hover:bg-red-600 transition-colors">
+            <div className="p-2 bg-z-apoio rounded-full text-tinta group-hover:bg-sinal-red-600 transition-colors">
               <Camera size={20} />
             </div>
             <div className="text-left">
-              <span className="block text-sm font-medium text-zinc-300 group-hover:text-white">
+              <span className="block text-sm font-medium text-z-tinta-300 group-hover:text-tinta">
                 {canUseInBrowserRecording ? 'Gravar Vídeo Agora' : 'Abrir Câmera'}
               </span>
-              <span className="text-xs text-zinc-500">
+              <span className="text-xs text-z-apagado">
                 {canUseInBrowserRecording
                   ? `Grave ${MIN_RECORDING_TIME}s com a câmera`
                   : `Grave pelo menos ${MIN_RECORDING_TIME}s`

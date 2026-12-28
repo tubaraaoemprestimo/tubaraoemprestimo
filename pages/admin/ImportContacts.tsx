@@ -331,15 +331,15 @@ export const ImportContacts: React.FC = () => {
     const pendingCount = contacts.filter(c => c.status === 'pending').length;
 
     return (
-        <div data-tb-ctx={`admin.importar.${contacts.length > 0 ? 'revisao' : activeTab}`} data-ui="module" className="p-4 md:p-8 bg-black min-h-screen text-white">
+        <div data-tb-ctx={`admin.importar.${contacts.length > 0 ? 'revisao' : activeTab}`} data-ui="module" className="p-4 md:p-8 bg-base-fundo min-h-screen text-tinta">
             {/* Header */}
             <div data-ui="page-heading" className="flex items-center gap-4 mb-8">
-                <button onClick={() => navigate('/admin/customers')} className="text-zinc-400 hover:text-white transition-colors">
+                <button onClick={() => navigate('/admin/customers')} className="text-z-secundario hover:text-tinta transition-colors">
                     <ChevronLeft size={24} />
                 </button>
                 <div>
-                    <h1 className="text-3xl font-bold text-[#D4AF37]">Importar Contatos</h1>
-                    <p className="text-zinc-500 text-sm">Adicione novos clientes via arquivo, agenda ou WhatsApp</p>
+                    <h1 className="text-3xl font-bold text-acento-ouro">Importar Contatos</h1>
+                    <p className="text-z-apagado text-sm">Adicione novos clientes via arquivo, agenda ou WhatsApp</p>
                 </div>
             </div>
 
@@ -347,34 +347,34 @@ export const ImportContacts: React.FC = () => {
             <div data-tb-tour="admin.importar.origens" className="flex gap-2 mb-6 overflow-x-auto pb-2">
                 <button
                     onClick={() => { setActiveTab('vcf'); clearAll(); }}
-                    className={`flex items-center gap-2 px-4 py-3 rounded-xl transition-all ${activeTab === 'vcf' ? 'bg-[#D4AF37] text-black font-bold' : 'bg-zinc-900 border border-zinc-800 text-zinc-400 hover:border-zinc-600'}`}
+                    className={`flex items-center gap-2 px-4 py-3 rounded-xl transition-all ${activeTab === 'vcf' ? 'bg-acento text-base-sobre-destaque font-bold' : 'bg-z-cartao border border-z-divisoria text-z-secundario hover:border-z-borda-forte'}`}
                 >
                     <Upload size={20} /> Arquivo VCF
                 </button>
                 <button
                     onClick={() => { setActiveTab('phone'); clearAll(); }}
-                    className={`flex items-center gap-2 px-4 py-3 rounded-xl transition-all ${activeTab === 'phone' ? 'bg-blue-600 text-white font-bold' : 'bg-zinc-900 border border-zinc-800 text-zinc-400 hover:border-zinc-600'}`}
+                    className={`flex items-center gap-2 px-4 py-3 rounded-xl transition-all ${activeTab === 'phone' ? 'bg-blue-600 text-white font-bold' : 'bg-z-cartao border border-z-divisoria text-z-secundario hover:border-z-borda-forte'}`}
                 >
                     <Smartphone size={20} /> Contatos do Celular
                 </button>
                 <button
                     onClick={() => { setActiveTab('whatsapp'); clearAll(); }}
-                    className={`flex items-center gap-2 px-4 py-3 rounded-xl transition-all ${activeTab === 'whatsapp' ? 'bg-green-600 text-white font-bold' : 'bg-zinc-900 border border-zinc-800 text-zinc-400 hover:border-zinc-600'}`}
+                    className={`flex items-center gap-2 px-4 py-3 rounded-xl transition-all ${activeTab === 'whatsapp' ? 'bg-sinal-green-600 text-white font-bold' : 'bg-z-cartao border border-z-divisoria text-z-secundario hover:border-z-borda-forte'}`}
                 >
                     <MessageSquare size={20} /> WhatsApp API
                 </button>
             </div>
 
             {/* Content Area */}
-            <div data-tb-tour="admin.importar.conteudo" className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6 mb-6">
+            <div data-tb-tour="admin.importar.conteudo" className="bg-z-cartao border border-z-divisoria rounded-2xl p-6 mb-6">
                 {/* VCF Tab */}
                 {activeTab === 'vcf' && contacts.length === 0 && (
                     <div className="text-center py-12">
-                        <div className="w-20 h-20 bg-[#D4AF37]/10 rounded-full flex items-center justify-center mx-auto mb-4">
-                            <Upload size={40} className="text-[#D4AF37]" />
+                        <div className="w-20 h-20 bg-acento-marca-suave/10 rounded-full flex items-center justify-center mx-auto mb-4">
+                            <Upload size={40} className="text-acento-marca" />
                         </div>
                         <h3 className="text-xl font-bold mb-2">Upload de Arquivo VCF</h3>
-                        <p className="text-zinc-500 mb-6">Exporte os contatos do seu celular como .vcf e faça upload aqui</p>
+                        <p className="text-z-apagado mb-6">Exporte os contatos do seu celular como .vcf e faça upload aqui</p>
                         <input
                             type="file"
                             accept=".vcf"
@@ -393,11 +393,11 @@ export const ImportContacts: React.FC = () => {
                 {activeTab === 'phone' && contacts.length === 0 && (
                     <div className="text-center py-12">
                         <div className="w-20 h-20 bg-blue-600/10 rounded-full flex items-center justify-center mx-auto mb-4">
-                            <Smartphone size={40} className="text-blue-500" />
+                            <Smartphone size={40} className="text-sinal-blue-500" />
                         </div>
                         <h3 className="text-xl font-bold mb-2">Contatos do Celular</h3>
-                        <p className="text-zinc-500 mb-2">Acesse diretamente a agenda do seu dispositivo</p>
-                        <p className="text-amber-500/80 text-sm mb-6">⚠️ Funciona apenas no Chrome para Android</p>
+                        <p className="text-z-apagado mb-2">Acesse diretamente a agenda do seu dispositivo</p>
+                        <p className="text-sinal-amber-500/80 text-sm mb-6">⚠️ Funciona apenas no Chrome para Android</p>
                         <Button onClick={handleContactPicker} disabled={isLoading} className="bg-blue-600 hover:bg-blue-700">
                             {isLoading ? <Loader2 size={20} className="animate-spin mr-2" /> : <Users size={20} className="mr-2" />}
                             Abrir Agenda
@@ -409,11 +409,11 @@ export const ImportContacts: React.FC = () => {
                 {activeTab === 'whatsapp' && contacts.length === 0 && (
                     <div className="text-center py-12">
                         <div className="w-20 h-20 bg-green-600/10 rounded-full flex items-center justify-center mx-auto mb-4">
-                            <MessageSquare size={40} className="text-green-500" />
+                            <MessageSquare size={40} className="text-sinal-green-500" />
                         </div>
                         <h3 className="text-xl font-bold mb-2">Sincronizar WhatsApp</h3>
-                        <p className="text-zinc-500 mb-6">Busque contatos da Evolution API configurada em Configurações</p>
-                        <Button onClick={handleWhatsAppSync} disabled={isLoading} className="bg-green-600 hover:bg-green-700">
+                        <p className="text-z-apagado mb-6">Busque contatos da Evolution API configurada em Configurações</p>
+                        <Button onClick={handleWhatsAppSync} disabled={isLoading} className="bg-sinal-green-600 hover:bg-sinal-green-700">
                             {isLoading ? <Loader2 size={20} className="animate-spin mr-2" /> : <MessageSquare size={20} className="mr-2" />}
                             Buscar Contatos
                         </Button>
@@ -424,21 +424,21 @@ export const ImportContacts: React.FC = () => {
                 {contacts.length > 0 && (
                     <div>
                         {/* Toolbar */}
-                        <div data-tb-tour="admin.importar.selecao" className="flex flex-wrap items-center justify-between gap-4 mb-4 pb-4 border-b border-zinc-800">
+                        <div data-tb-tour="admin.importar.selecao" className="flex flex-wrap items-center justify-between gap-4 mb-4 pb-4 border-b border-z-divisoria">
                             <div className="flex items-center gap-4">
                                 <label className="flex items-center gap-2 cursor-pointer">
                                     <input
                                         type="checkbox"
                                         checked={contacts.every(c => c.selected)}
                                         onChange={toggleSelectAll}
-                                        className="rounded bg-zinc-800 border-zinc-700 text-[#D4AF37] focus:ring-[#D4AF37]"
+                                        className="rounded bg-z-apoio border-z-campo-700 text-acento-ouro focus:ring-acento-foco"
                                     />
                                     <span className="text-sm">Selecionar Todos</span>
                                 </label>
-                                <span className="text-zinc-500 text-sm">{selectedCount} selecionados de {contacts.length}</span>
+                                <span className="text-z-apagado text-sm">{selectedCount} selecionados de {contacts.length}</span>
                             </div>
                             <div className="flex gap-2">
-                                <Button onClick={clearAll} variant="secondary" className="bg-zinc-800 border-zinc-700 hover:bg-zinc-700">
+                                <Button onClick={clearAll} variant="secondary" className="bg-z-apoio border-z-borda hover:bg-z-trilho">
                                     <Trash2 size={16} className="mr-1" /> Limpar
                                 </Button>
                             </div>
@@ -447,13 +447,13 @@ export const ImportContacts: React.FC = () => {
                         {/* Progress Bar */}
                         {isImporting && (
                             <div className="mb-4">
-                                <div className="flex justify-between text-sm text-zinc-400 mb-1">
+                                <div className="flex justify-between text-sm text-z-secundario mb-1">
                                     <span>Importando contatos...</span>
                                     <span>{importProgress.current} / {importProgress.total}</span>
                                 </div>
-                                <div className="w-full h-2 bg-zinc-800 rounded-full overflow-hidden">
+                                <div className="w-full h-2 bg-z-apoio rounded-full overflow-hidden">
                                     <div
-                                        className="h-full bg-[#D4AF37] transition-all duration-300"
+                                        className="h-full bg-acento transition-all duration-300"
                                         style={{ width: `${(importProgress.current / importProgress.total) * 100}%` }}
                                     />
                                 </div>
@@ -462,12 +462,12 @@ export const ImportContacts: React.FC = () => {
 
                         {/* Import Result */}
                         {importResult && (
-                            <div className="mb-4 p-4 rounded-xl bg-zinc-800/50 border border-zinc-700">
+                            <div className="mb-4 p-4 rounded-xl bg-z-apoio/50 border border-z-borda">
                                 <h4 className="font-bold mb-2">📊 Resultado da Importação:</h4>
                                 <div className="flex flex-wrap gap-4 text-sm">
-                                    <span className="flex items-center gap-1 text-green-400"><CheckCircle2 size={16} /> {importResult.added} adicionados</span>
-                                    <span className="flex items-center gap-1 text-amber-400"><AlertCircle size={16} /> {importResult.duplicates} duplicados</span>
-                                    <span className="flex items-center gap-1 text-red-400"><X size={16} /> {importResult.errors} erros</span>
+                                    <span className="flex items-center gap-1 text-sinal-green-400"><CheckCircle2 size={16} /> {importResult.added} adicionados</span>
+                                    <span className="flex items-center gap-1 text-sinal-amber-400"><AlertCircle size={16} /> {importResult.duplicates} duplicados</span>
+                                    <span className="flex items-center gap-1 text-sinal-red-400"><X size={16} /> {importResult.errors} erros</span>
                                 </div>
                             </div>
                         )}
@@ -477,7 +477,7 @@ export const ImportContacts: React.FC = () => {
                             {contacts.map(contact => (
                                 <div
                                     key={contact.id}
-                                    className={`flex items-center justify-between p-3 rounded-xl transition-colors ${contact.selected ? 'bg-zinc-800' : 'bg-zinc-900'} ${contact.status === 'success' ? 'opacity-60' : ''}`}
+                                    className={`flex items-center justify-between p-3 rounded-xl transition-colors ${contact.selected ? 'bg-z-apoio' : 'bg-z-cartao'} ${contact.status === 'success' ? 'opacity-60' : ''}`}
                                 >
                                     <div className="flex items-center gap-3">
                                         <input
@@ -485,22 +485,22 @@ export const ImportContacts: React.FC = () => {
                                             checked={contact.selected}
                                             onChange={() => toggleSelect(contact.id)}
                                             disabled={contact.status !== 'pending'}
-                                            className="rounded bg-zinc-800 border-zinc-700 text-[#D4AF37] focus:ring-[#D4AF37]"
+                                            className="rounded bg-z-apoio border-z-campo-700 text-acento-ouro focus:ring-acento-foco"
                                         />
-                                        <div className="w-10 h-10 bg-zinc-700 rounded-full flex items-center justify-center text-[#D4AF37] text-sm font-bold">
+                                        <div className="w-10 h-10 bg-z-trilho rounded-full flex items-center justify-center text-acento-ouro text-sm font-bold">
                                             {contact.name.substring(0, 2).toUpperCase()}
                                         </div>
                                         <div>
                                             <div className="font-medium">{contact.name}</div>
-                                            <div className="text-zinc-500 text-sm">+{contact.phone}</div>
+                                            <div className="text-z-apagado text-sm">+{contact.phone}</div>
                                         </div>
                                     </div>
                                     <div className="flex items-center gap-2">
-                                        {contact.status === 'success' && <CheckCircle2 size={18} className="text-green-500" />}
-                                        {contact.status === 'duplicate' && <AlertCircle size={18} className="text-amber-500" />}
-                                        {contact.status === 'error' && <X size={18} className="text-red-500" />}
+                                        {contact.status === 'success' && <CheckCircle2 size={18} className="text-sinal-green-500" />}
+                                        {contact.status === 'duplicate' && <AlertCircle size={18} className="text-sinal-amber-500" />}
+                                        {contact.status === 'error' && <X size={18} className="text-sinal-red-500" />}
                                         {contact.status === 'pending' && (
-                                            <button onClick={() => removeContact(contact.id)} className="text-zinc-600 hover:text-red-500 transition-colors">
+                                            <button onClick={() => removeContact(contact.id)} className="text-z-sutil hover:text-sinal-red-500 transition-colors">
                                                 <Trash2 size={18} />
                                             </button>
                                         )}

@@ -22,12 +22,12 @@ type TagT = { id: string; name: string; color: string; count?: number };
 type Msg = { id: string; conversationId: string; externalId: string; fromMe: boolean; origin: string; senderName?: string | null; type: string; text: string | null; mediaMime: string | null; mediaName: string | null; quotedExternalId: string | null; status: string; error: string | null; timestamp: string; imported: boolean; clientRequestId?: string | null };
 
 const MODE: Record<string, { label: string; cls: string }> = {
-  AI_ACTIVE: { label: 'IA atendendo', cls: 'bg-purple-900/50 text-purple-200' },
-  WAITING_HUMAN: { label: 'Aguardando atendente', cls: 'bg-amber-900/60 text-amber-200' },
-  HUMAN_ACTIVE: { label: 'Humano atendendo', cls: 'bg-green-900/60 text-green-200' },
-  CLOSED: { label: 'Finalizada', cls: 'bg-zinc-800 text-zinc-400' },
+  AI_ACTIVE: { label: 'IA atendendo', cls: 'bg-sinal-purple-900/50 text-sinal-purple-200' },
+  WAITING_HUMAN: { label: 'Aguardando atendente', cls: 'bg-sinal-amber-900/60 text-sinal-amber-200' },
+  HUMAN_ACTIVE: { label: 'Humano atendendo', cls: 'bg-sinal-green-900/60 text-sinal-green-200' },
+  CLOSED: { label: 'Finalizada', cls: 'bg-z-apoio text-z-secundario' },
 };
-const modeOf = (c: { mode: string; line?: string; botAi?: boolean }) => (c.line === 'buttons' && c.mode === 'AI_ACTIVE' ? (c.botAi ? { label: 'IA atendendo', cls: MODE.AI_ACTIVE.cls } : { label: 'Bot de botões', cls: 'bg-sky-900/50 text-sky-200' }) : MODE[c.mode]);
+const modeOf = (c: { mode: string; line?: string; botAi?: boolean }) => (c.line === 'buttons' && c.mode === 'AI_ACTIVE' ? (c.botAi ? { label: 'IA atendendo', cls: MODE.AI_ACTIVE.cls } : { label: 'Bot de botões', cls: 'bg-sinal-sky-900/50 text-sinal-sky-200' }) : MODE[c.mode]);
 const LINES: [string, string][] = [['', 'Todos os números'], ['main', '📱 Principal'], ['buttons', '🤖 Botões']];
 const ORIGIN: Record<string, string> = { CLIENTE: 'Cliente', IA: 'IA', HUMANO: 'Atendente', AUTOMACAO: 'Automação', DISPOSITIVO_EXTERNO: 'Celular da empresa', ORIGEM_DESCONHECIDA: 'Origem não identificada' };
 const FILTERS: [string, string][] = [['all', 'Todas'], ['unread', 'Não lidas'], ['waiting', 'Aguardando'], ['ai', 'IA'], ['human', 'Humano'], ['mine', 'Meus'], ['unassigned', 'Sem responsável'], ['closed', 'Finalizadas'], ['archived', 'Arquivadas']];
@@ -44,12 +44,12 @@ const SITUACAO: Record<string, string> = { READ: 'Lida', DELIVERED: 'Entregue', 
 /** Passou do tempo máximo de resposta e ninguém confirmou (servidor reiniciado no meio, por exemplo): não está mais "enviando". */
 const situacaoDe = (m: Msg) => (m.origin === 'HUMANO' && m.status === 'PENDING' && m.externalId.startsWith('local:') && Date.now() - +new Date(m.timestamp) > 90000 ? 'UNKNOWN' : m.status);
 function StatusIcon({ s }: { s: string }) {
-  if (s === 'READ') return <CheckCheck size={14} className="text-sky-400" aria-label="Lida" />;
-  if (s === 'DELIVERED') return <CheckCheck size={14} className="text-zinc-400" aria-label="Entregue" />;
-  if (s === 'SENT') return <Check size={14} className="text-zinc-400" aria-label="Enviada" />;
-  if (s === 'PENDING') return <Clock size={13} className="text-zinc-400" aria-label="Enviando" />;
-  if (s === 'FAILED') return <AlertTriangle size={14} className="text-red-400" aria-label="Falha" />;
-  return <span className="text-[10px] text-zinc-500" aria-label="Status desconhecido">?</span>;
+  if (s === 'READ') return <CheckCheck size={14} className="text-sinal-sky-400" aria-label="Lida" />;
+  if (s === 'DELIVERED') return <CheckCheck size={14} className="text-z-secundario" aria-label="Entregue" />;
+  if (s === 'SENT') return <Check size={14} className="text-z-secundario" aria-label="Enviada" />;
+  if (s === 'PENDING') return <Clock size={13} className="text-z-secundario" aria-label="Enviando" />;
+  if (s === 'FAILED') return <AlertTriangle size={14} className="text-sinal-red-400" aria-label="Falha" />;
+  return <span className="text-[10px] text-z-apagado" aria-label="Status desconhecido">?</span>;
 }
 
 export function WhatsAppInbox() {
@@ -179,56 +179,56 @@ export function WhatsAppInbox() {
     ficha: `${view === 'info' ? 'flex' : 'hidden'} ${panel ? 'lg:flex' : ''} w-full lg:w-[340px] shrink-0`,
   };
   return (
-    <div data-tb-ctx={`admin.ia.conversations.${sel ? (com360 ? 'atendimento-360' : 'atendimento') : 'lista'}`} className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-zinc-800 bg-zinc-950 text-white">
+    <div data-tb-ctx={`admin.ia.conversations.${sel ? (com360 ? 'atendimento-360' : 'atendimento') : 'lista'}`} className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-z-divisoria bg-z-poco-suave text-tinta">
       {/* Barra de estado */}
-      <div className="flex flex-wrap items-center gap-2 border-b border-zinc-800 px-3 py-2 text-xs">
-        <span className={`inline-flex items-center gap-1 rounded-full px-2 py-1 ${instOk ? 'bg-green-900/50 text-green-200' : 'bg-red-900/60 text-red-200'}`}>{instOk ? <Wifi size={12} /> : <WifiOff size={12} />} WhatsApp {health?.state === 'open' ? 'conectado' : health?.state === 'unreachable' ? 'sem resposta' : health ? (health.state === 'connecting' ? 'reconectando' : 'desconectado') : '…'}</span>
-        <span className={`rounded-full px-2 py-1 ${rt === 'online' ? 'bg-zinc-800 text-green-300' : 'bg-zinc-800 text-amber-300'}`}>{rt === 'online' ? 'Tempo real ativo' : rt === 'polling' ? 'Atualizando a cada 45 s' : 'Reconectando…'}</span>
-        {dash && <span className="text-zinc-400 hidden sm:inline">Hoje: {dash.receivedToday} recebidas · {dash.sentToday} enviadas · {dash.waiting} aguardando · {dash.human} com humano{dash.failed ? ` · ${dash.failed} falhas` : ''}</span>}
-        <label className="ml-auto inline-flex items-center gap-1 text-zinc-400"><input type="checkbox" checked={sound} onChange={e => { setSound(e.target.checked); try { localStorage.setItem('inbox_sound', e.target.checked ? 'on' : 'off'); } catch { /* ok */ } }} /> Som</label>
+      <div className="flex flex-wrap items-center gap-2 border-b border-z-divisoria px-3 py-2 text-xs">
+        <span className={`inline-flex items-center gap-1 rounded-full px-2 py-1 ${instOk ? 'bg-sinal-green-900/50 text-sinal-green-200' : 'bg-sinal-red-900/60 text-sinal-red-200'}`}>{instOk ? <Wifi size={12} /> : <WifiOff size={12} />} WhatsApp {health?.state === 'open' ? 'conectado' : health?.state === 'unreachable' ? 'sem resposta' : health ? (health.state === 'connecting' ? 'reconectando' : 'desconectado') : '…'}</span>
+        <span className={`rounded-full px-2 py-1 ${rt === 'online' ? 'bg-z-apoio text-sinal-green-300' : 'bg-z-apoio text-sinal-amber-300'}`}>{rt === 'online' ? 'Tempo real ativo' : rt === 'polling' ? 'Atualizando a cada 45 s' : 'Reconectando…'}</span>
+        {dash && <span className="text-z-secundario hidden sm:inline">Hoje: {dash.receivedToday} recebidas · {dash.sentToday} enviadas · {dash.waiting} aguardando · {dash.human} com humano{dash.failed ? ` · ${dash.failed} falhas` : ''}</span>}
+        <label className="ml-auto inline-flex items-center gap-1 text-z-secundario"><input type="checkbox" checked={sound} onChange={e => { setSound(e.target.checked); try { localStorage.setItem('inbox_sound', e.target.checked ? 'on' : 'off'); } catch { /* ok */ } }} /> Som</label>
       </div>
-      {!instOk && <div role="alert" className="bg-red-900/40 px-3 py-2 text-sm text-red-200">O WhatsApp da empresa está desconectado: mensagens novas não chegam e envios vão falhar. Verifique a conexão em Configurações do WhatsApp.</div>}
-      {toast && <div role="status" className="bg-[#D4AF37] px-3 py-2 text-sm font-semibold text-black">{toast}</div>}
+      {!instOk && <div role="alert" className="bg-sinal-red-900/40 px-3 py-2 text-sm text-sinal-red-200">O WhatsApp da empresa está desconectado: mensagens novas não chegam e envios vão falhar. Verifique a conexão em Configurações do WhatsApp.</div>}
+      {toast && <div role="status" className="bg-acento px-3 py-2 text-sm font-semibold text-base-sobre-destaque">{toast}</div>}
 
       <div className="flex min-h-0 flex-1">
         {/* Coluna 1 — conversas */}
-        <aside className={`${coluna.lista} shrink-0 flex-col border-r border-zinc-800 min-h-0`} aria-label="Conversas">
-          <div data-tb-tour="admin.conversas.filtros" className="space-y-2 border-b border-zinc-800 p-2">
-            <div className="relative"><Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500" />
-              <input value={q} onChange={e => setQ(e.target.value)} placeholder="Buscar nome, telefone ou mensagem" aria-label="Buscar conversas" className="w-full min-h-[44px] rounded-lg border border-zinc-700 bg-black pl-9 pr-3 text-base outline-none focus:border-[#D4AF37]" /></div>
+        <aside className={`${coluna.lista} shrink-0 flex-col border-r border-z-divisoria min-h-0`} aria-label="Conversas">
+          <div data-tb-tour="admin.conversas.filtros" className="space-y-2 border-b border-z-divisoria p-2">
+            <div className="relative"><Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-z-apagado" />
+              <input value={q} onChange={e => setQ(e.target.value)} placeholder="Buscar nome, telefone ou mensagem" aria-label="Buscar conversas" className="w-full min-h-[44px] rounded-lg border border-z-campo-700 bg-base-campo pl-9 pr-3 text-base outline-none focus:border-acento-foco" /></div>
             <div className="flex gap-2">
-              <select aria-label="Número" value={line} onChange={e => setLine(e.target.value)} className="alvo-filtro flex-1 rounded-lg border border-zinc-700 bg-black px-2 text-sm">{LINES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
-              <select aria-label="Etiqueta" value={tag} onChange={e => setTag(e.target.value)} className="alvo-filtro flex-1 rounded-lg border border-zinc-700 bg-black px-2 text-sm"><option value="">Todas as etiquetas</option>{tags.map(t => <option key={t.id} value={t.id}>{t.name} ({t.count || 0})</option>)}</select>
+              <select aria-label="Número" value={line} onChange={e => setLine(e.target.value)} className="alvo-filtro flex-1 rounded-lg border border-z-campo-700 bg-base-campo px-2 text-sm">{LINES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
+              <select aria-label="Etiqueta" value={tag} onChange={e => setTag(e.target.value)} className="alvo-filtro flex-1 rounded-lg border border-z-campo-700 bg-base-campo px-2 text-sm"><option value="">Todas as etiquetas</option>{tags.map(t => <option key={t.id} value={t.id}>{t.name} ({t.count || 0})</option>)}</select>
             </div>
             <div className="flex gap-1 overflow-x-auto pb-1" role="tablist">
-              {[...FILTERS, ...(caps.whatsapp ? FILTROS_360.filter(f => caps[f[2]]) : [])].map(([k, l]) => <button key={k} role="tab" aria-selected={filter === k} onClick={() => setFilter(k)} className={`alvo-filtro shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold ${filter === k ? 'bg-[#D4AF37] text-black' : 'bg-zinc-800 text-zinc-300'}`}>{l}{k === 'waiting' && dash?.waiting ? ` (${dash.waiting})` : ''}{k === 'unread' && dash?.unread ? ` (${dash.unread})` : ''}</button>)}
+              {[...FILTERS, ...(caps.whatsapp ? FILTROS_360.filter(f => caps[f[2]]) : [])].map(([k, l]) => <button key={k} role="tab" aria-selected={filter === k} onClick={() => setFilter(k)} className={`alvo-filtro shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold ${filter === k ? 'bg-acento text-base-sobre-destaque' : 'bg-z-apoio text-z-tinta-300'}`}>{l}{k === 'waiting' && dash?.waiting ? ` (${dash.waiting})` : ''}{k === 'unread' && dash?.unread ? ` (${dash.unread})` : ''}</button>)}
             </div>
           </div>
           <ul ref={listaRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
             {convs.map(c => (
               <li key={c.id}>
-                <button onClick={() => open(c)} className={`flex w-full gap-3 border-b border-zinc-900 px-3 py-3 text-left hover:bg-zinc-900 ${sel?.id === c.id ? 'bg-zinc-900' : ''}`}>
+                <button onClick={() => open(c)} className={`flex w-full gap-3 border-b border-z-linha px-3 py-3 text-left hover:bg-z-cartao ${sel?.id === c.id ? 'bg-z-cartao' : ''}`}>
                   <Avatar c={c} />
                   <div className="min-w-0 flex-1">
-                    <div className="flex items-baseline justify-between gap-2"><span className="truncate font-semibold">{c.customer?.name || c.name || fmtPhone(c.phone) || 'Contato'}</span><span className={`shrink-0 text-xs ${c.unreadCount ? 'text-green-400' : 'text-zinc-500'}`}>{when(c.lastMessageAt)}</span></div>
+                    <div className="flex items-baseline justify-between gap-2"><span className="truncate font-semibold">{c.customer?.name || c.name || fmtPhone(c.phone) || 'Contato'}</span><span className={`shrink-0 text-xs ${c.unreadCount ? 'text-sinal-green-400' : 'text-z-apagado'}`}>{when(c.lastMessageAt)}</span></div>
                     <div className="flex items-center justify-between gap-2">
-                      <span className="truncate text-sm text-zinc-400">{c.lastMessageFromMe ? '↗ ' : ''}{c.lastMessagePreview}</span>
-                      {c.unreadCount > 0 && <span className="shrink-0 rounded-full bg-green-600 px-2 text-xs font-bold" aria-label={`${c.unreadCount} não lidas`}>{c.unreadCount}</span>}
+                      <span className="truncate text-sm text-z-secundario">{c.lastMessageFromMe ? '↗ ' : ''}{c.lastMessagePreview}</span>
+                      {c.unreadCount > 0 && <span className="shrink-0 rounded-full bg-sinal-green-600 px-2 text-xs font-bold text-white" aria-label={`${c.unreadCount} não lidas`}>{c.unreadCount}</span>}
                     </div>
                     <div className="mt-1 flex flex-wrap gap-1 text-[11px]">
-                      {c.line === 'buttons' && <span className="rounded bg-sky-950 px-1.5 text-sky-300">🤖 Botões</span>}
+                      {c.line === 'buttons' && <span className="rounded bg-sinal-sky-950 px-1.5 text-sinal-sky-300">🤖 Botões</span>}
                       <span className={`rounded px-1.5 ${modeOf(c)?.cls}`}>{modeOf(c)?.label}</span>
-                      {caps.whatsapp && c.mode === 'HUMAN_ACTIVE' && c.lastMessageFromMe === false && <span className="rounded bg-red-950 px-1.5 text-red-200">Aguardando resposta</span>}
+                      {caps.whatsapp && c.mode === 'HUMAN_ACTIVE' && c.lastMessageFromMe === false && <span className="rounded bg-sinal-red-950 px-1.5 text-sinal-red-200">Aguardando resposta</span>}
                       {(c.tags || []).map(t => <span key={t.id} className="rounded px-1.5 text-black" style={{ background: t.color }}>{t.name}</span>)}
-                      {c.operatorName && <span className="rounded bg-zinc-800 px-1.5 text-zinc-300">{c.operatorName}</span>}
-                      {c.customer && <span className="rounded bg-zinc-800 px-1.5 text-[#D4AF37]">{c.customer.isLegacy ? 'Cliente antigo' : 'Cliente'}{c.customer.confirmed ? '' : ' ?'}</span>}
+                      {c.operatorName && <span className="rounded bg-z-apoio px-1.5 text-z-tinta-300">{c.operatorName}</span>}
+                      {c.customer && <span className="rounded bg-z-apoio px-1.5 text-acento-ouro">{c.customer.isLegacy ? 'Cliente antigo' : 'Cliente'}{c.customer.confirmed ? '' : ' ?'}</span>}
                     </div>
                   </div>
                 </button>
               </li>
             ))}
-            {!convs.length && <li className="p-6 text-center text-sm text-zinc-500">Nenhuma conversa neste filtro. {filter === 'all' && 'Use “Sincronizar histórico” para importar conversas antigas.'}</li>}
-            {nextBefore && <li><button onClick={() => loadConvs(true)} className="w-full p-3 text-sm text-zinc-400">Carregar mais</button></li>}
+            {!convs.length && <li className="p-6 text-center text-sm text-z-apagado">Nenhuma conversa neste filtro. {filter === 'all' && 'Use “Sincronizar histórico” para importar conversas antigas.'}</li>}
+            {nextBefore && <li><button onClick={() => loadConvs(true)} className="w-full p-3 text-sm text-z-secundario">Carregar mais</button></li>}
           </ul>
         </aside>
 
@@ -237,11 +237,11 @@ export function WhatsAppInbox() {
           {sel ? <Chat key={sel.id} conv={sel} allTags={tags} onTagsChanged={loadTags} msgs={msgs} hasMore={hasMore} onOlder={older} myId={myId} act={act} onBack={() => setView('list')} onInfo={() => { setView('info'); setPanel(true); }} panel={panel} togglePanel={() => setPanel(p => !p)} onSent={upsertMsg} notify={notify} numero={health?.state} onVerificar={loadMeta}
               amplo={amplo} faixa={com360 && caps.promessas ? <Protegido><FaixaPromessas conversaId={sel.id} versao={vinculoDe(sel)} onVer={(ver: any) => setJanela({ ver })} /></Protegido> : null}
               onPrometer={caps.promessas ? m => setJanela({ nova: { mensagem: { id: m.id, texto: m.text, em: m.timestamp } } }) : undefined} />
-            : <div className="flex flex-1 items-center justify-center p-6 text-center text-zinc-500">Selecione uma conversa à esquerda.<br />As novas mensagens aparecem aqui sozinhas.</div>}
+            : <div className="flex flex-1 items-center justify-center p-6 text-center text-z-apagado">Selecione uma conversa à esquerda.<br />As novas mensagens aparecem aqui sozinhas.</div>}
         </section>
 
         {/* Coluna 3 — ficha */}
-        {sel && <aside className={`${coluna.ficha} flex-col border-l border-zinc-800 min-h-0`} aria-label="Ficha do contato">
+        {sel && <aside className={`${coluna.ficha} flex-col border-l border-z-divisoria min-h-0`} aria-label="Ficha do contato">
           <ContactPanel key={sel.id} conv={sel} onBack={() => setView('chat')} onLinked={c => { setSel(c); upsertConv(c); }} onJanela={com360 ? setJanela : undefined} />
         </aside>}
       </div>
@@ -253,7 +253,7 @@ export function WhatsAppInbox() {
 function Avatar({ c }: { c: Conv }) {
   const [bad, setBad] = useState(false);
   return c.profilePicUrl && !bad ? <img src={c.profilePicUrl} alt="" onError={() => setBad(true)} className="h-11 w-11 shrink-0 rounded-full object-cover" referrerPolicy="no-referrer" />
-    : <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#D4AF37] to-yellow-700 font-bold text-black">{(c.customer?.name || c.name || '?').charAt(0).toUpperCase()}</div>;
+    : <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-acento to-acento-yellow-700 font-bold text-base-sobre-destaque">{(c.customer?.name || c.name || '?').charAt(0).toUpperCase()}</div>;
 }
 
 function Chat({ conv, allTags, onTagsChanged, msgs, hasMore, onOlder, myId, act, onBack, onInfo, panel, togglePanel, onSent, notify, amplo, faixa, onPrometer, numero, onVerificar }: { numero?: string; onVerificar: () => Promise<void>; amplo?: boolean; faixa?: React.ReactNode; onPrometer?: (m: Msg) => void; conv: Conv; allTags: TagT[]; onTagsChanged: () => void; msgs: Msg[]; hasMore: boolean; onOlder: () => void; myId: string; act: (p: string, b?: any) => void; onBack: () => void; onInfo: () => void; panel: boolean; togglePanel: () => void; onSent: (m: Msg, r?: string) => void; notify: (s: string) => void }) {
@@ -357,68 +357,68 @@ function Chat({ conv, allTags, onTagsChanged, msgs, hasMore, onOlder, myId, act,
   let lastDay = '';
   return (
     <>
-      <header className="flex items-center gap-2 border-b border-zinc-800 px-2 py-2" style={{ paddingTop: 'max(0.5rem, env(safe-area-inset-top))' }}>
-        <button onClick={onBack} aria-label="Voltar para conversas" className={`${amplo ? 'lg:hidden' : 'md:hidden'} flex h-11 w-11 items-center justify-center rounded-lg bg-zinc-900`}><ChevronLeft /></button>
+      <header className="flex items-center gap-2 border-b border-z-divisoria px-2 py-2" style={{ paddingTop: 'max(0.5rem, env(safe-area-inset-top))' }}>
+        <button onClick={onBack} aria-label="Voltar para conversas" className={`${amplo ? 'lg:hidden' : 'md:hidden'} flex h-11 w-11 items-center justify-center rounded-lg bg-z-cartao`}><ChevronLeft /></button>
         <button onClick={onInfo} className={`flex min-w-0 flex-1 items-center gap-2 text-left ${amplo ? 'min-[1360px]:pointer-events-none' : 'lg:pointer-events-none'}`}>
           <Avatar c={conv} />
           <span className="min-w-0"><span className="block truncate font-semibold">{conv.customer?.name || conv.name || fmtPhone(conv.phone) || 'Contato'}</span>
-            <span className="block truncate text-xs text-zinc-400">{fmtPhone(conv.phone) || 'Identificador privado do WhatsApp'} · {conv.line === 'buttons' && <span className="rounded bg-sky-950 px-1 text-sky-300">🤖 Botões</span>} <span className={`rounded px-1 ${modeOf(conv)?.cls}`}>{modeOf(conv)?.label}</span>{conv.operatorName ? ` · ${conv.operatorName}` : ''}</span></span>
+            <span className="block truncate text-xs text-z-secundario">{fmtPhone(conv.phone) || 'Identificador privado do WhatsApp'} · {conv.line === 'buttons' && <span className="rounded bg-sinal-sky-950 px-1 text-sinal-sky-300">🤖 Botões</span>} <span className={`rounded px-1 ${modeOf(conv)?.cls}`}>{modeOf(conv)?.label}</span>{conv.operatorName ? ` · ${conv.operatorName}` : ''}</span></span>
         </button>
-        {amplo && <button onClick={onInfo} className="inline-flex min-h-[44px] shrink-0 items-center gap-1 rounded-lg bg-zinc-900 px-3 text-sm font-semibold min-[1360px]:hidden"><User size={16} aria-hidden="true" /> Ficha</button>}
-        <button onClick={togglePanel} aria-label={panel ? 'Fechar ficha' : 'Abrir ficha'} className={`hidden ${amplo ? 'min-[1360px]:flex' : 'lg:flex'} h-10 w-10 items-center justify-center rounded-lg bg-zinc-900`}>{panel ? <PanelRightClose size={18} /> : <PanelRightOpen size={18} />}</button>
+        {amplo && <button onClick={onInfo} className="inline-flex min-h-[44px] shrink-0 items-center gap-1 rounded-lg bg-z-cartao px-3 text-sm font-semibold min-[1360px]:hidden"><User size={16} aria-hidden="true" /> Ficha</button>}
+        <button onClick={togglePanel} aria-label={panel ? 'Fechar ficha' : 'Abrir ficha'} className={`hidden ${amplo ? 'min-[1360px]:flex' : 'lg:flex'} h-10 w-10 items-center justify-center rounded-lg bg-z-cartao`}>{panel ? <PanelRightClose size={18} /> : <PanelRightOpen size={18} />}</button>
       </header>
 
       {faixa}
       <EvolutionPilot key={conv.id} id={conv.id} mine={mine} phone={conv.phone}/>
       {/* Ações de atendimento */}
-      <div data-tb-tour="admin.conversas.modo" className="flex gap-2 overflow-x-auto border-b border-zinc-800 px-2 py-2 text-sm">
-        {conv.mode !== 'HUMAN_ACTIVE' && conv.mode !== 'CLOSED' && <Btn onClick={() => act('assume')} cls="bg-[#D4AF37] text-black"><UserCheck size={16} /> Assumir atendimento</Btn>}
-        {other && <span className="shrink-0 self-center rounded bg-amber-900/50 px-2 py-1 text-amber-200">Em atendimento por {conv.operatorName}</span>}
+      <div data-tb-tour="admin.conversas.modo" className="flex gap-2 overflow-x-auto border-b border-z-divisoria px-2 py-2 text-sm">
+        {conv.mode !== 'HUMAN_ACTIVE' && conv.mode !== 'CLOSED' && <Btn onClick={() => act('assume')} cls="bg-acento text-base-sobre-destaque"><UserCheck size={16} /> Assumir atendimento</Btn>}
+        {other && <span className="shrink-0 self-center rounded bg-sinal-amber-900/50 px-2 py-1 text-sinal-amber-200">Em atendimento por {conv.operatorName}</span>}
         {conv.mode === 'HUMAN_ACTIVE' && conv.line !== 'buttons' && <Btn onClick={() => act('return-ai')}><Bot size={16} /> Devolver para IA</Btn>}
         {conv.line === 'buttons' && !(conv.mode === 'AI_ACTIVE' && conv.botAi) && conv.mode !== 'CLOSED' && <Btn onClick={() => act('bot-mode', { mode: 'ai' })}><Bot size={16} /> Passar para IA</Btn>}
         {conv.line === 'buttons' && !(conv.mode === 'AI_ACTIVE' && !conv.botAi) && conv.mode !== 'CLOSED' && <Btn onClick={() => act('bot-mode', { mode: 'bot' })}><MousePointerClick size={16} /> Voltar para o bot</Btn>}
         <Btn onClick={() => setTagMenu(v => !v)}><Tag size={16} /> Etiquetas{conv.tags?.length ? ` (${conv.tags.length})` : ''}</Btn>
         {conv.mode === 'HUMAN_ACTIVE' && <Btn onClick={openTransfer}><ArrowRightLeft size={16} /> Transferir</Btn>}
         {conv.mode === 'HUMAN_ACTIVE' && <Btn onClick={() => act('release')}><User size={16} /> Liberar para a fila</Btn>}
-        {conv.mode !== 'CLOSED' ? <Btn onClick={() => act('close')}><Archive size={16} /> Finalizar</Btn> : <Btn onClick={() => act('reopen')} cls="bg-[#D4AF37] text-black"><RotateCcw size={16} /> Reabrir</Btn>}
+        {conv.mode !== 'CLOSED' ? <Btn onClick={() => act('close')}><Archive size={16} /> Finalizar</Btn> : <Btn onClick={() => act('reopen')} cls="bg-acento text-base-sobre-destaque"><RotateCcw size={16} /> Reabrir</Btn>}
       </div>
 
       {tagMenu && (
-        <div className="flex flex-wrap items-center gap-2 border-b border-zinc-800 bg-zinc-900/60 px-3 py-2" role="group" aria-label="Etiquetas da conversa">
+        <div className="flex flex-wrap items-center gap-2 border-b border-z-divisoria bg-z-cartao/60 px-3 py-2" role="group" aria-label="Etiquetas da conversa">
           {allTags.map(t => { const on = (conv.tags || []).some(x => x.id === t.id); return (
             <button key={t.id} aria-pressed={on} onClick={async () => { await act('tags', { tagId: t.id, on: !on }); onTagsChanged(); }}
-              className={`rounded-full px-3 py-1 text-xs font-semibold ${on ? 'text-black' : 'bg-zinc-800 text-zinc-300'}`} style={on ? { background: t.color } : undefined}>{on ? '✓ ' : ''}{t.name}</button>); })}
+              className={`rounded-full px-3 py-1 text-xs font-semibold ${on ? 'text-black' : 'bg-z-apoio text-z-tinta-300'}`} style={on ? { background: t.color } : undefined}>{on ? '✓ ' : ''}{t.name}</button>); })}
           <form onSubmit={async e => { e.preventDefault(); const name = newTag.trim(); if (name.length < 2) return; const { error } = await api.post<any>('/inbox/tags', { name }); if (error) notify(`⚠️ ${errMsg(error)}`); setNewTag(''); onTagsChanged(); }} className="flex gap-1">
-            <input value={newTag} onChange={e => setNewTag(e.target.value)} placeholder="Nova etiqueta" aria-label="Nova etiqueta" maxLength={40} className="w-36 rounded-lg border border-zinc-700 bg-black px-2 py-1 text-xs" />
-            <button type="submit" className="rounded-lg bg-zinc-700 px-2 text-xs">Criar</button>
+            <input value={newTag} onChange={e => setNewTag(e.target.value)} placeholder="Nova etiqueta" aria-label="Nova etiqueta" maxLength={40} className="w-36 rounded-lg border border-z-campo-700 bg-base-campo px-2 py-1 text-xs" />
+            <button type="submit" className="rounded-lg bg-z-trilho px-2 text-xs">Criar</button>
           </form>
         </div>
       )}
-      {conv.line === 'buttons' && <div className="border-b border-zinc-800 bg-sky-950/40 px-3 py-1.5 text-xs text-sky-200">Número de botões: o envio é só de texto. {conv.mode === 'AI_ACTIVE' ? (conv.botAi ? 'A IA está respondendo esta conversa.' : 'O bot de botões está respondendo (sem IA).') : 'Bot e IA pausados enquanto o atendente responde.'}</div>}
-      <div ref={area} className="min-h-0 flex-1 space-y-1 overflow-y-auto overscroll-contain bg-[radial-gradient(circle_at_top,#18181b,#09090b)] px-3 py-3" aria-live="polite">
-        {hasMore && <button onClick={onOlder} className="mx-auto mb-2 block rounded-full bg-zinc-800 px-4 py-1.5 text-xs text-zinc-300">Mensagens anteriores</button>}
+      {conv.line === 'buttons' && <div className="border-b border-z-divisoria bg-sinal-sky-950/40 px-3 py-1.5 text-xs text-sinal-sky-200">Número de botões: o envio é só de texto. {conv.mode === 'AI_ACTIVE' ? (conv.botAi ? 'A IA está respondendo esta conversa.' : 'O bot de botões está respondendo (sem IA).') : 'Bot e IA pausados enquanto o atendente responde.'}</div>}
+      <div ref={area} className="min-h-0 flex-1 space-y-1 overflow-y-auto overscroll-contain bg-[radial-gradient(circle_at_top,rgb(var(--t-grafico-conversa-a)),rgb(var(--t-grafico-conversa-b)))] px-3 py-3" aria-live="polite">
+        {hasMore && <button onClick={onOlder} className="mx-auto mb-2 block rounded-full bg-z-apoio px-4 py-1.5 text-xs text-z-tinta-300">Mensagens anteriores</button>}
         {msgs.map(m => {
           const day = new Date(m.timestamp).toLocaleDateString('pt-BR');
-          const sep = day !== lastDay ? (lastDay = day, <div key={`d-${day}`} className="my-2 text-center"><span className="rounded-full bg-zinc-800 px-3 py-0.5 text-[11px] text-zinc-400">{day}</span></div>) : null;
+          const sep = day !== lastDay ? (lastDay = day, <div key={`d-${day}`} className="my-2 text-center"><span className="rounded-full bg-z-apoio px-3 py-0.5 text-[11px] text-z-secundario">{day}</span></div>) : null;
           const q = m.quotedExternalId ? byExt.get(m.quotedExternalId) : null;
           return (
             <React.Fragment key={m.id}>
               {sep}
               <div className={`group flex ${m.fromMe ? 'justify-end' : 'justify-start'}`}>
-                <div className={`relative max-w-[85%] md:max-w-[70%] rounded-2xl px-3 py-2 shadow ${m.fromMe ? (m.origin === 'HUMANO' ? 'bg-[#2a2510] border border-[#D4AF37]/40' : 'bg-zinc-800') + ' rounded-br-sm' : 'bg-zinc-900 border border-zinc-800 rounded-bl-sm'}`}>
-                  {m.fromMe && <p className="mb-0.5 text-[11px] font-semibold text-[#D4AF37]">{m.origin === 'HUMANO' && m.senderName ? m.senderName : ORIGIN[m.origin] || m.origin}</p>}
-                  {(m.quotedExternalId) && <p className="mb-1 border-l-2 border-[#D4AF37] pl-2 text-xs text-zinc-400 line-clamp-2">{q ? (q.text || `[${q.type}]`) : 'Mensagem citada'}</p>}
+                <div className={`relative max-w-[85%] md:max-w-[70%] rounded-2xl px-3 py-2 shadow ${m.fromMe ? (m.origin === 'HUMANO' ? 'bg-balao-ouro border border-acento-ouro/40' : 'bg-z-apoio') + ' rounded-br-sm' : 'bg-z-cartao border border-z-divisoria rounded-bl-sm'}`}>
+                  {m.fromMe && <p className="mb-0.5 text-[11px] font-semibold text-acento-ouro">{m.origin === 'HUMANO' && m.senderName ? m.senderName : ORIGIN[m.origin] || m.origin}</p>}
+                  {(m.quotedExternalId) && <p className="mb-1 border-l-2 border-acento-ouro pl-2 text-xs text-z-secundario line-clamp-2">{q ? (q.text || `[${q.type}]`) : 'Mensagem citada'}</p>}
                   <MediaView m={m} />
                   {m.text && <p className="whitespace-pre-wrap break-words text-[15px] leading-snug">{m.text}</p>}
-                  <div className="mt-0.5 flex items-center justify-end gap-1 text-[11px] text-zinc-500">
+                  <div className="mt-0.5 flex items-center justify-end gap-1 text-[11px] text-z-apagado">
                     {m.imported && <span title="Importada do histórico">hist.</span>}
                     <span>{new Date(m.timestamp).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</span>
                     {m.fromMe && <span className="inline-flex items-center gap-1" title={SITUACAO[situacaoDe(m)]}><StatusIcon s={whatsapp ? situacaoDe(m) : m.status} />{whatsapp && m.origin === 'HUMANO' && <span>{SITUACAO[situacaoDe(m)]}</span>}</span>}
-                    {onPrometer && !m.fromMe && <button onClick={() => onPrometer(m)} aria-label="Registrar promessa a partir desta mensagem" title="Registrar promessa" className="-my-2 -mr-2 inline-flex h-10 w-10 items-center justify-center rounded-full text-[#D4AF37] hover:bg-zinc-800"><CalendarClock size={15} /></button>}
+                    {onPrometer && !m.fromMe && <button onClick={() => onPrometer(m)} aria-label="Registrar promessa a partir desta mensagem" title="Registrar promessa" className="-my-2 -mr-2 inline-flex h-10 w-10 items-center justify-center rounded-full text-acento-ouro hover:bg-z-apoio"><CalendarClock size={15} /></button>}
                   </div>
-                  {m.status === 'FAILED' && <p className="text-xs text-red-300">{m.error || 'Falha no envio'}</p>}
-                  {(whatsapp ? situacaoDe(m) === 'UNKNOWN' && m.fromMe : m.status === 'UNKNOWN' && m.error) && <p className="text-xs text-amber-300">{whatsapp && <strong>Envio a confirmar. </strong>}{m.error || 'O WhatsApp não confirmou esta mensagem. Ela pode ter saído.'}{whatsapp && igual(m) && <> <strong>Há uma mensagem igual às {hora(igual(m)!.timestamp)}: {SITUACAO[igual(m)!.status]?.toLowerCase()}.</strong> Confira antes de escrever de novo.</>}{whatsapp && <button onClick={consultar} className="ml-1 min-h-[44px] font-semibold underline">Consultar estado</button>}</p>}
-                  <button onClick={() => setQuote(m)} aria-label="Responder citando" className="absolute -top-2 right-1 hidden rounded-full bg-zinc-700 p-1 group-hover:block"><Reply size={12} /></button>
+                  {m.status === 'FAILED' && <p className="text-xs text-sinal-red-300">{m.error || 'Falha no envio'}</p>}
+                  {(whatsapp ? situacaoDe(m) === 'UNKNOWN' && m.fromMe : m.status === 'UNKNOWN' && m.error) && <p className="text-xs text-sinal-amber-300">{whatsapp && <strong>Envio a confirmar. </strong>}{m.error || 'O WhatsApp não confirmou esta mensagem. Ela pode ter saído.'}{whatsapp && igual(m) && <> <strong>Há uma mensagem igual às {hora(igual(m)!.timestamp)}: {SITUACAO[igual(m)!.status]?.toLowerCase()}.</strong> Confira antes de escrever de novo.</>}{whatsapp && <button onClick={consultar} className="ml-1 min-h-[44px] font-semibold underline">Consultar estado</button>}</p>}
+                  <button onClick={() => setQuote(m)} aria-label="Responder citando" className="absolute -top-2 right-1 hidden rounded-full bg-z-trilho p-1 group-hover:block"><Reply size={12} /></button>
                 </div>
               </div>
             </React.Fragment>
@@ -428,28 +428,28 @@ function Chat({ conv, allTags, onTagsChanged, msgs, hasMore, onOlder, myId, act,
       </div>
 
       {/* Composer */}
-      <div className="border-t border-zinc-800 bg-zinc-950 px-2 pt-2" style={{ paddingBottom: 'max(0.5rem, env(safe-area-inset-bottom))' }}>
-        {other ? <p className="p-2 text-center text-sm text-zinc-400">{conv.operatorName} está atendendo. Peça a transferência para responder.</p> : <>
-          {!mine && conv.mode !== 'CLOSED' && <p className="px-1 pb-1 text-xs text-zinc-400">Ao enviar, você assume o atendimento e a IA para nesta conversa.</p>}
-          {whatsapp && <p className="truncate px-1 pb-1 text-xs text-zinc-300">Para: <strong>{(conv.customer?.confirmed && conv.customer.name) || conv.name || 'Contato'}</strong> · {fmtPhone(conv.phone) || 'número oculto pelo WhatsApp'}</p>}
-          {desconectado && <div role="alert" className="mb-2 flex flex-wrap items-center gap-2 rounded-lg border border-red-900 bg-red-950/50 px-3 py-2 text-sm text-red-100"><span className="min-w-0 flex-1"><strong>WhatsApp da empresa desconectado.</strong> Nada foi enviado. O que você escrever fica guardado aqui enquanto o painel estiver aberto.</span><Btn onClick={onVerificar}>Verificar agora</Btn></div>}
-          {whatsapp && incerto?.emCurso && !sending && <p role="status" className="mb-2 rounded-lg bg-zinc-900 px-3 py-2 text-sm text-zinc-300">Envio em andamento. Aguarde a resposta antes de mandar outra mensagem.</p>}
-          {whatsapp && incerto && !incerto.emCurso && <div role="alert" className="mb-2 flex flex-wrap items-center gap-2 rounded-lg border border-amber-700/50 bg-amber-950/40 px-3 py-2 text-sm text-amber-200"><span className="min-w-0 flex-1"><strong>{incerto.naoRecebido ? 'O servidor não recebeu.' : 'Envio a confirmar.'}</strong> {incerto.naoRecebido ? 'A mensagem não consta na conversa. Você decide se envia de novo.' : 'A conexão caiu antes da resposta. Consulte antes de tentar outra vez.'}</span><Btn onClick={consultar}>Consultar estado</Btn>{incerto.naoRecebido && <><Btn onClick={async () => { const { payload, clientRequestId } = incerto; if (await send(payload, clientRequestId)) enviado(payload.text); }} cls="bg-[#D4AF37] text-black" disabled={sending}>Enviar de novo</Btn><Btn onClick={() => marcarIncerto(null)}>Descartar</Btn></>}</div>}
-          {quote && <div className="mb-2 flex items-center justify-between rounded-lg border-l-2 border-[#D4AF37] bg-zinc-900 px-2 py-1 text-xs text-zinc-300"><span className="line-clamp-1">Respondendo: {quote.text || `[${quote.type}]`}</span><button onClick={() => setQuote(null)} aria-label="Cancelar citação"><X size={14} /></button></div>}
-          {showEmoji && <div className="mb-2 flex flex-wrap gap-1 rounded-lg bg-zinc-900 p-2">{EMOJIS.map(e => <button key={e} onClick={() => setText(t => t + e)} className="h-9 w-9 text-xl">{e}</button>)}</div>}
-          {quick && <div className="mb-2 max-h-48 overflow-y-auto rounded-lg bg-zinc-900 p-1">{quick.length ? quick.map(r => <button key={r.id} onClick={() => fill(r.body)} className="block w-full rounded px-2 py-2 text-left text-sm hover:bg-zinc-800"><b>{r.title}</b><span className="block truncate text-xs text-zinc-400">{r.body}</span></button>) : <p className="p-2 text-xs text-zinc-500">Nenhuma resposta rápida. Cadastre em Configurações da Central.</p>}</div>}
-          {transfer && <div className="mb-2 rounded-lg bg-zinc-900 p-2 text-sm"><p className="mb-1 text-xs text-zinc-400">Transferir para:</p>{transfer.map(o => <button key={o.id} onClick={() => { act('transfer', { toUserId: o.id }); setTransfer(null); }} className="mr-2 mb-1 rounded bg-zinc-800 px-3 py-2">{o.name}</button>)}<button onClick={() => setTransfer(null)} className="text-xs text-zinc-400">Cancelar</button></div>}
+      <div className="border-t border-z-divisoria bg-z-poco-suave px-2 pt-2" style={{ paddingBottom: 'max(0.5rem, env(safe-area-inset-bottom))' }}>
+        {other ? <p className="p-2 text-center text-sm text-z-secundario">{conv.operatorName} está atendendo. Peça a transferência para responder.</p> : <>
+          {!mine && conv.mode !== 'CLOSED' && <p className="px-1 pb-1 text-xs text-z-secundario">Ao enviar, você assume o atendimento e a IA para nesta conversa.</p>}
+          {whatsapp && <p className="truncate px-1 pb-1 text-xs text-z-tinta-300">Para: <strong>{(conv.customer?.confirmed && conv.customer.name) || conv.name || 'Contato'}</strong> · {fmtPhone(conv.phone) || 'número oculto pelo WhatsApp'}</p>}
+          {desconectado && <div role="alert" className="mb-2 flex flex-wrap items-center gap-2 rounded-lg border border-sinal-red-900 bg-sinal-red-950/50 px-3 py-2 text-sm text-sinal-red-100"><span className="min-w-0 flex-1"><strong>WhatsApp da empresa desconectado.</strong> Nada foi enviado. O que você escrever fica guardado aqui enquanto o painel estiver aberto.</span><Btn onClick={onVerificar}>Verificar agora</Btn></div>}
+          {whatsapp && incerto?.emCurso && !sending && <p role="status" className="mb-2 rounded-lg bg-z-cartao px-3 py-2 text-sm text-z-tinta-300">Envio em andamento. Aguarde a resposta antes de mandar outra mensagem.</p>}
+          {whatsapp && incerto && !incerto.emCurso && <div role="alert" className="mb-2 flex flex-wrap items-center gap-2 rounded-lg border border-sinal-amber-700/50 bg-sinal-amber-950/40 px-3 py-2 text-sm text-sinal-amber-200"><span className="min-w-0 flex-1"><strong>{incerto.naoRecebido ? 'O servidor não recebeu.' : 'Envio a confirmar.'}</strong> {incerto.naoRecebido ? 'A mensagem não consta na conversa. Você decide se envia de novo.' : 'A conexão caiu antes da resposta. Consulte antes de tentar outra vez.'}</span><Btn onClick={consultar}>Consultar estado</Btn>{incerto.naoRecebido && <><Btn onClick={async () => { const { payload, clientRequestId } = incerto; if (await send(payload, clientRequestId)) enviado(payload.text); }} cls="bg-acento text-base-sobre-destaque" disabled={sending}>Enviar de novo</Btn><Btn onClick={() => marcarIncerto(null)}>Descartar</Btn></>}</div>}
+          {quote && <div className="mb-2 flex items-center justify-between rounded-lg border-l-2 border-acento-ouro bg-z-cartao px-2 py-1 text-xs text-z-tinta-300"><span className="line-clamp-1">Respondendo: {quote.text || `[${quote.type}]`}</span><button onClick={() => setQuote(null)} aria-label="Cancelar citação"><X size={14} /></button></div>}
+          {showEmoji && <div className="mb-2 flex flex-wrap gap-1 rounded-lg bg-z-cartao p-2">{EMOJIS.map(e => <button key={e} onClick={() => setText(t => t + e)} className="h-9 w-9 text-xl">{e}</button>)}</div>}
+          {quick && <div className="mb-2 max-h-48 overflow-y-auto rounded-lg bg-z-cartao p-1">{quick.length ? quick.map(r => <button key={r.id} onClick={() => fill(r.body)} className="block w-full rounded px-2 py-2 text-left text-sm hover:bg-z-apoio"><b>{r.title}</b><span className="block truncate text-xs text-z-secundario">{r.body}</span></button>) : <p className="p-2 text-xs text-z-apagado">Nenhuma resposta rápida. Cadastre em Configurações da Central.</p>}</div>}
+          {transfer && <div className="mb-2 rounded-lg bg-z-cartao p-2 text-sm"><p className="mb-1 text-xs text-z-secundario">Transferir para:</p>{transfer.map(o => <button key={o.id} onClick={() => { act('transfer', { toUserId: o.id }); setTransfer(null); }} className="mr-2 mb-1 rounded bg-z-apoio px-3 py-2">{o.name}</button>)}<button onClick={() => setTransfer(null)} className="text-xs text-z-secundario">Cancelar</button></div>}
           {audio ? (
-            <div className="flex items-center gap-2 pb-1"><audio src={audio.url} controls className="h-10 flex-1" /><Btn onClick={() => { URL.revokeObjectURL(audio.url); setAudio(null); }}><X size={16} /></Btn><Btn onClick={sendAudio} cls="bg-green-700" disabled={sending}><Send size={16} /> Enviar</Btn></div>
+            <div className="flex items-center gap-2 pb-1"><audio src={audio.url} controls className="h-10 flex-1" /><Btn onClick={() => { URL.revokeObjectURL(audio.url); setAudio(null); }}><X size={16} /></Btn><Btn onClick={sendAudio} cls="bg-sinal-green-700" disabled={sending}><Send size={16} /> Enviar</Btn></div>
           ) : rec ? (
-            <div className="flex items-center gap-2 pb-1"><span className="flex-1 animate-pulse text-sm text-red-300">● Gravando… toque em parar para ouvir antes de enviar</span><Btn onClick={stopRec} cls="bg-red-700"><Square size={16} /> Parar</Btn></div>
+            <div className="flex items-center gap-2 pb-1"><span className="flex-1 animate-pulse text-sm text-sinal-red-300">● Gravando… toque em parar para ouvir antes de enviar</span><Btn onClick={stopRec} cls="bg-sinal-red-700"><Square size={16} /> Parar</Btn></div>
           ) : (
             <form onSubmit={submit} className="flex items-end gap-1 pb-1">
               <IconBtn label="Emojis" onClick={() => setShowEmoji(s => !s)}><Smile size={20} /></IconBtn>
               <IconBtn label="Respostas rápidas" onClick={() => (quick ? setQuick(null) : openQuick())}><Zap size={20} /></IconBtn>
               <IconBtn label="Anexar arquivo" onClick={() => fileRef.current?.click()}><Paperclip size={20} /></IconBtn>
               <input ref={fileRef} type="file" hidden accept="image/*,video/*,audio/*,.pdf,.doc,.docx,.xls,.xlsx,.txt,.zip" onChange={e => onFile(e.target.files?.[0])} />
-              <textarea value={text} onChange={e => setText(e.target.value)} onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey && window.innerWidth >= 768) { e.preventDefault(); submit(); } }} rows={1} placeholder="Digite uma mensagem" aria-label="Mensagem" className="max-h-32 min-h-[44px] flex-1 resize-none rounded-2xl border border-zinc-700 bg-black px-3 py-2.5 text-base outline-none focus:border-[#D4AF37]" />
+              <textarea value={text} onChange={e => setText(e.target.value)} onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey && window.innerWidth >= 768) { e.preventDefault(); submit(); } }} rows={1} placeholder="Digite uma mensagem" aria-label="Mensagem" className="max-h-32 min-h-[44px] flex-1 resize-none rounded-2xl border border-z-campo-700 bg-base-campo px-3 py-2.5 text-base outline-none focus:border-acento-foco" />
               {text.trim() ? <IconBtn label="Enviar" onClick={() => submit()} gold disabled={sending || !!incerto || desconectado}><Send size={20} /></IconBtn> : <IconBtn label="Gravar áudio" onClick={startRec} gold><Mic size={20} /></IconBtn>}
             </form>
           )}
@@ -459,19 +459,19 @@ function Chat({ conv, allTags, onTagsChanged, msgs, hasMore, onOlder, myId, act,
   );
 }
 
-function Btn({ children, onClick, cls = 'bg-zinc-800', disabled }: { children: React.ReactNode; onClick: () => void; cls?: string; disabled?: boolean }) {
+function Btn({ children, onClick, cls = 'bg-z-apoio', disabled }: { children: React.ReactNode; onClick: () => void; cls?: string; disabled?: boolean }) {
   return <button onClick={onClick} disabled={disabled} className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 min-h-[40px] font-semibold disabled:opacity-50 ${cls}`}>{children}</button>;
 }
 function IconBtn({ children, label, onClick, gold, disabled }: { children: React.ReactNode; label: string; onClick: () => void; gold?: boolean; disabled?: boolean }) {
-  return <button type="button" onClick={onClick} aria-label={label} title={label} disabled={disabled} className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full disabled:opacity-50 ${gold ? 'bg-[#D4AF37] text-black' : 'text-zinc-300 hover:bg-zinc-800'}`}>{children}</button>;
+  return <button type="button" onClick={onClick} aria-label={label} title={label} disabled={disabled} className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full disabled:opacity-50 ${gold ? 'bg-acento text-base-sobre-destaque' : 'text-z-tinta-300 hover:bg-z-apoio'}`}>{children}</button>;
 }
 
 /** Mídia carregada sob demanda pelo backend autenticado (nada fica guardado no navegador). */
 function MediaView({ m }: { m: Msg }) {
   const [url, setUrl] = useState<string | null>(null); const [err, setErr] = useState(''); const [busy, setBusy] = useState(false);
   if (!m.mediaMime || m.type === 'text' || m.type === 'other') return null;
-  if (m.type === 'view_once') return <p className="text-xs text-zinc-400">Mensagem de visualização única (abra no celular).</p>;
-  if (m.externalId.startsWith('local:') || m.externalId.startsWith('sys:')) return <p className="text-xs text-zinc-400">{m.type === 'audio' ? '🎤 Áudio enviado' : m.mediaName || 'Arquivo enviado'}</p>;
+  if (m.type === 'view_once') return <p className="text-xs text-z-secundario">Mensagem de visualização única (abra no celular).</p>;
+  if (m.externalId.startsWith('local:') || m.externalId.startsWith('sys:')) return <p className="text-xs text-z-secundario">{m.type === 'audio' ? '🎤 Áudio enviado' : m.mediaName || 'Arquivo enviado'}</p>;
   const load = async () => {
     setBusy(true); setErr('');
     try {
@@ -483,11 +483,11 @@ function MediaView({ m }: { m: Msg }) {
     setBusy(false);
   };
   useEffect(() => () => { if (url) URL.revokeObjectURL(url); }, [url]);
-  if (!url) return <button onClick={load} disabled={busy} className="mb-1 inline-flex items-center gap-2 rounded-lg bg-black/40 px-3 py-2 text-sm">{m.type === 'audio' ? <Play size={16} /> : m.type === 'document' ? <FileText size={16} /> : <Download size={16} />}{busy ? 'Carregando…' : m.type === 'audio' ? 'Ouvir áudio' : m.type === 'image' ? 'Ver foto' : m.type === 'video' ? 'Ver vídeo' : m.type === 'sticker' ? 'Ver figurinha' : (m.mediaName || 'Abrir documento')}{err && <span className="text-xs text-red-300"> · {err}</span>}</button>;
+  if (!url) return <button onClick={load} disabled={busy} className="mb-1 inline-flex items-center gap-2 rounded-lg bg-base-rebaixo/40 px-3 py-2 text-sm">{m.type === 'audio' ? <Play size={16} /> : m.type === 'document' ? <FileText size={16} /> : <Download size={16} />}{busy ? 'Carregando…' : m.type === 'audio' ? 'Ouvir áudio' : m.type === 'image' ? 'Ver foto' : m.type === 'video' ? 'Ver vídeo' : m.type === 'sticker' ? 'Ver figurinha' : (m.mediaName || 'Abrir documento')}{err && <span className="text-xs text-sinal-red-300"> · {err}</span>}</button>;
   if (m.type === 'image' || m.type === 'sticker') return <a href={url} target="_blank" rel="noopener noreferrer"><img src={url} alt="Imagem recebida" className="mb-1 max-h-72 rounded-lg" /></a>;
   if (m.type === 'video') return <video src={url} controls playsInline className="mb-1 max-h-72 rounded-lg" />;
   if (m.type === 'audio') return <audio src={url} controls className="mb-1 w-64 max-w-full" />;
-  return <a href={url} download={m.mediaName || 'documento'} className="mb-1 inline-flex items-center gap-2 rounded-lg bg-black/40 px-3 py-2 text-sm underline"><FileText size={16} /> {m.mediaName || 'Baixar documento'}</a>;
+  return <a href={url} download={m.mediaName || 'documento'} className="mb-1 inline-flex items-center gap-2 rounded-lg bg-base-rebaixo/40 px-3 py-2 text-sm underline"><FileText size={16} /> {m.mediaName || 'Baixar documento'}</a>;
 }
 
 /** A ficha 360 não abriu: avisa a pessoa e devolve o bloco original de contratos. */
@@ -497,7 +497,7 @@ function ContactPanel({ conv, onBack, onLinked, onJanela }: { conv: Conv; onBack
   // O bloco original só cede lugar quando a ficha 360 mostra os contratos deste mesmo cliente. A chave de promessas não o esconde.
   const caps = useCapacidades(), [contratos360, setContratos360] = useState<Contratos360>('carregando');
   const originais = usaContratosOriginais(!!onJanela, caps.cliente, contratos360, !!d?.customer && d.customer.id === vinculoDe(conv));
-  const ficha = onJanela ? <Protegido espera={<p className="p-3 text-zinc-400">Carregando a ficha…</p>} falha={<FichaIndisponivel aoFalhar={() => setContratos360('fora')} />}><IdentificarCliente conversaId={conv.id} telefone={conv.phone} versao={vinculoDe(conv)} /><Cliente360 key={conv.id} alvo={{ conversaId: conv.id }} versao={vinculoDe(conv)} onJanela={onJanela} onContratos={setContratos360} contratosOriginais={originais} /></Protegido> : null;
+  const ficha = onJanela ? <Protegido espera={<p className="p-3 text-z-secundario">Carregando a ficha…</p>} falha={<FichaIndisponivel aoFalhar={() => setContratos360('fora')} />}><IdentificarCliente conversaId={conv.id} telefone={conv.phone} versao={vinculoDe(conv)} /><Cliente360 key={conv.id} alvo={{ conversaId: conv.id }} versao={vinculoDe(conv)} onJanela={onJanela} onContratos={setContratos360} contratosOriginais={originais} /></Protegido> : null;
   const load = async () => { const { data } = await api.get<any>(`/inbox/conversations/${conv.id}/contact`); setD(data); };
   useEffect(() => { load(); }, [conv.id, conv.customer?.id]);
   const find = async () => {
@@ -514,43 +514,43 @@ function ContactPanel({ conv, onBack, onLinked, onJanela }: { conv: Conv; onBack
   const c = d?.customer; const brl = (v: number) => (v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
   return (
     <div className="min-h-0 flex-1 overflow-y-auto p-3 text-sm space-y-3" style={{ paddingBottom: 'max(1rem, env(safe-area-inset-bottom))' }}>
-      <button onClick={onBack} className={`${onJanela ? 'min-[1360px]:hidden' : 'lg:hidden'} inline-flex min-h-[44px] items-center gap-1 rounded-lg bg-zinc-900 px-3`}><ChevronLeft size={18} /> Voltar à conversa</button>
-      <div className="flex items-center gap-3"><Avatar c={conv} /><div><p className="font-semibold">{conv.name || 'Contato'}</p><p className="text-zinc-400">{fmtPhone(conv.phone) || 'Número oculto pelo WhatsApp (LID)'}</p></div></div>
+      <button onClick={onBack} className={`${onJanela ? 'min-[1360px]:hidden' : 'lg:hidden'} inline-flex min-h-[44px] items-center gap-1 rounded-lg bg-z-cartao px-3`}><ChevronLeft size={18} /> Voltar à conversa</button>
+      <div className="flex items-center gap-3"><Avatar c={conv} /><div><p className="font-semibold">{conv.name || 'Contato'}</p><p className="text-z-secundario">{fmtPhone(conv.phone) || 'Número oculto pelo WhatsApp (LID)'}</p></div></div>
       {ficha}
       {!c ? (
-        <div className="space-y-2 rounded-xl border border-zinc-800 p-3">
+        <div className="space-y-2 rounded-xl border border-z-divisoria p-3">
           <p className="font-semibold">Sem cliente vinculado</p>
-          {conv.customer && !conv.customer.confirmed && <p className="text-xs text-amber-300">Há um cadastro com o mesmo telefone ({conv.customer.name}), mas o vínculo só vale depois de você conferir.</p>}
-          <div className="flex gap-2"><input value={search} onChange={e => setSearch(e.target.value)} placeholder="Telefone ou CPF" className="min-h-[44px] flex-1 rounded-lg border border-zinc-700 bg-black px-3 text-base" /><Btn onClick={find}><Search size={16} /></Btn></div>
-          {found.map(f => <div key={f.id} className="flex items-center justify-between gap-2 border-t border-zinc-800 pt-2"><span>{f.name}{f.cpfMasked ? ` · ${f.cpfMasked}` : ''}</span><Btn onClick={() => link(f.id)} cls="bg-[#D4AF37] text-black"><Link2 size={14} /> Vincular</Btn></div>)}
-          <a href="#/admin/legacy-clients" className="inline-flex min-h-[44px] items-center gap-1 rounded-lg bg-zinc-800 px-3 font-semibold">Cadastrar cliente antigo</a>
-          {err && <p className="text-red-300">{err}</p>}
+          {conv.customer && !conv.customer.confirmed && <p className="text-xs text-sinal-amber-300">Há um cadastro com o mesmo telefone ({conv.customer.name}), mas o vínculo só vale depois de você conferir.</p>}
+          <div className="flex gap-2"><input value={search} onChange={e => setSearch(e.target.value)} placeholder="Telefone ou CPF" className="min-h-[44px] flex-1 rounded-lg border border-z-campo-700 bg-base-campo px-3 text-base" /><Btn onClick={find}><Search size={16} /></Btn></div>
+          {found.map(f => <div key={f.id} className="flex items-center justify-between gap-2 border-t border-z-divisoria pt-2"><span>{f.name}{f.cpfMasked ? ` · ${f.cpfMasked}` : ''}</span><Btn onClick={() => link(f.id)} cls="bg-acento text-base-sobre-destaque"><Link2 size={14} /> Vincular</Btn></div>)}
+          <a href="#/admin/legacy-clients" className="inline-flex min-h-[44px] items-center gap-1 rounded-lg bg-z-apoio px-3 font-semibold">Cadastrar cliente antigo</a>
+          {err && <p className="text-sinal-red-300">{err}</p>}
         </div>
       ) : (<>
-        <div className="space-y-1 rounded-xl border border-zinc-800 p-3">
-          <p className="font-semibold text-[#D4AF37]">{c.name}</p>
-          <p className="text-zinc-400">{c.isLegacy ? 'Cliente antigo' : 'Cliente'} · {c.userId ? 'com conta no app' : 'sem conta no app'} · cadastro {c.status === 'ACTIVE' ? 'ativo' : c.status}</p>
+        <div className="space-y-1 rounded-xl border border-z-divisoria p-3">
+          <p className="font-semibold text-acento-ouro">{c.name}</p>
+          <p className="text-z-secundario">{c.isLegacy ? 'Cliente antigo' : 'Cliente'} · {c.userId ? 'com conta no app' : 'sem conta no app'} · cadastro {c.status === 'ACTIVE' ? 'ativo' : c.status}</p>
           <div className="flex flex-wrap gap-2 pt-1">
-            <a href={`#/admin/customers?open=${c.id}`} className="rounded bg-zinc-800 px-2 py-1">Ficha completa</a>
-            <a href={`#/admin/legacy-clients`} className="rounded bg-zinc-800 px-2 py-1">Clientes antigos</a>
-            <button onClick={() => link(null)} className="rounded bg-zinc-900 px-2 py-1 text-zinc-400">Desvincular</button>
+            <a href={`#/admin/customers?open=${c.id}`} className="rounded bg-z-apoio px-2 py-1">Ficha completa</a>
+            <a href={`#/admin/legacy-clients`} className="rounded bg-z-apoio px-2 py-1">Clientes antigos</a>
+            <button onClick={() => link(null)} className="rounded bg-z-cartao px-2 py-1 text-z-secundario">Desvincular</button>
           </div>
         </div>
-        {originais && <div className="rounded-xl border border-zinc-800 p-3"><p className="mb-1 font-semibold">Contratos</p>
-          {c.loans.length ? c.loans.map((l: any) => <a key={l.id} href={`#/admin/contracts?loan=${l.id}`} className="block border-t border-zinc-900 py-1.5 first:border-0">{l.loanRequest?.profileType || 'Contrato'}{l.isLegacy ? ' (antigo)' : ''} · {l.status === 'ACTIVE' ? `saldo ${brl(l.remainingAmount)}` : l.status === 'COMPLETED' ? 'quitado' : l.status}{l.installments[0] ? <span className="block text-xs text-zinc-400">Próximo: {new Date(l.installments[0].dueDate).toLocaleDateString('pt-BR')} · {brl(l.installments[0].amount)}{l.installments[0].status === 'AWAITING_CONFIRMATION' ? ' · em conferência' : ''}</span> : null}</a>) : <p className="text-zinc-500">Nenhum contrato.</p>}
+        {originais && <div className="rounded-xl border border-z-divisoria p-3"><p className="mb-1 font-semibold">Contratos</p>
+          {c.loans.length ? c.loans.map((l: any) => <a key={l.id} href={`#/admin/contracts?loan=${l.id}`} className="block border-t border-z-linha py-1.5 first:border-0">{l.loanRequest?.profileType || 'Contrato'}{l.isLegacy ? ' (antigo)' : ''} · {l.status === 'ACTIVE' ? `saldo ${brl(l.remainingAmount)}` : l.status === 'COMPLETED' ? 'quitado' : l.status}{l.installments[0] ? <span className="block text-xs text-z-secundario">Próximo: {new Date(l.installments[0].dueDate).toLocaleDateString('pt-BR')} · {brl(l.installments[0].amount)}{l.installments[0].status === 'AWAITING_CONFIRMATION' ? ' · em conferência' : ''}</span> : null}</a>) : <p className="text-z-apagado">Nenhum contrato.</p>}
         </div>}
         <div className="grid grid-cols-2 gap-2">
-          <a href="#/admin/finance?tab=receipts" className="rounded-xl border border-zinc-800 p-3"><b className="block text-lg">{d.pendingReceipts}</b><span className="text-xs text-zinc-400">comprovantes pendentes</span></a>
-          <a href="#/admin/legacy-clients" className="rounded-xl border border-zinc-800 p-3"><b className="block text-lg">{c.disputes.length}</b><span className="text-xs text-zinc-400">contestações abertas</span></a>
+          <a href="#/admin/finance?tab=receipts" className="rounded-xl border border-z-divisoria p-3"><b className="block text-lg">{d.pendingReceipts}</b><span className="text-xs text-z-secundario">comprovantes pendentes</span></a>
+          <a href="#/admin/legacy-clients" className="rounded-xl border border-z-divisoria p-3"><b className="block text-lg">{c.disputes.length}</b><span className="text-xs text-z-secundario">contestações abertas</span></a>
         </div>
-        <div className="rounded-xl border border-zinc-800 p-3 text-xs"><p className="mb-1 text-sm font-semibold">Comunicação</p>
-          <p>WhatsApp: {c.whatsappOptOut ? <b className="text-red-300">não quer receber</b> : 'permitido'} · Promoções: {c.promoOptOut ? 'não' : 'sim'} · Telefone {c.phoneConfirmed ? 'confirmado' : 'não confirmado'}</p>
-          {c.commSuspendedReason && <p className="text-amber-300">Suspensa: {c.commSuspendedReason}</p>}
-          <p className="pt-1 text-zinc-500">Alterar em Ficha completa → Preferências de comunicação.</p>
+        <div className="rounded-xl border border-z-divisoria p-3 text-xs"><p className="mb-1 text-sm font-semibold">Comunicação</p>
+          <p>WhatsApp: {c.whatsappOptOut ? <b className="text-sinal-red-300">não quer receber</b> : 'permitido'} · Promoções: {c.promoOptOut ? 'não' : 'sim'} · Telefone {c.phoneConfirmed ? 'confirmado' : 'não confirmado'}</p>
+          {c.commSuspendedReason && <p className="text-sinal-amber-300">Suspensa: {c.commSuspendedReason}</p>}
+          <p className="pt-1 text-z-apagado">Alterar em Ficha completa → Preferências de comunicação.</p>
         </div>
       </>)}
-      {d?.history?.length > 0 && <div className="rounded-xl border border-zinc-800 p-3 text-xs"><p className="mb-1 text-sm font-semibold">Histórico do atendimento</p>{d.history.map((h: any, i: number) => <p key={i} className="text-zinc-400">{new Date(h.timestamp).toLocaleString('pt-BR')} · {h.userName}: {({ WA_ASSUME: 'assumiu', WA_RETURN_TO_AI: 'devolveu para IA', WA_TRANSFER: 'transferiu', WA_RELEASE: 'liberou para a fila', WA_CLOSE: 'finalizou', WA_REOPEN: 'reabriu', WA_HUMAN_REQUESTED: 'cliente pediu humano', WA_LINK_CUSTOMER: 'vinculou cliente', WA_UNLINK_CUSTOMER: 'desvinculou', WA_MESSAGE_SENT: 'enviou mensagem' } as any)[h.action] || h.action}</p>)}</div>}
-      <p className="text-xs text-zinc-500">Pagamentos, quitações e ajustes são feitos só pelas telas de Contratos e Financeiro, com as confirmações de sempre.</p>
+      {d?.history?.length > 0 && <div className="rounded-xl border border-z-divisoria p-3 text-xs"><p className="mb-1 text-sm font-semibold">Histórico do atendimento</p>{d.history.map((h: any, i: number) => <p key={i} className="text-z-secundario">{new Date(h.timestamp).toLocaleString('pt-BR')} · {h.userName}: {({ WA_ASSUME: 'assumiu', WA_RETURN_TO_AI: 'devolveu para IA', WA_TRANSFER: 'transferiu', WA_RELEASE: 'liberou para a fila', WA_CLOSE: 'finalizou', WA_REOPEN: 'reabriu', WA_HUMAN_REQUESTED: 'cliente pediu humano', WA_LINK_CUSTOMER: 'vinculou cliente', WA_UNLINK_CUSTOMER: 'desvinculou', WA_MESSAGE_SENT: 'enviou mensagem' } as any)[h.action] || h.action}</p>)}</div>}
+      <p className="text-xs text-z-apagado">Pagamentos, quitações e ajustes são feitos só pelas telas de Contratos e Financeiro, com as confirmações de sempre.</p>
     </div>
   );
 }
@@ -561,35 +561,35 @@ export function InboxSettingsPanel() {
   const load = async () => { const [a, b, h] = await Promise.all([api.get<any>('/inbox/settings'), api.get<any>('/inbox/quick-replies?all=1'), api.get<any>('/inbox/health')]); setS(a.data?.settings); setItems(b.data?.items || []); setHealth(h.data); };
   useEffect(() => { load(); }, []);
   useEffect(() => { if (health?.import?.status !== 'RUNNING') return; const t = setInterval(async () => { const h = await api.get<any>('/inbox/health'); setHealth(h.data); }, 4000); return () => clearInterval(t); }, [health?.import?.status]);
-  if (!s) return <p className="text-sm text-zinc-400">Carregando…</p>;
+  if (!s) return <p className="text-sm text-z-secundario">Carregando…</p>;
   const save = async (patch: any) => { const { error } = await api.put<any>('/inbox/settings', patch); setMsg(error ? errMsg(error) : 'Salvo.'); load(); };
   const add = async (e: React.FormEvent) => { e.preventDefault(); const { error } = await api.post<any>('/inbox/quick-replies', form); setMsg(error ? errMsg(error) : 'Resposta rápida criada.'); if (!error) setForm({ title: '', body: '' }); load(); };
   const imp = health?.import;
   return (
     <div className="space-y-4 text-sm">
-      <section data-tb-tour="admin.central.historico" className="space-y-2 rounded-xl border border-zinc-800 bg-zinc-900 p-4">
+      <section data-tb-tour="admin.central.historico" className="space-y-2 rounded-xl border border-z-divisoria bg-z-cartao p-4">
         <h3 className="font-bold">Sincronizar histórico</h3>
-        <p className="text-zinc-400">Importa conversas guardadas pela Evolution (só leitura). Mensagens importadas não acionam a IA, não geram cobrança e não contam como não lidas. Mensagens anteriores à conexão do WhatsApp na Evolution não existem lá e não podem ser recuperadas.</p>
-        <div className="flex flex-wrap items-center gap-2"><label>Últimos <select value={days} onChange={e => setDays(Number(e.target.value))} className="min-h-[40px] rounded bg-black px-2">{[7, 30, 90, 180, 365].map(d => <option key={d} value={d}>{d} dias</option>)}</select></label>
-          <Btn disabled={imp?.status === 'RUNNING'} onClick={async () => { const { error } = await api.post<any>('/inbox/import', { days }); setMsg(error ? errMsg(error) : 'Sincronização iniciada.'); load(); }} cls="bg-[#D4AF37] text-black"><RefreshCw size={16} /> Sincronizar conversas</Btn></div>
-        {imp && <p className={imp.status === 'ERROR' ? 'text-red-300' : 'text-zinc-300'}>{imp.status === 'RUNNING' ? '⏳ Em andamento' : imp.status === 'DONE' ? '✅ Concluída' : `⚠️ Erro: ${imp.error}`} · {imp.scanned} lidas · {imp.imported} novas · {imp.skipped} já existentes/ignoradas{imp.finishedAt ? ` · ${new Date(imp.finishedAt).toLocaleString('pt-BR')}` : ''}</p>}
-        <p className="text-xs text-zinc-500">Último webhook: {health?.lastWebhookAt ? new Date(health.lastWebhookAt).toLocaleString('pt-BR') : 'desde o último reinício, nenhum'} · Última recebida: {health?.lastInboundAt ? new Date(health.lastInboundAt).toLocaleString('pt-BR') : '—'} · Última enviada: {health?.lastOutboundAt ? new Date(health.lastOutboundAt).toLocaleString('pt-BR') : '—'} · Painéis conectados: {health?.realtimeClients ?? 0}</p>
+        <p className="text-z-secundario">Importa conversas guardadas pela Evolution (só leitura). Mensagens importadas não acionam a IA, não geram cobrança e não contam como não lidas. Mensagens anteriores à conexão do WhatsApp na Evolution não existem lá e não podem ser recuperadas.</p>
+        <div className="flex flex-wrap items-center gap-2"><label>Últimos <select value={days} onChange={e => setDays(Number(e.target.value))} className="min-h-[40px] rounded bg-base-campo px-2">{[7, 30, 90, 180, 365].map(d => <option key={d} value={d}>{d} dias</option>)}</select></label>
+          <Btn disabled={imp?.status === 'RUNNING'} onClick={async () => { const { error } = await api.post<any>('/inbox/import', { days }); setMsg(error ? errMsg(error) : 'Sincronização iniciada.'); load(); }} cls="bg-acento text-base-sobre-destaque"><RefreshCw size={16} /> Sincronizar conversas</Btn></div>
+        {imp && <p className={imp.status === 'ERROR' ? 'text-sinal-red-300' : 'text-z-tinta-300'}>{imp.status === 'RUNNING' ? '⏳ Em andamento' : imp.status === 'DONE' ? '✅ Concluída' : `⚠️ Erro: ${imp.error}`} · {imp.scanned} lidas · {imp.imported} novas · {imp.skipped} já existentes/ignoradas{imp.finishedAt ? ` · ${new Date(imp.finishedAt).toLocaleString('pt-BR')}` : ''}</p>}
+        <p className="text-xs text-z-apagado">Último webhook: {health?.lastWebhookAt ? new Date(health.lastWebhookAt).toLocaleString('pt-BR') : 'desde o último reinício, nenhum'} · Última recebida: {health?.lastInboundAt ? new Date(health.lastInboundAt).toLocaleString('pt-BR') : '—'} · Última enviada: {health?.lastOutboundAt ? new Date(health.lastOutboundAt).toLocaleString('pt-BR') : '—'} · Painéis conectados: {health?.realtimeClients ?? 0}</p>
       </section>
-      <section data-tb-tour="admin.central.atendimento" className="space-y-3 rounded-xl border border-zinc-800 bg-zinc-900 p-4">
+      <section data-tb-tour="admin.central.atendimento" className="space-y-3 rounded-xl border border-z-divisoria bg-z-cartao p-4">
         <h3 className="font-bold">Atendimento</h3>
         <label className="block">Nova mensagem em conversa finalizada vai para
-          <select value={s.reopenMode} onChange={e => save({ reopenMode: e.target.value })} className="mt-1 block min-h-[44px] w-full rounded bg-black px-2"><option value="AI_ACTIVE">IA (atende sozinha)</option><option value="WAITING_HUMAN">Fila de atendimento humano</option></select></label>
-        <label className="flex items-start gap-2"><input type="checkbox" className="mt-1 h-5 w-5" checked={s.pauseRemindersDuringHuman} onChange={e => save({ pauseRemindersDuringHuman: e.target.checked })} /><span>Pausar lembretes de vencimento (7/5/3 dias) enquanto o cliente está com um atendente. <span className="text-zinc-400">Cobranças de atraso continuam.</span></span></label>
+          <select value={s.reopenMode} onChange={e => save({ reopenMode: e.target.value })} className="mt-1 block min-h-[44px] w-full rounded bg-base-campo px-2"><option value="AI_ACTIVE">IA (atende sozinha)</option><option value="WAITING_HUMAN">Fila de atendimento humano</option></select></label>
+        <label className="flex items-start gap-2"><input type="checkbox" className="mt-1 h-5 w-5" checked={s.pauseRemindersDuringHuman} onChange={e => save({ pauseRemindersDuringHuman: e.target.checked })} /><span>Pausar lembretes de vencimento (7/5/3 dias) enquanto o cliente está com um atendente. <span className="text-z-secundario">Cobranças de atraso continuam.</span></span></label>
         <label className="block">Mensagem quando o cliente pede atendente
-          <textarea data-tb-blur="" defaultValue={s.handoffMessage} onBlur={e => e.target.value !== s.handoffMessage && save({ handoffMessage: e.target.value })} rows={2} className="mt-1 w-full rounded bg-black p-2 text-base" /></label>
+          <textarea data-tb-blur="" defaultValue={s.handoffMessage} onBlur={e => e.target.value !== s.handoffMessage && save({ handoffMessage: e.target.value })} rows={2} className="mt-1 w-full rounded bg-base-campo p-2 text-base" /></label>
       </section>
-      <section data-tb-tour="admin.central.respostas" className="space-y-2 rounded-xl border border-zinc-800 bg-zinc-900 p-4">
+      <section data-tb-tour="admin.central.respostas" className="space-y-2 rounded-xl border border-z-divisoria bg-z-cartao p-4">
         <h3 className="font-bold">Respostas rápidas</h3>
-        <form onSubmit={add} className="grid gap-2 sm:grid-cols-[180px_1fr_auto]"><input required placeholder="Título" value={form.title} onChange={e => setForm({ ...form, title: e.target.value })} className="min-h-[44px] rounded bg-black px-2" /><input required placeholder="Texto (pode usar {nome}, {primeiro_nome}, {app})" value={form.body} onChange={e => setForm({ ...form, body: e.target.value })} className="min-h-[44px] rounded bg-black px-2" /><Btn onClick={() => {}} cls="bg-[#D4AF37] text-black">Adicionar</Btn></form>
-        {items.map(r => <div key={r.id} className="flex items-center justify-between gap-2 border-t border-zinc-800 pt-2"><span className={r.active ? '' : 'text-zinc-500 line-through'}><b>{r.title}</b> — {r.body}</span><button onClick={async () => { await api.put<any>(`/inbox/quick-replies/${r.id}`, { active: !r.active }); load(); }} className="text-xs underline">{r.active ? 'Desativar' : 'Ativar'}</button></div>)}
-        <p className="text-xs text-zinc-500">Não coloque valores, saldo ou CPF em respostas rápidas: o número pode não ser do titular.</p>
+        <form onSubmit={add} className="grid gap-2 sm:grid-cols-[180px_1fr_auto]"><input required placeholder="Título" value={form.title} onChange={e => setForm({ ...form, title: e.target.value })} className="min-h-[44px] rounded bg-base-campo px-2" /><input required placeholder="Texto (pode usar {nome}, {primeiro_nome}, {app})" value={form.body} onChange={e => setForm({ ...form, body: e.target.value })} className="min-h-[44px] rounded bg-base-campo px-2" /><Btn onClick={() => {}} cls="bg-acento text-base-sobre-destaque">Adicionar</Btn></form>
+        {items.map(r => <div key={r.id} className="flex items-center justify-between gap-2 border-t border-z-divisoria pt-2"><span className={r.active ? '' : 'text-z-apagado line-through'}><b>{r.title}</b> — {r.body}</span><button onClick={async () => { await api.put<any>(`/inbox/quick-replies/${r.id}`, { active: !r.active }); load(); }} className="text-xs underline">{r.active ? 'Desativar' : 'Ativar'}</button></div>)}
+        <p className="text-xs text-z-apagado">Não coloque valores, saldo ou CPF em respostas rápidas: o número pode não ser do titular.</p>
       </section>
-      {msg && <p role="status" className="text-green-300">{msg}</p>}
+      {msg && <p role="status" className="text-sinal-green-300">{msg}</p>}
     </div>
   );
 }

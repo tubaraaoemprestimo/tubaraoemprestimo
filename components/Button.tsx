@@ -24,19 +24,19 @@ export const Button: React.FC<ButtonProps> = ({
   
   const variants = {
     // Red (Shark) - Primary Action
-    primary: "bg-[#FF0000] text-white shadow-lg shadow-red-900/20 hover:bg-red-600 border border-transparent",
+    primary: "bg-acionar text-white shadow-lg shadow-red-900/20 hover:bg-sinal-red-600 border border-transparent",
     
     // Gold - Premium/Status
-    gold: "bg-gradient-to-r from-[#D4AF37] to-[#B5942F] text-black shadow-lg shadow-[#D4AF37]/20 hover:shadow-[#D4AF37]/40 border border-[#D4AF37]",
+    gold: "bg-gradient-to-r from-acento to-acento-b5942f text-base-sobre-destaque shadow-lg shadow-acento/20 hover:shadow-acento/40 border border-acento",
     
     // Secondary - Dark Grey
-    secondary: "bg-zinc-800 text-white hover:bg-zinc-700 border border-zinc-700",
+    secondary: "bg-z-apoio text-tinta hover:bg-z-trilho border border-z-borda",
     
     // Danger - Also Red, but keeping for semantic clarity if needed differently later
-    danger: "bg-red-600 text-white hover:bg-red-700 shadow-lg shadow-red-600/20",
+    danger: "bg-sinal-red-600 text-white hover:bg-sinal-red-700 shadow-lg shadow-red-600/20",
     
     // Outline - Gold Text
-    outline: "bg-transparent text-[#D4AF37] border border-[#D4AF37] hover:bg-[#D4AF37]/10"
+    outline: "bg-transparent text-acento-ouro border border-acento-ouro hover:bg-acento-ouro/10"
   };
 
   return (

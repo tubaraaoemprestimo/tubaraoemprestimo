@@ -29,14 +29,14 @@ export function RichTextEditor({ value, onChange, placeholder }: RichTextEditorP
   if (!editor) return null;
 
   return (
-    <div className="border border-zinc-700 rounded-xl overflow-hidden bg-zinc-800">
+    <div className="border border-z-borda rounded-xl overflow-hidden bg-z-apoio">
       {/* Toolbar */}
-      <div className="flex items-center gap-1 p-2 border-b border-zinc-700 bg-zinc-900">
+      <div className="flex items-center gap-1 p-2 border-b border-z-borda bg-z-cartao">
         <button
           type="button"
           onClick={() => editor.chain().focus().toggleBold().run()}
-          className={`p-2 rounded hover:bg-zinc-700 transition-colors ${
-            editor.isActive('bold') ? 'bg-zinc-700 text-[#D4AF37]' : 'text-zinc-400'
+          className={`p-2 rounded hover:bg-z-trilho transition-colors ${
+            editor.isActive('bold') ? 'bg-z-trilho text-acento-ouro' : 'text-z-secundario'
           }`}
           title="Negrito"
         >
@@ -45,19 +45,19 @@ export function RichTextEditor({ value, onChange, placeholder }: RichTextEditorP
         <button
           type="button"
           onClick={() => editor.chain().focus().toggleItalic().run()}
-          className={`p-2 rounded hover:bg-zinc-700 transition-colors ${
-            editor.isActive('italic') ? 'bg-zinc-700 text-[#D4AF37]' : 'text-zinc-400'
+          className={`p-2 rounded hover:bg-z-trilho transition-colors ${
+            editor.isActive('italic') ? 'bg-z-trilho text-acento-ouro' : 'text-z-secundario'
           }`}
           title="Itálico"
         >
           <Italic size={16} />
         </button>
-        <div className="w-px h-6 bg-zinc-700 mx-1" />
+        <div className="w-px h-6 bg-z-trilho mx-1" />
         <button
           type="button"
           onClick={() => editor.chain().focus().toggleBulletList().run()}
-          className={`p-2 rounded hover:bg-zinc-700 transition-colors ${
-            editor.isActive('bulletList') ? 'bg-zinc-700 text-[#D4AF37]' : 'text-zinc-400'
+          className={`p-2 rounded hover:bg-z-trilho transition-colors ${
+            editor.isActive('bulletList') ? 'bg-z-trilho text-acento-ouro' : 'text-z-secundario'
           }`}
           title="Lista com marcadores"
         >
@@ -66,14 +66,14 @@ export function RichTextEditor({ value, onChange, placeholder }: RichTextEditorP
         <button
           type="button"
           onClick={() => editor.chain().focus().toggleOrderedList().run()}
-          className={`p-2 rounded hover:bg-zinc-700 transition-colors ${
-            editor.isActive('orderedList') ? 'bg-zinc-700 text-[#D4AF37]' : 'text-zinc-400'
+          className={`p-2 rounded hover:bg-z-trilho transition-colors ${
+            editor.isActive('orderedList') ? 'bg-z-trilho text-acento-ouro' : 'text-z-secundario'
           }`}
           title="Lista numerada"
         >
           <ListOrdered size={16} />
         </button>
-        <div className="w-px h-6 bg-zinc-700 mx-1" />
+        <div className="w-px h-6 bg-z-trilho mx-1" />
         <button
           type="button"
           onClick={() => {
@@ -82,8 +82,8 @@ export function RichTextEditor({ value, onChange, placeholder }: RichTextEditorP
               editor.chain().focus().setLink({ href: url }).run();
             }
           }}
-          className={`p-2 rounded hover:bg-zinc-700 transition-colors ${
-            editor.isActive('link') ? 'bg-zinc-700 text-[#D4AF37]' : 'text-zinc-400'
+          className={`p-2 rounded hover:bg-z-trilho transition-colors ${
+            editor.isActive('link') ? 'bg-z-trilho text-acento-ouro' : 'text-z-secundario'
           }`}
           title="Inserir link"
         >
@@ -94,7 +94,7 @@ export function RichTextEditor({ value, onChange, placeholder }: RichTextEditorP
       {/* Editor */}
       <EditorContent
         editor={editor}
-        className="p-4 min-h-[200px] text-sm text-white"
+        className="p-4 min-h-[200px] text-sm text-tinta"
         placeholder={placeholder}
       />
     </div>

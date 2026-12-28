@@ -4,7 +4,7 @@ import { apiService } from '../../services/apiService';
 import { useToast } from '../../components/Toast';
 import { Button } from '../../components/Button';
 
-const inputStyle = "w-full bg-black border border-zinc-700 rounded-lg p-3 text-white focus:border-[#D4AF37] outline-none transition-colors";
+const inputStyle = "w-full bg-base-campo border border-z-campo-700 rounded-lg p-3 text-tinta focus:border-acento-foco outline-none transition-colors";
 
 interface PIXSettingsProps {
   settings: any;
@@ -84,27 +84,27 @@ export const PIXSettings: React.FC<PIXSettingsProps> = ({ settings, onUpdate }) 
 
   return (
     <div className="space-y-6">
-      <div className="bg-yellow-900/20 border border-yellow-600/30 rounded-xl p-4">
-        <h3 className="font-bold text-yellow-400 mb-2 flex items-center gap-2">
+      <div className="bg-sinal-yellow-900/20 border border-yellow-600/30 rounded-xl p-4">
+        <h3 className="font-bold text-sinal-yellow-400 mb-2 flex items-center gap-2">
           <QrCode size={18} />
           Configuração PIX do Sistema
         </h3>
-        <p className="text-sm text-zinc-300">
+        <p className="text-sm text-z-tinta-300">
           Configure a chave PIX que será usada para recebimentos. Os clientes verão esse PIX na área de pagamento.
         </p>
       </div>
 
       <div data-tb-tour="admin.ajustes.recebimento" className="space-y-4">
         <div>
-          <label className="block text-sm text-zinc-400 mb-2">Tipo de Chave PIX</label>
+          <label className="block text-sm text-z-secundario mb-2">Tipo de Chave PIX</label>
           <div className="grid grid-cols-3 gap-2">
             {(['CPF', 'CNPJ', 'EMAIL', 'TELEFONE', 'ALEATORIA'] as const).map(type => (
               <button
                 key={type}
                 onClick={() => setPixKeyType(type)}
                 className={`p-3 rounded-lg border text-sm transition-all ${pixKeyType === type
-                  ? 'border-[#D4AF37] bg-[#D4AF37]/10 text-[#D4AF37]'
-                  : 'border-zinc-700 bg-black hover:border-zinc-500'
+                  ? 'border-acento-ouro bg-acento-ouro/10 text-acento-ouro'
+                  : 'border-z-borda bg-base-poco hover:border-z-borda-extra'
                   }`}
               >
                 {getPixKeyTypeLabel(type)}
@@ -114,7 +114,7 @@ export const PIXSettings: React.FC<PIXSettingsProps> = ({ settings, onUpdate }) 
         </div>
 
         <div>
-          <label className="block text-sm text-zinc-400 mb-2">Chave PIX</label>
+          <label className="block text-sm text-z-secundario mb-2">Chave PIX</label>
           <input
             type="text"
             value={pixKey}
@@ -129,7 +129,7 @@ export const PIXSettings: React.FC<PIXSettingsProps> = ({ settings, onUpdate }) 
         </div>
 
         <div>
-          <label className="block text-sm text-zinc-400 mb-2">Nome do Recebedor (opcional)</label>
+          <label className="block text-sm text-z-secundario mb-2">Nome do Recebedor (opcional)</label>
           <input
             type="text"
             value={pixReceiverName}
@@ -141,8 +141,8 @@ export const PIXSettings: React.FC<PIXSettingsProps> = ({ settings, onUpdate }) 
       </div>
 
       {pixKey && (
-        <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-5">
-          <h4 className="font-bold text-white mb-4 flex items-center gap-2">
+        <div className="bg-z-cartao border border-z-divisoria rounded-xl p-5">
+          <h4 className="font-bold text-tinta mb-4 flex items-center gap-2">
             <QrCode size={20} />
             Prévia do QR Code PIX
           </h4>
@@ -163,9 +163,9 @@ export const PIXSettings: React.FC<PIXSettingsProps> = ({ settings, onUpdate }) 
             {/* Detalhes e Código de Copia e Cola */}
             <div className="flex-1 space-y-4">
               <div>
-                <label className="text-xs text-zinc-500 uppercase mb-1 block">Chave PIX</label>
+                <label className="text-xs text-z-apagado uppercase mb-1 block">Chave PIX</label>
                 <div className="flex items-center gap-2">
-                  <code className="flex-1 bg-black border border-zinc-700 rounded-lg px-3 py-2 text-sm text-white">
+                  <code className="flex-1 bg-base-poco border border-z-borda rounded-lg px-3 py-2 text-sm text-tinta">
                     {pixKey}
                   </code>
                   <Button
@@ -180,19 +180,19 @@ export const PIXSettings: React.FC<PIXSettingsProps> = ({ settings, onUpdate }) 
               </div>
 
               <div>
-                <label className="text-xs text-zinc-500 uppercase mb-1 block">Tipo</label>
-                <div className="text-sm text-white">{getPixKeyTypeLabel(pixKeyType)}</div>
+                <label className="text-xs text-z-apagado uppercase mb-1 block">Tipo</label>
+                <div className="text-sm text-tinta">{getPixKeyTypeLabel(pixKeyType)}</div>
               </div>
 
               {pixReceiverName && (
                 <div>
-                  <label className="text-xs text-zinc-500 uppercase mb-1 block">Recebedor</label>
-                  <div className="text-sm text-white">{pixReceiverName}</div>
+                  <label className="text-xs text-z-apagado uppercase mb-1 block">Recebedor</label>
+                  <div className="text-sm text-tinta">{pixReceiverName}</div>
                 </div>
               )}
 
-              <div className="bg-blue-900/20 border border-blue-600/30 rounded-lg p-3">
-                <p className="text-xs text-blue-300">
+              <div className="bg-sinal-blue-900/20 border border-blue-600/30 rounded-lg p-3">
+                <p className="text-xs text-sinal-blue-300">
                   <strong>⚠️ Teste primeiro!</strong> Use o aplicativo do seu banco para escanear o QR code e verificar se os dados estão corretos antes de disponibilizar aos clientes.
                 </p>
               </div>
@@ -202,7 +202,7 @@ export const PIXSettings: React.FC<PIXSettingsProps> = ({ settings, onUpdate }) 
       )}
 
       <div className="flex justify-end">
-        <Button onClick={handleSave} isLoading={loading} className="bg-[#D4AF37] hover:bg-[#B8860B] text-black">
+        <Button onClick={handleSave} isLoading={loading} className="bg-acento hover:bg-acento-b8860b text-base-sobre-destaque">
           <Smartphone size={16} className="mr-2" />
           Salvar Configuração PIX
         </Button>

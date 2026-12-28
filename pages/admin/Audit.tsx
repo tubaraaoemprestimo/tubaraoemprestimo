@@ -20,16 +20,16 @@ const actionIcons: Record<AuditLog['action'], React.ElementType> = {
 };
 
 const actionColors: Record<AuditLog['action'], string> = {
-    CREATE: 'text-green-400 bg-green-900/30',
-    UPDATE: 'text-blue-400 bg-blue-900/30',
-    DELETE: 'text-red-400 bg-red-900/30',
-    APPROVE: 'text-green-400 bg-green-900/30',
-    REJECT: 'text-red-400 bg-red-900/30',
-    LOGIN: 'text-purple-400 bg-purple-900/30',
-    LOGOUT: 'text-zinc-400 bg-zinc-800',
-    VIEW: 'text-zinc-400 bg-zinc-800',
-    EXPORT: 'text-[#D4AF37] bg-yellow-900/30',
-    SEND_MESSAGE: 'text-blue-400 bg-blue-900/30'
+    CREATE: 'text-sinal-green-400 bg-sinal-green-900/30',
+    UPDATE: 'text-sinal-blue-400 bg-sinal-blue-900/30',
+    DELETE: 'text-sinal-red-400 bg-sinal-red-900/30',
+    APPROVE: 'text-sinal-green-400 bg-sinal-green-900/30',
+    REJECT: 'text-sinal-red-400 bg-sinal-red-900/30',
+    LOGIN: 'text-sinal-purple-400 bg-sinal-purple-900/30',
+    LOGOUT: 'text-z-secundario bg-z-apoio',
+    VIEW: 'text-z-secundario bg-z-apoio',
+    EXPORT: 'text-acento-ouro bg-sinal-yellow-900/30',
+    SEND_MESSAGE: 'text-sinal-blue-400 bg-sinal-blue-900/30'
 };
 
 const actionLabels: Record<AuditLog['action'], string> = {
@@ -103,9 +103,9 @@ export const AuditPage: React.FC = () => {
     const entities = [...new Set(logs.map(l => l.entity))];
 
     return (
-        <div className="p-4 md:p-8 bg-black min-h-screen text-white pb-32">
+        <div className="p-4 md:p-8 bg-base-fundo min-h-screen text-tinta pb-32">
             <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4">
-                <h1 className="text-3xl font-bold text-[#D4AF37] flex items-center gap-2">
+                <h1 className="text-3xl font-bold text-acento-ouro flex items-center gap-2">
                     <FileText size={32} /> Log de Auditoria
                 </h1>
                 <div className="flex gap-2">
@@ -120,47 +120,47 @@ export const AuditPage: React.FC = () => {
 
             {/* Stats */}
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
-                <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-4">
-                    <p className="text-zinc-400 text-sm">Total de Logs</p>
-                    <p className="text-2xl font-bold text-white">{logs.length}</p>
+                <div className="bg-z-cartao border border-z-divisoria rounded-xl p-4">
+                    <p className="text-z-secundario text-sm">Total de Logs</p>
+                    <p className="text-2xl font-bold text-tinta">{logs.length}</p>
                 </div>
-                <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-4">
-                    <p className="text-zinc-400 text-sm">Hoje</p>
-                    <p className="text-2xl font-bold text-[#D4AF37]">
+                <div className="bg-z-cartao border border-z-divisoria rounded-xl p-4">
+                    <p className="text-z-secundario text-sm">Hoje</p>
+                    <p className="text-2xl font-bold text-acento-ouro">
                         {logs.filter(l => l.timestamp.startsWith(new Date().toISOString().split('T')[0])).length}
                     </p>
                 </div>
-                <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-4">
-                    <p className="text-zinc-400 text-sm">Ações Críticas</p>
-                    <p className="text-2xl font-bold text-red-400">
+                <div className="bg-z-cartao border border-z-divisoria rounded-xl p-4">
+                    <p className="text-z-secundario text-sm">Ações Críticas</p>
+                    <p className="text-2xl font-bold text-sinal-red-400">
                         {logs.filter(l => ['DELETE', 'REJECT'].includes(l.action)).length}
                     </p>
                 </div>
-                <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-4">
-                    <p className="text-zinc-400 text-sm">Usuários Únicos</p>
-                    <p className="text-2xl font-bold text-blue-400">
+                <div className="bg-z-cartao border border-z-divisoria rounded-xl p-4">
+                    <p className="text-z-secundario text-sm">Usuários Únicos</p>
+                    <p className="text-2xl font-bold text-sinal-blue-400">
                         {new Set(logs.map(l => l.userId)).size}
                     </p>
                 </div>
             </div>
 
             {/* Filters */}
-            <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6">
+            <div className="bg-z-cartao border border-z-divisoria rounded-2xl p-6">
                 <div className="flex flex-col md:flex-row gap-4 mb-6">
                     <div className="relative flex-1">
-                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500" size={20} />
+                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-z-apagado" size={20} />
                         <input
                             type="text"
                             placeholder="Buscar nos logs..."
                             value={searchTerm}
                             onChange={(e) => setSearchTerm(e.target.value)}
-                            className="w-full bg-black border border-zinc-700 rounded-lg pl-10 pr-4 py-3 text-white focus:border-[#D4AF37] outline-none"
+                            className="w-full bg-base-campo border border-z-campo-700 rounded-lg pl-10 pr-4 py-3 text-tinta focus:border-acento-foco outline-none"
                         />
                     </div>
                     <select
                         value={filterAction}
                         onChange={(e) => setFilterAction(e.target.value as any)}
-                        className="bg-black border border-zinc-700 rounded-lg px-4 py-3 text-white focus:border-[#D4AF37] outline-none"
+                        className="bg-base-campo border border-z-campo-700 rounded-lg px-4 py-3 text-tinta focus:border-acento-foco outline-none"
                     >
                         <option value="ALL">Todas as Ações</option>
                         {Object.keys(actionLabels).map(action => (
@@ -170,14 +170,14 @@ export const AuditPage: React.FC = () => {
                     <select
                         value={filterEntity}
                         onChange={(e) => setFilterEntity(e.target.value)}
-                        className="bg-black border border-zinc-700 rounded-lg px-4 py-3 text-white focus:border-[#D4AF37] outline-none"
+                        className="bg-base-campo border border-z-campo-700 rounded-lg px-4 py-3 text-tinta focus:border-acento-foco outline-none"
                     >
                         <option value="ALL">Todas as Entidades</option>
                         {entities.map(entity => (
                             <option key={entity} value={entity}>{entity}</option>
                         ))}
                     </select>
-                    <button onClick={loadLogs} className="p-3 bg-zinc-800 rounded-lg hover:bg-zinc-700">
+                    <button onClick={loadLogs} className="p-3 bg-z-apoio rounded-lg hover:bg-z-trilho">
                         <RefreshCw size={20} />
                     </button>
                 </div>
@@ -185,7 +185,7 @@ export const AuditPage: React.FC = () => {
                 {/* Timeline */}
                 <div className="space-y-4 max-h-[600px] overflow-y-auto">
                     {filteredLogs.length === 0 ? (
-                        <div className="text-center py-12 text-zinc-500">
+                        <div className="text-center py-12 text-z-apagado">
                             <Activity size={48} className="mx-auto mb-4 opacity-50" />
                             <p>Nenhum log encontrado</p>
                         </div>
@@ -198,7 +198,7 @@ export const AuditPage: React.FC = () => {
                                 <div key={log.id} className="flex gap-4 relative">
                                     {/* Timeline line */}
                                     {index !== filteredLogs.length - 1 && (
-                                        <div className="absolute left-5 top-10 bottom-0 w-0.5 bg-zinc-800" />
+                                        <div className="absolute left-5 top-10 bottom-0 w-0.5 bg-z-apoio" />
                                     )}
 
                                     {/* Icon */}
@@ -207,25 +207,25 @@ export const AuditPage: React.FC = () => {
                                     </div>
 
                                     {/* Content */}
-                                    <div className="flex-1 bg-black border border-zinc-800 rounded-xl p-4 hover:border-zinc-700 transition-colors">
+                                    <div className="flex-1 bg-base-poco border border-z-divisoria rounded-xl p-4 hover:border-z-borda transition-colors">
                                         <div className="flex flex-col md:flex-row md:items-center justify-between gap-2 mb-2">
                                             <div className="flex items-center gap-2">
-                                                <span className="font-bold text-white">{log.userName}</span>
+                                                <span className="font-bold text-tinta">{log.userName}</span>
                                                 <span className={`text-xs px-2 py-0.5 rounded-full ${colorClass}`}>
                                                     {actionLabels[log.action]}
                                                 </span>
-                                                <span className="text-xs text-zinc-500 bg-zinc-800 px-2 py-0.5 rounded">
+                                                <span className="text-xs text-z-apagado bg-z-apoio px-2 py-0.5 rounded">
                                                     {log.entity}
                                                 </span>
                                             </div>
-                                            <div className="flex items-center gap-1 text-xs text-zinc-500">
+                                            <div className="flex items-center gap-1 text-xs text-z-apagado">
                                                 <Clock size={12} />
                                                 {new Date(log.timestamp).toLocaleString('pt-BR')}
                                             </div>
                                         </div>
-                                        <p className="text-zinc-400 text-sm">{log.details}</p>
+                                        <p className="text-z-secundario text-sm">{log.details}</p>
                                         {log.entityId && (
-                                            <p className="text-xs text-zinc-600 mt-1 font-mono">ID: {log.entityId}</p>
+                                            <p className="text-xs text-z-sutil mt-1 font-mono">ID: {log.entityId}</p>
                                         )}
                                     </div>
                                 </div>

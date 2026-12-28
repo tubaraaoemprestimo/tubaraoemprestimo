@@ -16,6 +16,7 @@ import {
 import { cursoService, PlayerData, Lesson, Module } from '../../services/cursoService';
 import { api } from '../../services/apiClient';
 import { TourHelpButton } from '../../components/tour';
+import { SeletorDeTema } from '../../components/SeletorDeTema';
 
 // ─── Formatters ───────────────────────────────────────────────────────────────
 
@@ -74,17 +75,17 @@ const MOCK_DATA: PlayerData = {
 
 function NoAccess({ onBack }: { onBack: () => void }) {
   return (
-    <div data-tb-ctx="cliente.curso.restrito" className="min-h-screen bg-zinc-900 flex flex-col items-center justify-center p-6 text-center">
+    <div data-tb-ctx="cliente.curso.restrito" className="min-h-screen bg-z-cartao flex flex-col items-center justify-center p-6 text-center">
       <div className="absolute inset-0 overflow-hidden pointer-events-none">
         <div className="absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 w-96 h-96 bg-yellow-500/5 rounded-full blur-3xl" />
       </div>
       <div className="relative z-10 max-w-md mx-auto">
-        <div className="w-24 h-24 rounded-full bg-zinc-800 border border-zinc-700 flex items-center justify-center mx-auto mb-6 shadow-2xl">
-          <Lock size={40} className="text-zinc-600" />
+        <div className="w-24 h-24 rounded-full bg-z-apoio border border-z-borda flex items-center justify-center mx-auto mb-6 shadow-2xl">
+          <Lock size={40} className="text-z-sutil" />
         </div>
-        <h1 className="text-3xl font-black text-white mb-3">Acesso Restrito</h1>
-        <p className="text-zinc-400 leading-relaxed mb-8">
-          Você ainda não tem acesso ao <span className="text-yellow-500 font-bold">Método Tubarão</span>. Adquira o curso para desbloquear todo o conteúdo premium.
+        <h1 className="text-3xl font-black text-tinta mb-3">Acesso Restrito</h1>
+        <p className="text-z-secundario leading-relaxed mb-8">
+          Você ainda não tem acesso ao <span className="text-sinal-yellow-500 font-bold">Método Tubarão</span>. Adquira o curso para desbloquear todo o conteúdo premium.
         </p>
         <button
           onClick={() => window.location.href = '/#/funil'}
@@ -92,7 +93,7 @@ function NoAccess({ onBack }: { onBack: () => void }) {
         >
           🦈 Quero o Método Tubarão
         </button>
-        <button onClick={onBack} className="text-zinc-500 text-sm hover:text-zinc-300 transition-colors">
+        <button onClick={onBack} className="text-z-apagado text-sm hover:text-z-tinta-300 transition-colors">
           ← Voltar ao Dashboard
         </button>
         <div className="mt-2"><TourHelpButton text /></div>
@@ -105,14 +106,14 @@ function NoAccess({ onBack }: { onBack: () => void }) {
 
 function LoadingScreen() {
   return (
-    <div className="min-h-screen bg-zinc-900 flex flex-col items-center justify-center gap-6">
+    <div className="min-h-screen bg-z-cartao flex flex-col items-center justify-center gap-6">
       <div className="relative">
-        <div className="w-16 h-16 border-2 border-zinc-700 rounded-full" />
+        <div className="w-16 h-16 border-2 border-z-borda rounded-full" />
         <div className="absolute inset-0 w-16 h-16 border-2 border-yellow-500 border-t-transparent rounded-full animate-spin" />
       </div>
       <div className="text-center">
-        <p className="text-white font-bold">Carregando seu conteúdo</p>
-        <p className="text-zinc-500 text-sm mt-1">Preparando o Método Tubarão…</p>
+        <p className="text-tinta font-bold">Carregando seu conteúdo</p>
+        <p className="text-z-apagado text-sm mt-1">Preparando o Método Tubarão…</p>
       </div>
     </div>
   );
@@ -131,19 +132,19 @@ function GlobalProgressBar({ pct, completed, total }: { pct: number; completed: 
   };
 
   return (
-    <div data-tb-tour="cliente.curso.progresso" className="bg-zinc-900/80 backdrop-blur border-b border-zinc-800 px-4 py-3">
+    <div data-tb-tour="cliente.curso.progresso" className="bg-z-cartao/80 backdrop-blur border-b border-z-divisoria px-4 py-3">
       <div className="max-w-7xl mx-auto">
         <div className="flex items-center justify-between mb-2">
           <div className="flex items-center gap-2">
-            <Flame size={14} className="text-yellow-500" />
-            <span className="text-xs font-bold text-yellow-500">Progresso do Tubarão</span>
+            <Flame size={14} className="text-sinal-yellow-500" />
+            <span className="text-xs font-bold text-sinal-yellow-500">Progresso do Tubarão</span>
           </div>
           <div className="flex items-center gap-3">
-            <span className="text-xs text-zinc-400">{completed}/{total} aulas</span>
-            <span className="text-sm font-black text-white">{pct}%</span>
+            <span className="text-xs text-z-secundario">{completed}/{total} aulas</span>
+            <span className="text-sm font-black text-tinta">{pct}%</span>
           </div>
         </div>
-        <div className="w-full h-2 bg-zinc-800 rounded-full overflow-hidden shadow-[0_0_8px_rgba(234,179,8,0.15)]">
+        <div className="w-full h-2 bg-z-apoio rounded-full overflow-hidden shadow-[0_0_8px_rgba(234,179,8,0.15)]">
           <div
             className="h-full bg-gradient-to-r from-yellow-600 via-yellow-500 to-yellow-400 rounded-full transition-all duration-700 ease-out relative shadow-[0_0_10px_rgba(234,179,8,0.4)]"
             style={{ width: `${Math.max(pct, 2)}%` }}
@@ -154,7 +155,7 @@ function GlobalProgressBar({ pct, completed, total }: { pct: number; completed: 
           </div>
         </div>
         {pct > 0 && (
-          <p className="text-[10px] text-zinc-500 mt-1">{getMotivationalText()}</p>
+          <p className="text-[10px] text-z-apagado mt-1">{getMotivationalText()}</p>
         )}
       </div>
     </div>
@@ -178,31 +179,31 @@ function LessonItem({
       className={`w-full flex items-center gap-3 px-4 py-3 text-left transition-all group relative
         ${isActive
           ? 'bg-yellow-500/10 border-l-[3px] border-yellow-500'
-          : 'hover:bg-zinc-800/60 border-l-[3px] border-transparent'
+          : 'hover:bg-z-apoio/60 border-l-[3px] border-transparent'
         }`}
     >
       <div className="shrink-0 w-5 h-5 flex items-center justify-center">
         {isCompleted ? (
-          <CheckCircle2 size={18} className="text-yellow-500" />
+          <CheckCircle2 size={18} className="text-sinal-yellow-500" />
         ) : isActive ? (
           <div className="w-5 h-5 rounded-full bg-yellow-500 flex items-center justify-center">
             <Play size={9} className="text-black fill-black ml-0.5" />
           </div>
         ) : (
-          <div className="w-5 h-5 rounded-full border border-zinc-600 flex items-center justify-center">
-            <span className="text-[9px] text-zinc-500 font-bold">{index + 1}</span>
+          <div className="w-5 h-5 rounded-full border border-z-borda-forte flex items-center justify-center">
+            <span className="text-[9px] text-z-apagado font-bold">{index + 1}</span>
           </div>
         )}
       </div>
       <div className="flex-1 min-w-0">
         <p className={`text-xs font-semibold leading-snug line-clamp-2
-          ${isActive ? 'text-yellow-400' : isCompleted ? 'text-zinc-400' : 'text-zinc-300 group-hover:text-white'}`}>
+          ${isActive ? 'text-sinal-yellow-400' : isCompleted ? 'text-z-secundario' : 'text-z-tinta-300 group-hover:text-tinta'}`}>
           {lesson.title}
         </p>
         {lesson.duration && (
           <div className="flex items-center gap-1 mt-0.5">
-            <Clock size={9} className="text-zinc-600" />
-            <p className="text-[10px] text-zinc-600">{formatDuration(lesson.duration)}</p>
+            <Clock size={9} className="text-z-sutil" />
+            <p className="text-[10px] text-z-sutil">{formatDuration(lesson.duration)}</p>
           </div>
         )}
       </div>
@@ -231,37 +232,37 @@ function ModuleAccordion({
   const allDone = completedCount === module.lessons.length;
 
   return (
-    <div className="border-b border-zinc-800/60 last:border-0">
+    <div className="border-b border-z-divisoria/60 last:border-0">
       <button
         onClick={() => setOpen(o => !o)}
-        className="w-full flex items-center gap-3 px-4 py-4 hover:bg-zinc-800/40 transition-all group"
+        className="w-full flex items-center gap-3 px-4 py-4 hover:bg-z-apoio/40 transition-all group"
       >
         <div className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 text-xs font-black transition-colors
-          ${allDone ? 'bg-yellow-500 text-black' : isActiveModule ? 'bg-yellow-500/20 text-yellow-500 border border-yellow-500/40' : 'bg-zinc-800 text-zinc-500'}`}>
+          ${allDone ? 'bg-yellow-500 text-black' : isActiveModule ? 'bg-yellow-500/20 text-sinal-yellow-500 border border-yellow-500/40' : 'bg-z-apoio text-z-apagado'}`}>
           {allDone ? <CheckCircle2 size={14} /> : moduleIndex + 1}
         </div>
         <div className="flex-1 text-left">
-          <p className={`text-xs font-bold leading-snug ${isActiveModule ? 'text-white' : 'text-zinc-300 group-hover:text-white'} transition-colors`}>
+          <p className={`text-xs font-bold leading-snug ${isActiveModule ? 'text-tinta' : 'text-z-tinta-300 group-hover:text-tinta'} transition-colors`}>
             {module.title}
           </p>
           <div className="flex items-center gap-2 mt-1">
-            <div className="flex-1 h-1 bg-zinc-800 rounded-full overflow-hidden">
+            <div className="flex-1 h-1 bg-z-apoio rounded-full overflow-hidden">
               <div
                 className="h-full bg-yellow-500/60 rounded-full transition-all"
                 style={{ width: `${(completedCount / module.lessons.length) * 100}%` }}
               />
             </div>
-            <span className="text-[10px] text-zinc-600 shrink-0">
+            <span className="text-[10px] text-z-sutil shrink-0">
               {completedCount}/{module.lessons.length}
             </span>
           </div>
         </div>
         {open
-          ? <ChevronDown size={14} className="text-zinc-500 shrink-0 transition-transform" />
-          : <ChevronRight size={14} className="text-zinc-600 shrink-0 transition-transform" />}
+          ? <ChevronDown size={14} className="text-z-apagado shrink-0 transition-transform" />
+          : <ChevronRight size={14} className="text-z-sutil shrink-0 transition-transform" />}
       </button>
       {open && (
-        <div className="bg-zinc-900/50">
+        <div className="bg-z-cartao/50">
           {module.lessons.map((lesson, idx) => (
             <LessonItem
               key={lesson.id}
@@ -288,7 +289,8 @@ function CertificateTemplate({ studentName, courseTitle, completionDate }: {
   return (
     <div
       id="certificate-template"
-      className="relative w-full bg-zinc-950 border-[6px] border-double border-yellow-500 rounded-2xl p-10 text-center overflow-hidden"
+      data-tubarao-theme="preto" // o certificado é um documento: mesmo desenho nos dois temas
+      className="relative w-full bg-z-poco-suave border-[6px] border-double border-yellow-500 rounded-2xl p-10 text-center overflow-hidden"
       style={{ minHeight: 420 }}
     >
       {/* Corner ornaments */}
@@ -305,13 +307,13 @@ function CertificateTemplate({ studentName, courseTitle, completionDate }: {
       <div className="relative z-10 flex flex-col items-center gap-4">
         {/* Trophy icon */}
         <div className="w-16 h-16 rounded-full bg-yellow-500/10 border border-yellow-500/30 flex items-center justify-center mb-2">
-          <Trophy size={32} className="text-yellow-500" />
+          <Trophy size={32} className="text-sinal-yellow-500" />
         </div>
 
         {/* Title */}
         <div>
-          <p className="text-yellow-500/70 text-xs font-bold uppercase tracking-[0.3em] mb-1">Tubarão Empréstimos</p>
-          <h1 className="text-3xl md:text-4xl font-black text-yellow-400 tracking-wide uppercase">
+          <p className="text-sinal-yellow-500/70 text-xs font-bold uppercase tracking-[0.3em] mb-1">Tubarão Empréstimos</p>
+          <h1 className="text-3xl md:text-4xl font-black text-sinal-yellow-400 tracking-wide uppercase">
             Certificado de Conclusão
           </h1>
         </div>
@@ -319,17 +321,17 @@ function CertificateTemplate({ studentName, courseTitle, completionDate }: {
         {/* Divider */}
         <div className="flex items-center gap-3 w-full max-w-sm">
           <div className="flex-1 h-px bg-gradient-to-r from-transparent to-yellow-500/50" />
-          <Star size={12} className="text-yellow-500" />
+          <Star size={12} className="text-sinal-yellow-500" />
           <div className="flex-1 h-px bg-gradient-to-l from-transparent to-yellow-500/50" />
         </div>
 
         {/* Body */}
         <div className="space-y-2">
-          <p className="text-zinc-400 text-sm">Certificamos que</p>
-          <p className="text-2xl md:text-3xl font-black text-white">{studentName}</p>
-          <p className="text-zinc-400 text-sm">concluiu com êxito o curso</p>
-          <p className="text-xl font-black text-yellow-400">🦈 {courseTitle}</p>
-          <p className="text-zinc-500 text-xs mt-2">
+          <p className="text-z-secundario text-sm">Certificamos que</p>
+          <p className="text-2xl md:text-3xl font-black text-tinta">{studentName}</p>
+          <p className="text-z-secundario text-sm">concluiu com êxito o curso</p>
+          <p className="text-xl font-black text-sinal-yellow-400">🦈 {courseTitle}</p>
+          <p className="text-z-apagado text-xs mt-2">
             dominando as estratégias completas do sistema de empréstimos de alta performance
           </p>
         </div>
@@ -337,23 +339,23 @@ function CertificateTemplate({ studentName, courseTitle, completionDate }: {
         {/* Divider */}
         <div className="flex items-center gap-3 w-full max-w-sm">
           <div className="flex-1 h-px bg-gradient-to-r from-transparent to-yellow-500/50" />
-          <Medal size={12} className="text-yellow-500" />
+          <Medal size={12} className="text-sinal-yellow-500" />
           <div className="flex-1 h-px bg-gradient-to-l from-transparent to-yellow-500/50" />
         </div>
 
         {/* Date + seal */}
         <div className="flex items-center justify-between w-full max-w-md mt-2">
           <div className="text-center">
-            <p className="text-zinc-600 text-[10px] uppercase tracking-widest">Data de Conclusão</p>
-            <p className="text-zinc-300 text-sm font-bold">{completionDate}</p>
+            <p className="text-z-sutil text-[10px] uppercase tracking-widest">Data de Conclusão</p>
+            <p className="text-z-tinta-300 text-sm font-bold">{completionDate}</p>
           </div>
           <div className="w-16 h-16 rounded-full border-2 border-yellow-500/50 bg-yellow-500/5 flex flex-col items-center justify-center">
-            <Award size={18} className="text-yellow-500 mb-0.5" />
-            <p className="text-[8px] text-yellow-500 font-black uppercase leading-tight text-center">Tubarão<br />Cert.</p>
+            <Award size={18} className="text-sinal-yellow-500 mb-0.5" />
+            <p className="text-[8px] text-sinal-yellow-500 font-black uppercase leading-tight text-center">Tubarão<br />Cert.</p>
           </div>
           <div className="text-center">
-            <p className="text-zinc-600 text-[10px] uppercase tracking-widest">Certificado por</p>
-            <p className="text-zinc-300 text-sm font-bold">Tubarão Empréstimos</p>
+            <p className="text-z-sutil text-[10px] uppercase tracking-widest">Certificado por</p>
+            <p className="text-z-tinta-300 text-sm font-bold">Tubarão Empréstimos</p>
           </div>
         </div>
       </div>
@@ -388,14 +390,14 @@ function CertificateModal({ studentName, courseTitle, onClose }: {
           <div className="flex items-center gap-2">
             <button
               onClick={handlePrint}
-              className="flex items-center gap-2 px-4 py-2 bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-zinc-300 text-sm font-bold rounded-xl transition-all"
+              className="flex items-center gap-2 px-4 py-2 bg-z-apoio hover:bg-z-trilho border border-z-borda text-z-tinta-300 text-sm font-bold rounded-xl transition-all"
             >
               <Printer size={14} />
               Imprimir / Salvar PDF
             </button>
             <button
               onClick={onClose}
-              className="w-9 h-9 flex items-center justify-center rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-400 hover:text-white transition-all"
+              className="w-9 h-9 flex items-center justify-center rounded-xl bg-z-apoio hover:bg-z-trilho text-z-secundario hover:text-tinta transition-all"
             >
               <X size={18} />
             </button>
@@ -444,45 +446,45 @@ function Sidebar({
       )}
 
       <aside data-tb-tour="cliente.curso.modulos" className={`
-        w-80 bg-zinc-900 border-r border-zinc-800 flex flex-col
+        w-80 bg-z-cartao border-r border-z-divisoria flex flex-col
         fixed inset-y-0 right-0 z-40 xl:static xl:inset-auto xl:z-auto
         transition-transform duration-300 ease-in-out
         ${mobileOpen ? 'translate-x-0' : 'translate-x-full xl:translate-x-0'}
       `}>
         {/* Header */}
-        <div className="p-4 border-b border-zinc-800 shrink-0">
+        <div className="p-4 border-b border-z-divisoria shrink-0">
           <div className="flex items-center justify-between mb-3">
             <div className="flex items-center gap-2">
               <div className="w-7 h-7 rounded-lg bg-yellow-500/20 flex items-center justify-center">
-                <BookOpen size={14} className="text-yellow-500" />
+                <BookOpen size={14} className="text-sinal-yellow-500" />
               </div>
-              <span className="text-sm font-bold text-white">Conteúdo do Curso</span>
+              <span className="text-sm font-bold text-tinta">Conteúdo do Curso</span>
             </div>
             <button
               onClick={onClose}
-              className="xl:hidden w-8 h-8 flex items-center justify-center rounded-lg hover:bg-zinc-800 transition-colors"
+              className="xl:hidden w-8 h-8 flex items-center justify-center rounded-lg hover:bg-z-apoio transition-colors"
             >
-              <X size={16} className="text-zinc-400" />
+              <X size={16} className="text-z-secundario" />
             </button>
           </div>
 
           {/* Mini progress */}
-          <div className="bg-zinc-800 rounded-xl p-3">
+          <div className="bg-z-apoio rounded-xl p-3">
             <div className="flex items-center gap-2 mb-2">
-              <Trophy size={12} className="text-yellow-500" />
-              <span className="text-[10px] font-bold text-yellow-500 uppercase tracking-wide">Seu Progresso</span>
+              <Trophy size={12} className="text-sinal-yellow-500" />
+              <span className="text-[10px] font-bold text-sinal-yellow-500 uppercase tracking-wide">Seu Progresso</span>
             </div>
             <div className="flex items-end gap-2">
-              <span className="text-2xl font-black text-white">{stats.progressPercent}%</span>
-              <span className="text-xs text-zinc-500 mb-1">concluído</span>
+              <span className="text-2xl font-black text-tinta">{stats.progressPercent}%</span>
+              <span className="text-xs text-z-apagado mb-1">concluído</span>
             </div>
-            <div className="mt-2 h-1.5 bg-zinc-700 rounded-full overflow-hidden">
+            <div className="mt-2 h-1.5 bg-z-trilho rounded-full overflow-hidden">
               <div
                 className="h-full bg-gradient-to-r from-yellow-600 to-yellow-400 rounded-full transition-all duration-500"
                 style={{ width: `${Math.max(stats.progressPercent, 2)}%` }}
               />
             </div>
-            <p className="text-[10px] text-zinc-600 mt-1.5">
+            <p className="text-[10px] text-z-sutil mt-1.5">
               {stats.completedLessons} de {stats.totalLessons} aulas concluídas
             </p>
           </div>
@@ -503,7 +505,7 @@ function Sidebar({
         </div>
 
         {/* Footer — certificado ou prompt */}
-        <div className="p-4 border-t border-zinc-800 shrink-0">
+        <div className="p-4 border-t border-z-divisoria shrink-0">
           {isComplete ? (
             <button
               onClick={onOpenCertificate}
@@ -513,10 +515,10 @@ function Sidebar({
               🏆 Emitir Certificado Tubarão
             </button>
           ) : (
-            <div className="flex items-center gap-2 bg-zinc-800/50 rounded-xl p-3">
-              <GraduationCap size={16} className="text-yellow-500 shrink-0" />
-              <p className="text-[10px] text-zinc-400 leading-relaxed">
-                Complete todas as aulas para receber seu <span className="text-yellow-500 font-bold">Certificado Tubarão</span>
+            <div className="flex items-center gap-2 bg-z-apoio/50 rounded-xl p-3">
+              <GraduationCap size={16} className="text-sinal-yellow-500 shrink-0" />
+              <p className="text-[10px] text-z-secundario leading-relaxed">
+                Complete todas as aulas para receber seu <span className="text-sinal-yellow-500 font-bold">Certificado Tubarão</span>
               </p>
             </div>
           )}
@@ -564,7 +566,7 @@ function VideoPlayer({
   return (
     <div className="flex-1 overflow-y-auto">
       {/* Video Player */}
-      <div className="relative w-full bg-black shadow-[0_0_30px_rgba(234,179,8,0.12)]">
+      <div className="relative w-full bg-base-poco shadow-[0_0_30px_rgba(234,179,8,0.12)]">
         {lesson.videoUrl ? (
           <>
             <div className="aspect-video relative overflow-hidden">
@@ -608,8 +610,8 @@ function VideoPlayer({
             )}
           </>
         ) : (
-          <div className="aspect-video flex flex-col items-center justify-center gap-4 text-zinc-600 bg-zinc-950">
-            <div className="w-20 h-20 rounded-full bg-zinc-900 border border-zinc-800 flex items-center justify-center">
+          <div className="aspect-video flex flex-col items-center justify-center gap-4 text-z-sutil bg-z-poco-suave">
+            <div className="w-20 h-20 rounded-full bg-z-cartao border border-z-divisoria flex items-center justify-center">
               <Lock size={32} />
             </div>
             <p className="text-sm font-medium">Vídeo em breve</p>
@@ -621,28 +623,28 @@ function VideoPlayer({
       <div className="p-4 md:p-6 max-w-4xl mx-auto">
 
         <div data-tb-tour="cliente.curso.aula" className="mb-5">
-          <h1 className="text-xl md:text-2xl font-black text-white leading-tight mb-2">
+          <h1 className="text-xl md:text-2xl font-black text-tinta leading-tight mb-2">
             {lesson.title}
           </h1>
           {lesson.descriptionHtml ? (
             <div
-              className="prose prose-invert prose-sm max-w-none text-zinc-400 leading-relaxed"
+              className="prose prose-invert prose-sm max-w-none text-z-secundario leading-relaxed"
               dangerouslySetInnerHTML={{ __html: lesson.descriptionHtml }}
             />
           ) : lesson.description ? (
-            <p className="text-zinc-400 text-sm leading-relaxed">{lesson.description}</p>
+            <p className="text-z-secundario text-sm leading-relaxed">{lesson.description}</p>
           ) : null}
           {lesson.duration && (
             <div className="flex items-center gap-1.5 mt-2">
-              <Clock size={12} className="text-zinc-600" />
-              <span className="text-xs text-zinc-600">{formatDuration(lesson.duration)} de duração</span>
+              <Clock size={12} className="text-z-sutil" />
+              <span className="text-xs text-z-sutil">{formatDuration(lesson.duration)} de duração</span>
             </div>
           )}
 
           {/* Materiais complementares */}
           {lesson.attachments && lesson.attachments.length > 0 && (
             <div className="mt-4 space-y-2">
-              <h4 className="text-xs font-bold text-zinc-500 uppercase tracking-wider">Materiais Complementares</h4>
+              <h4 className="text-xs font-bold text-z-apagado uppercase tracking-wider">Materiais Complementares</h4>
               <div className="grid gap-2">
                 {lesson.attachments.map((att, idx) => (
                   <a
@@ -650,14 +652,14 @@ function VideoPlayer({
                     href={att.url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="flex items-center gap-3 bg-zinc-900 border border-zinc-800 hover:border-[#D4AF37]/40 rounded-xl px-4 py-3 transition-all group"
+                    className="flex items-center gap-3 bg-z-cartao border border-z-divisoria hover:border-acento-ouro/40 rounded-xl px-4 py-3 transition-all group"
                   >
-                    <FileText size={18} className="text-[#D4AF37] group-hover:scale-110 transition-transform shrink-0" />
+                    <FileText size={18} className="text-acento-marca group-hover:scale-110 transition-transform shrink-0" />
                     <div className="flex-1 min-w-0">
-                      <p className="text-sm font-medium text-white truncate">{att.name}</p>
-                      <p className="text-[10px] text-zinc-500">{(att.size / 1024).toFixed(0)} KB</p>
+                      <p className="text-sm font-medium text-tinta truncate">{att.name}</p>
+                      <p className="text-[10px] text-z-apagado">{(att.size / 1024).toFixed(0)} KB</p>
                     </div>
-                    <Download size={14} className="text-zinc-600 group-hover:text-[#D4AF37] transition-colors" />
+                    <Download size={14} className="text-z-sutil group-hover:text-acento-marca transition-colors" />
                   </a>
                 ))}
               </div>
@@ -673,7 +675,7 @@ function VideoPlayer({
             disabled={marking}
             className={`flex-1 flex items-center justify-center gap-2.5 px-5 py-4 rounded-2xl font-black text-base transition-all active:scale-[0.98] disabled:opacity-60 disabled:cursor-not-allowed shadow-lg
               ${isCompleted
-                ? 'bg-zinc-800 border border-yellow-500/40 text-yellow-500 shadow-yellow-500/10'
+                ? 'bg-z-apoio border border-yellow-500/40 text-sinal-yellow-500 shadow-yellow-500/10'
                 : 'bg-yellow-500 hover:bg-yellow-400 text-black shadow-yellow-500/30'
               }`}
           >
@@ -686,7 +688,7 @@ function VideoPlayer({
               href={lesson.materialUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex items-center justify-center gap-2 px-5 py-4 bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-zinc-300 font-bold text-sm rounded-2xl transition-all active:scale-[0.98]"
+              className="flex items-center justify-center gap-2 px-5 py-4 bg-z-apoio hover:bg-z-trilho border border-z-borda text-z-tinta-300 font-bold text-sm rounded-2xl transition-all active:scale-[0.98]"
             >
               <Download size={16} />
               📄 Baixar Material
@@ -696,7 +698,7 @@ function VideoPlayer({
           {hasNext && isCompleted && onNext && (
             <button
               onClick={onNext}
-              className="flex items-center justify-center gap-2 px-5 py-4 bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-zinc-300 font-bold text-sm rounded-2xl transition-all active:scale-[0.98]"
+              className="flex items-center justify-center gap-2 px-5 py-4 bg-z-apoio hover:bg-z-trilho border border-z-borda text-z-tinta-300 font-bold text-sm rounded-2xl transition-all active:scale-[0.98]"
             >
               <SkipForward size={16} />
               Próxima Aula
@@ -706,20 +708,20 @@ function VideoPlayer({
 
         {/* Info cards */}
         <div className="grid grid-cols-3 gap-3">
-          <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-3 text-center">
-            <Zap size={18} className="text-yellow-500 mx-auto mb-1" />
-            <p className="text-[10px] text-zinc-500 font-medium">Método</p>
-            <p className="text-xs font-bold text-white">Tubarão</p>
+          <div className="bg-z-cartao border border-z-divisoria rounded-xl p-3 text-center">
+            <Zap size={18} className="text-sinal-yellow-500 mx-auto mb-1" />
+            <p className="text-[10px] text-z-apagado font-medium">Método</p>
+            <p className="text-xs font-bold text-tinta">Tubarão</p>
           </div>
-          <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-3 text-center">
-            <Target size={18} className="text-yellow-500 mx-auto mb-1" />
-            <p className="text-[10px] text-zinc-500 font-medium">Foco</p>
-            <p className="text-xs font-bold text-white">Resultado</p>
+          <div className="bg-z-cartao border border-z-divisoria rounded-xl p-3 text-center">
+            <Target size={18} className="text-sinal-yellow-500 mx-auto mb-1" />
+            <p className="text-[10px] text-z-apagado font-medium">Foco</p>
+            <p className="text-xs font-bold text-tinta">Resultado</p>
           </div>
-          <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-3 text-center">
-            <Award size={18} className="text-yellow-500 mx-auto mb-1" />
-            <p className="text-[10px] text-zinc-500 font-medium">Nível</p>
-            <p className="text-xs font-bold text-white">Premium</p>
+          <div className="bg-z-cartao border border-z-divisoria rounded-xl p-3 text-center">
+            <Award size={18} className="text-sinal-yellow-500 mx-auto mb-1" />
+            <p className="text-[10px] text-z-apagado font-medium">Nível</p>
+            <p className="text-xs font-bold text-tinta">Premium</p>
           </div>
         </div>
       </div>
@@ -823,31 +825,31 @@ export const AcessoCurso: React.FC = () => {
   }
 
   return (
-    <div data-tb-ctx="cliente.curso.aulas" className="min-h-screen bg-zinc-900 flex flex-col">
+    <div data-tb-ctx="cliente.curso.aulas" className="min-h-screen bg-z-cartao flex flex-col">
 
       {/* Topbar */}
-      <header className="sticky top-0 z-30 bg-zinc-950/95 backdrop-blur border-b border-zinc-800 shrink-0">
+      <header className="sticky top-0 z-30 bg-z-nivel/95 backdrop-blur border-b border-z-divisoria shrink-0">
         <div className="px-4 h-14 flex items-center gap-3">
           <button
             onClick={() => navigate('/client/dashboard')}
-            className="p-2 hover:bg-zinc-800 rounded-xl transition-all"
+            className="p-2 hover:bg-z-apoio rounded-xl transition-all"
           >
-            <ArrowLeft size={18} className="text-zinc-400" />
+            <ArrowLeft size={18} className="text-z-secundario" />
           </button>
 
           <div className="flex-1 min-w-0 flex items-center gap-2">
             <span className="text-base">🦈</span>
             <div className="min-w-0">
-              <p className="text-sm font-black text-white truncate">Método Tubarão</p>
+              <p className="text-sm font-black text-tinta truncate">Método Tubarão</p>
               {activeLesson && (
-                <p className="text-[10px] text-zinc-500 truncate">{activeLesson.title}</p>
+                <p className="text-[10px] text-z-apagado truncate">{activeLesson.title}</p>
               )}
             </div>
           </div>
 
-          <div className="hidden sm:flex items-center gap-1.5 bg-zinc-800 px-3 py-1.5 rounded-xl">
-            <Play size={10} className="text-yellow-500 fill-yellow-500" />
-            <span className="text-xs font-bold text-white">
+          <div className="hidden sm:flex items-center gap-1.5 bg-z-apoio px-3 py-1.5 rounded-xl">
+            <Play size={10} className="text-sinal-yellow-500 fill-sinal-yellow-500" />
+            <span className="text-xs font-bold text-tinta">
               {currentLessonIndex + 1}/{allLessons.length}
             </span>
           </div>
@@ -863,13 +865,14 @@ export const AcessoCurso: React.FC = () => {
             </button>
           )}
 
+          <SeletorDeTema />
           <TourHelpButton />
           <button
             onClick={() => setSidebarOpen(o => !o)}
-            className="xl:hidden flex items-center gap-1.5 px-3 py-2 bg-zinc-800 hover:bg-zinc-700 rounded-xl transition-all"
+            className="xl:hidden flex items-center gap-1.5 px-3 py-2 bg-z-apoio hover:bg-z-trilho rounded-xl transition-all"
           >
-            <Menu size={15} className="text-zinc-400" />
-            <span className="text-xs text-zinc-400 font-medium hidden sm:inline">Aulas</span>
+            <Menu size={15} className="text-z-secundario" />
+            <span className="text-xs text-z-secundario font-medium hidden sm:inline">Aulas</span>
           </button>
         </div>
 
@@ -883,7 +886,7 @@ export const AcessoCurso: React.FC = () => {
       {/* Body: Player + Sidebar */}
       <div className="flex flex-1 overflow-hidden">
 
-        <main className="flex-1 overflow-y-auto bg-zinc-950 xl:bg-zinc-900">
+        <main className="flex-1 overflow-y-auto bg-z-poco-suave xl:bg-z-cartao">
           {activeLesson ? (
             <VideoPlayer
               lesson={activeLesson}
@@ -893,7 +896,7 @@ export const AcessoCurso: React.FC = () => {
               hasNext={hasNext}
             />
           ) : (
-            <div className="flex flex-col items-center justify-center h-64 gap-4 text-zinc-700">
+            <div className="flex flex-col items-center justify-center h-64 gap-4 text-z-minimo">
               <BookOpen size={48} />
               <p className="text-sm">Selecione uma aula para começar</p>
             </div>

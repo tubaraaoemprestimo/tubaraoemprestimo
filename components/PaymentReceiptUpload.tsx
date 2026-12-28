@@ -148,15 +148,15 @@ export const PaymentReceiptUpload: React.FC<PaymentReceiptUploadProps> = ({
 
     if (submitted) {
         return (
-            <div className="bg-green-900/20 border border-green-700/30 rounded-2xl p-6 text-center">
+            <div className="bg-sinal-green-900/20 border border-sinal-green-700/30 rounded-2xl p-6 text-center">
                 <div className="w-16 h-16 bg-green-500/20 rounded-full flex items-center justify-center mx-auto mb-4">
-                    <Check size={32} className="text-green-400" />
+                    <Check size={32} className="text-sinal-green-400" />
                 </div>
-                <h3 className="text-lg font-bold text-white mb-2">Comprovante Enviado!</h3>
-                <p className="text-zinc-400 text-sm">
+                <h3 className="text-lg font-bold text-tinta mb-2">Comprovante Enviado!</h3>
+                <p className="text-z-secundario text-sm">
                     Seu comprovante foi recebido e está aguardando confirmação do administrador.
                 </p>
-                <p className="text-green-400 text-xs mt-4">
+                <p className="text-sinal-green-400 text-xs mt-4">
                     Você será notificado quando o pagamento for confirmado.
                 </p>
             </div>
@@ -164,22 +164,22 @@ export const PaymentReceiptUpload: React.FC<PaymentReceiptUploadProps> = ({
     }
 
     return (
-        <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6">
+        <div className="bg-z-cartao border border-z-divisoria rounded-2xl p-6">
             <div className="flex items-center gap-3 mb-6">
                 <div className="p-3 bg-blue-500/20 rounded-xl">
-                    <Upload size={24} className="text-blue-400" />
+                    <Upload size={24} className="text-sinal-blue-400" />
                 </div>
                 <div>
-                    <h3 className="text-lg font-bold text-white">Anexar Comprovante</h3>
-                    <p className="text-xs text-zinc-500">Envie o comprovante do PIX realizado</p>
+                    <h3 className="text-lg font-bold text-tinta">Anexar Comprovante</h3>
+                    <p className="text-xs text-z-apagado">Envie o comprovante do PIX realizado</p>
                 </div>
             </div>
 
             {/* Upload Area */}
             <div
                 className={`relative border-2 border-dashed rounded-xl p-8 text-center cursor-pointer transition-colors ${file
-                    ? 'border-[#D4AF37] bg-[#D4AF37]/5'
-                    : 'border-zinc-700 hover:border-zinc-500 bg-black/30'
+                    ? 'border-acento-ouro bg-acento-ouro/5'
+                    : 'border-z-borda hover:border-z-borda-extra bg-base-rebaixo/30'
                     }`}
                 onClick={() => fileInputRef.current?.click()}
             >
@@ -196,39 +196,39 @@ export const PaymentReceiptUpload: React.FC<PaymentReceiptUploadProps> = ({
                         {preview ? (
                             <img src={preview} alt="Preview" className="w-32 h-32 object-cover rounded-lg mb-4" />
                         ) : (
-                            <div className="w-32 h-32 bg-zinc-800 rounded-lg flex items-center justify-center mb-4">
-                                <FileText size={48} className="text-[#D4AF37]" />
+                            <div className="w-32 h-32 bg-z-apoio rounded-lg flex items-center justify-center mb-4">
+                                <FileText size={48} className="text-acento-marca" />
                             </div>
                         )}
-                        <p className="text-white font-medium">{file.name}</p>
-                        <p className="text-zinc-500 text-xs mt-1">
+                        <p className="text-tinta font-medium">{file.name}</p>
+                        <p className="text-z-apagado text-xs mt-1">
                             {(file.size / 1024).toFixed(1)} KB
                         </p>
                         <button
                             onClick={(e) => { e.stopPropagation(); handleRemoveFile(); }}
-                            className="mt-4 flex items-center gap-2 text-red-400 hover:text-red-300 text-sm"
+                            className="mt-4 flex items-center gap-2 text-sinal-red-400 hover:text-sinal-red-300 text-sm"
                         >
                             <X size={16} /> Remover
                         </button>
                     </div>
                 ) : (
                     <>
-                        <div className="w-16 h-16 bg-zinc-800 rounded-full flex items-center justify-center mx-auto mb-4">
-                            <Upload size={24} className="text-zinc-500" />
+                        <div className="w-16 h-16 bg-z-apoio rounded-full flex items-center justify-center mx-auto mb-4">
+                            <Upload size={24} className="text-z-apagado" />
                         </div>
-                        <p className="text-zinc-400 mb-2">Clique para selecionar ou arraste o arquivo</p>
-                        <div className="flex items-center justify-center gap-4 text-xs text-zinc-600">
+                        <p className="text-z-secundario mb-2">Clique para selecionar ou arraste o arquivo</p>
+                        <div className="flex items-center justify-center gap-4 text-xs text-z-sutil">
                             <span className="flex items-center gap-1"><Image size={14} /> JPG, PNG, WebP</span>
                             <span className="flex items-center gap-1"><FileText size={14} /> PDF</span>
                         </div>
-                        <p className="text-zinc-700 text-[10px] mt-2">Máximo 5MB</p>
+                        <p className="text-z-minimo text-[10px] mt-2">Máximo 5MB</p>
                     </>
                 )}
             </div>
 
             {/* Error Message */}
             {error && (
-                <div className="mt-4 p-3 bg-red-900/20 border border-red-700/30 rounded-lg flex items-center gap-2 text-red-400 text-sm">
+                <div className="mt-4 p-3 bg-sinal-red-900/20 border border-sinal-red-700/30 rounded-lg flex items-center gap-2 text-sinal-red-400 text-sm">
                     <AlertCircle size={16} />
                     {error}
                 </div>
@@ -255,7 +255,7 @@ export const PaymentReceiptUpload: React.FC<PaymentReceiptUploadProps> = ({
             </Button>
 
             {/* Help Text */}
-            <p className="text-xs text-zinc-600 text-center mt-4">
+            <p className="text-xs text-z-sutil text-center mt-4">
                 O comprovante será analisado e sua recorrência será baixada após confirmação.
             </p>
         </div>

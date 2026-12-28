@@ -64,6 +64,16 @@
 
 
 
+  <!-- Aparência: aplica o último tema antes da primeira pintura. A regra completa fica em tema/controlador.ts -->
+  <script>
+    try {
+      if (localStorage.getItem('tubarao:aparencia:v1:inicio') === 'branco' && !/^#\/(site|qualificacao|funil|demo)([/?]|$)/.test(location.hash)) {
+        document.documentElement.setAttribute('data-tubarao-theme', 'branco');
+        document.querySelector('meta[name="theme-color"]').setAttribute('content', '#FFFFFF');
+      }
+    } catch (e) { /* armazenamento bloqueado: segue o tema preto */ }
+  </script>
+
   <!-- Polyfill for process -->
   <script>
     window.process = { env: { NODE_ENV: 'production' } };

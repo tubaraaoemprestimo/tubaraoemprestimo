@@ -157,21 +157,21 @@ export const MessagesPage: React.FC = () => {
 
     const getCategoryColor = (category: MessageTemplate['category']) => {
         const colors: Record<MessageTemplate['category'], string> = {
-            REMINDER: 'bg-yellow-900/50 text-yellow-400',
-            COLLECTION: 'bg-red-900/50 text-red-400',
-            WELCOME: 'bg-green-900/50 text-green-400',
-            APPROVAL: 'bg-blue-900/50 text-blue-400',
-            REJECTION: 'bg-zinc-800 text-zinc-400',
-            PAYMENT: 'bg-purple-900/50 text-purple-400',
-            CUSTOM: 'bg-[#D4AF37]/20 text-[#D4AF37]'
+            REMINDER: 'bg-sinal-yellow-900/50 text-sinal-yellow-400',
+            COLLECTION: 'bg-sinal-red-900/50 text-sinal-red-400',
+            WELCOME: 'bg-sinal-green-900/50 text-sinal-green-400',
+            APPROVAL: 'bg-sinal-blue-900/50 text-sinal-blue-400',
+            REJECTION: 'bg-z-apoio text-z-secundario',
+            PAYMENT: 'bg-sinal-purple-900/50 text-sinal-purple-400',
+            CUSTOM: 'bg-acento-ouro/20 text-acento-ouro'
         };
         return colors[category];
     };
 
     return (
-        <div className="p-4 md:p-8 bg-black min-h-screen text-white pb-32">
+        <div className="p-4 md:p-8 bg-base-fundo min-h-screen text-tinta pb-32">
             <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4">
-                <h1 className="text-3xl font-bold text-[#D4AF37] flex items-center gap-2">
+                <h1 className="text-3xl font-bold text-acento-ouro flex items-center gap-2">
                     <MessageSquare size={32} /> Central de Mensagens
                 </h1>
                 <div className="flex gap-2">
@@ -185,12 +185,12 @@ export const MessagesPage: React.FC = () => {
             </div>
 
             {/* Tabs */}
-            <div className="flex gap-2 mb-8 bg-zinc-900/50 p-1 rounded-xl w-fit border border-zinc-800">
+            <div className="flex gap-2 mb-8 bg-z-cartao/50 p-1 rounded-xl w-fit border border-z-divisoria">
                 {(['templates', 'mass', 'history'] as const).map(tab => (
                     <button
                         key={tab}
                         onClick={() => setActiveTab(tab)}
-                        className={`px-4 py-2 rounded-lg text-sm font-bold transition-all ${activeTab === tab ? 'bg-[#D4AF37] text-black' : 'text-zinc-400 hover:text-white'
+                        className={`px-4 py-2 rounded-lg text-sm font-bold transition-all ${activeTab === tab ? 'bg-acento text-base-sobre-destaque' : 'text-z-secundario hover:text-tinta'
                             }`}
                     >
                         {tab === 'templates' ? 'Templates' : tab === 'mass' ? 'Disparos' : 'Histórico'}
@@ -201,33 +201,33 @@ export const MessagesPage: React.FC = () => {
             {activeTab === 'templates' && (
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                     {templates.map(template => (
-                        <div key={template.id} className="bg-zinc-900 border border-zinc-800 rounded-xl p-6 hover:border-[#D4AF37]/50 transition-colors">
+                        <div key={template.id} className="bg-z-cartao border border-z-divisoria rounded-xl p-6 hover:border-acento-ouro/50 transition-colors">
                             <div className="flex justify-between items-start mb-4">
                                 <div>
                                     <span className={`text-xs px-2 py-1 rounded-full ${getCategoryColor(template.category)}`}>
                                         {template.category}
                                     </span>
-                                    <h3 className="font-bold text-white mt-2">{template.name}</h3>
+                                    <h3 className="font-bold text-tinta mt-2">{template.name}</h3>
                                 </div>
                                 <div className="flex gap-1">
                                     <button
                                         onClick={() => { setCurrentTemplate(template); setIsModalOpen(true); }}
-                                        className="p-2 hover:bg-zinc-800 rounded-lg"
+                                        className="p-2 hover:bg-z-apoio rounded-lg"
                                     >
-                                        <Edit2 size={16} className="text-zinc-400" />
+                                        <Edit2 size={16} className="text-z-secundario" />
                                     </button>
                                     <button
                                         onClick={() => handleDeleteTemplate(template.id)}
-                                        className="p-2 hover:bg-red-900/50 rounded-lg"
+                                        className="p-2 hover:bg-sinal-red-900/50 rounded-lg"
                                     >
-                                        <Trash2 size={16} className="text-zinc-400" />
+                                        <Trash2 size={16} className="text-z-secundario" />
                                     </button>
                                 </div>
                             </div>
-                            <p className="text-zinc-400 text-sm mb-4 line-clamp-3">{template.content}</p>
+                            <p className="text-z-secundario text-sm mb-4 line-clamp-3">{template.content}</p>
                             <div className="flex flex-wrap gap-1">
                                 {template.variables.map(v => (
-                                    <span key={v} className="text-xs bg-zinc-800 text-zinc-400 px-2 py-1 rounded font-mono">{v}</span>
+                                    <span key={v} className="text-xs bg-z-apoio text-z-secundario px-2 py-1 rounded font-mono">{v}</span>
                                 ))}
                             </div>
                         </div>
@@ -238,35 +238,35 @@ export const MessagesPage: React.FC = () => {
             {activeTab === 'mass' && (
                 <div className="space-y-4">
                     {massMessages.length === 0 ? (
-                        <div className="text-center py-12 bg-zinc-900 border border-zinc-800 rounded-2xl text-zinc-500">
+                        <div className="text-center py-12 bg-z-cartao border border-z-divisoria rounded-2xl text-z-apagado">
                             <Send size={48} className="mx-auto mb-4 opacity-50" />
                             <p>Nenhum disparo em massa realizado</p>
                         </div>
                     ) : (
                         massMessages.map(msg => (
-                            <div key={msg.id} className="bg-zinc-900 border border-zinc-800 rounded-xl p-6">
+                            <div key={msg.id} className="bg-z-cartao border border-z-divisoria rounded-xl p-6">
                                 <div className="flex items-center justify-between mb-4">
                                     <div className="flex items-center gap-3">
                                         {msg.status === 'COMPLETED' ? (
-                                            <CheckCircle className="text-green-400" size={24} />
+                                            <CheckCircle className="text-sinal-green-400" size={24} />
                                         ) : msg.status === 'FAILED' ? (
-                                            <XCircle className="text-red-400" size={24} />
+                                            <XCircle className="text-sinal-red-400" size={24} />
                                         ) : (
-                                            <Clock className="text-yellow-400 animate-spin" size={24} />
+                                            <Clock className="text-sinal-yellow-400 animate-spin" size={24} />
                                         )}
                                         <div>
-                                            <p className="font-bold text-white">{msg.recipients.length} destinatários</p>
-                                            <p className="text-sm text-zinc-500">
+                                            <p className="font-bold text-tinta">{msg.recipients.length} destinatários</p>
+                                            <p className="text-sm text-z-apagado">
                                                 {new Date(msg.createdAt).toLocaleString('pt-BR')}
                                             </p>
                                         </div>
                                     </div>
                                     <div className="text-right">
-                                        <p className="text-green-400">{msg.sentCount} enviados</p>
-                                        {msg.failedCount > 0 && <p className="text-red-400">{msg.failedCount} falhas</p>}
+                                        <p className="text-sinal-green-400">{msg.sentCount} enviados</p>
+                                        {msg.failedCount > 0 && <p className="text-sinal-red-400">{msg.failedCount} falhas</p>}
                                     </div>
                                 </div>
-                                <p className="text-zinc-400 text-sm bg-black p-3 rounded-lg">{msg.message.substring(0, 200)}...</p>
+                                <p className="text-z-secundario text-sm bg-base-poco p-3 rounded-lg">{msg.message.substring(0, 200)}...</p>
                             </div>
                         ))
                     )}
@@ -274,8 +274,8 @@ export const MessagesPage: React.FC = () => {
             )}
 
             {activeTab === 'history' && (
-                <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6">
-                    <p className="text-center text-zinc-500 py-8">
+                <div className="bg-z-cartao border border-z-divisoria rounded-2xl p-6">
+                    <p className="text-center text-z-apagado py-8">
                         Histórico de conversas disponível na página de cada cliente
                     </p>
                 </div>
@@ -284,30 +284,30 @@ export const MessagesPage: React.FC = () => {
             {/* Template Modal */}
             {isModalOpen && (
                 <div className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-                    <div className="bg-zinc-900 border border-zinc-800 rounded-2xl w-full max-w-lg p-6">
+                    <div className="bg-z-cartao border border-z-divisoria rounded-2xl w-full max-w-lg p-6">
                         <div className="flex justify-between items-center mb-6">
-                            <h2 className="text-xl font-bold text-[#D4AF37]">
+                            <h2 className="text-xl font-bold text-acento-ouro">
                                 {currentTemplate.id ? 'Editar Template' : 'Novo Template'}
                             </h2>
-                            <button onClick={() => setIsModalOpen(false)} className="text-zinc-500 hover:text-white">
+                            <button onClick={() => setIsModalOpen(false)} className="text-z-apagado hover:text-tinta">
                                 <X size={24} />
                             </button>
                         </div>
                         <div className="space-y-4">
                             <div>
-                                <label className="block text-sm text-zinc-400 mb-2">Nome</label>
+                                <label className="block text-sm text-z-secundario mb-2">Nome</label>
                                 <input
                                     value={currentTemplate.name || ''}
                                     onChange={(e) => setCurrentTemplate({ ...currentTemplate, name: e.target.value })}
-                                    className="w-full bg-black border border-zinc-700 rounded-lg p-3 text-white focus:border-[#D4AF37] outline-none"
+                                    className="w-full bg-base-campo border border-z-campo-700 rounded-lg p-3 text-tinta focus:border-acento-foco outline-none"
                                 />
                             </div>
                             <div>
-                                <label className="block text-sm text-zinc-400 mb-2">Categoria</label>
+                                <label className="block text-sm text-z-secundario mb-2">Categoria</label>
                                 <select
                                     value={currentTemplate.category || 'CUSTOM'}
                                     onChange={(e) => setCurrentTemplate({ ...currentTemplate, category: e.target.value as any })}
-                                    className="w-full bg-black border border-zinc-700 rounded-lg p-3 text-white focus:border-[#D4AF37] outline-none"
+                                    className="w-full bg-base-campo border border-z-campo-700 rounded-lg p-3 text-tinta focus:border-acento-foco outline-none"
                                 >
                                     <option value="REMINDER">Lembrete</option>
                                     <option value="COLLECTION">Cobrança</option>
@@ -319,11 +319,11 @@ export const MessagesPage: React.FC = () => {
                                 </select>
                             </div>
                             <div>
-                                <label className="block text-sm text-zinc-400 mb-2">Conteúdo</label>
+                                <label className="block text-sm text-z-secundario mb-2">Conteúdo</label>
                                 <textarea
                                     value={currentTemplate.content || ''}
                                     onChange={(e) => setCurrentTemplate({ ...currentTemplate, content: e.target.value })}
-                                    className="w-full bg-black border border-zinc-700 rounded-lg p-3 text-white focus:border-[#D4AF37] outline-none h-32 resize-none"
+                                    className="w-full bg-base-campo border border-z-campo-700 rounded-lg p-3 text-tinta focus:border-acento-foco outline-none h-32 resize-none"
                                     placeholder="Use {nome}, {valor}, {vencimento} como variáveis..."
                                 />
                             </div>
@@ -336,11 +336,11 @@ export const MessagesPage: React.FC = () => {
             {/* Mass Message Modal */}
             {isMassModalOpen && (
                 <div className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-                    <div className="bg-zinc-900 border border-zinc-800 rounded-2xl w-full max-w-2xl flex flex-col" style={{ maxHeight: 'calc(100vh - 2rem)' }}>
+                    <div className="bg-z-cartao border border-z-divisoria rounded-2xl w-full max-w-2xl flex flex-col" style={{ maxHeight: 'calc(100vh - 2rem)' }}>
                         {/* Header fixo */}
-                        <div className="flex justify-between items-center px-6 py-4 border-b border-zinc-800 shrink-0">
-                            <h2 className="text-xl font-bold text-[#D4AF37]">Disparo em Massa</h2>
-                            <button onClick={() => setIsMassModalOpen(false)} className="text-zinc-500 hover:text-white">
+                        <div className="flex justify-between items-center px-6 py-4 border-b border-z-divisoria shrink-0">
+                            <h2 className="text-xl font-bold text-acento-ouro">Disparo em Massa</h2>
+                            <button onClick={() => setIsMassModalOpen(false)} className="text-z-apagado hover:text-tinta">
                                 <X size={24} />
                             </button>
                         </div>
@@ -348,11 +348,11 @@ export const MessagesPage: React.FC = () => {
                         {/* Conteúdo rolável */}
                         <div className="flex-1 overflow-y-auto px-6 py-4 space-y-4">
                             <div>
-                                <label className="block text-sm text-zinc-400 mb-2">Usar Template</label>
+                                <label className="block text-sm text-z-secundario mb-2">Usar Template</label>
                                 <select
                                     value={massMessageData.templateId}
                                     onChange={(e) => setMassMessageData({ ...massMessageData, templateId: e.target.value, customMessage: '' })}
-                                    className="w-full bg-black border border-zinc-700 rounded-lg p-3 text-white focus:border-[#D4AF37] outline-none"
+                                    className="w-full bg-base-campo border border-z-campo-700 rounded-lg p-3 text-tinta focus:border-acento-foco outline-none"
                                 >
                                     <option value="">Mensagem Personalizada</option>
                                     {templates.filter(t => t.isActive).map(t => (
@@ -363,25 +363,25 @@ export const MessagesPage: React.FC = () => {
 
                             {!massMessageData.templateId && (
                                 <div>
-                                    <label className="block text-sm text-zinc-400 mb-2">Mensagem Personalizada</label>
+                                    <label className="block text-sm text-z-secundario mb-2">Mensagem Personalizada</label>
                                     <textarea
                                         value={massMessageData.customMessage}
                                         onChange={(e) => setMassMessageData({ ...massMessageData, customMessage: e.target.value })}
-                                        className="w-full bg-black border border-zinc-700 rounded-lg p-3 text-white focus:border-[#D4AF37] outline-none h-28 resize-none"
+                                        className="w-full bg-base-campo border border-z-campo-700 rounded-lg p-3 text-tinta focus:border-acento-foco outline-none h-28 resize-none"
                                     />
                                 </div>
                             )}
 
                             <div>
                                 <div className="flex items-center justify-between mb-2">
-                                    <label className="text-sm text-zinc-400">
-                                        Destinatários <span className="text-zinc-600">({massMessageData.selectedCustomers.length} selecionado{massMessageData.selectedCustomers.length !== 1 ? 's' : ''})</span>
+                                    <label className="text-sm text-z-secundario">
+                                        Destinatários <span className="text-z-sutil">({massMessageData.selectedCustomers.length} selecionado{massMessageData.selectedCustomers.length !== 1 ? 's' : ''})</span>
                                     </label>
                                     <div className="flex gap-2">
                                         <select
                                             value={massMessageData.filterStatus}
                                             onChange={(e) => setMassMessageData({ ...massMessageData, filterStatus: e.target.value })}
-                                            className="bg-black border border-zinc-700 rounded-lg px-3 py-1 text-sm text-white"
+                                            className="bg-base-campo border border-z-campo-700 rounded-lg px-3 py-1 text-sm text-tinta"
                                         >
                                             <option value="ALL">Todos</option>
                                             <option value="ACTIVE">Ativos</option>
@@ -394,17 +394,17 @@ export const MessagesPage: React.FC = () => {
                                                     ? []
                                                     : filteredCustomers.map(c => c.id)
                                             })}
-                                            className="text-xs bg-zinc-800 text-zinc-400 px-3 py-1 rounded-lg hover:bg-zinc-700"
+                                            className="text-xs bg-z-apoio text-z-secundario px-3 py-1 rounded-lg hover:bg-z-trilho"
                                         >
                                             {massMessageData.selectedCustomers.length === filteredCustomers.length ? 'Desmarcar' : 'Selecionar'} Todos
                                         </button>
                                     </div>
                                 </div>
-                                <div className="bg-black border border-zinc-700 rounded-lg overflow-y-auto" style={{ maxHeight: '200px' }}>
+                                <div className="bg-base-poco border border-z-borda rounded-lg overflow-y-auto" style={{ maxHeight: '200px' }}>
                                     {filteredCustomers.map(customer => (
                                         <label
                                             key={customer.id}
-                                            className="flex items-center gap-3 p-3 hover:bg-zinc-900 cursor-pointer border-b border-zinc-800 last:border-0"
+                                            className="flex items-center gap-3 p-3 hover:bg-z-cartao cursor-pointer border-b border-z-divisoria last:border-0"
                                         >
                                             <input
                                                 type="checkbox"
@@ -417,14 +417,14 @@ export const MessagesPage: React.FC = () => {
                                                             : massMessageData.selectedCustomers.filter(id => id !== customer.id)
                                                     });
                                                 }}
-                                                className="w-4 h-4 accent-[#D4AF37]"
+                                                className="w-4 h-4 accent-acento"
                                             />
                                             <div className="flex-1 min-w-0">
-                                                <p className="text-white text-sm truncate">{customer.name}</p>
-                                                <p className="text-xs text-zinc-500">{customer.phone}</p>
+                                                <p className="text-tinta text-sm truncate">{customer.name}</p>
+                                                <p className="text-xs text-z-apagado">{customer.phone}</p>
                                             </div>
                                             {customer.totalDebt > 0 && (
-                                                <span className="text-xs text-red-400 shrink-0">R$ {customer.totalDebt.toLocaleString()}</span>
+                                                <span className="text-xs text-sinal-red-400 shrink-0">R$ {customer.totalDebt.toLocaleString()}</span>
                                             )}
                                         </label>
                                     ))}
@@ -433,7 +433,7 @@ export const MessagesPage: React.FC = () => {
                         </div>
 
                         {/* Footer fixo */}
-                        <div className="px-6 py-4 border-t border-zinc-800 shrink-0">
+                        <div className="px-6 py-4 border-t border-z-divisoria shrink-0">
                             <Button onClick={handleSendMassMessage} className="w-full">
                                 <PlayCircle size={18} /> Enviar para {massMessageData.selectedCustomers.length} destinatário(s)
                             </Button>

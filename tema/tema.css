@@ -1,0 +1,166 @@
+/* Aparência branco / preto. As cores de cada classe estão em tema/cores.js.
+   Aqui ficam a chave de tema (vale nos dois) e o que o layout desenha por CSS e muda só no branco. */
+
+/* ---------- Chave sol / lua ---------- */
+.tbr-tema { display:inline-flex; flex-shrink:0; align-items:center; height:36px; padding:2px; border-radius:18px; background:#2a2a30; }
+.tbr-tema > button { position:relative; display:inline-flex; align-items:center; justify-content:center; gap:6px; width:36px; height:32px; min-width:0; min-height:0; padding:0; border:0; border-radius:16px; background:none; color:#b6b6c0; font-size:14px; font-weight:600; cursor:pointer; touch-action:manipulation; }
+.tbr-tema > button::after { content:''; position:absolute; inset:-6px 0; } /* 44 px de toque */
+.tbr-tema > button[aria-pressed="true"] { background:#46464e; color:#fff; }
+.tbr-tema > button:focus-visible { outline:2px solid #ffc54b; outline-offset:2px; }
+.tbr-tema-rotulos { height:48px; border-radius:14px; }
+.tbr-tema-rotulos > button { width:auto; height:44px; padding:0 16px; border-radius:12px; }
+.tbr-tema-rotulos > button::after { content:none; }
+.tbr-estreita { display:none; }
+[data-ui="access-card"] { position:relative; }
+.tbr-canto { position:absolute; z-index:20; top:max(14px,env(safe-area-inset-top,0px)); right:max(14px,env(safe-area-inset-right,0px)); }
+.tbr-aparencia { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px 20px; padding:16px; border:1px solid rgb(var(--t-linha-z-divisoria)); border-radius:14px; background:rgb(var(--t-bg-z-cartao)); }
+.tbr-aparencia h3 { margin:0; font-size:16px; font-weight:600; color:rgb(var(--t-letra-tinta)); text-transform:none; letter-spacing:0; }
+.tbr-aparencia p { margin:2px 0 0; font-size:13px; color:rgb(var(--t-letra-z-secundario)); }
+@media (max-width:767px) { .tbr-computador { display:none; } }
+/* Cabeçalho da home cheio (celular estreito, ou tablet com o menu no topo): a chave desce para a linha da saudação. */
+@media (max-width:379px), (min-width:768px) and (max-width:1119px) {
+  .tbr-larga { display:none; }
+  [data-ui="greeting"] > .tbr-estreita { display:inline-flex; float:right; margin-left:8px; }
+}
+
+/* ---------- Tema branco ---------- */
+:root[data-tubarao-theme="branco"] { --pagina:#fff; color-scheme:light; }
+
+@media screen {
+  [data-tubarao-theme="branco"] :is([data-ui="admin-shell"],[data-ui="client-shell"],[data-ui="access"]) {
+    --ink:#181a20; --muted:#606775; --page:#fff; --panel:#fff; --rail:#fff; --line:#e6e7eb;
+    --ruby:#cb1224; --gold:#905808; --positive:#007751; --danger:#b81020; --apoio:#f6f7f9; --marca-suave:#fff0f1;
+    --elevacao:0 1px 2px rgba(24,26,32,.05), 0 8px 24px rgba(24,26,32,.05);
+  }
+  [data-tubarao-theme="branco"] :is([data-ui="admin-shell"],[data-ui="client-shell"],[data-ui="access"]) :focus-visible { outline-color:#a11220; }
+  [data-tubarao-theme="branco"] ::placeholder { color:#606775; opacity:1; }
+  [data-tubarao-theme="branco"] ::selection { background-color:#f9c9ce; color:#181a20; }
+  [data-tubarao-theme="branco"] ::-webkit-scrollbar-track { background:#f6f7f9; }
+  [data-tubarao-theme="branco"] ::-webkit-scrollbar-thumb { background:#c2c7d0; }
+  [data-tubarao-theme="branco"] ::-webkit-scrollbar-thumb:hover { background:#a0a6b2; }
+  [data-tubarao-theme="branco"] #loading-screen { background:#fff; }
+  [data-tubarao-theme="branco"] #loading-screen img { content:url('../assets/logo-fundo-claro.webp'); object-fit:contain; }
+  [data-tubarao-theme="branco"] #loading-screen p { color:#606775; }
+  [data-tubarao-theme="branco"] .loader { border-color:#e4e6eb; border-top-color:#cb1224; }
+  [data-tubarao-theme="branco"] .skeleton { background-image:linear-gradient(90deg,#f0f1f4 25%,#e4e6eb 50%,#f0f1f4 75%); }
+  [data-tubarao-theme="branco"] .animate-pulse.bg-zinc-800.rounded-md { background-color:#e4e6eb; }
+  [data-tubarao-theme="branco"] .bg-shark { background-color:#d61224; }
+  /* Desabilitado: sobre branco, 30 a 50% de opacidade apagaria o texto. */
+  [data-tubarao-theme="branco"] :disabled:is(.disabled\:opacity-30,.disabled\:opacity-40,.disabled\:opacity-50) { opacity:.7; }
+  /* Botão de perigo com fundo só tingido: a letra branca do botão cheio não serve aqui. */
+  [data-tubarao-theme="branco"] button.text-white:is(.bg-sinal-red-900\/10,.bg-sinal-red-900\/20,.bg-sinal-red-900\/30) { color:#b81020; }
+  /* Véu atrás das janelas: mais leve sobre a página clara. Os visualizadores de foto e documento continuam escuros. */
+  [data-tubarao-theme="branco"] .fixed.inset-0:not([data-ui]):is(.bg-black\/90,.bg-black\/80,.bg-black\/70,.bg-black\/60) { background-color:rgba(15,17,22,.62); }
+
+  [data-tubarao-theme="branco"] .tbr-tema { background:#f0f1f4; box-shadow:inset 0 0 0 1px #e6e7eb; }
+  [data-tubarao-theme="branco"] .tbr-tema > button { color:#606775; }
+  [data-tubarao-theme="branco"] .tbr-tema > button[aria-pressed="true"] { background:#fff; color:#cb1224; box-shadow:0 1px 4px rgba(24,26,32,.18); }
+  [data-tubarao-theme="branco"] .tbr-tema > button:focus-visible { outline-color:#a11220; }
+
+  /* Acesso */
+  [data-tubarao-theme="branco"] [data-ui="access-card"] { box-shadow:0 12px 40px rgba(24,26,32,.09); }
+  [data-tubarao-theme="branco"] [data-ui="access"] form input:focus { border-color:#a11220; --tw-ring-color:#a11220; }
+  [data-tubarao-theme="branco"] [data-ui="access"] .bg-gradient-to-br.rounded-2xl { box-shadow:0 10px 28px rgba(203,18,36,.2); }
+
+  /* Menus e cabeçalhos */
+  [data-tubarao-theme="branco"] :is([data-ui="admin-links"],[data-ui="client-links"]) :is(a,button).bg-z-apoio { background:var(--marca-suave); box-shadow:inset 0 0 0 1px #f3cfd3; }
+  [data-tubarao-theme="branco"] :is([data-ui="admin-links"],[data-ui="client-links"]) .bg-z-apoio svg { color:var(--ruby); }
+  [data-tubarao-theme="branco"] :is([data-ui="admin-links"],[data-ui="client-links"]) .text-z-secundario { color:#3b404c; }
+  [data-tubarao-theme="branco"] [data-ui="nav-exit"] > a { color:var(--danger); }
+  [data-tubarao-theme="branco"] [data-ui="bottom-nav"] button.text-tinta :is(span,svg) { color:var(--ruby); }
+  [data-tubarao-theme="branco"] [data-ui="home-top"] > div:last-child > div:last-child { background:var(--marca-suave); border-color:#f3cfd3; color:var(--ruby); }
+  [data-tubarao-theme="branco"] [data-ui="tabs"], [data-tubarao-theme="branco"] [data-ui="switcher"],
+  [data-tubarao-theme="branco"] [data-ui="dash-tools"] > div:first-child, [data-tubarao-theme="branco"] [data-ui="customer-filters"] > div,
+  [data-tubarao-theme="branco"] [data-ui="contract-data"] > div, [data-tubarao-theme="branco"] [data-ui="gold-info"] { background:var(--apoio); }
+  [data-tubarao-theme="branco"] [data-ui="tabs"] > button:is(.text-base-sobre-destaque,[aria-selected="true"]),
+  [data-tubarao-theme="branco"] [data-ui="dash-tools"] > div:first-child button.text-base-sobre-destaque,
+  [data-tubarao-theme="branco"] [data-ui="customer-filters"] button.text-base-sobre-destaque { background:#fff; color:var(--ruby); box-shadow:0 1px 4px rgba(24,26,32,.16); }
+  [data-tubarao-theme="branco"] [data-ui="tabs"] > button:is(.text-base-sobre-destaque,[aria-selected="true"]) > svg,
+  [data-tubarao-theme="branco"] [data-ui="admin-main"] [data-ui="page-heading"] h1 > svg { color:var(--ruby); }
+
+  /* Cartões */
+  [data-tubarao-theme="branco"] [data-ui="home-grid"] :is([data-ui="balance"],[data-ui="timeline"],[data-ui="services"]),
+  [data-tubarao-theme="branco"] :is([data-ui="contract-summary"],[data-ui="personal"],[data-ui="profile-settings"],[data-ui="doc-list"],[data-ui="activity"],[data-ui="requests-board"],[data-ui="customer-tools"]),
+  [data-tubarao-theme="branco"] :is([data-ui="charts"],[data-ui="insights"],[data-ui="totals"],[data-ui="metric-strip"],[data-ui="today-metrics"],[data-ui="doc-stats"]) > div { border-radius:18px; box-shadow:var(--elevacao); }
+
+  /* Cartão principal: arte rubi e ondas só de enfeite, no espaço próprio da direita */
+  [data-tubarao-theme="branco"] :is([data-ui="request-amount"],[data-ui="contract-total"],[data-ui="today-charge"]) { background:linear-gradient(115deg,#fff 38%,#fff2f1); border-color:#f3d5d8; color:var(--ink); }
+  [data-tubarao-theme="branco"] [data-ui="today-metrics"] [data-ui="today-charge"] { background:linear-gradient(115deg,#fff 38%,#fff2f1); border-color:#f3d5d8; }
+  [data-tubarao-theme="branco"] :is([data-ui="request-amount"],[data-ui="contract-total"],[data-ui="today-charge"])::before { mix-blend-mode:normal; opacity:1;
+    background:url('../assets/tubarao-rubi.webp') right 10px center / auto 82% no-repeat, url('../assets/tubarao-ondas.svg') right center / 100% 100% no-repeat; }
+  [data-tubarao-theme="branco"] [data-ui="contract-total"]::before { right:0; width:58%; background-position:left 26% center, right center; background-size:auto 78%, 100% 100%; }
+  [data-tubarao-theme="branco"] [data-ui="today-metrics"] [data-ui="today-charge"]::before { width:52%; background-position:right 12px bottom 12px, right center; background-size:auto 62%, 100% 100%; }
+  [data-tubarao-theme="branco"] :is([data-ui="request-amount"],[data-ui="contract-total"]) p { color:var(--muted); }
+  [data-tubarao-theme="branco"] [data-ui="dashboard"] [data-ui="today-charge"] > div:first-child > p { color:var(--ink); }
+  [data-tubarao-theme="branco"] [data-ui="request-amount"] span, [data-tubarao-theme="branco"] [data-ui="contract-total"] h2 { text-shadow:none; }
+
+  /* Início do cliente */
+  [data-tubarao-theme="branco"] [data-ui="home-grid"] > [data-ui="offer"] { background:linear-gradient(115deg,#fff6de,#fff); border-color:#ecd9ac; }
+  [data-tubarao-theme="branco"] [data-ui="offer"] button { background:#d61224; color:#fff; }
+  [data-tubarao-theme="branco"] [data-ui="balance"] { position:relative; isolation:isolate; overflow:hidden; background:linear-gradient(115deg,#fff 46%,#fff2f1); }
+  [data-tubarao-theme="branco"] [data-ui="balance"] > div:first-child { position:relative; }
+  [data-tubarao-theme="branco"] [data-ui="balance"] > div:first-child > .flex { flex-direction:row; justify-content:flex-start; }
+  [data-tubarao-theme="branco"] [data-ui="balance"] > div:first-child::before { content:''; position:absolute; z-index:-1; top:-24px; right:-24px; bottom:-10px; width:min(62%,300px); pointer-events:none;
+    background:url('../assets/tubarao-rubi.webp') right 24px bottom 8px / auto 88px no-repeat, url('../assets/tubarao-ondas.svg') right center / 100% 100% no-repeat; }
+  [data-tubarao-theme="branco"] [data-ui="pay"] { background:#d61224; }
+  [data-tubarao-theme="branco"] [data-ui="balance"] [data-ui="pay"] > svg { color:inherit; }
+  [data-tubarao-theme="branco"] [data-ui="pay"]:disabled { background:#fbeced; color:#606775; border-color:#efcfd2; opacity:1; }
+  [data-tubarao-theme="branco"] [data-ui="services"] > button > div { background:var(--marca-suave); }
+  [data-tubarao-theme="branco"] [data-ui="services"] > button > div svg { color:var(--ruby); }
+  [data-tubarao-theme="branco"] [data-ui="contract-total"] > div:last-child { background:#fff; }
+
+  /* Operação */
+  [data-tubarao-theme="branco"] [data-ui="dashboard"] [data-ui="dash-tools"] > div:last-child { background:#e6f8ef; color:var(--positive); }
+  [data-tubarao-theme="branco"] [data-ui="today-heading"] h2 { color:var(--ink); }
+  [data-tubarao-theme="branco"] [data-ui="requests"] > [data-ui="page-heading"] > h1::before { color:var(--ruby); }
+  [data-tubarao-theme="branco"] [data-ui="customer-actions"] > [data-ui="clear-imports"] { color:var(--danger); }
+  [data-tubarao-theme="branco"] [data-ui="request-tools"] button:last-child { background:#d61224; }
+  [data-tubarao-theme="branco"] [data-ui="table"] > table > thead { background:var(--apoio); }
+
+  [data-tubarao-theme="branco"] [data-ui="module"] .border.border-z-campo-800:is(input,select,textarea):not(.fixed):not([hidden]) { border-color:#797f8b; }
+
+  [data-tubarao-theme="branco"] [data-ui="customer-actions"] input[type="text"] { background:#fff; border-color:#797f8b; }
+  /* Campo que no preto se destaca só pelo fundo: no branco precisa de contorno. */
+  [data-tubarao-theme="branco"] :is(input,select,textarea):is(.bg-z-cartao,.bg-base-campo,.bg-base-poco,.bg-z-poco-suave):not([class*="border"]) { box-shadow:inset 0 0 0 1px #797f8b; }
+
+  /* Ajuda guiada */
+  [data-tubarao-theme="branco"] .tbt-ajuda { color:#565d6b; }
+  [data-tubarao-theme="branco"] .tbt-ajuda:hover { color:#181a20; background:#f0f1f4; }
+  [data-tubarao-theme="branco"] .tbt-ponto { background:#cb1224; border-color:#fff; }
+  [data-tubarao-theme="branco"] .tbt-convite { background:#fff6de; border-bottom-color:#ecd9ac; color:#181a20; }
+  [data-tubarao-theme="branco"] .tbt-foco { border-color:#fff; }
+  [data-tubarao-theme="branco"] :is(.tbt-cartao,.tbt-painel,.tbt-aviso) { background:#fff; color:#181a20; border-color:#d8dbe0; box-shadow:0 18px 50px rgba(24,26,32,.28); }
+  [data-tubarao-theme="branco"] :is(.tbt-convite strong,.tbt-cartao h2,.tbt-painel h2,.tbt-passos b) { color:#181a20; }
+  [data-tubarao-theme="branco"] :is(.tbt-convite p,.tbt-cartao p,.tbt-etapa,.tbt-nota,.tbt-passos p,.tbt-janelas details p,.tbt-modulo h3,.tbt-janelas h3) { color:#3b404c; }
+  [data-tubarao-theme="branco"] .tbt-painel header { border-bottom-color:#e6e7eb; }
+  [data-tubarao-theme="branco"] .tbt-progresso { background:#e4e6eb; }
+  [data-tubarao-theme="branco"] .tbt-progresso i { background:#cb1224; }
+  [data-tubarao-theme="branco"] .tbt-botao { border-color:#c2c7d0; background:#fff; color:#181a20; }
+  [data-tubarao-theme="branco"] .tbt-botao:hover { background:#f0f1f4; }
+  [data-tubarao-theme="branco"] .tbt-botao.tbt-principal, [data-tubarao-theme="branco"] .tbt-botao.tbt-principal:hover { border-color:transparent; background:#d61224; color:#fff; }
+  [data-tubarao-theme="branco"] .tbt-botao.tbt-discreto { border-color:transparent; background:none; color:#565d6b; }
+  [data-tubarao-theme="branco"] .tbt-botao.tbt-discreto:hover, [data-tubarao-theme="branco"] .tbt-icone:hover { background:#f0f1f4; color:#181a20; }
+  [data-tubarao-theme="branco"] .tbt-icone { color:#565d6b; }
+  [data-tubarao-theme="branco"] .tbt-item { border-color:#d8dbe0; background:#fff; color:#181a20; }
+  [data-tubarao-theme="branco"] .tbt-item:hover { border-color:#797f8b; }
+  [data-tubarao-theme="branco"] .tbt-item-principal { border-color:#cb1224; }
+  [data-tubarao-theme="branco"] .tbt-item > svg { color:#cb1224; }
+  [data-tubarao-theme="branco"] :is(.tbt-item > svg:last-child,.tbt-item small,.tbt-passos) { color:#606775; }
+  [data-tubarao-theme="branco"] .tbt-painel .tbt-estado { color:#3b404c; }
+  [data-tubarao-theme="branco"] .tbt-painel .tbt-done { color:#007751; }
+  [data-tubarao-theme="branco"] .tbt-busca { border-color:#797f8b; background:#fff; color:#606775; }
+  [data-tubarao-theme="branco"] .tbt-busca:focus-within { border-color:#a11220; }
+  [data-tubarao-theme="branco"] .tbt-busca input { color:#181a20; }
+  [data-tubarao-theme="branco"] .tbt-caminho { background:#f6f7f9; color:#3b404c; }
+  [data-tubarao-theme="branco"] .tbt-janelas details { border-bottom-color:#e6e7eb; }
+  [data-tubarao-theme="branco"] :is(.tbt-ajuda,.tbt-botao,.tbt-icone,.tbt-item,.tbt-janelas summary):focus-visible { outline-color:#a11220; }
+}
+
+@media screen and (max-width:339px) { [data-tubarao-theme="branco"] [data-ui="balance"] > div:first-child::before { background:none; } }
+
+/* iPhone com o app instalado: o relógio e a bateria são sempre brancos, então a faixa atrás deles continua escura. */
+@supports (-webkit-touch-callout: none) {
+  @media (display-mode: standalone) {
+    [data-tubarao-theme="branco"] body::before { content:''; position:fixed; inset:0 0 auto; height:env(safe-area-inset-top,0px); background:#181a20; z-index:9500; pointer-events:none; }
+  }
+}

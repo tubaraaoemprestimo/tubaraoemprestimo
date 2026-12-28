@@ -74,32 +74,32 @@ export const PushPermissionBanner: React.FC<PushPermissionBannerProps> = ({ onCl
 
     return (
         <div className="fixed bottom-20 left-4 right-4 md:left-auto md:right-4 md:w-96 z-50 animate-in slide-in-from-bottom duration-300">
-            <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-4 shadow-2xl">
+            <div className="bg-z-cartao border border-z-divisoria rounded-2xl p-4 shadow-2xl">
                 {granted ? (
                     // Success state
-                    <div className="flex items-center gap-3 text-green-400">
+                    <div className="flex items-center gap-3 text-sinal-green-400">
                         <CheckCircle2 size={24} />
                         <div>
                             <p className="font-bold">Notificações Ativadas!</p>
-                            <p className="text-sm text-zinc-400">Você receberá alertas importantes.</p>
+                            <p className="text-sm text-z-secundario">Você receberá alertas importantes.</p>
                         </div>
                     </div>
                 ) : (
                     // Request state
                     <>
                         <div className="flex items-start gap-3 mb-4">
-                            <div className="p-2 bg-[#D4AF37]/20 rounded-lg shrink-0">
-                                <Smartphone size={24} className="text-[#D4AF37]" />
+                            <div className="p-2 bg-acento-marca-suave/20 rounded-lg shrink-0">
+                                <Smartphone size={24} className="text-acento-marca" />
                             </div>
                             <div className="flex-1">
-                                <h3 className="font-bold text-white text-sm">Ativar Notificações?</h3>
-                                <p className="text-xs text-zinc-400 mt-1">
+                                <h3 className="font-bold text-tinta text-sm">Ativar Notificações?</h3>
+                                <p className="text-xs text-z-secundario mt-1">
                                     Receba alertas de pagamentos, aprovações e novidades diretamente no seu celular.
                                 </p>
                             </div>
                             <button
                                 onClick={handleDismiss}
-                                className="p-1 hover:bg-zinc-800 rounded-lg text-zinc-500 hover:text-white"
+                                className="p-1 hover:bg-z-apoio rounded-lg text-z-apagado hover:text-tinta"
                             >
                                 <X size={18} />
                             </button>
@@ -118,7 +118,7 @@ export const PushPermissionBanner: React.FC<PushPermissionBannerProps> = ({ onCl
                             <Button
                                 onClick={handleAllow}
                                 size="sm"
-                                className="flex-1 bg-[#D4AF37] text-black hover:bg-[#B89930]"
+                                className="flex-1 bg-acento text-base-sobre-destaque hover:bg-acento-b89930"
                                 isLoading={loading}
                             >
                                 <Bell size={16} className="mr-1" />

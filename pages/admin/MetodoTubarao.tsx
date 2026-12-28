@@ -448,13 +448,13 @@ export function MetodoTubarao() {
   ];
 
   return (
-    <div data-tb-ctx={`admin.metodo.${activeTab}`} data-ui="module" className="min-h-screen bg-black text-white">
+    <div data-tb-ctx={`admin.metodo.${activeTab}`} data-ui="module" className="min-h-screen bg-base-fundo text-tinta">
       {/* Header */}
-      <div className="bg-zinc-950 border-b border-zinc-800 px-6 py-4">
+      <div className="bg-z-poco-suave border-b border-z-divisoria px-6 py-4">
         <div data-ui="page-heading" className="max-w-7xl mx-auto flex items-center justify-between">
           <div>
-            <h1 className="text-2xl font-bold text-white">🦈 Método Tubarão</h1>
-            <p className="text-zinc-400 text-sm">Administração Completa</p>
+            <h1 className="text-2xl font-bold text-tinta">🦈 Método Tubarão</h1>
+            <p className="text-z-secundario text-sm">Administração Completa</p>
           </div>
           <div data-tb-tour="admin.metodo.abas" className="flex gap-2">
             {tabs.map(tab => (
@@ -463,8 +463,8 @@ export function MetodoTubarao() {
                 onClick={() => setActiveTab(tab.id)}
                 className={`px-4 py-2 rounded-lg font-bold text-sm transition-all ${
                   activeTab === tab.id
-                    ? 'bg-gradient-to-br from-[#D4AF37] to-[#8B4513] text-white'
-                    : 'bg-zinc-900 text-zinc-400 hover:bg-zinc-800'
+                    ? 'bg-gradient-to-br from-acento to-acento-8b4513 text-white'
+                    : 'bg-z-cartao text-z-secundario hover:bg-z-apoio'
                 }`}
               >
                 {tab.label}
@@ -477,7 +477,7 @@ export function MetodoTubarao() {
       <div className="max-w-7xl mx-auto p-6">
         {loading ? (
           <div className="text-center py-20">
-            <div className="text-zinc-400">Carregando...</div>
+            <div className="text-z-secundario">Carregando...</div>
           </div>
         ) : (
           <>
@@ -489,20 +489,20 @@ export function MetodoTubarao() {
                 </div>
 
                 {courses.map(course => (
-                  <div key={course.id} className="bg-zinc-900 border border-zinc-800 rounded-lg mb-6">
+                  <div key={course.id} className="bg-z-cartao border border-z-divisoria rounded-lg mb-6">
                     {/* Course Header */}
-                    <div className="p-6 border-b border-zinc-800">
+                    <div className="p-6 border-b border-z-divisoria">
                       <div className="flex items-center justify-between">
                         <div>
-                          <h3 className="text-xl font-bold text-white">{course.title}</h3>
-                          <p className="text-zinc-400 text-sm mt-1">{course.description}</p>
-                          <div className="flex gap-4 mt-3 text-sm text-zinc-500">
+                          <h3 className="text-xl font-bold text-tinta">{course.title}</h3>
+                          <p className="text-z-secundario text-sm mt-1">{course.description}</p>
+                          <div className="flex gap-4 mt-3 text-sm text-z-apagado">
                             <span>📦 {course.modules?.length || 0} módulos</span>
                             <span>🎬 {course.modules?.reduce((a: number, m: any) => a + (m.lessons?.length || 0), 0)} aulas</span>
                           </div>
                         </div>
                         <span className={`px-3 py-1 rounded-full text-sm font-bold ${
-                          course.isPublished ? 'bg-green-600 text-white' : 'bg-zinc-700 text-zinc-300'
+                          course.isPublished ? 'bg-sinal-green-600 text-white' : 'bg-z-trilho text-z-tinta-300'
                         }`}>
                           {course.isPublished ? '✅ Publicado' : '⏸️ Rascunho'}
                         </span>
@@ -513,22 +513,22 @@ export function MetodoTubarao() {
                     <div className="p-6">
                       {/* New Module Form */}
                       {selectedCourse?.id === course.id && (
-                        <div className="bg-black border border-zinc-700 rounded-lg p-4 mb-4">
-                          <p className="text-white font-bold mb-3">+ Novo Módulo</p>
+                        <div className="bg-base-poco border border-z-borda rounded-lg p-4 mb-4">
+                          <p className="text-tinta font-bold mb-3">+ Novo Módulo</p>
                           <div className="grid grid-cols-2 gap-3 mb-3">
                             <input
                               type="text"
                               value={moduleForm.title}
                               onChange={e => setModuleForm({ ...moduleForm, title: e.target.value })}
                               placeholder="Título do módulo"
-                              className="bg-zinc-900 border border-zinc-700 rounded-lg px-4 py-2 text-white text-sm"
+                              className="bg-z-cartao border border-z-campo-700 rounded-lg px-4 py-2 text-tinta text-sm"
                             />
                             <input
                               type="text"
                               value={moduleForm.description}
                               onChange={e => setModuleForm({ ...moduleForm, description: e.target.value })}
                               placeholder="Descrição"
-                              className="bg-zinc-900 border border-zinc-700 rounded-lg px-4 py-2 text-white text-sm"
+                              className="bg-z-cartao border border-z-campo-700 rounded-lg px-4 py-2 text-tinta text-sm"
                             />
                           </div>
                           <div className="flex gap-2">
@@ -543,12 +543,12 @@ export function MetodoTubarao() {
                       )}
 
                       {course.modules?.map((module: any, mIdx: number) => (
-                        <div key={module.id} className="border border-zinc-700 rounded-lg mb-4">
+                        <div key={module.id} className="border border-z-borda rounded-lg mb-4">
                           {/* Module Header */}
-                          <div className="flex items-center justify-between p-4 bg-zinc-800 rounded-t-lg">
+                          <div className="flex items-center justify-between p-4 bg-z-apoio rounded-t-lg">
                             <div>
-                              <span className="text-zinc-500 text-sm">Módulo {mIdx + 1}</span>
-                              <h4 className="text-white font-bold">{module.title}</h4>
+                              <span className="text-z-apagado text-sm">Módulo {mIdx + 1}</span>
+                              <h4 className="text-tinta font-bold">{module.title}</h4>
                             </div>
                             <div className="flex gap-2">
                               <Button
@@ -562,7 +562,7 @@ export function MetodoTubarao() {
                               </Button>
                               <button
                                 onClick={() => handleDeleteModule(module.id)}
-                                className="text-red-400 hover:text-red-300 p-1"
+                                className="text-sinal-red-400 hover:text-sinal-red-300 p-1"
                               >
                                 <Trash2 size={16} />
                               </button>
@@ -572,30 +572,30 @@ export function MetodoTubarao() {
                           {/* Lessons */}
                           <div className="p-4 space-y-2">
                             {module.lessons?.map((lesson: any, lIdx: number) => (
-                              <div key={lesson.id} className="flex items-start gap-4 bg-black border border-zinc-700 rounded-lg p-4">
-                                <div className="bg-zinc-800 rounded-lg p-3">
-                                  <Play size={20} className="text-[#D4AF37]" />
+                              <div key={lesson.id} className="flex items-start gap-4 bg-base-poco border border-z-borda rounded-lg p-4">
+                                <div className="bg-z-apoio rounded-lg p-3">
+                                  <Play size={20} className="text-acento-marca" />
                                 </div>
                                 <div className="flex-1">
                                   <div className="flex items-center gap-2 mb-1">
-                                    <span className="text-zinc-500 text-xs">Aula {lIdx + 1}</span>
-                                    <span className="text-zinc-500 text-xs">•</span>
-                                    <span className="text-zinc-500 text-xs">{lesson.duration} min</span>
+                                    <span className="text-z-apagado text-xs">Aula {lIdx + 1}</span>
+                                    <span className="text-z-apagado text-xs">•</span>
+                                    <span className="text-z-apagado text-xs">{lesson.duration} min</span>
                                   </div>
-                                  <h5 className="text-white font-bold mb-1">{lesson.title}</h5>
-                                  <p className="text-zinc-400 text-sm mb-2">{lesson.description}</p>
+                                  <h5 className="text-tinta font-bold mb-1">{lesson.title}</h5>
+                                  <p className="text-z-secundario text-sm mb-2">{lesson.description}</p>
                                   <a
                                     href={lesson.videoUrl}
                                     target="_blank"
                                     rel="noopener noreferrer"
-                                    className="text-[#D4AF37] text-xs hover:underline truncate block max-w-md"
+                                    className="text-acento-ouro text-xs hover:underline truncate block max-w-md"
                                   >
                                     🔗 {lesson.videoUrl}
                                   </a>
                                   {lesson.materials?.length > 0 && (
                                     <div className="flex gap-2 mt-2">
                                       {lesson.materials.map((m: any) => (
-                                        <span key={m.id} className="text-xs bg-zinc-800 px-2 py-1 rounded flex items-center gap-1">
+                                        <span key={m.id} className="text-xs bg-z-apoio px-2 py-1 rounded flex items-center gap-1">
                                           <FileText size={12} /> {m.title}
                                         </span>
                                       ))}
@@ -614,13 +614,13 @@ export function MetodoTubarao() {
                                       });
                                       setLessonModal(lesson.id);
                                     }}
-                                    className="text-zinc-400 hover:text-white"
+                                    className="text-z-secundario hover:text-tinta"
                                   >
                                     <Edit2 size={16} />
                                   </button>
                                   <button
                                     onClick={() => handleDeleteLesson(lesson.id)}
-                                    className="text-red-400 hover:text-red-300"
+                                    className="text-sinal-red-400 hover:text-sinal-red-300"
                                   >
                                     <Trash2 size={16} />
                                   </button>
@@ -630,7 +630,7 @@ export function MetodoTubarao() {
 
                             {(!module.lessons || module.lessons.length === 0) && (
                               <div className="text-center py-4">
-                                <p className="text-zinc-500 text-sm">Nenhuma aula. Clique em "+ Aula" para adicionar.</p>
+                                <p className="text-z-apagado text-sm">Nenhuma aula. Clique em "+ Aula" para adicionar.</p>
                               </div>
                             )}
                           </div>
@@ -658,30 +658,30 @@ export function MetodoTubarao() {
                   <h2 className="text-2xl font-bold mb-6">❓ Gerenciar Perguntas do Quiz</h2>
 
                   {/* Question Form */}
-                  <div className="bg-zinc-900 border border-zinc-800 rounded-lg p-6 mb-6">
-                    <h3 className="text-lg font-bold text-white mb-4">
+                  <div className="bg-z-cartao border border-z-divisoria rounded-lg p-6 mb-6">
+                    <h3 className="text-lg font-bold text-tinta mb-4">
                       {editingQuestion ? '✏️ Editar Pergunta' : '➕ Nova Pergunta'}
                     </h3>
 
                     <div className="space-y-4">
                       <div className="grid grid-cols-2 gap-4">
                         <div>
-                          <label className="block text-zinc-400 text-sm mb-2">Passo (1-6)</label>
+                          <label className="block text-z-secundario text-sm mb-2">Passo (1-6)</label>
                           <input
                             type="number"
                             value={questionForm.step}
                             onChange={e => setQuestionForm({ ...questionForm, step: parseInt(e.target.value) })}
-                            className="w-full bg-black border border-zinc-700 rounded-lg px-4 py-2 text-white"
+                            className="w-full bg-base-campo border border-z-campo-700 rounded-lg px-4 py-2 text-tinta"
                             min="1"
                             max="6"
                           />
                         </div>
                         <div>
-                          <label className="block text-zinc-400 text-sm mb-2">Tipo</label>
+                          <label className="block text-z-secundario text-sm mb-2">Tipo</label>
                           <select
                             value={questionForm.type}
                             onChange={e => setQuestionForm({ ...questionForm, type: e.target.value as any })}
-                            className="w-full bg-black border border-zinc-700 rounded-lg px-4 py-2 text-white"
+                            className="w-full bg-base-campo border border-z-campo-700 rounded-lg px-4 py-2 text-tinta"
                           >
                             <option value="scale">Escala (0-10)</option>
                             <option value="choice">Múltipla Escolha</option>
@@ -691,11 +691,11 @@ export function MetodoTubarao() {
                       </div>
 
                       <div>
-                        <label className="block text-zinc-400 text-sm mb-2">Pergunta</label>
+                        <label className="block text-z-secundario text-sm mb-2">Pergunta</label>
                         <textarea
                           value={questionForm.question}
                           onChange={e => setQuestionForm({ ...questionForm, question: e.target.value })}
-                          className="w-full bg-black border border-zinc-700 rounded-lg px-4 py-2 text-white"
+                          className="w-full bg-base-campo border border-z-campo-700 rounded-lg px-4 py-2 text-tinta"
                           rows={3}
                           placeholder="Digite a pergunta..."
                         />
@@ -703,7 +703,7 @@ export function MetodoTubarao() {
 
                       {questionForm.type === 'choice' && (
                         <div>
-                          <label className="block text-zinc-400 text-sm mb-2">Opções</label>
+                          <label className="block text-z-secundario text-sm mb-2">Opções</label>
                           {questionForm.options?.map((option, index) => (
                             <div key={index} className="flex gap-2 mb-2">
                               <input
@@ -711,11 +711,11 @@ export function MetodoTubarao() {
                                 value={option}
                                 onChange={e => updateOption(index, e.target.value)}
                                 placeholder={`Opção ${index + 1}`}
-                                className="flex-1 bg-black border border-zinc-700 rounded-lg px-4 py-2 text-white"
+                                className="flex-1 bg-base-campo border border-z-campo-700 rounded-lg px-4 py-2 text-tinta"
                               />
                               <button
                                 onClick={() => removeOption(index)}
-                                className="text-red-400 hover:text-red-300 px-3"
+                                className="text-sinal-red-400 hover:text-sinal-red-300 px-3"
                               >
                                 <X size={20} />
                               </button>
@@ -729,20 +729,20 @@ export function MetodoTubarao() {
 
                       <div className="grid grid-cols-2 gap-4">
                         <div>
-                          <label className="block text-zinc-400 text-sm mb-2">Peso (Pontos)</label>
+                          <label className="block text-z-secundario text-sm mb-2">Peso (Pontos)</label>
                           <input
                             type="number"
                             value={questionForm.weight}
                             onChange={e => setQuestionForm({ ...questionForm, weight: parseInt(e.target.value) })}
-                            className="w-full bg-black border border-zinc-700 rounded-lg px-4 py-2 text-white"
+                            className="w-full bg-base-campo border border-z-campo-700 rounded-lg px-4 py-2 text-tinta"
                           />
                         </div>
                         <div>
-                          <label className="block text-zinc-400 text-sm mb-2">Categoria</label>
+                          <label className="block text-z-secundario text-sm mb-2">Categoria</label>
                           <select
                             value={questionForm.category}
                             onChange={e => setQuestionForm({ ...questionForm, category: e.target.value })}
-                            className="w-full bg-black border border-zinc-700 rounded-lg px-4 py-2 text-white"
+                            className="w-full bg-base-campo border border-z-campo-700 rounded-lg px-4 py-2 text-tinta"
                           >
                             <option value="experience">Experiência</option>
                             <option value="transformation">Transformação</option>
@@ -774,18 +774,18 @@ export function MetodoTubarao() {
                       if (stepQuestions.length === 0) return null;
 
                       return (
-                        <div key={step} className="bg-zinc-900 border border-zinc-800 rounded-lg p-6">
-                          <h3 className="text-lg font-bold text-white mb-4">Passo {step}</h3>
+                        <div key={step} className="bg-z-cartao border border-z-divisoria rounded-lg p-6">
+                          <h3 className="text-lg font-bold text-tinta mb-4">Passo {step}</h3>
                           <div className="space-y-3">
                             {stepQuestions.map(q => (
-                              <div key={q.id} className="bg-black border border-zinc-700 rounded-lg p-4">
+                              <div key={q.id} className="bg-base-poco border border-z-borda rounded-lg p-4">
                                 <div className="flex items-start justify-between mb-2">
                                   <div className="flex-1">
-                                    <p className="text-white font-bold mb-1">{q.question}</p>
+                                    <p className="text-tinta font-bold mb-1">{q.question}</p>
                                     <div className="flex gap-2 text-sm">
-                                      <span className="text-zinc-500">Tipo: {q.type}</span>
-                                      <span className="text-zinc-500">•</span>
-                                      <span className="text-[#D4AF37]">Peso: {q.weight} pts</span>
+                                      <span className="text-z-apagado">Tipo: {q.type}</span>
+                                      <span className="text-z-apagado">•</span>
+                                      <span className="text-acento-ouro">Peso: {q.weight} pts</span>
                                     </div>
                                   </div>
                                   <div className="flex gap-2">
@@ -802,13 +802,13 @@ export function MetodoTubarao() {
                                           order: q.order || 1
                                         });
                                       }}
-                                      className="text-zinc-400 hover:text-white"
+                                      className="text-z-secundario hover:text-tinta"
                                     >
                                       <Edit2 size={16} />
                                     </button>
                                     <button
                                       onClick={() => handleDeleteQuestion(q.id)}
-                                      className="text-red-400 hover:text-red-300"
+                                      className="text-sinal-red-400 hover:text-sinal-red-300"
                                     >
                                       <Trash2 size={16} />
                                     </button>
@@ -817,7 +817,7 @@ export function MetodoTubarao() {
                                 {q.options && q.options.length > 0 && (
                                   <div className="mt-2 flex flex-wrap gap-2">
                                     {q.options.map((opt: string, i: number) => (
-                                      <span key={i} className="bg-zinc-800 px-2 py-1 rounded text-xs text-zinc-400">
+                                      <span key={i} className="bg-z-apoio px-2 py-1 rounded text-xs text-z-secundario">
                                         {opt}
                                       </span>
                                     ))}
@@ -837,43 +837,43 @@ export function MetodoTubarao() {
                   <h2 className="text-2xl font-bold mb-6">🎯 Lead Scoring & Templates</h2>
 
                   {/* Scoring Rules */}
-                  <div className="bg-zinc-900 border border-zinc-800 rounded-lg p-6 mb-6">
-                    <h3 className="text-lg font-bold text-white mb-4">
+                  <div className="bg-z-cartao border border-z-divisoria rounded-lg p-6 mb-6">
+                    <h3 className="text-lg font-bold text-tinta mb-4">
                       {editingRule ? '✏️ Editar Regra' : '➕ Nova Regra de Scoring'}
                     </h3>
 
                     <div className="space-y-4">
                       <div>
-                        <label className="block text-zinc-400 text-sm mb-2">Condição</label>
+                        <label className="block text-z-secundario text-sm mb-2">Condição</label>
                         <input
                           type="text"
                           value={ruleForm.condition}
                           onChange={e => setRuleForm({ ...ruleForm, condition: e.target.value })}
                           placeholder="Ex: npsScore >= 8"
-                          className="w-full bg-black border border-zinc-700 rounded-lg px-4 py-2 text-white"
+                          className="w-full bg-base-campo border border-z-campo-700 rounded-lg px-4 py-2 text-tinta"
                         />
-                        <p className="text-zinc-600 text-xs mt-1">
+                        <p className="text-z-sutil text-xs mt-1">
                           Use: npsScore, wouldRecommend, investmentAmount, etc.
                         </p>
                       </div>
 
                       <div>
-                        <label className="block text-zinc-400 text-sm mb-2">Pontos</label>
+                        <label className="block text-z-secundario text-sm mb-2">Pontos</label>
                         <input
                           type="number"
                           value={ruleForm.points}
                           onChange={e => setRuleForm({ ...ruleForm, points: parseInt(e.target.value) })}
-                          className="w-full bg-black border border-zinc-700 rounded-lg px-4 py-2 text-white"
+                          className="w-full bg-base-campo border border-z-campo-700 rounded-lg px-4 py-2 text-tinta"
                         />
                       </div>
 
                       <div>
-                        <label className="block text-zinc-400 text-sm mb-2">Descrição</label>
+                        <label className="block text-z-secundario text-sm mb-2">Descrição</label>
                         <textarea
                           value={ruleForm.description}
                           onChange={e => setRuleForm({ ...ruleForm, description: e.target.value })}
                           placeholder="Ex: NPS excelente (8-10)"
-                          className="w-full bg-black border border-zinc-700 rounded-lg px-4 py-2 text-white"
+                          className="w-full bg-base-campo border border-z-campo-700 rounded-lg px-4 py-2 text-tinta"
                           rows={2}
                         />
                       </div>
@@ -892,21 +892,21 @@ export function MetodoTubarao() {
                   </div>
 
                   {/* Rules List */}
-                  <div className="bg-zinc-900 border border-zinc-800 rounded-lg p-6 mb-6">
-                    <h3 className="text-lg font-bold text-white mb-4">Regras Ativas</h3>
+                  <div className="bg-z-cartao border border-z-divisoria rounded-lg p-6 mb-6">
+                    <h3 className="text-lg font-bold text-tinta mb-4">Regras Ativas</h3>
                     <div className="space-y-3">
                       {scoringRules.map(rule => (
-                        <div key={rule.id} className="bg-black border border-zinc-700 rounded-lg p-4">
+                        <div key={rule.id} className="bg-base-poco border border-z-borda rounded-lg p-4">
                           <div className="flex items-start justify-between">
                             <div className="flex-1">
                               <div className="flex items-center gap-2 mb-1">
-                                <span className="text-[#D4AF37] font-bold">+{rule.points} pts</span>
-                                <span className="text-zinc-500">•</span>
-                                <code className="text-sm text-zinc-400 bg-zinc-900 px-2 py-1 rounded">
+                                <span className="text-acento-ouro font-bold">+{rule.points} pts</span>
+                                <span className="text-z-apagado">•</span>
+                                <code className="text-sm text-z-secundario bg-z-cartao px-2 py-1 rounded">
                                   {rule.condition}
                                 </code>
                               </div>
-                              <p className="text-white text-sm">{rule.description}</p>
+                              <p className="text-tinta text-sm">{rule.description}</p>
                             </div>
                             <div className="flex gap-2">
                               <button
@@ -918,13 +918,13 @@ export function MetodoTubarao() {
                                     description: rule.description
                                   });
                                 }}
-                                className="text-zinc-400 hover:text-white"
+                                className="text-z-secundario hover:text-tinta"
                               >
                                 <Edit2 size={16} />
                               </button>
                               <button
                                 onClick={() => handleDeleteRule(rule.id)}
-                                className="text-red-400 hover:text-red-300"
+                                className="text-sinal-red-400 hover:text-sinal-red-300"
                               >
                                 <Trash2 size={16} />
                               </button>
@@ -936,65 +936,65 @@ export function MetodoTubarao() {
                   </div>
 
                   {/* Scoring Thresholds */}
-                  <div className="bg-zinc-900 border border-zinc-800 rounded-lg p-6 mb-6">
-                    <h3 className="text-lg font-bold text-white mb-4">🎯 Limites de Classificação</h3>
+                  <div className="bg-z-cartao border border-z-divisoria rounded-lg p-6 mb-6">
+                    <h3 className="text-lg font-bold text-tinta mb-4">🎯 Limites de Classificação</h3>
                     <div className="space-y-3">
-                      <div className="flex items-center justify-between bg-red-900/20 border border-red-600 rounded-lg p-4">
+                      <div className="flex items-center justify-between bg-sinal-red-900/20 border border-red-600 rounded-lg p-4">
                         <div>
-                          <p className="text-white font-bold">🔥 Lead QUENTE (HOT)</p>
-                          <p className="text-zinc-400 text-sm">Score ≥ 80 ou (Mentoria + Investimento Alto)</p>
+                          <p className="text-tinta font-bold">🔥 Lead QUENTE (HOT)</p>
+                          <p className="text-z-secundario text-sm">Score ≥ 80 ou (Mentoria + Investimento Alto)</p>
                         </div>
-                        <span className="text-2xl font-bold text-red-500">80+</span>
+                        <span className="text-2xl font-bold text-sinal-red-500">80+</span>
                       </div>
-                      <div className="flex items-center justify-between bg-orange-900/20 border border-orange-600 rounded-lg p-4">
+                      <div className="flex items-center justify-between bg-sinal-orange-900/20 border border-orange-600 rounded-lg p-4">
                         <div>
-                          <p className="text-white font-bold">⚠️ Lead MORNO (WARM)</p>
-                          <p className="text-zinc-400 text-sm">Score ≥ 50</p>
+                          <p className="text-tinta font-bold">⚠️ Lead MORNO (WARM)</p>
+                          <p className="text-z-secundario text-sm">Score ≥ 50</p>
                         </div>
-                        <span className="text-2xl font-bold text-orange-500">50-79</span>
+                        <span className="text-2xl font-bold text-sinal-orange-500">50-79</span>
                       </div>
-                      <div className="flex items-center justify-between bg-blue-900/20 border border-blue-600 rounded-lg p-4">
+                      <div className="flex items-center justify-between bg-sinal-blue-900/20 border border-blue-600 rounded-lg p-4">
                         <div>
-                          <p className="text-white font-bold">❄️ Lead FRIO (COLD)</p>
-                          <p className="text-zinc-400 text-sm">Score &lt; 50</p>
+                          <p className="text-tinta font-bold">❄️ Lead FRIO (COLD)</p>
+                          <p className="text-z-secundario text-sm">Score &lt; 50</p>
                         </div>
-                        <span className="text-2xl font-bold text-blue-500">0-49</span>
+                        <span className="text-2xl font-bold text-sinal-blue-500">0-49</span>
                       </div>
                     </div>
                   </div>
 
                   {/* WhatsApp Templates */}
-                  <div className="bg-zinc-900 border border-zinc-800 rounded-lg p-6">
-                    <h3 className="text-lg font-bold text-white mb-4">📱 Templates WhatsApp</h3>
-                    <p className="text-zinc-500 text-sm mb-4">Use <code className="bg-zinc-800 px-1 rounded">{'{nome}'}</code> para nome do cliente</p>
+                  <div className="bg-z-cartao border border-z-divisoria rounded-lg p-6">
+                    <h3 className="text-lg font-bold text-tinta mb-4">📱 Templates WhatsApp</h3>
+                    <p className="text-z-apagado text-sm mb-4">Use <code className="bg-z-apoio px-1 rounded">{'{nome}'}</code> para nome do cliente</p>
 
                     <div className="space-y-4">
                       <div>
-                        <label className="block text-red-400 font-bold mb-2 text-sm">🔥 HOT</label>
+                        <label className="block text-sinal-red-400 font-bold mb-2 text-sm">🔥 HOT</label>
                         <textarea
                           value={whatsappTemplates.HOT}
                           onChange={e => setWhatsappTemplates({ ...whatsappTemplates, HOT: e.target.value })}
-                          className="w-full bg-black border border-red-600 rounded-lg px-4 py-2 text-white text-sm"
+                          className="w-full bg-base-campo border border-red-600 rounded-lg px-4 py-2 text-tinta text-sm"
                           rows={4}
                         />
                       </div>
 
                       <div>
-                        <label className="block text-orange-400 font-bold mb-2 text-sm">⚠️ WARM</label>
+                        <label className="block text-sinal-orange-400 font-bold mb-2 text-sm">⚠️ WARM</label>
                         <textarea
                           value={whatsappTemplates.WARM}
                           onChange={e => setWhatsappTemplates({ ...whatsappTemplates, WARM: e.target.value })}
-                          className="w-full bg-black border border-orange-600 rounded-lg px-4 py-2 text-white text-sm"
+                          className="w-full bg-base-campo border border-orange-600 rounded-lg px-4 py-2 text-tinta text-sm"
                           rows={4}
                         />
                       </div>
 
                       <div>
-                        <label className="block text-blue-400 font-bold mb-2 text-sm">❄️ COLD</label>
+                        <label className="block text-sinal-blue-400 font-bold mb-2 text-sm">❄️ COLD</label>
                         <textarea
                           value={whatsappTemplates.COLD}
                           onChange={e => setWhatsappTemplates({ ...whatsappTemplates, COLD: e.target.value })}
-                          className="w-full bg-black border border-blue-600 rounded-lg px-4 py-2 text-white text-sm"
+                          className="w-full bg-base-campo border border-blue-600 rounded-lg px-4 py-2 text-tinta text-sm"
                           rows={3}
                         />
                       </div>
@@ -1022,8 +1022,8 @@ export function MetodoTubarao() {
                       onClick={() => setLeadFilter(status)}
                       className={`px-6 py-3 rounded-lg font-bold transition-all ${
                         leadFilter === status
-                          ? 'bg-gradient-to-br from-[#D4AF37] to-[#8B4513] text-white'
-                          : 'bg-zinc-900 text-zinc-400 hover:bg-zinc-800'
+                          ? 'bg-gradient-to-br from-acento to-acento-8b4513 text-white'
+                          : 'bg-z-cartao text-z-secundario hover:bg-z-apoio'
                       }`}
                     >
                       {status === 'HOT' && '🔥 '}
@@ -1039,8 +1039,8 @@ export function MetodoTubarao() {
                   {leads.map(lead => (
                     <div
                       key={lead.id}
-                      className={`bg-zinc-900 border-2 rounded-lg p-6 cursor-pointer transition-all hover:border-[#D4AF37] ${
-                        lead.leadStatus === 'HOT' ? 'border-red-600' : 'border-zinc-800'
+                      className={`bg-z-cartao border-2 rounded-lg p-6 cursor-pointer transition-all hover:border-acento-ouro ${
+                        lead.leadStatus === 'HOT' ? 'border-red-600' : 'border-z-divisoria'
                       }`}
                       onClick={() => setSelectedLead(lead)}
                     >
@@ -1048,24 +1048,24 @@ export function MetodoTubarao() {
                         <div>
                           <div className="flex items-center gap-3 mb-2">
                             <span className={`px-3 py-1 rounded-full text-white text-sm font-bold ${
-                              lead.leadStatus === 'HOT' ? 'bg-red-600' :
-                              lead.leadStatus === 'WARM' ? 'bg-orange-600' : 'bg-blue-600'
+                              lead.leadStatus === 'HOT' ? 'bg-sinal-red-600' :
+                              lead.leadStatus === 'WARM' ? 'bg-sinal-orange-600' : 'bg-blue-600'
                             }`}>
                               {lead.leadStatus === 'HOT' ? '🔥' : lead.leadStatus === 'WARM' ? '⚠️' : '❄️'} {lead.leadStatus}
                             </span>
-                            <span className="text-2xl font-bold text-white">{lead.leadScore}/100</span>
+                            <span className="text-2xl font-bold text-tinta">{lead.leadScore}/100</span>
                             {lead.contactedAt && (
-                              <span className="px-2 py-1 rounded bg-green-600 text-white text-xs font-bold">✅ Contatado</span>
+                              <span className="px-2 py-1 rounded bg-sinal-green-600 text-white text-xs font-bold">✅ Contatado</span>
                             )}
                           </div>
-                          <h3 className="text-xl font-bold text-white mb-1">{lead.fullName}</h3>
-                          <div className="flex gap-4 text-sm text-zinc-400">
+                          <h3 className="text-xl font-bold text-tinta mb-1">{lead.fullName}</h3>
+                          <div className="flex gap-4 text-sm text-z-secundario">
                             <span>📱 {lead.whatsapp}</span>
                             <span>💰 R$ {lead.investmentAmount}</span>
                             <span>📚 Mentoria: {lead.interestPresentialMentorship === 'Sim' ? 'Presencial' : lead.interestOnlineMentorship === 'Sim' ? 'Online' : 'Talvez'}</span>
                           </div>
                         </div>
-                        <div className="text-zinc-500 text-sm">
+                        <div className="text-z-apagado text-sm">
                           {new Date(lead.createdAt).toLocaleDateString('pt-BR')}
                         </div>
                       </div>
@@ -1076,36 +1076,36 @@ export function MetodoTubarao() {
                 {/* Lead Detail Modal */}
                 {selectedLead && (
                   <div className="fixed inset-0 bg-black/90 flex items-center justify-center z-50 p-4">
-                    <div className="bg-zinc-900 border border-zinc-800 rounded-2xl w-full max-w-2xl p-8">
+                    <div className="bg-z-cartao border border-z-divisoria rounded-2xl w-full max-w-2xl p-8">
                       <div className="flex items-start justify-between mb-6">
                         <div>
-                          <h2 className="text-2xl font-bold text-white">{selectedLead.fullName}</h2>
+                          <h2 className="text-2xl font-bold text-tinta">{selectedLead.fullName}</h2>
                           <span className={`px-3 py-1 rounded-full text-white text-sm font-bold mt-2 inline-block ${
-                            selectedLead.leadStatus === 'HOT' ? 'bg-red-600' :
-                            selectedLead.leadStatus === 'WARM' ? 'bg-orange-600' : 'bg-blue-600'
+                            selectedLead.leadStatus === 'HOT' ? 'bg-sinal-red-600' :
+                            selectedLead.leadStatus === 'WARM' ? 'bg-sinal-orange-600' : 'bg-blue-600'
                           }`}>
                             {selectedLead.leadStatus} — {selectedLead.leadScore}/100
                           </span>
                         </div>
-                        <button onClick={() => setSelectedLead(null)} className="text-zinc-400 hover:text-white text-2xl">×</button>
+                        <button onClick={() => setSelectedLead(null)} className="text-z-secundario hover:text-tinta text-2xl">×</button>
                       </div>
 
                       <div className="grid grid-cols-2 gap-4 mb-6">
-                        <div><p className="text-zinc-500 text-sm">WhatsApp</p><p className="text-white font-bold">{selectedLead.whatsapp}</p></div>
-                        <div><p className="text-zinc-500 text-sm">Email</p><p className="text-white font-bold">{selectedLead.user?.email}</p></div>
-                        <div><p className="text-zinc-500 text-sm">Localização</p><p className="text-white font-bold">{selectedLead.city || '-'}/{selectedLead.state || '-'}</p></div>
-                        <div><p className="text-zinc-500 text-sm">Investimento</p><p className="text-white font-bold">R$ {selectedLead.investmentAmount}</p></div>
-                        <div><p className="text-zinc-500 text-sm">NPS</p><p className="text-white font-bold">{selectedLead.npsScore}/10</p></div>
-                        <div><p className="text-zinc-500 text-sm">Data</p><p className="text-white font-bold">{new Date(selectedLead.createdAt).toLocaleString('pt-BR')}</p></div>
+                        <div><p className="text-z-apagado text-sm">WhatsApp</p><p className="text-tinta font-bold">{selectedLead.whatsapp}</p></div>
+                        <div><p className="text-z-apagado text-sm">Email</p><p className="text-tinta font-bold">{selectedLead.user?.email}</p></div>
+                        <div><p className="text-z-apagado text-sm">Localização</p><p className="text-tinta font-bold">{selectedLead.city || '-'}/{selectedLead.state || '-'}</p></div>
+                        <div><p className="text-z-apagado text-sm">Investimento</p><p className="text-tinta font-bold">R$ {selectedLead.investmentAmount}</p></div>
+                        <div><p className="text-z-apagado text-sm">NPS</p><p className="text-tinta font-bold">{selectedLead.npsScore}/10</p></div>
+                        <div><p className="text-z-apagado text-sm">Data</p><p className="text-tinta font-bold">{new Date(selectedLead.createdAt).toLocaleString('pt-BR')}</p></div>
                       </div>
 
                       {!selectedLead.contactedAt ? (
                         <div>
-                          <label className="block text-white font-bold mb-2">Notas do Contato</label>
+                          <label className="block text-tinta font-bold mb-2">Notas do Contato</label>
                           <textarea
                             value={contactNotes}
                             onChange={e => setContactNotes(e.target.value)}
-                            className="w-full bg-black border border-zinc-700 rounded-lg px-4 py-3 text-white mb-4"
+                            className="w-full bg-base-campo border border-z-campo-700 rounded-lg px-4 py-3 text-tinta mb-4"
                             rows={3}
                             placeholder="Resultado do contato..."
                           />
@@ -1115,9 +1115,9 @@ export function MetodoTubarao() {
                           </div>
                         </div>
                       ) : (
-                        <div className="bg-green-900/20 border border-green-600 rounded-lg p-4">
-                          <p className="text-green-400 font-bold">✅ Contatado por {selectedLead.contactedBy}</p>
-                          <p className="text-zinc-400 text-sm mt-1">{selectedLead.notes}</p>
+                        <div className="bg-sinal-green-900/20 border border-green-600 rounded-lg p-4">
+                          <p className="text-sinal-green-400 font-bold">✅ Contatado por {selectedLead.contactedBy}</p>
+                          <p className="text-z-secundario text-sm mt-1">{selectedLead.notes}</p>
                         </div>
                       )}
                     </div>
@@ -1133,36 +1133,36 @@ export function MetodoTubarao() {
 
                 {pendingComments.length === 0 ? (
                   <div className="text-center py-12">
-                    <CheckCircle size={48} className="text-green-500 mx-auto mb-4" />
-                    <p className="text-zinc-400">Todos os comentários foram respondidos!</p>
+                    <CheckCircle size={48} className="text-sinal-green-500 mx-auto mb-4" />
+                    <p className="text-z-secundario">Todos os comentários foram respondidos!</p>
                   </div>
                 ) : (
                   <div className="grid gap-4">
                     {pendingComments.map(comment => (
-                      <div key={comment.id} className="bg-zinc-900 border border-zinc-800 rounded-lg p-6">
+                      <div key={comment.id} className="bg-z-cartao border border-z-divisoria rounded-lg p-6">
                         <div className="flex items-start gap-4">
-                          <div className="w-10 h-10 rounded-full bg-gradient-to-br from-[#D4AF37] to-[#8B4513] flex items-center justify-center text-white font-bold flex-shrink-0">
+                          <div className="w-10 h-10 rounded-full bg-gradient-to-br from-acento to-acento-8b4513 flex items-center justify-center text-white font-bold flex-shrink-0">
                             {comment.user?.name?.charAt(0).toUpperCase()}
                           </div>
                           <div className="flex-1">
                             <div className="flex items-center gap-2 mb-1">
-                              <span className="text-white font-bold">{comment.user?.name}</span>
-                              <span className="text-zinc-500 text-sm">•</span>
-                              <span className="text-zinc-500 text-sm">
+                              <span className="text-tinta font-bold">{comment.user?.name}</span>
+                              <span className="text-z-apagado text-sm">•</span>
+                              <span className="text-z-apagado text-sm">
                                 {comment.lesson?.module?.title} › {comment.lesson?.title}
                               </span>
                               {comment.isPinned && (
-                                <span className="ml-2 px-2 py-0.5 bg-yellow-600 text-white text-xs rounded-full flex items-center gap-1">
+                                <span className="ml-2 px-2 py-0.5 bg-sinal-yellow-600 text-white text-xs rounded-full flex items-center gap-1">
                                   <Pin size={10} /> Fixado
                                 </span>
                               )}
                               {comment.priority > 0 && (
-                                <span className="ml-2 px-2 py-0.5 bg-red-600 text-white text-xs rounded-full flex items-center gap-1">
+                                <span className="ml-2 px-2 py-0.5 bg-sinal-red-600 text-white text-xs rounded-full flex items-center gap-1">
                                   <AlertCircle size={10} /> P{comment.priority}
                                 </span>
                               )}
                             </div>
-                            <p className="text-zinc-300 mb-3">{comment.content}</p>
+                            <p className="text-z-tinta-300 mb-3">{comment.content}</p>
 
                             {/* Rating Display */}
                             {comment.rating > 0 && (
@@ -1172,15 +1172,15 @@ export function MetodoTubarao() {
                                     <Star
                                       key={star}
                                       size={14}
-                                      className={star <= comment.rating ? 'text-yellow-500 fill-yellow-500' : 'text-zinc-600'}
+                                      className={star <= comment.rating ? 'text-sinal-yellow-500 fill-sinal-yellow-500' : 'text-z-sutil'}
                                     />
                                   ))}
                                 </div>
-                                <span className="text-zinc-500 text-xs">({comment.ratingCount} avaliações)</span>
+                                <span className="text-z-apagado text-xs">({comment.ratingCount} avaliações)</span>
                               </div>
                             )}
 
-                            <p className="text-zinc-600 text-xs mb-4">
+                            <p className="text-z-sutil text-xs mb-4">
                               {new Date(comment.createdAt).toLocaleString('pt-BR')}
                             </p>
 
@@ -1212,7 +1212,7 @@ export function MetodoTubarao() {
                                   value={replyContent}
                                   onChange={e => setReplyContent(e.target.value)}
                                   placeholder="Sua resposta..."
-                                  className="w-full bg-black border border-zinc-700 rounded-lg px-4 py-2 text-white mb-2"
+                                  className="w-full bg-base-campo border border-z-campo-700 rounded-lg px-4 py-2 text-tinta mb-2"
                                   rows={3}
                                 />
                                 <div className="flex gap-2">
@@ -1242,10 +1242,10 @@ export function MetodoTubarao() {
                 {/* Comment Management Modal */}
                 {selectedComment && (
                   <div className="fixed inset-0 bg-black/90 flex items-center justify-center z-50 p-4">
-                    <div className="bg-zinc-900 border border-zinc-800 rounded-2xl w-full max-w-2xl p-6">
+                    <div className="bg-z-cartao border border-z-divisoria rounded-2xl w-full max-w-2xl p-6">
                       <div className="flex items-center justify-between mb-6">
-                        <h3 className="text-xl font-bold text-white">Gerenciar Comentário</h3>
-                        <button onClick={() => setSelectedComment(null)} className="text-zinc-400 hover:text-white">
+                        <h3 className="text-xl font-bold text-tinta">Gerenciar Comentário</h3>
+                        <button onClick={() => setSelectedComment(null)} className="text-z-secundario hover:text-tinta">
                           <X size={24} />
                         </button>
                       </div>
@@ -1253,7 +1253,7 @@ export function MetodoTubarao() {
                       <div className="space-y-6">
                         {/* User Rating */}
                         <div>
-                          <label className="block text-sm font-bold text-white mb-2">Avaliar Comentário</label>
+                          <label className="block text-sm font-bold text-tinta mb-2">Avaliar Comentário</label>
                           <div className="flex gap-2">
                             {[1, 2, 3, 4, 5].map(star => (
                               <button
@@ -1263,13 +1263,13 @@ export function MetodoTubarao() {
                               >
                                 <Star
                                   size={32}
-                                  className={star <= (selectedComment.rating || 0) ? 'text-yellow-500 fill-yellow-500' : 'text-zinc-600 hover:text-yellow-500'}
+                                  className={star <= (selectedComment.rating || 0) ? 'text-sinal-yellow-500 fill-sinal-yellow-500' : 'text-z-sutil hover:text-sinal-yellow-500'}
                                 />
                               </button>
                             ))}
                           </div>
                           {selectedComment.ratingCount > 0 && (
-                            <p className="text-zinc-500 text-sm mt-2">
+                            <p className="text-z-apagado text-sm mt-2">
                               Média: {selectedComment.rating.toFixed(1)} ({selectedComment.ratingCount} avaliações)
                             </p>
                           )}
@@ -1277,7 +1277,7 @@ export function MetodoTubarao() {
 
                         {/* Priority */}
                         <div>
-                          <label className="block text-sm font-bold text-white mb-2">
+                          <label className="block text-sm font-bold text-tinta mb-2">
                             Prioridade (0-10): {commentPriority}
                           </label>
                           <input
@@ -1288,7 +1288,7 @@ export function MetodoTubarao() {
                             onChange={e => setCommentPriority(parseInt(e.target.value))}
                             className="w-full"
                           />
-                          <div className="flex justify-between text-xs text-zinc-500 mt-1">
+                          <div className="flex justify-between text-xs text-z-apagado mt-1">
                             <span>Baixa</span>
                             <span>Média</span>
                             <span>Alta</span>
@@ -1304,12 +1304,12 @@ export function MetodoTubarao() {
 
                         {/* Admin Notes */}
                         <div>
-                          <label className="block text-sm font-bold text-white mb-2">Notas Internas (Admin)</label>
+                          <label className="block text-sm font-bold text-tinta mb-2">Notas Internas (Admin)</label>
                           <textarea
                             value={commentNotes}
                             onChange={e => setCommentNotes(e.target.value)}
                             placeholder="Notas privadas sobre este comentário..."
-                            className="w-full bg-black border border-zinc-700 rounded-lg px-4 py-2 text-white"
+                            className="w-full bg-base-campo border border-z-campo-700 rounded-lg px-4 py-2 text-tinta"
                             rows={4}
                           />
                           <Button
@@ -1336,14 +1336,14 @@ export function MetodoTubarao() {
                 {automationStats && (
                   <div data-tb-tour="admin.metodo.envios" className="grid grid-cols-5 gap-4 mb-6">
                     {[
-                      { label: 'Total', value: automationStats.total, color: 'border-zinc-600', text: 'text-white' },
-                      { label: '✅ Enviadas', value: automationStats.sent, color: 'border-green-600', text: 'text-green-500' },
-                      { label: '❌ Falhadas', value: automationStats.failed, color: 'border-red-600', text: 'text-red-500' },
-                      { label: '⏰ Pendentes', value: automationStats.pending, color: 'border-yellow-600', text: 'text-yellow-500' },
-                      { label: 'Taxa Sucesso', value: automationStats.successRate, color: 'border-[#D4AF37]', text: 'text-[#D4AF37]' },
+                      { label: 'Total', value: automationStats.total, color: 'border-z-borda-forte', text: 'text-tinta' },
+                      { label: '✅ Enviadas', value: automationStats.sent, color: 'border-green-600', text: 'text-sinal-green-500' },
+                      { label: '❌ Falhadas', value: automationStats.failed, color: 'border-red-600', text: 'text-sinal-red-500' },
+                      { label: '⏰ Pendentes', value: automationStats.pending, color: 'border-yellow-600', text: 'text-sinal-yellow-500' },
+                      { label: 'Taxa Sucesso', value: automationStats.successRate, color: 'border-acento-ouro', text: 'text-acento-ouro' },
                     ].map((stat, i) => (
-                      <div key={i} className={`bg-zinc-900 border ${stat.color} rounded-lg p-5`}>
-                        <p className="text-zinc-400 text-sm mb-1">{stat.label}</p>
+                      <div key={i} className={`bg-z-cartao border ${stat.color} rounded-lg p-5`}>
+                        <p className="text-z-secundario text-sm mb-1">{stat.label}</p>
                         <p className={`text-3xl font-bold ${stat.text}`}>{stat.value}</p>
                       </div>
                     ))}
@@ -1351,8 +1351,8 @@ export function MetodoTubarao() {
                 )}
 
                 {/* Test Form */}
-                <div data-tb-tour="admin.metodo.teste" className="bg-zinc-900 border border-zinc-800 rounded-lg p-6 mb-6">
-                  <h3 className="text-lg font-bold text-white mb-4 flex items-center gap-2">
+                <div data-tb-tour="admin.metodo.teste" className="bg-z-cartao border border-z-divisoria rounded-lg p-6 mb-6">
+                  <h3 className="text-lg font-bold text-tinta mb-4 flex items-center gap-2">
                     <Send size={20} /> Testar Envio Manual
                   </h3>
                   <div className="grid grid-cols-4 gap-4">
@@ -1361,19 +1361,19 @@ export function MetodoTubarao() {
                       value={testName}
                       onChange={e => setTestName(e.target.value)}
                       placeholder="Nome do cliente"
-                      className="bg-black border border-zinc-700 rounded-lg px-4 py-2 text-white"
+                      className="bg-base-campo border border-z-campo-700 rounded-lg px-4 py-2 text-tinta"
                     />
                     <input
                       type="tel"
                       value={testPhone}
                       onChange={e => setTestPhone(e.target.value)}
                       placeholder="(11) 99999-9999"
-                      className="bg-black border border-zinc-700 rounded-lg px-4 py-2 text-white"
+                      className="bg-base-campo border border-z-campo-700 rounded-lg px-4 py-2 text-tinta"
                     />
                     <select
                       value={testStatus}
                       onChange={e => setTestStatus(e.target.value as any)}
-                      className="bg-black border border-zinc-700 rounded-lg px-4 py-2 text-white"
+                      className="bg-base-campo border border-z-campo-700 rounded-lg px-4 py-2 text-tinta"
                     >
                       <option value="HOT">🔥 Lead Quente</option>
                       <option value="WARM">⚠️ Lead Morno</option>
@@ -1383,34 +1383,34 @@ export function MetodoTubarao() {
                       {testing ? 'Enviando...' : 'Enviar Teste'}
                     </Button>
                   </div>
-                  <p className="text-zinc-500 text-xs mt-2">⏰ Mensagem enviada após 3 minutos</p>
+                  <p className="text-z-apagado text-xs mt-2">⏰ Mensagem enviada após 3 minutos</p>
                 </div>
 
                 {/* Logs */}
                 <div className="grid gap-3">
                   {automationLogs.map(log => (
-                    <div key={log.id} className="bg-zinc-900 border border-zinc-800 rounded-lg p-5">
+                    <div key={log.id} className="bg-z-cartao border border-z-divisoria rounded-lg p-5">
                       <div className="flex items-start justify-between">
                         <div className="flex items-center gap-3">
-                          {log.status === 'SENT' && <CheckCircle size={20} className="text-green-500" />}
-                          {log.status === 'FAILED' && <XCircle size={20} className="text-red-500" />}
-                          {log.status === 'PENDING' && <Clock size={20} className="text-yellow-500" />}
+                          {log.status === 'SENT' && <CheckCircle size={20} className="text-sinal-green-500" />}
+                          {log.status === 'FAILED' && <XCircle size={20} className="text-sinal-red-500" />}
+                          {log.status === 'PENDING' && <Clock size={20} className="text-sinal-yellow-500" />}
                           <div>
                             <div className="flex items-center gap-2 mb-1">
                               <span className={`px-2 py-0.5 rounded text-xs font-bold ${
-                                log.status === 'SENT' ? 'bg-green-600' :
-                                log.status === 'FAILED' ? 'bg-red-600' : 'bg-yellow-600'
+                                log.status === 'SENT' ? 'bg-sinal-green-600' :
+                                log.status === 'FAILED' ? 'bg-sinal-red-600' : 'bg-sinal-yellow-600'
                               } text-white`}>{log.status}</span>
                               <span className={`px-2 py-0.5 rounded text-xs font-bold ${
-                                log.leadStatus === 'HOT' ? 'bg-red-600' :
-                                log.leadStatus === 'WARM' ? 'bg-orange-600' : 'bg-blue-600'
+                                log.leadStatus === 'HOT' ? 'bg-sinal-red-600' :
+                                log.leadStatus === 'WARM' ? 'bg-sinal-orange-600' : 'bg-blue-600'
                               } text-white`}>{log.leadStatus}</span>
-                              <span className="text-white font-bold">{log.clientName}</span>
-                              <span className="text-zinc-500 text-sm">|</span>
-                              <span className="text-zinc-400 text-sm">{log.phone}</span>
+                              <span className="text-tinta font-bold">{log.clientName}</span>
+                              <span className="text-z-apagado text-sm">|</span>
+                              <span className="text-z-secundario text-sm">{log.phone}</span>
                             </div>
-                            <span className="text-zinc-500 text-xs">{new Date(log.createdAt).toLocaleString('pt-BR')}</span>
-                            {log.error && <p className="text-red-400 text-xs mt-1">Erro: {log.error}</p>}
+                            <span className="text-z-apagado text-xs">{new Date(log.createdAt).toLocaleString('pt-BR')}</span>
+                            {log.error && <p className="text-sinal-red-400 text-xs mt-1">Erro: {log.error}</p>}
                           </div>
                         </div>
                         {log.status === 'FAILED' && (
@@ -1431,61 +1431,61 @@ export function MetodoTubarao() {
       {/* Lesson Modal */}
       {lessonModal && selectedModule && (
         <div className="fixed inset-0 bg-black/90 flex items-center justify-center z-50 p-4">
-          <div className="bg-zinc-900 border border-zinc-800 rounded-2xl w-full max-w-2xl p-8">
+          <div className="bg-z-cartao border border-z-divisoria rounded-2xl w-full max-w-2xl p-8">
             <div className="flex items-center justify-between mb-6">
-              <h3 className="text-xl font-bold text-white">
+              <h3 className="text-xl font-bold text-tinta">
                 {lessonModal === 'new' ? '+ Nova Aula' : '✏️ Editar Aula'} — {selectedModule.title}
               </h3>
               <button onClick={() => {
                 setLessonModal(null);
                 setLessonForm({ title: '', description: '', videoUrl: '', duration: 0 });
-              }} className="text-zinc-400 hover:text-white text-2xl">×</button>
+              }} className="text-z-secundario hover:text-tinta text-2xl">×</button>
             </div>
 
             <div className="space-y-4">
               <div>
-                <label className="block text-zinc-400 text-sm mb-2">Título *</label>
+                <label className="block text-z-secundario text-sm mb-2">Título *</label>
                 <input
                   type="text"
                   value={lessonForm.title}
                   onChange={e => setLessonForm({ ...lessonForm, title: e.target.value })}
-                  className="w-full bg-black border border-zinc-700 rounded-lg px-4 py-3 text-white"
+                  className="w-full bg-base-campo border border-z-campo-700 rounded-lg px-4 py-3 text-tinta"
                   placeholder="Ex: Introdução ao Método Tubarão"
                 />
               </div>
 
               <div>
-                <label className="block text-zinc-400 text-sm mb-2">URL do Vídeo *</label>
+                <label className="block text-z-secundario text-sm mb-2">URL do Vídeo *</label>
                 <input
                   type="text"
                   value={lessonForm.videoUrl}
                   onChange={e => setLessonForm({ ...lessonForm, videoUrl: e.target.value })}
-                  className="w-full bg-black border border-zinc-700 rounded-lg px-4 py-3 text-white"
+                  className="w-full bg-base-campo border border-z-campo-700 rounded-lg px-4 py-3 text-tinta"
                   placeholder="https://..."
                 />
-                <p className="text-zinc-500 text-xs mt-1">
+                <p className="text-z-apagado text-xs mt-1">
                   Suporta: MP4 direto, YouTube, Vimeo, Google Drive, Panda Video, etc.
                 </p>
               </div>
 
               <div>
-                <label className="block text-zinc-400 text-sm mb-2">Descrição</label>
+                <label className="block text-z-secundario text-sm mb-2">Descrição</label>
                 <textarea
                   value={lessonForm.description}
                   onChange={e => setLessonForm({ ...lessonForm, description: e.target.value })}
-                  className="w-full bg-black border border-zinc-700 rounded-lg px-4 py-3 text-white"
+                  className="w-full bg-base-campo border border-z-campo-700 rounded-lg px-4 py-3 text-tinta"
                   rows={3}
                   placeholder="Descrição da aula..."
                 />
               </div>
 
               <div>
-                <label className="block text-zinc-400 text-sm mb-2">Duração (minutos)</label>
+                <label className="block text-z-secundario text-sm mb-2">Duração (minutos)</label>
                 <input
                   type="number"
                   value={lessonForm.duration}
                   onChange={e => setLessonForm({ ...lessonForm, duration: parseInt(e.target.value) || 0 })}
-                  className="w-full bg-black border border-zinc-700 rounded-lg px-4 py-3 text-white"
+                  className="w-full bg-base-campo border border-z-campo-700 rounded-lg px-4 py-3 text-tinta"
                   placeholder="30"
                 />
               </div>

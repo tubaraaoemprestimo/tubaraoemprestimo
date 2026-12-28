@@ -30,8 +30,8 @@ export const ScoreGauge: React.FC<ScoreGaugeProps> = ({ score }) => {
   // Determine color based on score
   const getColor = (s: number) => {
     if (s < 400) return '#EF4444'; // Red
-    if (s < 700) return '#EAB308'; // Yellow
-    return '#22C55E'; // Green
+    if (s < 700) return 'rgb(var(--t-grafico-amarelo))'; // Yellow
+    return 'rgb(var(--t-grafico-verde))'; // Green
   };
 
   const color = getColor(displayScore);
@@ -49,7 +49,7 @@ export const ScoreGauge: React.FC<ScoreGaugeProps> = ({ score }) => {
         {/* Background Circle */}
         <svg height={radius * 2} width={radius * 2} className="rotate-[160deg]">
           <circle
-            stroke="#333"
+            stroke="rgb(var(--t-grafico-grade))"
             strokeWidth={stroke}
             fill="transparent"
             r={normalizedRadius}
@@ -80,12 +80,12 @@ export const ScoreGauge: React.FC<ScoreGaugeProps> = ({ score }) => {
 
         {/* Text */}
         <div className="absolute flex flex-col items-center top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 mt-2">
-            <span className="text-4xl font-bold text-white font-mono">{displayScore}</span>
-            <span className="text-xs uppercase tracking-widest text-zinc-500 mt-1">Score</span>
+            <span className="text-4xl font-bold text-tinta font-mono">{displayScore}</span>
+            <span className="text-xs uppercase tracking-widest text-z-apagado mt-1">Score</span>
         </div>
       </div>
       
-      <div className="mt-[-20px] px-3 py-1 rounded-full bg-zinc-900 border border-zinc-800 text-xs font-bold" style={{ color }}>
+      <div className="mt-[-20px] px-3 py-1 rounded-full bg-z-cartao border border-z-divisoria text-xs font-bold" style={{ color }}>
          {displayScore > 700 ? 'EXCELENTE' : displayScore > 400 ? 'REGULAR' : 'BAIXO'}
       </div>
     </div>

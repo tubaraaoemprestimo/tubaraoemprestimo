@@ -136,13 +136,13 @@ export const Chatbot: React.FC = () => {
   return (
     <div data-tb-tour="cliente.atendimento" data-ui="chat" className="fixed bottom-24 md:bottom-6 right-6 z-50 flex flex-col items-end">
       {isOpen && (
-        <div data-ui="chat-panel" className="mb-4 w-[350px] h-[500px] bg-black border border-[#D4AF37] rounded-2xl shadow-2xl flex flex-col overflow-hidden animate-in slide-in-from-bottom-10 fade-in">
+        <div data-ui="chat-panel" className="mb-4 w-[350px] h-[500px] bg-base-poco border border-acento-ouro rounded-2xl shadow-2xl flex flex-col overflow-hidden animate-in slide-in-from-bottom-10 fade-in">
           {/* Header */}
-          <div className="bg-gradient-to-r from-[#D4AF37] to-[#B5942F] p-4 flex justify-between items-center text-black">
+          <div className="bg-gradient-to-r from-acento to-acento-b5942f p-4 flex justify-between items-center text-base-sobre-destaque">
             <div className="flex items-center gap-2">
               <div className="relative">
                 <Bot size={24} />
-                <Sparkles size={10} className="absolute -top-1 -right-1 text-yellow-900" />
+                <Sparkles size={10} className="absolute -top-1 -right-1 text-acento-yellow-900" />
               </div>
               <div>
                 <span className="font-bold block text-sm">Assistente Tubarão</span>
@@ -152,14 +152,14 @@ export const Chatbot: React.FC = () => {
             <div className="flex items-center gap-1">
               <button
                 onClick={handleRestart}
-                className="hover:bg-black/10 rounded-full p-1.5 transition-colors"
+                className="hover:bg-base-rebaixo/10 rounded-full p-1.5 transition-colors"
                 title="Reiniciar conversa"
               >
                 <RefreshCw size={16} />
               </button>
               <button aria-label="Fechar conversa"
                 onClick={() => setIsOpen(false)}
-                className="hover:bg-black/10 rounded-full p-1.5 transition-colors"
+                className="hover:bg-base-rebaixo/10 rounded-full p-1.5 transition-colors"
               >
                 <X size={18} />
               </button>
@@ -167,18 +167,18 @@ export const Chatbot: React.FC = () => {
           </div>
 
           {/* Messages */}
-          <div className="flex-1 overflow-y-auto p-4 space-y-4 bg-zinc-900/90">
+          <div className="flex-1 overflow-y-auto p-4 space-y-4 bg-z-cartao/90">
             {isConfigLoading ? (
               <div className="flex items-center justify-center h-full">
-                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#D4AF37]"></div>
+                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-acento"></div>
               </div>
             ) : (
               <>
                 {messages.map((msg, idx) => (
                   <div key={idx} className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}>
                     <div className={`max-w-[85%] p-3 rounded-2xl text-sm whitespace-pre-wrap ${msg.role === 'user'
-                        ? 'bg-[#D4AF37] text-black rounded-tr-none'
-                        : 'bg-zinc-800 text-gray-200 rounded-tl-none border border-zinc-700'
+                        ? 'bg-acento text-base-sobre-destaque rounded-tr-none'
+                        : 'bg-z-apoio text-z-tinta-gray-200 rounded-tl-none border border-z-borda'
                       }`}>
                       {msg.text}
                     </div>
@@ -186,10 +186,10 @@ export const Chatbot: React.FC = () => {
                 ))}
                 {isTyping && (
                   <div className="flex justify-start">
-                    <div className="bg-zinc-800 p-3 rounded-2xl rounded-tl-none border border-zinc-700 flex gap-1.5">
-                      <span className="w-2 h-2 bg-[#D4AF37] rounded-full animate-bounce" style={{ animationDelay: '0ms' }}></span>
-                      <span className="w-2 h-2 bg-[#D4AF37] rounded-full animate-bounce" style={{ animationDelay: '150ms' }}></span>
-                      <span className="w-2 h-2 bg-[#D4AF37] rounded-full animate-bounce" style={{ animationDelay: '300ms' }}></span>
+                    <div className="bg-z-apoio p-3 rounded-2xl rounded-tl-none border border-z-borda flex gap-1.5">
+                      <span className="w-2 h-2 bg-acento rounded-full animate-bounce" style={{ animationDelay: '0ms' }}></span>
+                      <span className="w-2 h-2 bg-acento rounded-full animate-bounce" style={{ animationDelay: '150ms' }}></span>
+                      <span className="w-2 h-2 bg-acento rounded-full animate-bounce" style={{ animationDelay: '300ms' }}></span>
                     </div>
                   </div>
                 )}
@@ -199,7 +199,7 @@ export const Chatbot: React.FC = () => {
           </div>
 
           {/* Input */}
-          <div className="p-3 bg-black border-t border-zinc-800 flex gap-2">
+          <div className="p-3 bg-base-poco border-t border-z-divisoria flex gap-2">
             <input
               type="text"
               value={input}
@@ -207,12 +207,12 @@ export const Chatbot: React.FC = () => {
               onKeyDown={(e) => e.key === 'Enter' && !e.shiftKey && handleSend()}
               placeholder="Digite sua dúvida..."
               disabled={isTyping || isConfigLoading}
-              className="flex-1 bg-zinc-900 border border-zinc-700 rounded-lg px-4 py-2 text-white text-sm focus:outline-none focus:border-[#D4AF37] disabled:opacity-50"
+              className="flex-1 bg-z-cartao border border-z-campo-700 rounded-lg px-4 py-2 text-tinta text-sm focus:outline-none focus:border-acento-foco disabled:opacity-50"
             />
             <button aria-label="Enviar mensagem"
               onClick={handleSend}
               disabled={isTyping || isConfigLoading || !input.trim()}
-              className="bg-[#D4AF37] text-black p-2 rounded-lg hover:bg-[#B5942F] transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              className="bg-acento text-base-sobre-destaque p-2 rounded-lg hover:bg-acento-b5942f transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <Send size={18} />
             </button>
@@ -222,11 +222,11 @@ export const Chatbot: React.FC = () => {
 
       <Button aria-label="Atendimento"
         onClick={() => setIsOpen(!isOpen)}
-        className="rounded-full w-14 h-14 shadow-xl shadow-[#D4AF37]/20 p-0 flex items-center justify-center bg-[#D4AF37] text-black hover:bg-[#B5942F] relative"
+        className="rounded-full w-14 h-14 shadow-xl shadow-acento/20 p-0 flex items-center justify-center bg-acento text-base-sobre-destaque hover:bg-acento-b5942f relative"
       >
         {isOpen ? <X size={28} /> : <MessageSquare size={28} />}
         {!isOpen && config?.enabled && (
-          <span className="absolute -top-1 -right-1 w-3 h-3 bg-green-500 rounded-full animate-pulse border-2 border-black"></span>
+          <span className="absolute -top-1 -right-1 w-3 h-3 bg-sinal-green-500 rounded-full animate-pulse border-2 border-base-fundo"></span>
         )}
       </Button>
     </div>

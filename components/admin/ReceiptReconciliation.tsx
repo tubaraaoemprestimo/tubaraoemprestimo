@@ -69,14 +69,14 @@ export const ReceiptReconciliation: React.FC = () => {
     load();
   };
 
-  if (error) return <div className="p-6 text-red-300">{error} <Button size="sm" variant="secondary" onClick={load}>Tentar de novo</Button></div>;
-  if (!items) return <div className="p-6 text-zinc-500">Carregando conciliação...</div>;
+  if (error) return <div className="p-6 text-sinal-red-300">{error} <Button size="sm" variant="secondary" onClick={load}>Tentar de novo</Button></div>;
+  if (!items) return <div className="p-6 text-z-apagado">Carregando conciliação...</div>;
 
   const selectedItems = visible.filter(i => selected.has(i.receiptId));
 
   return (
     <section className="space-y-4" aria-label="Conciliação de comprovantes">
-      <div data-tb-tour="admin.conciliacao.aviso" className="flex items-start gap-3 rounded-xl border border-amber-700/40 bg-amber-950/20 p-4 text-sm text-amber-200">
+      <div data-tb-tour="admin.conciliacao.aviso" className="flex items-start gap-3 rounded-xl border border-sinal-amber-700/40 bg-sinal-amber-950/20 p-4 text-sm text-sinal-amber-200">
         <AlertTriangle size={18} className="shrink-0 mt-0.5" aria-hidden="true" />
         <p>Comprovantes ainda pendentes de recorrências que já constam como pagas. Rejeitar aqui só tira o comprovante da fila (com o motivo registrado); <b>não altera saldo, recorrência nem contrato</b>. Casos de valor divergente ou análise manual devem ser conferidos um a um.</p>
       </div>
@@ -84,50 +84,50 @@ export const ReceiptReconciliation: React.FC = () => {
       <div data-tb-tour="admin.conciliacao.filtros" className="flex flex-wrap items-center gap-2">
         {['ALL', ...Object.keys(LABEL)].filter(k => k === 'ALL' || counts[k]).map(k => (
           <button key={k} type="button" onClick={() => { setFilter(k); setSelected(new Set()); }}
-            className={`min-h-[40px] px-3 rounded-lg text-sm ${filter === k ? 'bg-[#D4AF37] text-black font-bold' : 'bg-zinc-900 text-zinc-300 border border-zinc-800'}`}>
+            className={`min-h-[40px] px-3 rounded-lg text-sm ${filter === k ? 'bg-acento text-base-sobre-destaque font-bold' : 'bg-z-cartao text-z-tinta-300 border border-z-divisoria'}`}>
             {k === 'ALL' ? `Todos (${items.length})` : `${LABEL[k]} (${counts[k]})`}
           </button>
         ))}
-        <button type="button" onClick={load} aria-label="Atualizar" className="min-h-[40px] px-3 rounded-lg bg-zinc-900 border border-zinc-800 text-zinc-300"><RefreshCw size={16} /></button>
+        <button type="button" onClick={load} aria-label="Atualizar" className="min-h-[40px] px-3 rounded-lg bg-z-cartao border border-z-divisoria text-z-tinta-300"><RefreshCw size={16} /></button>
       </div>
 
       {selectedItems.length > 0 && (
-        <div className="sticky top-0 z-10 flex flex-wrap items-center gap-3 rounded-xl bg-zinc-900 border border-zinc-700 p-3">
-          <span className="text-sm text-white">{selectedItems.length} selecionado(s)</span>
+        <div className="sticky top-0 z-10 flex flex-wrap items-center gap-3 rounded-xl bg-z-cartao border border-z-borda p-3">
+          <span className="text-sm text-tinta">{selectedItems.length} selecionado(s)</span>
           <Button size="sm" variant="danger" isLoading={busy} onClick={() => reject(selectedItems)}>Rejeitar selecionados</Button>
         </div>
       )}
 
-      {visible.length === 0 ? <p className="text-zinc-500 p-6 text-center">Nada para conciliar neste filtro.</p> : (
+      {visible.length === 0 ? <p className="text-z-apagado p-6 text-center">Nada para conciliar neste filtro.</p> : (
         <ul data-tb-tour="admin.conciliacao.lista" className="space-y-2">
           {visible.map(i => {
             const eligible = BATCH_ELIGIBLE.has(i.classification);
             return (
-              <li key={i.receiptId} className="rounded-xl border border-zinc-800 bg-zinc-950 p-4">
+              <li key={i.receiptId} className="rounded-xl border border-z-divisoria bg-z-poco-suave p-4">
                 <div className="flex items-start gap-3">
                   <input type="checkbox" disabled={!eligible} checked={selected.has(i.receiptId)}
                     onChange={e => setSelected(s => { const n = new Set(s); e.target.checked ? n.add(i.receiptId) : n.delete(i.receiptId); return n; })}
                     aria-label={eligible ? `Selecionar comprovante de ${i.customerName}` : 'Não elegível para lote'}
                     title={eligible ? '' : 'Só "Já conciliado" e "Possível duplicidade" podem ir em lote'}
-                    className="mt-1 h-5 w-5 shrink-0 accent-[#D4AF37] disabled:opacity-30" />
+                    className="mt-1 h-5 w-5 shrink-0 accent-acento disabled:opacity-30" />
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <p className="font-bold text-white break-words">{i.customerName || '—'}</p>
-                      <span className="rounded-full bg-zinc-800 px-2 py-0.5 text-xs text-[#D4AF37]">{LABEL[i.classification] || i.classification}</span>
+                      <p className="font-bold text-tinta break-words">{i.customerName || '—'}</p>
+                      <span className="rounded-full bg-z-apoio px-2 py-0.5 text-xs text-acento-ouro">{LABEL[i.classification] || i.classification}</span>
                     </div>
-                    <p className="text-xs text-zinc-400 mt-1">{i.reason}</p>
+                    <p className="text-xs text-z-secundario mt-1">{i.reason}</p>
                     <div className="mt-2 grid grid-cols-2 sm:grid-cols-4 gap-x-4 gap-y-1 text-xs">
-                      <p className="text-zinc-500">Comprovante<br /><span className="text-white font-semibold">{fmt(i.receiptAmount)}</span></p>
-                      <p className="text-zinc-500">Recorrência<br /><span className="text-white font-semibold">{fmt(i.installmentAmount)}</span></p>
-                      <p className="text-zinc-500">Já aprovado na recorrência<br /><span className="text-white font-semibold">{fmt(i.approvedOnInstallment)}</span></p>
-                      <p className="text-zinc-500">Enviado / baixa<br /><span className="text-white">{fmtDate(i.submittedAt)} / {fmtDate(i.installmentPaidAt)}</span></p>
+                      <p className="text-z-apagado">Comprovante<br /><span className="text-tinta font-semibold">{fmt(i.receiptAmount)}</span></p>
+                      <p className="text-z-apagado">Recorrência<br /><span className="text-tinta font-semibold">{fmt(i.installmentAmount)}</span></p>
+                      <p className="text-z-apagado">Já aprovado na recorrência<br /><span className="text-tinta font-semibold">{fmt(i.approvedOnInstallment)}</span></p>
+                      <p className="text-z-apagado">Enviado / baixa<br /><span className="text-tinta">{fmtDate(i.submittedAt)} / {fmtDate(i.installmentPaidAt)}</span></p>
                     </div>
-                    <p className="text-[11px] text-zinc-600 mt-1">Contrato {i.loanId.slice(0, 8)} · {i.loanStatus}</p>
+                    <p className="text-[11px] text-z-sutil mt-1">Contrato {i.loanId.slice(0, 8)} · {i.loanStatus}</p>
                   </div>
                 </div>
                 <div className="mt-3 flex flex-wrap gap-2">
-                  {i.receiptUrl && <a href={i.receiptUrl} target="_blank" rel="noopener noreferrer" className="min-h-[40px] inline-flex items-center gap-1 rounded-lg bg-zinc-800 px-3 text-xs text-zinc-200"><ExternalLink size={14} /> Ver comprovante</a>}
-                  <a href={`#/admin/contracts?loan=${i.loanId}`} className="min-h-[40px] inline-flex items-center rounded-lg bg-zinc-800 px-3 text-xs text-zinc-200">Abrir contrato</a>
+                  {i.receiptUrl && <a href={i.receiptUrl} target="_blank" rel="noopener noreferrer" className="min-h-[40px] inline-flex items-center gap-1 rounded-lg bg-z-apoio px-3 text-xs text-z-tinta-200"><ExternalLink size={14} /> Ver comprovante</a>}
+                  <a href={`#/admin/contracts?loan=${i.loanId}`} className="min-h-[40px] inline-flex items-center rounded-lg bg-z-apoio px-3 text-xs text-z-tinta-200">Abrir contrato</a>
                   <Button size="sm" variant="secondary" disabled={busy} onClick={() => reject([i])}>Rejeitar com motivo</Button>
                 </div>
               </li>

@@ -194,15 +194,15 @@ export const Camera: React.FC<CameraProps> = ({ onCapture, label }) => {
   };
 
   return (
-    <div className={`flex flex-col gap-4 p-4 border rounded-xl bg-zinc-900/50 transition-colors ${error ? 'border-red-900/50' : 'border-zinc-800'}`}>
-      <h3 className="text-[#D4AF37] font-semibold flex items-center gap-2">
+    <div className={`flex flex-col gap-4 p-4 border rounded-xl bg-z-cartao/50 transition-colors ${error ? 'border-sinal-red-900/50' : 'border-z-divisoria'}`}>
+      <h3 className="text-acento-ouro font-semibold flex items-center gap-2">
         {label}
-        {error && <span className="text-xs text-red-500 font-normal ml-auto">Erro de Câmera</span>}
-        {stream && cameraReady && <span className="text-xs text-green-500 font-normal ml-auto flex items-center gap-1"><span className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></span> Ativa</span>}
+        {error && <span className="text-xs text-sinal-red-500 font-normal ml-auto">Erro de Câmera</span>}
+        {stream && cameraReady && <span className="text-xs text-sinal-green-500 font-normal ml-auto flex items-center gap-1"><span className="w-2 h-2 bg-sinal-green-500 rounded-full animate-pulse"></span> Ativa</span>}
       </h3>
 
       {/* Viewport Area */}
-      <div className="relative aspect-video bg-black rounded-lg overflow-hidden border border-zinc-800 flex items-center justify-center group shadow-inner">
+      <div className="relative aspect-video bg-base-poco rounded-lg overflow-hidden border border-z-divisoria flex items-center justify-center group shadow-inner">
 
         {capturedImage ? (
           <img src={capturedImage} alt="Captured" className="w-full h-full object-contain" />
@@ -222,20 +222,20 @@ export const Camera: React.FC<CameraProps> = ({ onCapture, label }) => {
             )}
           </>
         ) : (
-          <div className="text-zinc-500 flex flex-col items-center p-4 text-center w-full">
+          <div className="text-z-apagado flex flex-col items-center p-4 text-center w-full">
             {error ? (
               <div className="flex flex-col items-center animate-in fade-in zoom-in duration-300">
-                <AlertCircle className="text-red-500 mb-2" size={40} />
-                <p className="text-red-400 text-sm mb-4 max-w-[250px] font-medium leading-relaxed">{error}</p>
+                <AlertCircle className="text-sinal-red-500 mb-2" size={40} />
+                <p className="text-sinal-red-400 text-sm mb-4 max-w-[250px] font-medium leading-relaxed">{error}</p>
               </div>
             ) : isLoading ? (
               <div className="flex flex-col items-center">
-                <Loader2 className="animate-spin text-[#D4AF37] mb-2" size={48} />
+                <Loader2 className="animate-spin text-acento-marca mb-2" size={48} />
                 <p className="text-sm">Iniciando câmera...</p>
               </div>
             ) : (
               <>
-                <CameraIcon size={48} className="mb-2 opacity-50 text-[#D4AF37]" />
+                <CameraIcon size={48} className="mb-2 opacity-50 text-acento-marca" />
                 <p className="text-sm">Clique em "Ativar Câmera" para começar</p>
               </>
             )}
@@ -249,7 +249,7 @@ export const Camera: React.FC<CameraProps> = ({ onCapture, label }) => {
         {/* If image captured */}
         {capturedImage && (
           <div className="flex gap-2 w-full animate-in slide-in-from-bottom-2">
-            <div className="flex-1 flex items-center justify-center gap-2 text-green-500 font-bold border border-green-500/30 bg-green-500/10 rounded-lg p-2 text-sm">
+            <div className="flex-1 flex items-center justify-center gap-2 text-sinal-green-500 font-bold border border-green-500/30 bg-green-500/10 rounded-lg p-2 text-sm">
               <CheckCircle size={18} /> Foto Salva
             </div>
             <Button onClick={retake} variant="secondary">
@@ -293,8 +293,8 @@ export const Camera: React.FC<CameraProps> = ({ onCapture, label }) => {
                 htmlFor={inputId}
                 className={`flex items-center justify-center gap-2 w-full p-3 rounded-lg border cursor-pointer transition-all text-sm font-medium
                   ${error
-                    ? 'bg-[#D4AF37] text-black border-[#D4AF37] hover:bg-[#B5942F] shadow-lg'
-                    : 'border-zinc-700 hover:bg-zinc-800 hover:text-white text-zinc-400'
+                    ? 'bg-acento text-base-sobre-destaque border-acento hover:bg-acento-b5942f shadow-lg'
+                    : 'border-z-borda hover:bg-z-apoio hover:text-tinta text-z-secundario'
                   }`}
               >
                 {error ? <Upload size={18} /> : <ImageIcon size={16} />}

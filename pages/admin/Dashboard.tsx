@@ -24,7 +24,7 @@ const MONTH_NAMES = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Se
 export const Dashboard: React.FC = () => {
   const { central } = useCapacidades();
   const [params, setParams] = useSearchParams();
-  if (central && params.get('vista') === 'central') return <Protegido espera={<div className="min-h-screen bg-black" />} falha={<div className="space-y-3 p-4 md:p-8"><ParteIndisponivel /><Button onClick={() => setParams({})}>Voltar ao painel</Button></div>}><CentralDoDia onVoltar={() => setParams({})} /></Protegido>;
+  if (central && params.get('vista') === 'central') return <Protegido espera={<div className="min-h-screen bg-base-fundo" />} falha={<div className="space-y-3 p-4 md:p-8"><ParteIndisponivel /><Button onClick={() => setParams({})}>Voltar ao painel</Button></div>}><CentralDoDia onVoltar={() => setParams({})} /></Protegido>;
   return <Painel onCentral={central ? () => setParams({ vista: 'central' }) : undefined} />;
 };
 
@@ -242,17 +242,17 @@ const Painel: React.FC<{ onCentral?: () => void }> = ({ onCentral }) => {
   const lentTrend = trendPercent(getCurrentMonthTotal(approvedRequests), getLastMonthTotal(approvedRequests));
 
   return (
-    <div data-tb-ctx={`admin.painel.${viewMode}`} data-ui="dashboard" className="p-4 md:p-8 bg-black min-h-screen text-white">
+    <div data-tb-ctx={`admin.painel.${viewMode}`} data-ui="dashboard" className="p-4 md:p-8 bg-base-fundo min-h-screen text-tinta">
       <div data-ui="page-heading" className="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4">
-        <h1 className="text-3xl font-bold text-[#D4AF37]">Visão Geral</h1>
+        <h1 className="text-3xl font-bold text-acento-ouro">Visão Geral</h1>
         <div data-ui="dash-tools" className="flex items-center gap-3">
-          {onCentral && <button type="button" onClick={onCentral} data-tb-tour="admin.painel.central" className="inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-[#D4AF37]/50 px-3 text-sm font-semibold text-[#D4AF37] hover:bg-[#D4AF37]/10"><CalendarDays size={16} aria-hidden="true" /> Central do dia</button>}
-          <div data-tb-tour="admin.painel.modos" className="flex items-center bg-zinc-900 border border-zinc-800 rounded-lg p-1">
+          {onCentral && <button type="button" onClick={onCentral} data-tb-tour="admin.painel.central" className="inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-acento-ouro/50 px-3 text-sm font-semibold text-acento-ouro hover:bg-acento-ouro/10"><CalendarDays size={16} aria-hidden="true" /> Central do dia</button>}
+          <div data-tb-tour="admin.painel.modos" className="flex items-center bg-z-cartao border border-z-divisoria rounded-lg p-1">
             <button
               onClick={() => setViewMode('standard')}
               className={`flex items-center gap-2 px-3 py-2 rounded-md text-xs font-semibold transition-all ${viewMode === 'standard'
-                ? 'bg-[#D4AF37] text-black'
-                : 'text-zinc-400 hover:text-white'
+                ? 'bg-acento text-base-sobre-destaque'
+                : 'text-z-secundario hover:text-tinta'
                 }`}
             >
               <LayoutGrid size={14} /> Padrão
@@ -260,15 +260,15 @@ const Painel: React.FC<{ onCentral?: () => void }> = ({ onCentral }) => {
             <button
               onClick={() => setViewMode('advanced')}
               className={`flex items-center gap-2 px-3 py-2 rounded-md text-xs font-semibold transition-all ${viewMode === 'advanced'
-                ? 'bg-[#D4AF37] text-black'
-                : 'text-zinc-400 hover:text-white'
+                ? 'bg-acento text-base-sobre-destaque'
+                : 'text-z-secundario hover:text-tinta'
                 }`}
             >
               <BarChart3 size={14} /> KPIs Avançados
             </button>
           </div>
-          <div className="flex items-center gap-2 text-xs text-zinc-500 bg-zinc-900 border border-zinc-800 px-3 py-2 rounded-lg">
-            <span className="w-2 h-2 rounded-full bg-green-500 animate-pulse"></span> Sistema Online
+          <div className="flex items-center gap-2 text-xs text-z-apagado bg-z-cartao border border-z-divisoria px-3 py-2 rounded-lg">
+            <span className="w-2 h-2 rounded-full bg-sinal-green-500 animate-pulse"></span> Sistema Online
           </div>
         </div>
       </div>
@@ -294,48 +294,48 @@ const Painel: React.FC<{ onCentral?: () => void }> = ({ onCentral }) => {
 
               {/* Counteroffer Analytics Card */}
               {counterOfferStats && counterOfferStats.totalCounterOffers > 0 && (
-                <div className="bg-gradient-to-r from-zinc-900 to-zinc-900 border border-orange-700/30 rounded-2xl p-6">
-                  <h3 className="text-lg font-bold mb-4 flex items-center gap-2 text-orange-400">
+                <div className="bg-gradient-to-r from-z-cartao to-z-cartao border border-sinal-orange-700/30 rounded-2xl p-6">
+                  <h3 className="text-lg font-bold mb-4 flex items-center gap-2 text-sinal-orange-400">
                     <Target size={20} /> Analytics de Contrapropostas
                   </h3>
                   <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                    <div className="bg-black border border-zinc-800 rounded-xl p-4">
-                      <p className="text-xs text-zinc-500 mb-1">Total Enviadas</p>
-                      <p className="text-2xl font-bold text-white">{counterOfferStats.totalCounterOffers}</p>
+                    <div className="bg-base-poco border border-z-divisoria rounded-xl p-4">
+                      <p className="text-xs text-z-apagado mb-1">Total Enviadas</p>
+                      <p className="text-2xl font-bold text-tinta">{counterOfferStats.totalCounterOffers}</p>
                     </div>
-                    <div className="bg-black border border-zinc-800 rounded-xl p-4">
-                      <p className="text-xs text-zinc-500 mb-1">Taxa de Aceite</p>
-                      <p className="text-2xl font-bold text-green-400">{counterOfferStats.acceptanceRate}%</p>
-                      <p className="text-[10px] text-zinc-500">{counterOfferStats.totalAccepted} aceitas</p>
+                    <div className="bg-base-poco border border-z-divisoria rounded-xl p-4">
+                      <p className="text-xs text-z-apagado mb-1">Taxa de Aceite</p>
+                      <p className="text-2xl font-bold text-sinal-green-400">{counterOfferStats.acceptanceRate}%</p>
+                      <p className="text-[10px] text-z-apagado">{counterOfferStats.totalAccepted} aceitas</p>
                     </div>
-                    <div className="bg-black border border-zinc-800 rounded-xl p-4">
-                      <p className="text-xs text-zinc-500 mb-1">Aguardando Aceite</p>
-                      <p className="text-2xl font-bold text-orange-400">{counterOfferStats.pendingAcceptance}</p>
+                    <div className="bg-base-poco border border-z-divisoria rounded-xl p-4">
+                      <p className="text-xs text-z-apagado mb-1">Aguardando Aceite</p>
+                      <p className="text-2xl font-bold text-sinal-orange-400">{counterOfferStats.pendingAcceptance}</p>
                     </div>
-                    <div className="bg-black border border-zinc-800 rounded-xl p-4">
-                      <p className="text-xs text-zinc-500 mb-1">Tempo Médio Aceite</p>
-                      <p className="text-2xl font-bold text-white">{counterOfferStats.avgAcceptanceTimeHours}h</p>
+                    <div className="bg-base-poco border border-z-divisoria rounded-xl p-4">
+                      <p className="text-xs text-z-apagado mb-1">Tempo Médio Aceite</p>
+                      <p className="text-2xl font-bold text-tinta">{counterOfferStats.avgAcceptanceTimeHours}h</p>
                       {counterOfferStats.fastAcceptCount > 0 && (
-                        <p className="text-[10px] text-yellow-400 flex items-center gap-1">
+                        <p className="text-[10px] text-sinal-yellow-400 flex items-center gap-1">
                           <Zap size={10} /> {counterOfferStats.fastAcceptCount} aceites rápidos (&lt;1h)
                         </p>
                       )}
                     </div>
                   </div>
                   <div className="grid grid-cols-2 gap-4 mt-4">
-                    <div className="bg-black border border-zinc-800 rounded-xl p-4">
-                      <p className="text-xs text-zinc-500 mb-1">Total Solicitado vs Aprovado</p>
+                    <div className="bg-base-poco border border-z-divisoria rounded-xl p-4">
+                      <p className="text-xs text-z-apagado mb-1">Total Solicitado vs Aprovado</p>
                       <div className="flex items-center gap-3">
-                        <span className="text-zinc-400 text-sm line-through">R$ {counterOfferStats.totalRequested?.toLocaleString('pt-BR')}</span>
-                        <span className="text-green-400 font-bold">R$ {counterOfferStats.totalApproved?.toLocaleString('pt-BR')}</span>
+                        <span className="text-z-secundario text-sm line-through">R$ {counterOfferStats.totalRequested?.toLocaleString('pt-BR')}</span>
+                        <span className="text-sinal-green-400 font-bold">R$ {counterOfferStats.totalApproved?.toLocaleString('pt-BR')}</span>
                       </div>
-                      <p className="text-[10px] text-zinc-500 mt-1">Desconto médio: {counterOfferStats.avgDiscountRate}%</p>
+                      <p className="text-[10px] text-z-apagado mt-1">Desconto médio: {counterOfferStats.avgDiscountRate}%</p>
                     </div>
-                    <div className="bg-black border border-zinc-800 rounded-xl p-4">
-                      <p className="text-xs text-zinc-500 mb-2">Por Perfil</p>
+                    <div className="bg-base-poco border border-z-divisoria rounded-xl p-4">
+                      <p className="text-xs text-z-apagado mb-2">Por Perfil</p>
                       <div className="flex flex-wrap gap-2">
                         {Object.entries(counterOfferStats.byProfile || {}).map(([profile, data]: [string, any]) => (
-                          <span key={profile} className="text-[10px] bg-zinc-900 border border-zinc-700 rounded-full px-2 py-1">
+                          <span key={profile} className="text-[10px] bg-z-cartao border border-z-borda rounded-full px-2 py-1">
                             {profile}: {data.rate}% ({data.accepted}/{data.total})
                           </span>
                         ))}
@@ -346,17 +346,17 @@ const Painel: React.FC<{ onCentral?: () => void }> = ({ onCentral }) => {
               )}
 
               {/* Pending Loans Table */}
-              <div data-tb-tour="admin.painel.solicitacoes" data-ui="requests-board" className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6">
-                <h2 className="text-xl font-bold mb-6 flex items-center gap-2 text-white">
-                  <AlertTriangle className="text-[#D4AF37]" /> Solicitações Pendentes
+              <div data-tb-tour="admin.painel.solicitacoes" data-ui="requests-board" className="bg-z-cartao border border-z-divisoria rounded-2xl p-6">
+                <h2 className="text-xl font-bold mb-6 flex items-center gap-2 text-tinta">
+                  <AlertTriangle className="text-acento-marca" /> Solicitações Pendentes
                   {pendingRequests.length > 0 && (
-                    <span className="text-xs bg-red-900/40 text-red-400 px-2 py-1 rounded-full ml-2">{pendingRequests.length}</span>
+                    <span className="text-xs bg-sinal-red-900/40 text-sinal-red-400 px-2 py-1 rounded-full ml-2">{pendingRequests.length}</span>
                   )}
                 </h2>
 
                 <div data-ui="table" aria-label="Tabela com rolagem horizontal" className="overflow-x-auto -mx-6 md:mx-0 px-6 md:px-0">
                   <table className="w-full text-left min-w-[500px]">
-                    <thead className="bg-zinc-950 text-zinc-400 text-sm uppercase tracking-wider">
+                    <thead className="bg-z-poco-suave text-z-secundario text-sm uppercase tracking-wider">
                       <tr>
                         <th className="p-4 rounded-tl-xl">Cliente</th>
                         <th className="p-4">Valor</th>
@@ -365,31 +365,31 @@ const Painel: React.FC<{ onCentral?: () => void }> = ({ onCentral }) => {
                         <th className="p-4 rounded-tr-xl text-right">Ação</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-zinc-800 text-sm">
+                    <tbody className="divide-y divide-z-divisoria text-sm">
                       {pendingRequests.length === 0 ? (
                         <tr>
-                          <td colSpan={5} className="p-8 text-center text-zinc-500">Nenhuma solicitação pendente no momento.</td>
+                          <td colSpan={5} className="p-8 text-center text-z-apagado">Nenhuma solicitação pendente no momento.</td>
                         </tr>
                       ) : (
                         pendingRequests.map((req) => (
-                          <tr key={req.id} className="hover:bg-zinc-800/50 transition-colors">
+                          <tr key={req.id} className="hover:bg-z-apoio/50 transition-colors">
                             <td className="p-4 font-medium">
-                              <div className="text-white">{req.clientName}</div>
-                              <div className="text-xs text-zinc-500">{req.cpf}</div>
+                              <div className="text-tinta">{req.clientName}</div>
+                              <div className="text-xs text-z-apagado">{req.cpf}</div>
                             </td>
-                            <td className="p-4 text-[#D4AF37] font-bold">R$ {req.amount.toLocaleString()}</td>
+                            <td className="p-4 text-acento-ouro font-bold">R$ {req.amount.toLocaleString()}</td>
                             <td className="p-4">
                               <span className={`text-xs px-2 py-1 rounded-full font-semibold ${
-                                req.profileType === 'GARANTIA' ? 'bg-purple-900/30 text-purple-400' :
-                                req.profileType === 'MOTO' ? 'bg-blue-900/30 text-blue-400' :
-                                req.profileType === 'AUTONOMO' ? 'bg-orange-900/30 text-orange-400' :
-                                req.profileType === 'LIMPA_NOME' ? 'bg-cyan-900/30 text-cyan-400' :
-                                'bg-zinc-800 text-zinc-300'
+                                req.profileType === 'GARANTIA' ? 'bg-sinal-purple-900/30 text-sinal-purple-400' :
+                                req.profileType === 'MOTO' ? 'bg-sinal-blue-900/30 text-sinal-blue-400' :
+                                req.profileType === 'AUTONOMO' ? 'bg-sinal-orange-900/30 text-sinal-orange-400' :
+                                req.profileType === 'LIMPA_NOME' ? 'bg-sinal-cyan-900/30 text-sinal-cyan-400' :
+                                'bg-z-apoio text-z-tinta-300'
                               }`}>
                                 {req.profileType || 'CLT'}
                               </span>
                             </td>
-                            <td className="p-4 text-zinc-400">{new Date(req.date).toLocaleDateString('pt-BR')}</td>
+                            <td className="p-4 text-z-secundario">{new Date(req.date).toLocaleDateString('pt-BR')}</td>
                             <td className="p-4 text-right">
                               <Button size="sm" onClick={() => setSelectedRequest(req)}>
                                 Revisar
@@ -405,37 +405,37 @@ const Painel: React.FC<{ onCentral?: () => void }> = ({ onCentral }) => {
 
               {/* Charts */}
               <div data-tb-tour="admin.painel.graficos" data-ui="charts" className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                <div className="bg-zinc-900 border border-zinc-800 p-6 rounded-2xl">
+                <div className="bg-z-cartao border border-z-divisoria p-6 rounded-2xl">
                   <h3 className="text-lg font-semibold mb-6">Volume de Empréstimos</h3>
                   <div className="h-[250px] w-full">
                     <ResponsiveContainer width="100%" height="100%">
                       <BarChart data={loanVolumeData}>
-                        <CartesianGrid strokeDasharray="3 3" stroke="#333" vertical={false} />
-                        <XAxis dataKey="name" stroke="#666" axisLine={false} tickLine={false} />
-                        <YAxis stroke="#666" axisLine={false} tickLine={false} tickFormatter={(v) => v >= 1000 ? `${(v/1000).toFixed(0)}k` : v} />
+                        <CartesianGrid strokeDasharray="3 3" stroke="rgb(var(--t-grafico-grade))" vertical={false} />
+                        <XAxis dataKey="name" stroke="rgb(var(--t-grafico-eixo))" axisLine={false} tickLine={false} />
+                        <YAxis stroke="rgb(var(--t-grafico-eixo))" axisLine={false} tickLine={false} tickFormatter={(v) => v >= 1000 ? `${(v/1000).toFixed(0)}k` : v} />
                         <Tooltip
-                          contentStyle={{ backgroundColor: '#000', borderColor: '#333', borderRadius: '8px' }}
+                          contentStyle={{ backgroundColor: 'rgb(var(--t-grafico-fundo))', borderColor: 'rgb(var(--t-grafico-grade))', borderRadius: '8px' }}
                           formatter={(value: number) => [`R$ ${value.toLocaleString('pt-BR')}`, 'Volume']}
                         />
-                        <Bar dataKey="amt" fill="#D4AF37" radius={[4, 4, 0, 0]} />
+                        <Bar dataKey="amt" fill="rgb(var(--t-grafico-ouro))" radius={[4, 4, 0, 0]} />
                       </BarChart>
                     </ResponsiveContainer>
                   </div>
                 </div>
 
-                <div className="bg-zinc-900 border border-zinc-800 p-6 rounded-2xl">
+                <div className="bg-z-cartao border border-z-divisoria p-6 rounded-2xl">
                   <h3 className="text-lg font-semibold mb-6">Novos Clientes</h3>
                   <div className="h-[250px] w-full">
                     <ResponsiveContainer width="100%" height="100%">
                       <LineChart data={newClientsData}>
-                        <CartesianGrid strokeDasharray="3 3" stroke="#333" vertical={false} />
-                        <XAxis dataKey="name" stroke="#666" axisLine={false} tickLine={false} />
-                        <YAxis stroke="#666" axisLine={false} tickLine={false} allowDecimals={false} />
+                        <CartesianGrid strokeDasharray="3 3" stroke="rgb(var(--t-grafico-grade))" vertical={false} />
+                        <XAxis dataKey="name" stroke="rgb(var(--t-grafico-eixo))" axisLine={false} tickLine={false} />
+                        <YAxis stroke="rgb(var(--t-grafico-eixo))" axisLine={false} tickLine={false} allowDecimals={false} />
                         <Tooltip
-                          contentStyle={{ backgroundColor: '#000', borderColor: '#333', borderRadius: '8px' }}
+                          contentStyle={{ backgroundColor: 'rgb(var(--t-grafico-fundo))', borderColor: 'rgb(var(--t-grafico-grade))', borderRadius: '8px' }}
                           formatter={(value: number) => [value, 'Clientes']}
                         />
-                        <Line type="monotone" dataKey="amt" stroke="#D4AF37" strokeWidth={2} dot={{ fill: '#D4AF37' }} />
+                        <Line type="monotone" dataKey="amt" stroke="rgb(var(--t-grafico-ouro))" strokeWidth={2} dot={{ fill: 'rgb(var(--t-grafico-ouro))' }} />
                       </LineChart>
                     </ResponsiveContainer>
                   </div>
@@ -445,16 +445,16 @@ const Painel: React.FC<{ onCentral?: () => void }> = ({ onCentral }) => {
 
             {/* Sidebar - Activity Feed */}
             <div className="lg:col-span-1">
-              <div data-tb-tour="admin.painel.atividade" data-ui="activity" className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6 h-full">
+              <div data-tb-tour="admin.painel.atividade" data-ui="activity" className="bg-z-cartao border border-z-divisoria rounded-2xl p-6 h-full">
                 <h3 className="text-lg font-bold mb-6 flex items-center gap-2">
-                  <Activity size={20} className="text-[#D4AF37]" /> Feed de Atividade
+                  <Activity size={20} className="text-acento-marca" /> Feed de Atividade
                 </h3>
 
                 <div className="space-y-6 relative">
-                  <div className="absolute left-[11px] top-2 bottom-2 w-0.5 bg-zinc-800"></div>
+                  <div className="absolute left-[11px] top-2 bottom-2 w-0.5 bg-z-apoio"></div>
 
                   {recentActivity.length === 0 ? (
-                    <div className="text-center py-8 text-zinc-500">
+                    <div className="text-center py-8 text-z-apagado">
                       <Activity size={32} className="mx-auto mb-2 opacity-50" />
                       <p className="text-sm">Nenhuma atividade recente</p>
                     </div>
@@ -471,16 +471,16 @@ const Painel: React.FC<{ onCentral?: () => void }> = ({ onCentral }) => {
           {/* Review Modal */}
           {selectedRequest && (
             <div className="fixed inset-0 bg-black/90 backdrop-blur-md flex items-center justify-center z-50 p-0 md:p-4">
-              <div className="bg-zinc-900 border border-zinc-800 md:rounded-2xl w-full max-w-5xl h-full md:max-h-[90vh] overflow-hidden flex flex-col shadow-2xl animate-in fade-in zoom-in duration-200">
-                <div className="flex justify-between items-center p-6 border-b border-zinc-800 bg-zinc-950">
+              <div className="bg-z-cartao border border-z-divisoria md:rounded-2xl w-full max-w-5xl h-full md:max-h-[90vh] overflow-hidden flex flex-col shadow-2xl animate-in fade-in zoom-in duration-200">
+                <div className="flex justify-between items-center p-6 border-b border-z-divisoria bg-z-poco-suave">
                   <div>
-                    <h2 className="text-2xl font-bold text-white flex items-center gap-2">
+                    <h2 className="text-2xl font-bold text-tinta flex items-center gap-2">
                       Análise
-                      <span className="text-xs bg-yellow-900/30 text-yellow-500 px-2 py-1 rounded-full border border-yellow-700/30">PENDENTE</span>
+                      <span className="text-xs bg-sinal-yellow-900/30 text-sinal-yellow-500 px-2 py-1 rounded-full border border-sinal-yellow-700/30">PENDENTE</span>
                     </h2>
-                    <p className="text-zinc-400 text-sm mt-1">Solicitação: #{selectedRequest.id}</p>
+                    <p className="text-z-secundario text-sm mt-1">Solicitação: #{selectedRequest.id}</p>
                   </div>
-                  <button onClick={() => setSelectedRequest(null)} className="p-2 hover:bg-zinc-800 rounded-full text-zinc-500 hover:text-white transition-colors">
+                  <button onClick={() => setSelectedRequest(null)} className="p-2 hover:bg-z-apoio rounded-full text-z-apagado hover:text-tinta transition-colors">
                     <X size={24} />
                   </button>
                 </div>
@@ -494,7 +494,7 @@ const Painel: React.FC<{ onCentral?: () => void }> = ({ onCentral }) => {
                   </div>
 
                   <div className="space-y-4">
-                    <h3 className="text-[#D4AF37] font-bold text-lg border-b border-zinc-800 pb-2">Documentação Enviada</h3>
+                    <h3 className="text-acento-ouro font-bold text-lg border-b border-z-divisoria pb-2">Documentação Enviada</h3>
 
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                       <DocCard
@@ -517,7 +517,7 @@ const Painel: React.FC<{ onCentral?: () => void }> = ({ onCentral }) => {
 
                     {selectedRequest.documents?.vehicleUrl && ensureArray(selectedRequest.documents.vehicleUrl).length > 0 && (
                       <div className="mt-4">
-                        <h4 className="text-zinc-400 text-sm mb-2 font-semibold">Garantia Veicular</h4>
+                        <h4 className="text-z-secundario text-sm mb-2 font-semibold">Garantia Veicular</h4>
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                           <DocCard
                             title="Veículo (Fotos)"
@@ -530,15 +530,15 @@ const Painel: React.FC<{ onCentral?: () => void }> = ({ onCentral }) => {
                   </div>
                 </div>
 
-                <div className="p-6 border-t border-zinc-800 bg-zinc-950 flex flex-col md:flex-row justify-between items-center gap-4">
-                  <span className="text-xs text-zinc-500 text-center md:text-left">
+                <div className="p-6 border-t border-z-divisoria bg-z-poco-suave flex flex-col md:flex-row justify-between items-center gap-4">
+                  <span className="text-xs text-z-apagado text-center md:text-left">
                     Aprovar liberará o saldo imediatamente na carteira do usuário.
                   </span>
                   <div className="flex gap-4 w-full md:w-auto">
                     <Button variant="danger" className="flex-1 md:flex-initial" onClick={() => handleReject(selectedRequest.id)} isLoading={processing === selectedRequest.id}>
                       <X size={18} className="mr-2" /> REPROVAR
                     </Button>
-                    <Button variant="gold" className="flex-1 md:flex-initial bg-[#D4AF37] text-black font-bold hover:bg-[#B5942F]" onClick={() => handleApprove(selectedRequest.id)} isLoading={processing === selectedRequest.id}>
+                    <Button variant="gold" className="flex-1 md:flex-initial bg-acento text-base-sobre-destaque font-bold hover:bg-acento-b5942f" onClick={() => handleApprove(selectedRequest.id)} isLoading={processing === selectedRequest.id}>
                       <Check size={18} className="mr-2" /> APROVAR
                     </Button>
                   </div>
@@ -583,19 +583,19 @@ const KPICard = ({ title, value, prefix = "", suffix = "", icon: Icon, trend, is
   }, [value]);
 
   return (
-    <div className="bg-zinc-900 border border-zinc-800 p-6 rounded-2xl hover:border-[#D4AF37]/30 transition-all hover:scale-105 duration-300">
+    <div className="bg-z-cartao border border-z-divisoria p-6 rounded-2xl hover:border-acento-ouro/30 transition-all hover:scale-105 duration-300">
       <div className="flex justify-between items-start mb-4">
-        <div className="p-3 bg-black rounded-lg border border-zinc-800 text-[#D4AF37]">
+        <div className="p-3 bg-base-poco rounded-lg border border-z-divisoria text-acento-ouro">
           <Icon size={24} />
         </div>
         <span className={`text-xs font-bold px-2 py-1 rounded-full ${
-          isBad ? 'bg-red-900/30 text-red-400' : 'bg-green-900/30 text-green-400'
+          isBad ? 'bg-sinal-red-900/30 text-sinal-red-400' : 'bg-sinal-green-900/30 text-sinal-green-400'
         }`}>
           {trend}
         </span>
       </div>
-      <div className="text-zinc-400 text-sm mb-1">{title}</div>
-      <div className="text-2xl font-bold text-white">
+      <div className="text-z-secundario text-sm mb-1">{title}</div>
+      <div className="text-2xl font-bold text-tinta">
         {prefix} {displayValue.toLocaleString('pt-BR')} {suffix}
       </div>
     </div>
@@ -603,14 +603,14 @@ const KPICard = ({ title, value, prefix = "", suffix = "", icon: Icon, trend, is
 };
 
 const ActivityItem = ({ title, desc, time, type }: any) => {
-  const color = type === 'success' ? 'bg-green-500' : type === 'warning' ? 'bg-red-500' : 'bg-[#D4AF37]';
+  const color = type === 'success' ? 'bg-sinal-green-500' : type === 'warning' ? 'bg-sinal-red-500' : 'bg-acento';
   return (
     <div className="relative pl-8">
-      <div className={`absolute left-0 top-1.5 w-6 h-6 rounded-full border-4 border-zinc-900 ${color}`}></div>
+      <div className={`absolute left-0 top-1.5 w-6 h-6 rounded-full border-4 border-z-linha ${color}`}></div>
       <div>
-        <h4 className="text-white text-sm font-bold">{title}</h4>
-        <p className="text-zinc-400 text-xs">{desc}</p>
-        <span className="text-zinc-600 text-[10px] uppercase tracking-wide flex items-center gap-1 mt-1">
+        <h4 className="text-tinta text-sm font-bold">{title}</h4>
+        <p className="text-z-secundario text-xs">{desc}</p>
+        <span className="text-z-sutil text-[10px] uppercase tracking-wide flex items-center gap-1 mt-1">
           <Clock size={9} /> {time}
         </span>
       </div>
@@ -619,20 +619,20 @@ const ActivityItem = ({ title, desc, time, type }: any) => {
 };
 
 const InfoBox = ({ label, value, highlight }: any) => (
-  <div className={`p-4 rounded-xl border ${highlight ? 'bg-zinc-800 border-[#D4AF37]/50' : 'bg-black border-zinc-800'}`}>
-    <p className="text-xs text-zinc-500 mb-1 uppercase tracking-wide">{label}</p>
-    <p className={`font-bold truncate ${highlight ? 'text-[#D4AF37] text-lg' : 'text-white'}`}>{value}</p>
+  <div className={`p-4 rounded-xl border ${highlight ? 'bg-z-apoio border-acento-ouro/50' : 'bg-base-poco border-z-divisoria'}`}>
+    <p className="text-xs text-z-apagado mb-1 uppercase tracking-wide">{label}</p>
+    <p className={`font-bold truncate ${highlight ? 'text-acento-ouro text-lg' : 'text-tinta'}`}>{value}</p>
   </div>
 );
 
 const DocCard = ({ title, urls, isSignature, onView }: { title: string, urls: string[], isSignature?: boolean, onView: () => void }) => (
   <div className="space-y-2 group">
-    <p className="text-xs text-zinc-400 pl-1">{title}</p>
-    <div className={`rounded-xl border border-zinc-800 bg-black overflow-hidden relative ${isSignature ? 'h-24 bg-white/5' : 'aspect-[4/3]'}`}>
+    <p className="text-xs text-z-secundario pl-1">{title}</p>
+    <div className={`rounded-xl border border-z-divisoria bg-base-poco overflow-hidden relative ${isSignature ? 'h-24 bg-white/5' : 'aspect-[4/3]'}`}>
       {urls.length > 0 ? (
         <img src={urls[0]} className={`w-full h-full ${isSignature ? 'object-contain p-2' : 'object-cover'} group-hover:scale-105 transition-transform duration-500 opacity-80 group-hover:opacity-100`} alt={title} />
       ) : (
-        <div className="w-full h-full flex items-center justify-center text-zinc-600 text-xs">Pendente</div>
+        <div className="w-full h-full flex items-center justify-center text-z-sutil text-xs">Pendente</div>
       )}
 
       {urls.length > 1 && (

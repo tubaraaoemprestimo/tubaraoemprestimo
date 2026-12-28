@@ -88,7 +88,7 @@ Regras:
   maxMessagesPerChat: 50
 };
 
-const inputStyle = "w-full bg-black border border-zinc-700 rounded-lg p-3 text-white focus:border-[#D4AF37] outline-none transition-colors";
+const inputStyle = "w-full bg-base-campo border border-z-campo-700 rounded-lg p-3 text-tinta focus:border-acento-foco outline-none transition-colors";
 
 export const AIHub: React.FC = () => {
     const { addToast } = useToast();
@@ -239,11 +239,11 @@ export const AIHub: React.FC = () => {
 
     const getIntentColor = (intent: string) => {
         switch (intent) {
-            case 'PAYMENT_PROMISE': return 'text-green-400 bg-green-900/30';
-            case 'REQUEST_BOLETO': return 'text-blue-400 bg-blue-900/30';
-            case 'SUPPORT': return 'text-red-400 bg-red-900/30';
-            case 'GREETING': return 'text-purple-400 bg-purple-900/30';
-            default: return 'text-zinc-400 bg-zinc-800';
+            case 'PAYMENT_PROMISE': return 'text-sinal-green-400 bg-sinal-green-900/30';
+            case 'REQUEST_BOLETO': return 'text-sinal-blue-400 bg-sinal-blue-900/30';
+            case 'SUPPORT': return 'text-sinal-red-400 bg-sinal-red-900/30';
+            case 'GREETING': return 'text-sinal-purple-400 bg-sinal-purple-900/30';
+            default: return 'text-z-secundario bg-z-apoio';
         }
     };
 
@@ -277,14 +277,14 @@ export const AIHub: React.FC = () => {
     );
 
     return (
-        <div data-tb-ctx={`admin.ia.${activeTab}`} data-ui="module" className={activeTab === 'conversations' ? 'flex h-full min-h-0 flex-col overflow-hidden p-2 md:p-4 bg-black text-white' : 'p-4 md:p-8 bg-black min-h-screen text-white pb-32'}>
+        <div data-tb-ctx={`admin.ia.${activeTab}`} data-ui="module" className={activeTab === 'conversations' ? 'flex h-full min-h-0 flex-col overflow-hidden p-2 md:p-4 bg-base-fundo text-tinta' : 'p-4 md:p-8 bg-base-fundo min-h-screen text-tinta pb-32'}>
             {/* Header */}
             <div data-ui="page-heading" className={`${activeTab === 'conversations' ? 'hidden md:flex mb-3' : 'flex mb-8'} flex-col md:flex-row justify-between items-start md:items-center gap-4`}>
                 <div>
-                    <h1 className="text-3xl font-bold text-[#D4AF37] flex items-center gap-2">
+                    <h1 className="text-3xl font-bold text-acento-ouro flex items-center gap-2">
                         <Bot size={32} /> Central de IA
                     </h1>
-                    <p className="text-zinc-500 mt-1">Chatbot, Conversas e Logs de Interação</p>
+                    <p className="text-z-apagado mt-1">Chatbot, Conversas e Logs de Interação</p>
                 </div>
                 <div className="flex gap-2">
                     <Button variant="secondary" onClick={loadAllData}>
@@ -295,33 +295,33 @@ export const AIHub: React.FC = () => {
 
             {/* KPIs */}
             <div className={`${activeTab === 'conversations' ? 'hidden' : 'grid'} grid-cols-2 md:grid-cols-4 gap-4 mb-6`}>
-                <div className="bg-gradient-to-br from-purple-500/20 to-purple-900/10 border border-purple-500/30 rounded-xl p-4">
+                <div className="bg-gradient-to-br from-purple-500/20 to-sinal-purple-900/10 border border-purple-500/30 rounded-xl p-4">
                     <div className="flex items-center gap-2 mb-1">
-                        <MessageSquare size={16} className="text-purple-400" />
-                        <span className="text-zinc-400 text-sm">Conversas</span>
+                        <MessageSquare size={16} className="text-sinal-purple-400" />
+                        <span className="text-z-secundario text-sm">Conversas</span>
                     </div>
-                    <p className="text-2xl font-bold text-purple-400">{stats.totalConversations}</p>
+                    <p className="text-2xl font-bold text-sinal-purple-400">{stats.totalConversations}</p>
                 </div>
-                <div className="bg-gradient-to-br from-blue-500/20 to-blue-900/10 border border-blue-500/30 rounded-xl p-4">
+                <div className="bg-gradient-to-br from-blue-500/20 to-sinal-blue-900/10 border border-blue-500/30 rounded-xl p-4">
                     <div className="flex items-center gap-2 mb-1">
-                        <Zap size={16} className="text-blue-400" />
-                        <span className="text-zinc-400 text-sm">Mensagens Hoje</span>
+                        <Zap size={16} className="text-sinal-blue-400" />
+                        <span className="text-z-secundario text-sm">Mensagens Hoje</span>
                     </div>
-                    <p className="text-2xl font-bold text-blue-400">{stats.todayMessages}</p>
+                    <p className="text-2xl font-bold text-sinal-blue-400">{stats.todayMessages}</p>
                 </div>
-                <div className="bg-gradient-to-br from-green-500/20 to-green-900/10 border border-green-500/30 rounded-xl p-4">
+                <div className="bg-gradient-to-br from-green-500/20 to-sinal-green-900/10 border border-green-500/30 rounded-xl p-4">
                     <div className="flex items-center gap-2 mb-1">
-                        <History size={16} className="text-green-400" />
-                        <span className="text-zinc-400 text-sm">Total Mensagens</span>
+                        <History size={16} className="text-sinal-green-400" />
+                        <span className="text-z-secundario text-sm">Total Mensagens</span>
                     </div>
-                    <p className="text-2xl font-bold text-green-400">{stats.totalMessages}</p>
+                    <p className="text-2xl font-bold text-sinal-green-400">{stats.totalMessages}</p>
                 </div>
-                <div className="bg-gradient-to-br from-[#D4AF37]/20 to-yellow-900/10 border border-[#D4AF37]/30 rounded-xl p-4">
+                <div className="bg-gradient-to-br from-acento-ouro/20 to-sinal-yellow-900/10 border border-acento-ouro/30 rounded-xl p-4">
                     <div className="flex items-center gap-2 mb-1">
-                        {config.enabled ? <CheckCircle size={16} className="text-green-400" /> : <AlertCircle size={16} className="text-red-400" />}
-                        <span className="text-zinc-400 text-sm">Status</span>
+                        {config.enabled ? <CheckCircle size={16} className="text-sinal-green-400" /> : <AlertCircle size={16} className="text-sinal-red-400" />}
+                        <span className="text-z-secundario text-sm">Status</span>
                     </div>
-                    <p className={`text-2xl font-bold ${config.enabled ? 'text-green-400' : 'text-red-400'}`}>
+                    <p className={`text-2xl font-bold ${config.enabled ? 'text-sinal-green-400' : 'text-sinal-red-400'}`}>
                         {config.enabled ? 'Ativo' : 'Inativo'}
                     </p>
                 </div>
@@ -334,14 +334,14 @@ export const AIHub: React.FC = () => {
                         key={tab.id}
                         onClick={() => setActiveTab(tab.id as TabType)}
                         className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold transition-all whitespace-nowrap ${activeTab === tab.id
-                            ? 'bg-[#D4AF37] text-black'
-                            : 'bg-zinc-900 text-zinc-400 hover:bg-zinc-800'
+                            ? 'bg-acento text-base-sobre-destaque'
+                            : 'bg-z-cartao text-z-secundario hover:bg-z-apoio'
                             }`}
                     >
                         {tab.icon}
                         {tab.label}
                         {tab.badge !== undefined && tab.badge > 0 && (
-                            <span className={`ml-1 px-2 py-0.5 text-xs rounded-full ${activeTab === tab.id ? 'bg-black/20 text-black' : 'bg-zinc-800 text-zinc-300'}`}>
+                            <span className={`ml-1 px-2 py-0.5 text-xs rounded-full ${activeTab === tab.id ? 'bg-base-rebaixo/20 text-black' : 'bg-z-apoio text-z-tinta-300'}`}>
                                 {tab.badge}
                             </span>
                         )}
@@ -353,20 +353,20 @@ export const AIHub: React.FC = () => {
             {activeTab === 'config' && (
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                     {/* Main Settings */}
-                    <div data-tb-tour="admin.ia.geral" className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6">
-                        <h3 className="text-lg font-bold text-white mb-4 flex items-center gap-2">
-                            <Settings2 size={20} className="text-[#D4AF37]" /> Configurações Gerais
+                    <div data-tb-tour="admin.ia.geral" className="bg-z-cartao border border-z-divisoria rounded-2xl p-6">
+                        <h3 className="text-lg font-bold text-tinta mb-4 flex items-center gap-2">
+                            <Settings2 size={20} className="text-acento-marca" /> Configurações Gerais
                         </h3>
                         <div className="space-y-4">
                             {/* Enable Toggle */}
-                            <div className="flex items-center justify-between p-4 bg-black rounded-xl">
+                            <div className="flex items-center justify-between p-4 bg-base-poco rounded-xl">
                                 <div>
-                                    <p className="font-bold text-white">Chatbot Ativo</p>
-                                    <p className="text-xs text-zinc-500">Ativar respostas automáticas</p>
+                                    <p className="font-bold text-tinta">Chatbot Ativo</p>
+                                    <p className="text-xs text-z-apagado">Ativar respostas automáticas</p>
                                 </div>
                                 <button
                                     onClick={() => setConfig(prev => ({ ...prev, enabled: !prev.enabled }))}
-                                    className={`p-2 rounded-lg transition-colors ${config.enabled ? 'bg-green-600' : 'bg-zinc-700'}`}
+                                    className={`p-2 rounded-lg transition-colors ${config.enabled ? 'bg-sinal-green-600 text-white' : 'bg-z-trilho'}`}
                                 >
                                     {config.enabled ? <ToggleRight size={24} /> : <ToggleLeft size={24} />}
                                 </button>
@@ -374,7 +374,7 @@ export const AIHub: React.FC = () => {
 
 {/* Provider */}
         <div>
-          <label className="block text-sm text-zinc-400 mb-1">Provedor de IA</label>
+          <label className="block text-sm text-z-secundario mb-1">Provedor de IA</label>
           <select
             value={config.provider}
             onChange={e => setConfig(prev => ({ ...prev, provider: e.target.value as any }))}
@@ -394,7 +394,7 @@ export const AIHub: React.FC = () => {
 
         {/* API Key */}
         <div>
-          <label className="block text-sm text-zinc-400 mb-1">
+          <label className="block text-sm text-z-secundario mb-1">
             API Key ({config.provider})
           </label>
           <input
@@ -437,14 +437,14 @@ export const AIHub: React.FC = () => {
         </div>
 
                             {/* Working Hours */}
-                            <div className="flex items-center justify-between p-4 bg-black rounded-xl">
+                            <div className="flex items-center justify-between p-4 bg-base-poco rounded-xl">
                                 <div>
-                                    <p className="font-bold text-white">Apenas Horário Comercial</p>
-                                    <p className="text-xs text-zinc-500">{config.workingHoursStart} - {config.workingHoursEnd}</p>
+                                    <p className="font-bold text-tinta">Apenas Horário Comercial</p>
+                                    <p className="text-xs text-z-apagado">{config.workingHoursStart} - {config.workingHoursEnd}</p>
                                 </div>
                                 <button
                                     onClick={() => setConfig(prev => ({ ...prev, workingHoursOnly: !prev.workingHoursOnly }))}
-                                    className={`p-2 rounded-lg transition-colors ${config.workingHoursOnly ? 'bg-blue-600' : 'bg-zinc-700'}`}
+                                    className={`p-2 rounded-lg transition-colors ${config.workingHoursOnly ? 'bg-blue-600 text-white' : 'bg-z-trilho'}`}
                                 >
                                     {config.workingHoursOnly ? <ToggleRight size={24} /> : <ToggleLeft size={24} />}
                                 </button>
@@ -453,13 +453,13 @@ export const AIHub: React.FC = () => {
                     </div>
 
                     {/* Messages */}
-                    <div data-tb-tour="admin.ia.mensagens" className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6">
-                        <h3 className="text-lg font-bold text-white mb-4 flex items-center gap-2">
-                            <MessageSquare size={20} className="text-[#D4AF37]" /> Mensagens
+                    <div data-tb-tour="admin.ia.mensagens" className="bg-z-cartao border border-z-divisoria rounded-2xl p-6">
+                        <h3 className="text-lg font-bold text-tinta mb-4 flex items-center gap-2">
+                            <MessageSquare size={20} className="text-acento-marca" /> Mensagens
                         </h3>
                         <div className="space-y-4">
                             <div>
-                                <label className="block text-sm text-zinc-400 mb-1">Mensagem de Boas-vindas</label>
+                                <label className="block text-sm text-z-secundario mb-1">Mensagem de Boas-vindas</label>
                                 <textarea
                                     value={config.welcomeMessage}
                                     onChange={e => setConfig(prev => ({ ...prev, welcomeMessage: e.target.value }))}
@@ -467,7 +467,7 @@ export const AIHub: React.FC = () => {
                                 />
                             </div>
                             <div>
-                                <label className="block text-sm text-zinc-400 mb-1">Mensagem de Fallback</label>
+                                <label className="block text-sm text-z-secundario mb-1">Mensagem de Fallback</label>
                                 <textarea
                                     value={config.fallbackMessage}
                                     onChange={e => setConfig(prev => ({ ...prev, fallbackMessage: e.target.value }))}
@@ -475,7 +475,7 @@ export const AIHub: React.FC = () => {
                                 />
                             </div>
                             <div>
-                                <label className="block text-sm text-zinc-400 mb-1">Palavras para Transferir</label>
+                                <label className="block text-sm text-z-secundario mb-1">Palavras para Transferir</label>
                                 <input
                                     type="text"
                                     value={config.transferKeywords}
@@ -488,9 +488,9 @@ export const AIHub: React.FC = () => {
                     </div>
 
                     {/* System Prompt */}
-                    <div data-tb-tour="admin.ia.instrucoes" className="lg:col-span-2 bg-zinc-900 border border-zinc-800 rounded-2xl p-6">
-                        <h3 className="text-lg font-bold text-white mb-4 flex items-center gap-2">
-                            <Brain size={20} className="text-[#D4AF37]" /> Prompt do Sistema
+                    <div data-tb-tour="admin.ia.instrucoes" className="lg:col-span-2 bg-z-cartao border border-z-divisoria rounded-2xl p-6">
+                        <h3 className="text-lg font-bold text-tinta mb-4 flex items-center gap-2">
+                            <Brain size={20} className="text-acento-marca" /> Prompt do Sistema
                         </h3>
                         <textarea
                             value={config.systemPrompt}
@@ -517,36 +517,36 @@ export const AIHub: React.FC = () => {
                 <div className="space-y-6">
                     <div data-tb-tour="admin.ia.busca" className="flex justify-between items-center">
                         <div className="relative flex-1 max-w-md">
-                            <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500" />
+                            <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-z-apagado" />
                             <input
                                 type="text"
                                 placeholder="Buscar logs..."
                                 value={logSearch}
                                 onChange={e => setLogSearch(e.target.value)}
-                                className="w-full pl-10 pr-4 py-2 bg-zinc-900 border border-zinc-700 rounded-lg text-white focus:border-[#D4AF37] outline-none"
+                                className="w-full pl-10 pr-4 py-2 bg-z-cartao border border-z-campo-700 rounded-lg text-tinta focus:border-acento-foco outline-none"
                             />
                         </div>
                     </div>
 
-                    <div data-tb-tour="admin.ia.registros" className="bg-zinc-900 border border-zinc-800 rounded-2xl overflow-hidden">
+                    <div data-tb-tour="admin.ia.registros" className="bg-z-cartao border border-z-divisoria rounded-2xl overflow-hidden">
                         <table className="w-full">
-                            <thead className="bg-zinc-950 border-b border-zinc-800">
+                            <thead className="bg-z-poco-suave border-b border-z-divisoria">
                                 <tr>
-                                    <th className="text-left p-4 text-zinc-400 text-sm">Data</th>
-                                    <th className="text-left p-4 text-zinc-400 text-sm">Usuário</th>
-                                    <th className="text-left p-4 text-zinc-400 text-sm">Mensagem</th>
-                                    <th className="text-left p-4 text-zinc-400 text-sm">Intenção</th>
-                                    <th className="text-left p-4 text-zinc-400 text-sm">Resposta</th>
+                                    <th className="text-left p-4 text-z-secundario text-sm">Data</th>
+                                    <th className="text-left p-4 text-z-secundario text-sm">Usuário</th>
+                                    <th className="text-left p-4 text-z-secundario text-sm">Mensagem</th>
+                                    <th className="text-left p-4 text-z-secundario text-sm">Intenção</th>
+                                    <th className="text-left p-4 text-z-secundario text-sm">Resposta</th>
                                 </tr>
                             </thead>
-                            <tbody className="divide-y divide-zinc-800">
+                            <tbody className="divide-y divide-z-divisoria">
                                 {filteredLogs.slice(0, 50).map(log => (
-                                    <tr key={log.id} className="hover:bg-zinc-800/30">
-                                        <td className="p-4 text-zinc-500 text-sm whitespace-nowrap">
+                                    <tr key={log.id} className="hover:bg-z-apoio/30">
+                                        <td className="p-4 text-z-apagado text-sm whitespace-nowrap">
                                             {new Date(log.timestamp).toLocaleString('pt-BR')}
                                         </td>
-                                        <td className="p-4 font-bold text-white">{log.userName}</td>
-                                        <td className="p-4 text-zinc-300 max-w-xs truncate" title={log.message}>
+                                        <td className="p-4 font-bold text-tinta">{log.userName}</td>
+                                        <td className="p-4 text-z-tinta-300 max-w-xs truncate" title={log.message}>
                                             "{log.message}"
                                         </td>
                                         <td className="p-4">
@@ -554,14 +554,14 @@ export const AIHub: React.FC = () => {
                                                 {log.intent}
                                             </span>
                                         </td>
-                                        <td className="p-4 text-zinc-400 max-w-xs truncate">
-                                            {log.reply || <span className="italic text-zinc-600">Sem resposta</span>}
+                                        <td className="p-4 text-z-secundario max-w-xs truncate">
+                                            {log.reply || <span className="italic text-z-sutil">Sem resposta</span>}
                                         </td>
                                     </tr>
                                 ))}
                                 {filteredLogs.length === 0 && (
                                     <tr>
-                                        <td colSpan={5} className="p-8 text-center text-zinc-500">
+                                        <td colSpan={5} className="p-8 text-center text-z-apagado">
                                             <Terminal size={48} className="mx-auto mb-4 opacity-50" />
                                             <p>Nenhum log encontrado</p>
                                         </td>
@@ -576,13 +576,13 @@ export const AIHub: React.FC = () => {
             {/* Test Tab */}
             {activeTab === 'test' && (
                 <div className="max-w-2xl mx-auto">
-                    <div data-tb-tour="admin.ia.teste" className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6">
-                        <h3 className="text-lg font-bold text-white mb-4 flex items-center gap-2">
-                            <TestTube size={20} className="text-[#D4AF37]" /> Testar Chatbot
+                    <div data-tb-tour="admin.ia.teste" className="bg-z-cartao border border-z-divisoria rounded-2xl p-6">
+                        <h3 className="text-lg font-bold text-tinta mb-4 flex items-center gap-2">
+                            <TestTube size={20} className="text-acento-marca" /> Testar Chatbot
                         </h3>
                         <div className="space-y-4">
                             <div>
-                                <label className="block text-sm text-zinc-400 mb-1">Mensagem de teste</label>
+                                <label className="block text-sm text-z-secundario mb-1">Mensagem de teste</label>
                                 <textarea
                                     value={testMessage}
                                     onChange={e => setTestMessage(e.target.value)}
@@ -597,13 +597,13 @@ export const AIHub: React.FC = () => {
 
                             {testResponse && (
                                 <div className="mt-6">
-                                    <label className="block text-sm text-zinc-400 mb-2">Resposta da IA:</label>
-                                    <div className="bg-black border border-[#D4AF37]/30 rounded-xl p-4">
+                                    <label className="block text-sm text-z-secundario mb-2">Resposta da IA:</label>
+                                    <div className="bg-base-poco border border-acento-ouro/30 rounded-xl p-4">
                                         <div className="flex items-start gap-3">
-                                            <div className="w-8 h-8 bg-[#D4AF37] rounded-full flex items-center justify-center shrink-0">
-                                                <Bot size={16} className="text-black" />
+                                            <div className="w-8 h-8 bg-acento rounded-full flex items-center justify-center shrink-0">
+                                                <Bot size={16} className="text-base-sobre-destaque" />
                                             </div>
-                                            <p className="text-white whitespace-pre-wrap">{testResponse}</p>
+                                            <p className="text-tinta whitespace-pre-wrap">{testResponse}</p>
                                         </div>
                                     </div>
                                 </div>

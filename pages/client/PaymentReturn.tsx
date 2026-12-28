@@ -71,40 +71,40 @@ export const PaymentReturn: React.FC = () => {
    const amount = charge ? `R$ ${charge.amount.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}` : '';
    const method = charge?.paymentMethod === 'pix' ? 'Pix' : charge?.paymentMethod === 'credit_card' ? 'Cartão de crédito' : null;
 
-   let icon = <Loader2 size={56} className="text-[#D4AF37] animate-spin mx-auto" />;
+   let icon = <Loader2 size={56} className="text-acento-marca animate-spin mx-auto" />;
    let title = 'Estamos confirmando seu pagamento...';
    let message = 'Isso leva alguns instantes. Não é preciso enviar comprovante.';
 
    if (charge?.status === 'PAID') {
-      icon = <CheckCircle2 size={56} className="text-green-500 mx-auto" />;
+      icon = <CheckCircle2 size={56} className="text-sinal-green-500 mx-auto" />;
       title = 'Pagamento confirmado';
       message = `Recebemos ${amount}${method ? ` via ${method}` : ''}. Seu contrato já foi atualizado.`;
    } else if (charge?.status === 'NEEDS_REVIEW') {
-      icon = <Clock size={56} className="text-amber-400 mx-auto" />;
+      icon = <Clock size={56} className="text-sinal-amber-400 mx-auto" />;
       title = 'Pagamento recebido';
       message = 'Recebemos seu pagamento e nossa equipe está conferindo a baixa. Você será avisado.';
    } else if (charge && ['FAILED', 'CANCELLED', 'EXPIRED'].includes(charge.status)) {
-      icon = <XCircle size={56} className="text-red-500 mx-auto" />;
+      icon = <XCircle size={56} className="text-sinal-red-500 mx-auto" />;
       title = 'Não foi possível confirmar este pagamento';
       message = 'Se você concluiu o pagamento, ele será identificado automaticamente. Caso contrário, gere um novo em Contratos.';
    } else if (timedOut) {
-      icon = <Clock size={56} className="text-amber-400 mx-auto" />;
+      icon = <Clock size={56} className="text-sinal-amber-400 mx-auto" />;
       title = 'Pagamento ainda não confirmado';
       message = 'Aguarde alguns instantes. Assim que a confirmação chegar, o status é atualizado em Contratos.';
    } else if (error && !charge) {
-      icon = <AlertTriangle size={56} className="text-amber-400 mx-auto" />;
+      icon = <AlertTriangle size={56} className="text-sinal-amber-400 mx-auto" />;
       title = 'Não conseguimos consultar agora';
       message = error;
    }
 
    return (
-      <div className="min-h-screen bg-black text-white p-6 flex items-center justify-center">
-         <div data-tb-tour="cliente.pagamento.resultado" className="max-w-md w-full bg-zinc-900 border border-zinc-800 rounded-3xl p-8 text-center space-y-5">
+      <div className="min-h-screen bg-base-fundo text-tinta p-6 flex items-center justify-center">
+         <div data-tb-tour="cliente.pagamento.resultado" className="max-w-md w-full bg-z-cartao border border-z-divisoria rounded-3xl p-8 text-center space-y-5">
             {icon}
-            <h1 className="text-xl font-bold text-[#D4AF37]">{title}</h1>
-            <p className="text-sm text-zinc-400">{message}</p>
+            <h1 className="text-xl font-bold text-acento-ouro">{title}</h1>
+            <p className="text-sm text-z-secundario">{message}</p>
             {charge && charge.status !== 'PAID' && (
-               <p className="text-xs text-zinc-600">{charge.description} · {amount}</p>
+               <p className="text-xs text-z-sutil">{charge.description} · {amount}</p>
             )}
             <Button onClick={() => navigate('/client/contracts')} className="w-full">
                Ver meus contratos

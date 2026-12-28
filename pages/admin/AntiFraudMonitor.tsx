@@ -39,7 +39,7 @@ interface DeviceInfo {
     isMobile: boolean;
 }
 
-const inputStyle = "w-full bg-black border border-zinc-700 rounded-lg p-3 text-white focus:border-[#D4AF37] outline-none transition-colors";
+const inputStyle = "w-full bg-base-campo border border-z-campo-700 rounded-lg p-3 text-tinta focus:border-acento-foco outline-none transition-colors";
 
 // Parse User Agent
 const parseUserAgent = (ua: string): DeviceInfo => {
@@ -164,16 +164,16 @@ export const AntiFraudMonitor: React.FC = () => {
     };
 
     const getRiskLevel = (score: number): { level: string; color: string; bgColor: string } => {
-        if (score >= 50) return { level: 'ALTO', color: 'text-red-400', bgColor: 'bg-red-900/30' };
-        if (score >= 30) return { level: 'MÉDIO', color: 'text-yellow-400', bgColor: 'bg-yellow-900/30' };
-        return { level: 'BAIXO', color: 'text-green-400', bgColor: 'bg-green-900/30' };
+        if (score >= 50) return { level: 'ALTO', color: 'text-sinal-red-400', bgColor: 'bg-sinal-red-900/30' };
+        if (score >= 30) return { level: 'MÉDIO', color: 'text-sinal-yellow-400', bgColor: 'bg-sinal-yellow-900/30' };
+        return { level: 'BAIXO', color: 'text-sinal-green-400', bgColor: 'bg-sinal-green-900/30' };
     };
 
     const getDeviceIcon = (deviceInfo: DeviceInfo) => {
         if (deviceInfo.isMobile) {
-            return <Smartphone size={16} className="text-blue-400" />;
+            return <Smartphone size={16} className="text-sinal-blue-400" />;
         }
-        return <Monitor size={16} className="text-zinc-400" />;
+        return <Monitor size={16} className="text-z-secundario" />;
     };
 
     const filteredLogs = logs.filter(log => {
@@ -271,11 +271,11 @@ export const AntiFraudMonitor: React.FC = () => {
             {/* Header */}
             <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
                 <div>
-                    <h1 className="text-2xl font-bold text-white flex items-center gap-3">
-                        <Shield className="text-red-500" size={28} />
+                    <h1 className="text-2xl font-bold text-tinta flex items-center gap-3">
+                        <Shield className="text-sinal-red-500" size={28} />
                         Monitor Antifraude
                     </h1>
-                    <p className="text-zinc-400 text-sm">Visualize IPs, dispositivos e localizações de acesso</p>
+                    <p className="text-z-secundario text-sm">Visualize IPs, dispositivos e localizações de acesso</p>
                 </div>
                 <div className="flex gap-2">
                     <Button
@@ -297,49 +297,49 @@ export const AntiFraudMonitor: React.FC = () => {
 
             {/* Estatísticas */}
             <div data-tb-tour="admin.antifraude.totais" className="grid grid-cols-2 md:grid-cols-5 gap-4">
-                <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-4">
+                <div className="bg-z-cartao border border-z-divisoria rounded-xl p-4">
                     <div className="flex items-center gap-2 mb-1">
-                        <Activity size={16} className="text-blue-400" />
-                        <p className="text-zinc-400 text-sm">Total de Acessos</p>
+                        <Activity size={16} className="text-sinal-blue-400" />
+                        <p className="text-z-secundario text-sm">Total de Acessos</p>
                     </div>
-                    <p className="text-2xl font-bold text-white">{stats.total}</p>
+                    <p className="text-2xl font-bold text-tinta">{stats.total}</p>
                 </div>
-                <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-4">
+                <div className="bg-z-cartao border border-z-divisoria rounded-xl p-4">
                     <div className="flex items-center gap-2 mb-1">
-                        <AlertTriangle size={16} className="text-red-400" />
-                        <p className="text-zinc-400 text-sm">Alto Risco</p>
+                        <AlertTriangle size={16} className="text-sinal-red-400" />
+                        <p className="text-z-secundario text-sm">Alto Risco</p>
                     </div>
-                    <p className="text-2xl font-bold text-red-400">{stats.highRisk}</p>
+                    <p className="text-2xl font-bold text-sinal-red-400">{stats.highRisk}</p>
                 </div>
-                <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-4">
+                <div className="bg-z-cartao border border-z-divisoria rounded-xl p-4">
                     <div className="flex items-center gap-2 mb-1">
-                        <AlertTriangle size={16} className="text-yellow-400" />
-                        <p className="text-zinc-400 text-sm">Médio Risco</p>
+                        <AlertTriangle size={16} className="text-sinal-yellow-400" />
+                        <p className="text-z-secundario text-sm">Médio Risco</p>
                     </div>
-                    <p className="text-2xl font-bold text-yellow-400">{stats.mediumRisk}</p>
+                    <p className="text-2xl font-bold text-sinal-yellow-400">{stats.mediumRisk}</p>
                 </div>
-                <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-4">
+                <div className="bg-z-cartao border border-z-divisoria rounded-xl p-4">
                     <div className="flex items-center gap-2 mb-1">
-                        <Globe size={16} className="text-purple-400" />
-                        <p className="text-zinc-400 text-sm">IPs Únicos</p>
+                        <Globe size={16} className="text-sinal-purple-400" />
+                        <p className="text-z-secundario text-sm">IPs Únicos</p>
                     </div>
-                    <p className="text-2xl font-bold text-purple-400">{stats.uniqueIps}</p>
+                    <p className="text-2xl font-bold text-sinal-purple-400">{stats.uniqueIps}</p>
                 </div>
-                <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-4">
+                <div className="bg-z-cartao border border-z-divisoria rounded-xl p-4">
                     <div className="flex items-center gap-2 mb-1">
-                        <Smartphone size={16} className="text-green-400" />
-                        <p className="text-zinc-400 text-sm">Acessos Mobile</p>
+                        <Smartphone size={16} className="text-sinal-green-400" />
+                        <p className="text-z-secundario text-sm">Acessos Mobile</p>
                     </div>
-                    <p className="text-2xl font-bold text-green-400">{stats.mobileAccess}</p>
+                    <p className="text-2xl font-bold text-sinal-green-400">{stats.mobileAccess}</p>
                 </div>
             </div>
 
             {/* Filtros */}
-            <div data-tb-tour="admin.antifraude.filtros" className="bg-zinc-900 border border-zinc-800 rounded-xl p-4">
+            <div data-tb-tour="admin.antifraude.filtros" className="bg-z-cartao border border-z-divisoria rounded-xl p-4">
                 <div className="flex flex-col md:flex-row gap-4">
                     <div className="flex-1">
                         <div className="relative">
-                            <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500" />
+                            <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-z-apagado" />
                             <input
                                 type="text"
                                 placeholder="Buscar por IP, ação, plataforma..."
@@ -356,7 +356,7 @@ export const AntiFraudMonitor: React.FC = () => {
                             onChange={(e) => setDateRange({ ...dateRange, start: e.target.value })}
                             className={inputStyle + " w-40"}
                         />
-                        <span className="text-zinc-500">até</span>
+                        <span className="text-z-apagado">até</span>
                         <input
                             type="date"
                             value={dateRange.end}
@@ -370,11 +370,11 @@ export const AntiFraudMonitor: React.FC = () => {
                                 key={risk}
                                 onClick={() => setFilterRisk(risk as any)}
                                 className={`px-3 py-2 text-xs rounded-lg transition-colors ${filterRisk === risk
-                                    ? risk === 'HIGH' ? 'bg-red-600 text-white'
-                                        : risk === 'MEDIUM' ? 'bg-yellow-600 text-white'
-                                            : risk === 'LOW' ? 'bg-green-600 text-white'
-                                                : 'bg-zinc-700 text-white'
-                                    : 'bg-zinc-800 text-zinc-400 hover:bg-zinc-700'
+                                    ? risk === 'HIGH' ? 'bg-sinal-red-600 text-white'
+                                        : risk === 'MEDIUM' ? 'bg-sinal-yellow-600 text-white'
+                                            : risk === 'LOW' ? 'bg-sinal-green-600 text-white'
+                                                : 'bg-z-trilho text-tinta'
+                                    : 'bg-z-apoio text-z-secundario hover:bg-z-trilho'
                                     }`}
                             >
                                 {risk === 'ALL' ? 'Todos' : risk === 'HIGH' ? 'Alto' : risk === 'MEDIUM' ? 'Médio' : 'Baixo'}
@@ -385,26 +385,26 @@ export const AntiFraudMonitor: React.FC = () => {
             </div>
 
             {/* Lista de Logs */}
-            <div data-tb-tour="admin.antifraude.acessos" className="bg-zinc-900 border border-zinc-800 rounded-xl overflow-hidden">
-                <div className="p-4 border-b border-zinc-800">
-                    <h3 className="text-white font-semibold flex items-center gap-2">
-                        <Fingerprint size={18} className="text-red-500" />
+            <div data-tb-tour="admin.antifraude.acessos" className="bg-z-cartao border border-z-divisoria rounded-xl overflow-hidden">
+                <div className="p-4 border-b border-z-divisoria">
+                    <h3 className="text-tinta font-semibold flex items-center gap-2">
+                        <Fingerprint size={18} className="text-sinal-red-500" />
                         Logs de Acesso ({filteredLogs.length})
                     </h3>
                 </div>
 
                 {loading ? (
-                    <div className="p-8 text-center text-zinc-400">
+                    <div className="p-8 text-center text-z-secundario">
                         <RefreshCw className="animate-spin mx-auto mb-2" />
                         Carregando...
                     </div>
                 ) : filteredLogs.length === 0 ? (
-                    <div className="p-8 text-center text-zinc-500">
+                    <div className="p-8 text-center text-z-apagado">
                         <Shield size={48} className="mx-auto mb-3 opacity-30" />
                         <p>Nenhum log de acesso encontrado.</p>
                     </div>
                 ) : (
-                    <div className="divide-y divide-zinc-800 max-h-[600px] overflow-y-auto">
+                    <div className="divide-y divide-z-divisoria max-h-[600px] overflow-y-auto">
                         {filteredLogs.map((log) => {
                             const deviceInfo = parseUserAgent(log.user_agent || '');
                             const riskInfo = getRiskLevel(log.risk_score);
@@ -412,64 +412,64 @@ export const AntiFraudMonitor: React.FC = () => {
                             return (
                                 <div
                                     key={log.id}
-                                    className="p-4 hover:bg-zinc-800/50 transition-colors cursor-pointer"
+                                    className="p-4 hover:bg-z-apoio/50 transition-colors cursor-pointer"
                                     onClick={() => setSelectedLog(log)}
                                 >
                                     <div className="flex items-center gap-4">
                                         {/* Ícone do dispositivo */}
-                                        <div className="w-10 h-10 rounded-full bg-zinc-800 flex items-center justify-center flex-shrink-0">
+                                        <div className="w-10 h-10 rounded-full bg-z-apoio flex items-center justify-center flex-shrink-0">
                                             {getDeviceIcon(deviceInfo)}
                                         </div>
 
                                         {/* Informações principais */}
                                         <div className="flex-1 min-w-0">
                                             <div className="flex items-center gap-2 mb-1">
-                                                <span className="text-white font-medium">{log.ip || 'IP desconhecido'}</span>
+                                                <span className="text-tinta font-medium">{log.ip || 'IP desconhecido'}</span>
                                                 <span className={`text-xs px-2 py-0.5 rounded ${riskInfo.bgColor} ${riskInfo.color}`}>
                                                     {riskInfo.level} ({log.risk_score})
                                                 </span>
                                             </div>
-                                            <div className="flex items-center gap-4 text-sm text-zinc-400">
+                                            <div className="flex items-center gap-4 text-sm text-z-secundario">
                                                 <span className="flex items-center gap-1">
                                                     {getDeviceIcon(deviceInfo)}
                                                     {deviceInfo.os} • {deviceInfo.browser}
                                                 </span>
-                                                <span className="flex items-center gap-1 font-mono text-zinc-300">
+                                                <span className="flex items-center gap-1 font-mono text-z-tinta-300">
                                                     <Clock size={12} />
                                                     {new Date(log.created_at).toLocaleString('pt-BR')}
-                                                    <span className="text-zinc-500 text-xs ml-1">
+                                                    <span className="text-z-apagado text-xs ml-1">
                                                         ({Math.floor((Date.now() - new Date(log.created_at).getTime()) / 60000)} min atrás)
                                                     </span>
                                                 </span>
                                             </div>
-                                            <div className="text-xs text-zinc-500 mt-1 flex flex-wrap gap-x-3 gap-y-1 items-center">
-                                                <span>Ação: <span className="text-zinc-400">{log.action}</span></span>
+                                            <div className="text-xs text-z-apagado mt-1 flex flex-wrap gap-x-3 gap-y-1 items-center">
+                                                <span>Ação: <span className="text-z-secundario">{log.action}</span></span>
                                                 {log.additional_data?.deviceModel && (
-                                                    <span className="text-pink-400 font-medium">
+                                                    <span className="text-sinal-pink-400 font-medium">
                                                         📱 {log.additional_data.deviceModel}
                                                     </span>
                                                 )}
                                                 {log.additional_data?.battery && (
-                                                    <span className={`${log.additional_data.battery.level > 20 ? 'text-green-400' : 'text-red-400'}`}>
+                                                    <span className={`${log.additional_data.battery.level > 20 ? 'text-sinal-green-400' : 'text-sinal-red-400'}`}>
                                                         🔋 {log.additional_data.battery.level}%
                                                     </span>
                                                 )}
                                                 {log.additional_data?.connection?.effectiveType && (
-                                                    <span className="text-blue-400">
+                                                    <span className="text-sinal-blue-400">
                                                         📶 {log.additional_data.connection.effectiveType.toUpperCase()}
                                                     </span>
                                                 )}
                                                 {log.latitude && log.longitude && (
                                                     <span className="flex items-center gap-1">
-                                                        <MapPin size={10} className="inline text-red-400" />
-                                                        <span className="text-zinc-400">{log.latitude.toFixed(4)}, {log.longitude.toFixed(4)}</span>
+                                                        <MapPin size={10} className="inline text-sinal-red-400" />
+                                                        <span className="text-z-secundario">{log.latitude.toFixed(4)}, {log.longitude.toFixed(4)}</span>
                                                     </span>
                                                 )}
                                             </div>
                                         </div>
 
                                         {/* Seta */}
-                                        <ChevronRight size={20} className="text-zinc-600" />
+                                        <ChevronRight size={20} className="text-z-sutil" />
                                     </div>
                                 </div>
                             );
@@ -480,28 +480,28 @@ export const AntiFraudMonitor: React.FC = () => {
 
             {/* SEÇÃO: Bloqueios Pendentes */}
             {securityBlocks.length > 0 && (
-                <div className="bg-gradient-to-br from-red-500/10 to-red-900/5 border border-red-500/30 rounded-2xl overflow-hidden">
+                <div className="bg-gradient-to-br from-red-500/10 to-sinal-red-900/5 border border-red-500/30 rounded-2xl overflow-hidden">
                     <div className="p-4 border-b border-red-500/20 flex items-center justify-between">
-                        <h3 className="text-white font-bold flex items-center gap-2">
-                            <Lock size={18} className="text-red-400" />
+                        <h3 className="text-tinta font-bold flex items-center gap-2">
+                            <Lock size={18} className="text-sinal-red-400" />
                             🚨 Bloqueios Pendentes ({securityBlocks.length})
                         </h3>
                     </div>
                     <div className="divide-y divide-red-500/10">
                         {securityBlocks.map(block => (
-                            <div key={block.id} className="p-4 hover:bg-red-900/10">
+                            <div key={block.id} className="p-4 hover:bg-sinal-red-900/10">
                                 <div className="flex items-start justify-between gap-4">
                                     <div className="flex-1">
                                         <div className="flex items-center gap-2 mb-2">
-                                            <span className="px-2 py-1 bg-red-900/30 text-red-400 rounded text-xs font-bold">
+                                            <span className="px-2 py-1 bg-sinal-red-900/30 text-sinal-red-400 rounded text-xs font-bold">
                                                 {block.block_type.replace('_', ' ').toUpperCase()}
                                             </span>
-                                            <span className="text-zinc-500 text-xs">
+                                            <span className="text-z-apagado text-xs">
                                                 {new Date(block.created_at).toLocaleString('pt-BR')}
                                             </span>
                                         </div>
-                                        <p className="text-white font-medium">{block.block_reason}</p>
-                                        <div className="flex items-center gap-4 mt-2 text-sm text-zinc-400">
+                                        <p className="text-tinta font-medium">{block.block_reason}</p>
+                                        <div className="flex items-center gap-4 mt-2 text-sm text-z-secundario">
                                             <span className="flex items-center gap-1">
                                                 <Globe size={12} /> {block.ip_address || 'IP não capturado'}
                                             </span>
@@ -528,10 +528,10 @@ export const AntiFraudMonitor: React.FC = () => {
 
             {/* SEÇÃO: Alertas de Segurança */}
             {securityAlerts.length > 0 && (
-                <div className="bg-zinc-900 border border-zinc-800 rounded-2xl overflow-hidden">
-                    <div className="p-4 border-b border-zinc-800 flex items-center justify-between">
-                        <h3 className="text-white font-bold flex items-center gap-2">
-                            <Bell size={18} className="text-yellow-400" />
+                <div className="bg-z-cartao border border-z-divisoria rounded-2xl overflow-hidden">
+                    <div className="p-4 border-b border-z-divisoria flex items-center justify-between">
+                        <h3 className="text-tinta font-bold flex items-center gap-2">
+                            <Bell size={18} className="text-sinal-yellow-400" />
                             Alertas de Segurança
                             {securityAlerts.filter(a => !a.is_read).length > 0 && (
                                 <span className="px-2 py-0.5 bg-yellow-500 text-black rounded-full text-xs font-bold">
@@ -540,29 +540,29 @@ export const AntiFraudMonitor: React.FC = () => {
                             )}
                         </h3>
                     </div>
-                    <div className="divide-y divide-zinc-800 max-h-[300px] overflow-y-auto">
+                    <div className="divide-y divide-z-divisoria max-h-[300px] overflow-y-auto">
                         {securityAlerts.slice(0, 10).map(alert => (
                             <div
                                 key={alert.id}
-                                className={`p-4 hover:bg-zinc-800/30 ${!alert.is_read ? 'bg-yellow-900/10 border-l-4 border-yellow-500' : ''}`}
+                                className={`p-4 hover:bg-z-apoio/30 ${!alert.is_read ? 'bg-sinal-yellow-900/10 border-l-4 border-yellow-500' : ''}`}
                             >
                                 <div className="flex items-start justify-between gap-4">
                                     <div className="flex-1">
                                         <div className="flex items-center gap-2 mb-1">
-                                            <span className={`px-2 py-0.5 rounded text-xs font-bold ${alert.severity === 'critical' ? 'bg-red-900/50 text-red-400' :
-                                                alert.severity === 'high' ? 'bg-orange-900/50 text-orange-400' :
-                                                    alert.severity === 'medium' ? 'bg-yellow-900/50 text-yellow-400' :
-                                                        'bg-blue-900/50 text-blue-400'
+                                            <span className={`px-2 py-0.5 rounded text-xs font-bold ${alert.severity === 'critical' ? 'bg-sinal-red-900/50 text-sinal-red-400' :
+                                                alert.severity === 'high' ? 'bg-sinal-orange-900/50 text-sinal-orange-400' :
+                                                    alert.severity === 'medium' ? 'bg-sinal-yellow-900/50 text-sinal-yellow-400' :
+                                                        'bg-sinal-blue-900/50 text-sinal-blue-400'
                                                 }`}>
                                                 {alert.severity.toUpperCase()}
                                             </span>
-                                            <span className="text-zinc-500 text-xs">
+                                            <span className="text-z-apagado text-xs">
                                                 {new Date(alert.created_at).toLocaleString('pt-BR')}
                                             </span>
                                         </div>
-                                        <p className="text-white font-medium">{alert.title}</p>
-                                        <p className="text-zinc-400 text-sm mt-1">{alert.description}</p>
-                                        <div className="flex items-center gap-3 mt-2 text-xs text-zinc-500">
+                                        <p className="text-tinta font-medium">{alert.title}</p>
+                                        <p className="text-z-secundario text-sm mt-1">{alert.description}</p>
+                                        <div className="flex items-center gap-3 mt-2 text-xs text-z-apagado">
                                             <span>{alert.user_name}</span>
                                             <span>{alert.user_email}</span>
                                         </div>
@@ -570,7 +570,7 @@ export const AntiFraudMonitor: React.FC = () => {
                                     {!alert.is_read && (
                                         <button
                                             onClick={() => handleMarkAlertRead(alert.id)}
-                                            className="p-2 bg-zinc-800 rounded hover:bg-zinc-700 text-zinc-400"
+                                            className="p-2 bg-z-apoio rounded hover:bg-z-trilho text-z-secundario"
                                             title="Marcar como lido"
                                         >
                                             <CheckCircle size={16} />
@@ -584,17 +584,17 @@ export const AntiFraudMonitor: React.FC = () => {
             )}
 
             {/* SEÇÃO: Gerenciar Dispositivos por Usuário */}
-            <div data-tb-tour="admin.antifraude.aparelhos" className="bg-zinc-900 border border-zinc-800 rounded-2xl overflow-hidden">
-                <div className="p-4 border-b border-zinc-800">
-                    <h3 className="text-white font-bold flex items-center gap-2">
-                        <Smartphone size={18} className="text-blue-400" />
+            <div data-tb-tour="admin.antifraude.aparelhos" className="bg-z-cartao border border-z-divisoria rounded-2xl overflow-hidden">
+                <div className="p-4 border-b border-z-divisoria">
+                    <h3 className="text-tinta font-bold flex items-center gap-2">
+                        <Smartphone size={18} className="text-sinal-blue-400" />
                         Gerenciar Dispositivos Confiáveis
                     </h3>
-                    <p className="text-zinc-500 text-sm mt-1">Visualize e remova dispositivos autorizados de cada cliente</p>
+                    <p className="text-z-apagado text-sm mt-1">Visualize e remova dispositivos autorizados de cada cliente</p>
                 </div>
                 <div className="p-4">
                     <div className="relative mb-2">
-                        <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500" />
+                        <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-z-apagado" />
                         <input
                             type="text"
                             placeholder="Pesquisar cliente por nome ou email..."
@@ -603,12 +603,12 @@ export const AntiFraudMonitor: React.FC = () => {
                             className={inputStyle + " pl-10"}
                         />
                     </div>
-                    <p className="text-zinc-500 text-xs mb-2">
+                    <p className="text-z-apagado text-xs mb-2">
                         {filteredClientUsers.length} de {clientUsers.length} clientes
                     </p>
                     <div className="flex gap-2 mb-4">
                         <select
-                            className="flex-1 bg-black border border-zinc-700 rounded-lg p-3 text-white"
+                            className="flex-1 bg-base-campo border border-z-campo-700 rounded-lg p-3 text-tinta"
                             value={selectedUserId || ''}
                             onChange={(e) => e.target.value && handleLoadUserDevices(e.target.value)}
                         >
@@ -627,7 +627,7 @@ export const AntiFraudMonitor: React.FC = () => {
                             <Button
                                 variant="secondary"
                                 onClick={() => handleResetUserDevices(selectedUserId)}
-                                className="text-red-400 whitespace-nowrap"
+                                className="text-sinal-red-400 whitespace-nowrap"
                             >
                                 <Trash2 size={16} /> Resetar Todos
                             </Button>
@@ -637,32 +637,32 @@ export const AntiFraudMonitor: React.FC = () => {
                     {trustedDevices.length > 0 ? (
                         <div className="space-y-3">
                             {trustedDevices.map(device => (
-                                <div key={device.id} className="flex items-center justify-between p-3 bg-black rounded-lg border border-zinc-800">
+                                <div key={device.id} className="flex items-center justify-between p-3 bg-base-poco rounded-lg border border-z-divisoria">
                                     <div className="flex items-center gap-3">
-                                        <div className={`w-10 h-10 rounded-full flex items-center justify-center ${device.is_primary ? 'bg-[#D4AF37]/20' : 'bg-zinc-800'}`}>
-                                            <Smartphone size={20} className={device.is_primary ? 'text-[#D4AF37]' : 'text-zinc-400'} />
+                                        <div className={`w-10 h-10 rounded-full flex items-center justify-center ${device.is_primary ? 'bg-acento-marca-suave/20' : 'bg-z-apoio'}`}>
+                                            <Smartphone size={20} className={device.is_primary ? 'text-acento-marca' : 'text-z-secundario'} />
                                         </div>
                                         <div>
-                                            <p className="text-white font-medium flex items-center gap-2">
+                                            <p className="text-tinta font-medium flex items-center gap-2">
                                                 {device.device_name}
                                                 {device.is_primary && (
-                                                    <span className="px-1.5 py-0.5 bg-[#D4AF37]/20 text-[#D4AF37] rounded text-xs">PRINCIPAL</span>
+                                                    <span className="px-1.5 py-0.5 bg-acento-ouro/20 text-acento-ouro rounded text-xs">PRINCIPAL</span>
                                                 )}
                                                 {device.is_verified && (
-                                                    <CheckCircle size={14} className="text-green-400" />
+                                                    <CheckCircle size={14} className="text-sinal-green-400" />
                                                 )}
                                             </p>
-                                            <p className="text-zinc-500 text-sm">
+                                            <p className="text-z-apagado text-sm">
                                                 {device.platform} • {device.browser} • {device.login_count} logins
                                             </p>
-                                            <p className="text-zinc-600 text-xs">
+                                            <p className="text-z-sutil text-xs">
                                                 Último: {new Date(device.last_seen_at).toLocaleString('pt-BR')} • IP: {device.last_ip}
                                             </p>
                                         </div>
                                     </div>
                                     <button
                                         onClick={() => handleRemoveDevice(device.id)}
-                                        className="p-2 bg-red-900/30 text-red-400 rounded hover:bg-red-900/50"
+                                        className="p-2 bg-sinal-red-900/30 text-sinal-red-400 rounded hover:bg-sinal-red-900/50"
                                         title="Remover dispositivo"
                                     >
                                         <Trash2 size={16} />
@@ -671,12 +671,12 @@ export const AntiFraudMonitor: React.FC = () => {
                             ))}
                         </div>
                     ) : selectedUserId ? (
-                        <div className="text-center py-6 text-zinc-500">
+                        <div className="text-center py-6 text-z-apagado">
                             <Smartphone size={32} className="mx-auto mb-2 opacity-50" />
                             <p>Nenhum dispositivo registrado para este cliente</p>
                         </div>
                     ) : (
-                        <div className="text-center py-6 text-zinc-500">
+                        <div className="text-center py-6 text-z-apagado">
                             <p>Selecione um cliente para ver seus dispositivos</p>
                         </div>
                     )}
@@ -686,14 +686,14 @@ export const AntiFraudMonitor: React.FC = () => {
             {/* Modal de Detalhes */}
             {selectedLog && (
                 <div className="fixed inset-0 bg-black/90 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-                    <div className="bg-zinc-900 border border-zinc-800 rounded-2xl w-full max-w-2xl p-6 shadow-2xl animate-in zoom-in duration-200 max-h-[90vh] overflow-y-auto">
-                        <div className="flex justify-between items-center mb-6 border-b border-zinc-800 pb-4">
-                            <h3 className="text-xl font-bold text-white flex items-center gap-2">
-                                <Eye size={20} className="text-blue-400" />
+                    <div className="bg-z-cartao border border-z-divisoria rounded-2xl w-full max-w-2xl p-6 shadow-2xl animate-in zoom-in duration-200 max-h-[90vh] overflow-y-auto">
+                        <div className="flex justify-between items-center mb-6 border-b border-z-divisoria pb-4">
+                            <h3 className="text-xl font-bold text-tinta flex items-center gap-2">
+                                <Eye size={20} className="text-sinal-blue-400" />
                                 Detalhes do Acesso
                             </h3>
                             <button onClick={() => setSelectedLog(null)}>
-                                <XCircle className="text-zinc-500 hover:text-white" />
+                                <XCircle className="text-z-apagado hover:text-tinta" />
                             </button>
                         </div>
 
@@ -704,12 +704,12 @@ export const AntiFraudMonitor: React.FC = () => {
                             return (
                                 <div className="space-y-6">
                                     {/* Score de Risco */}
-                                    <div className={`p-4 rounded-xl ${riskInfo.bgColor} border border-zinc-700`}>
+                                    <div className={`p-4 rounded-xl ${riskInfo.bgColor} border border-z-borda`}>
                                         <div className="flex items-center justify-between">
                                             <div className="flex items-center gap-3">
                                                 <Shield size={24} className={riskInfo.color} />
                                                 <div>
-                                                    <p className="text-white font-bold">Score de Risco: {selectedLog.risk_score}/100</p>
+                                                    <p className="text-tinta font-bold">Score de Risco: {selectedLog.risk_score}/100</p>
                                                     <p className={`text-sm ${riskInfo.color}`}>Nível: {riskInfo.level}</p>
                                                 </div>
                                             </div>
@@ -722,57 +722,57 @@ export const AntiFraudMonitor: React.FC = () => {
                                     {/* Grid de informações */}
                                     <div className="grid grid-cols-2 gap-4">
                                         {/* IP */}
-                                        <div className="bg-zinc-800 rounded-lg p-4">
+                                        <div className="bg-z-apoio rounded-lg p-4">
                                             <div className="flex items-center gap-2 mb-2">
-                                                <Globe size={16} className="text-purple-400" />
-                                                <span className="text-zinc-400 text-sm">Endereço IP</span>
+                                                <Globe size={16} className="text-sinal-purple-400" />
+                                                <span className="text-z-secundario text-sm">Endereço IP</span>
                                             </div>
-                                            <p className="text-white font-mono text-lg">{selectedLog.ip || 'Não capturado'}</p>
+                                            <p className="text-tinta font-mono text-lg">{selectedLog.ip || 'Não capturado'}</p>
                                         </div>
 
                                         {/* Data/Hora */}
-                                        <div className="bg-zinc-800 rounded-lg p-4">
+                                        <div className="bg-z-apoio rounded-lg p-4">
                                             <div className="flex items-center gap-2 mb-2">
-                                                <Clock size={16} className="text-blue-400" />
-                                                <span className="text-zinc-400 text-sm">Data/Hora</span>
+                                                <Clock size={16} className="text-sinal-blue-400" />
+                                                <span className="text-z-secundario text-sm">Data/Hora</span>
                                             </div>
-                                            <p className="text-white">{new Date(selectedLog.created_at).toLocaleString('pt-BR')}</p>
+                                            <p className="text-tinta">{new Date(selectedLog.created_at).toLocaleString('pt-BR')}</p>
                                         </div>
 
                                         {/* Sistema Operacional */}
-                                        <div className="bg-zinc-800 rounded-lg p-4">
+                                        <div className="bg-z-apoio rounded-lg p-4">
                                             <div className="flex items-center gap-2 mb-2">
-                                                <Cpu size={16} className="text-green-400" />
-                                                <span className="text-zinc-400 text-sm">Sistema Operacional</span>
+                                                <Cpu size={16} className="text-sinal-green-400" />
+                                                <span className="text-z-secundario text-sm">Sistema Operacional</span>
                                             </div>
-                                            <p className="text-white">{deviceInfo.os}</p>
+                                            <p className="text-tinta">{deviceInfo.os}</p>
                                         </div>
 
                                         {/* Navegador */}
-                                        <div className="bg-zinc-800 rounded-lg p-4">
+                                        <div className="bg-z-apoio rounded-lg p-4">
                                             <div className="flex items-center gap-2 mb-2">
-                                                <Globe size={16} className="text-orange-400" />
-                                                <span className="text-zinc-400 text-sm">Navegador</span>
+                                                <Globe size={16} className="text-sinal-orange-400" />
+                                                <span className="text-z-secundario text-sm">Navegador</span>
                                             </div>
-                                            <p className="text-white">{deviceInfo.browser} {deviceInfo.browserVersion}</p>
+                                            <p className="text-tinta">{deviceInfo.browser} {deviceInfo.browserVersion}</p>
                                         </div>
 
                                         {/* Dispositivo */}
-                                        <div className="bg-zinc-800 rounded-lg p-4">
+                                        <div className="bg-z-apoio rounded-lg p-4">
                                             <div className="flex items-center gap-2 mb-2">
-                                                {deviceInfo.isMobile ? <Smartphone size={16} className="text-blue-400" /> : <Monitor size={16} className="text-zinc-400" />}
-                                                <span className="text-zinc-400 text-sm">Tipo de Dispositivo</span>
+                                                {deviceInfo.isMobile ? <Smartphone size={16} className="text-sinal-blue-400" /> : <Monitor size={16} className="text-z-secundario" />}
+                                                <span className="text-z-secundario text-sm">Tipo de Dispositivo</span>
                                             </div>
-                                            <p className="text-white">{deviceInfo.device}</p>
+                                            <p className="text-tinta">{deviceInfo.device}</p>
                                         </div>
 
                                         {/* Modelo do Dispositivo */}
-                                        <div className="bg-zinc-800 rounded-lg p-4">
+                                        <div className="bg-z-apoio rounded-lg p-4">
                                             <div className="flex items-center gap-2 mb-2">
-                                                <Smartphone size={16} className="text-pink-400" />
-                                                <span className="text-zinc-400 text-sm">Modelo do Aparelho</span>
+                                                <Smartphone size={16} className="text-sinal-pink-400" />
+                                                <span className="text-z-secundario text-sm">Modelo do Aparelho</span>
                                             </div>
-                                            <p className="text-white font-semibold">
+                                            <p className="text-tinta font-semibold">
                                                 {selectedLog.additional_data?.deviceModel ||
                                                     selectedLog.additional_data?.fingerprint?.deviceModel ||
                                                     'Não identificado'}
@@ -780,30 +780,30 @@ export const AntiFraudMonitor: React.FC = () => {
                                         </div>
 
                                         {/* Resolução */}
-                                        <div className="bg-zinc-800 rounded-lg p-4">
+                                        <div className="bg-z-apoio rounded-lg p-4">
                                             <div className="flex items-center gap-2 mb-2">
-                                                <ScreenShare size={16} className="text-cyan-400" />
-                                                <span className="text-zinc-400 text-sm">Resolução de Tela</span>
+                                                <ScreenShare size={16} className="text-sinal-cyan-400" />
+                                                <span className="text-z-secundario text-sm">Resolução de Tela</span>
                                             </div>
-                                            <p className="text-white">{selectedLog.screen_resolution || 'Não informado'}</p>
+                                            <p className="text-tinta">{selectedLog.screen_resolution || 'Não informado'}</p>
                                         </div>
 
                                         {/* Fuso Horário */}
-                                        <div className="bg-zinc-800 rounded-lg p-4">
+                                        <div className="bg-z-apoio rounded-lg p-4">
                                             <div className="flex items-center gap-2 mb-2">
-                                                <Clock size={16} className="text-yellow-400" />
-                                                <span className="text-zinc-400 text-sm">Fuso Horário</span>
+                                                <Clock size={16} className="text-sinal-yellow-400" />
+                                                <span className="text-z-secundario text-sm">Fuso Horário</span>
                                             </div>
-                                            <p className="text-white text-sm">{selectedLog.timezone || 'Não informado'}</p>
+                                            <p className="text-tinta text-sm">{selectedLog.timezone || 'Não informado'}</p>
                                         </div>
 
                                         {/* Ação */}
-                                        <div className="bg-zinc-800 rounded-lg p-4">
+                                        <div className="bg-z-apoio rounded-lg p-4">
                                             <div className="flex items-center gap-2 mb-2">
-                                                <Activity size={16} className="text-red-400" />
-                                                <span className="text-zinc-400 text-sm">Ação Realizada</span>
+                                                <Activity size={16} className="text-sinal-red-400" />
+                                                <span className="text-z-secundario text-sm">Ação Realizada</span>
                                             </div>
-                                            <p className="text-white">{selectedLog.action}</p>
+                                            <p className="text-tinta">{selectedLog.action}</p>
                                         </div>
                                     </div>
 
@@ -811,56 +811,56 @@ export const AntiFraudMonitor: React.FC = () => {
                                     {selectedLog.additional_data && (
                                         <div className="grid grid-cols-2 gap-4">
                                             {/* Bateria */}
-                                            <div className="bg-zinc-800 rounded-lg p-4">
+                                            <div className="bg-z-apoio rounded-lg p-4">
                                                 <div className="flex items-center gap-2 mb-2">
-                                                    <span className="text-yellow-400">🔋</span>
-                                                    <span className="text-zinc-400 text-sm">Bateria</span>
+                                                    <span className="text-sinal-yellow-400">🔋</span>
+                                                    <span className="text-z-secundario text-sm">Bateria</span>
                                                 </div>
                                                 {selectedLog.additional_data.battery ? (
                                                     <div>
-                                                        <p className={`text-lg font-bold ${selectedLog.additional_data.battery.level > 20 ? 'text-green-400' : 'text-red-400'}`}>
+                                                        <p className={`text-lg font-bold ${selectedLog.additional_data.battery.level > 20 ? 'text-sinal-green-400' : 'text-sinal-red-400'}`}>
                                                             {selectedLog.additional_data.battery.level}%
                                                         </p>
-                                                        <p className="text-xs text-zinc-500">
+                                                        <p className="text-xs text-z-apagado">
                                                             {selectedLog.additional_data.battery.charging ? '⚡ Carregando' : '🔌 Desconectado'}
                                                         </p>
                                                     </div>
                                                 ) : (
-                                                    <p className="text-zinc-500 text-sm">Não disponível</p>
+                                                    <p className="text-z-apagado text-sm">Não disponível</p>
                                                 )}
                                             </div>
 
                                             {/* Rede/Conexão */}
-                                            <div className="bg-zinc-800 rounded-lg p-4">
+                                            <div className="bg-z-apoio rounded-lg p-4">
                                                 <div className="flex items-center gap-2 mb-2">
-                                                    <Wifi size={16} className="text-blue-400" />
-                                                    <span className="text-zinc-400 text-sm">Conexão</span>
+                                                    <Wifi size={16} className="text-sinal-blue-400" />
+                                                    <span className="text-z-secundario text-sm">Conexão</span>
                                                 </div>
                                                 {selectedLog.additional_data.connection ? (
                                                     <div>
-                                                        <p className="text-white font-bold uppercase">
+                                                        <p className="text-tinta font-bold uppercase">
                                                             {selectedLog.additional_data.connection.effectiveType || 'N/A'}
                                                             {selectedLog.additional_data.connection.type ? ` (${selectedLog.additional_data.connection.type})` : ''}
                                                         </p>
                                                         {selectedLog.additional_data.connection.downlink && (
-                                                            <p className="text-xs text-zinc-500">
+                                                            <p className="text-xs text-z-apagado">
                                                                 {selectedLog.additional_data.connection.downlink} Mbps
                                                                 {selectedLog.additional_data.connection.rtt ? ` • ${selectedLog.additional_data.connection.rtt}ms` : ''}
                                                             </p>
                                                         )}
                                                     </div>
                                                 ) : (
-                                                    <p className="text-zinc-500 text-sm">Não disponível</p>
+                                                    <p className="text-z-apagado text-sm">Não disponível</p>
                                                 )}
                                             </div>
 
                                             {/* Memória do Dispositivo */}
-                                            <div className="bg-zinc-800 rounded-lg p-4">
+                                            <div className="bg-z-apoio rounded-lg p-4">
                                                 <div className="flex items-center gap-2 mb-2">
-                                                    <Cpu size={16} className="text-emerald-400" />
-                                                    <span className="text-zinc-400 text-sm">Memória RAM</span>
+                                                    <Cpu size={16} className="text-sinal-emerald-400" />
+                                                    <span className="text-z-secundario text-sm">Memória RAM</span>
                                                 </div>
-                                                <p className="text-white font-bold">
+                                                <p className="text-tinta font-bold">
                                                     {selectedLog.additional_data.deviceMemory
                                                         ? `${selectedLog.additional_data.deviceMemory} GB`
                                                         : selectedLog.additional_data.fingerprint?.deviceMemory
@@ -870,12 +870,12 @@ export const AntiFraudMonitor: React.FC = () => {
                                             </div>
 
                                             {/* CPU Cores */}
-                                            <div className="bg-zinc-800 rounded-lg p-4">
+                                            <div className="bg-z-apoio rounded-lg p-4">
                                                 <div className="flex items-center gap-2 mb-2">
-                                                    <Cpu size={16} className="text-purple-400" />
-                                                    <span className="text-zinc-400 text-sm">Processador (Cores)</span>
+                                                    <Cpu size={16} className="text-sinal-purple-400" />
+                                                    <span className="text-z-secundario text-sm">Processador (Cores)</span>
                                                 </div>
-                                                <p className="text-white font-bold">
+                                                <p className="text-tinta font-bold">
                                                     {selectedLog.additional_data.cpuCores
                                                         ? `${selectedLog.additional_data.cpuCores} núcleos`
                                                         : selectedLog.additional_data.fingerprint?.hardwareConcurrency
@@ -885,12 +885,12 @@ export const AntiFraudMonitor: React.FC = () => {
                                             </div>
 
                                             {/* Idioma */}
-                                            <div className="bg-zinc-800 rounded-lg p-4">
+                                            <div className="bg-z-apoio rounded-lg p-4">
                                                 <div className="flex items-center gap-2 mb-2">
-                                                    <Globe size={16} className="text-teal-400" />
-                                                    <span className="text-zinc-400 text-sm">Idioma</span>
+                                                    <Globe size={16} className="text-sinal-teal-400" />
+                                                    <span className="text-z-secundario text-sm">Idioma</span>
                                                 </div>
-                                                <p className="text-white">
+                                                <p className="text-tinta">
                                                     {selectedLog.additional_data.language
                                                         || selectedLog.additional_data.fingerprint?.language
                                                         || 'Não informado'}
@@ -898,16 +898,16 @@ export const AntiFraudMonitor: React.FC = () => {
                                             </div>
 
                                             {/* Touch / Cookies */}
-                                            <div className="bg-zinc-800 rounded-lg p-4">
+                                            <div className="bg-z-apoio rounded-lg p-4">
                                                 <div className="flex items-center gap-2 mb-2">
-                                                    <Fingerprint size={16} className="text-rose-400" />
-                                                    <span className="text-zinc-400 text-sm">Recursos</span>
+                                                    <Fingerprint size={16} className="text-sinal-rose-400" />
+                                                    <span className="text-z-secundario text-sm">Recursos</span>
                                                 </div>
                                                 <div className="flex flex-wrap gap-2">
-                                                    <span className={`text-xs px-2 py-1 rounded ${(selectedLog.additional_data.touchSupport ?? selectedLog.additional_data.fingerprint?.touchSupport) ? 'bg-green-900/30 text-green-400' : 'bg-zinc-700 text-zinc-400'}`}>
+                                                    <span className={`text-xs px-2 py-1 rounded ${(selectedLog.additional_data.touchSupport ?? selectedLog.additional_data.fingerprint?.touchSupport) ? 'bg-sinal-green-900/30 text-sinal-green-400' : 'bg-z-trilho text-z-secundario'}`}>
                                                         {(selectedLog.additional_data.touchSupport ?? selectedLog.additional_data.fingerprint?.touchSupport) ? '✓ Touch' : '✕ Touch'}
                                                     </span>
-                                                    <span className={`text-xs px-2 py-1 rounded ${(selectedLog.additional_data.cookiesEnabled ?? selectedLog.additional_data.fingerprint?.cookiesEnabled) ? 'bg-green-900/30 text-green-400' : 'bg-red-900/30 text-red-400'}`}>
+                                                    <span className={`text-xs px-2 py-1 rounded ${(selectedLog.additional_data.cookiesEnabled ?? selectedLog.additional_data.fingerprint?.cookiesEnabled) ? 'bg-sinal-green-900/30 text-sinal-green-400' : 'bg-sinal-red-900/30 text-sinal-red-400'}`}>
                                                         {(selectedLog.additional_data.cookiesEnabled ?? selectedLog.additional_data.fingerprint?.cookiesEnabled) ? '✓ Cookies' : '✕ Cookies'}
                                                     </span>
                                                 </div>
@@ -917,7 +917,7 @@ export const AntiFraudMonitor: React.FC = () => {
 
                                     {/* Localização com Mapa */}
                                     {selectedLog.latitude && selectedLog.longitude && (
-                                        <div className="bg-zinc-800 rounded-lg overflow-hidden">
+                                        <div className="bg-z-apoio rounded-lg overflow-hidden">
                                             <div className="h-[200px]">
                                                 <iframe
                                                     width="100%"
@@ -930,12 +930,12 @@ export const AntiFraudMonitor: React.FC = () => {
                                             </div>
                                             <div className="p-4">
                                                 <div className="flex items-center gap-2 mb-3">
-                                                    <MapPin size={16} className="text-red-400" />
-                                                    <span className="text-zinc-400 text-sm">Localização do Acesso</span>
+                                                    <MapPin size={16} className="text-sinal-red-400" />
+                                                    <span className="text-z-secundario text-sm">Localização do Acesso</span>
                                                 </div>
                                                 <div className="flex items-center justify-between">
                                                     <div>
-                                                        <p className="text-white font-mono text-sm">
+                                                        <p className="text-tinta font-mono text-sm">
                                                             Lat: {selectedLog.latitude.toFixed(6)} • Lng: {selectedLog.longitude.toFixed(6)}
                                                         </p>
                                                     </div>
@@ -955,14 +955,14 @@ export const AntiFraudMonitor: React.FC = () => {
 
                                     {/* Fatores de Risco */}
                                     {selectedLog.risk_factors && selectedLog.risk_factors.length > 0 && (
-                                        <div className="bg-zinc-800 rounded-lg p-4">
+                                        <div className="bg-z-apoio rounded-lg p-4">
                                             <div className="flex items-center gap-2 mb-3">
-                                                <AlertTriangle size={16} className="text-yellow-400" />
-                                                <span className="text-zinc-400 text-sm">Fatores de Risco Identificados</span>
+                                                <AlertTriangle size={16} className="text-sinal-yellow-400" />
+                                                <span className="text-z-secundario text-sm">Fatores de Risco Identificados</span>
                                             </div>
                                             <div className="space-y-2">
                                                 {selectedLog.risk_factors.map((factor, i) => (
-                                                    <div key={i} className="flex items-center gap-2 text-yellow-400 text-sm">
+                                                    <div key={i} className="flex items-center gap-2 text-sinal-yellow-400 text-sm">
                                                         <AlertTriangle size={12} />
                                                         {factor}
                                                     </div>
@@ -972,12 +972,12 @@ export const AntiFraudMonitor: React.FC = () => {
                                     )}
 
                                     {/* User Agent Completo */}
-                                    <div className="bg-zinc-800 rounded-lg p-4">
+                                    <div className="bg-z-apoio rounded-lg p-4">
                                         <div className="flex items-center gap-2 mb-2">
-                                            <Fingerprint size={16} className="text-zinc-400" />
-                                            <span className="text-zinc-400 text-sm">User Agent Completo</span>
+                                            <Fingerprint size={16} className="text-z-secundario" />
+                                            <span className="text-z-secundario text-sm">User Agent Completo</span>
                                         </div>
-                                        <p className="text-zinc-500 text-xs font-mono break-all">
+                                        <p className="text-z-apagado text-xs font-mono break-all">
                                             {selectedLog.user_agent || 'Não disponível'}
                                         </p>
                                     </div>

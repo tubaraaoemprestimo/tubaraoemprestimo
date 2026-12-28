@@ -145,20 +145,20 @@ export function LessonView() {
 
   const renderComment = (comment: Comment, isReply = false) => (
     <div key={comment.id} className={`${isReply ? 'ml-12 mt-4' : 'mt-6'}`}>
-      <div className="bg-zinc-900 border border-zinc-800 rounded-lg p-4">
+      <div className="bg-z-cartao border border-z-divisoria rounded-lg p-4">
         <div className="flex items-start justify-between">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-full bg-gradient-to-br from-[#D4AF37] to-[#8B4513] flex items-center justify-center text-white font-bold">
+            <div className="w-10 h-10 rounded-full bg-gradient-to-br from-acento to-acento-8b4513 flex items-center justify-center text-white font-bold">
               {comment.user.name.charAt(0).toUpperCase()}
             </div>
             <div>
-              <p className="font-bold text-white flex items-center gap-2">
+              <p className="font-bold text-tinta flex items-center gap-2">
                 {comment.user.name}
                 {comment.user.role === 'ADMIN' && (
-                  <span className="text-xs bg-[#D4AF37] text-black px-2 py-0.5 rounded">ADMIN</span>
+                  <span className="text-xs bg-acento text-base-sobre-destaque px-2 py-0.5 rounded">ADMIN</span>
                 )}
               </p>
-              <p className="text-xs text-zinc-500">
+              <p className="text-xs text-z-apagado">
                 {new Date(comment.createdAt).toLocaleString('pt-BR')}
               </p>
             </div>
@@ -166,7 +166,7 @@ export function LessonView() {
           <div className="flex gap-2">
             <button
               onClick={() => setReplyingTo(comment.id)}
-              className="text-zinc-400 hover:text-white text-sm"
+              className="text-z-secundario hover:text-tinta text-sm"
             >
               <MessageCircle size={16} />
             </button>
@@ -175,13 +175,13 @@ export function LessonView() {
                 setEditingComment(comment.id);
                 setEditContent(comment.content);
               }}
-              className="text-zinc-400 hover:text-white text-sm"
+              className="text-z-secundario hover:text-tinta text-sm"
             >
               <Edit2 size={16} />
             </button>
             <button
               onClick={() => handleDeleteComment(comment.id)}
-              className="text-red-400 hover:text-red-300 text-sm"
+              className="text-sinal-red-400 hover:text-sinal-red-300 text-sm"
             >
               <Trash2 size={16} />
             </button>
@@ -193,7 +193,7 @@ export function LessonView() {
             <textarea
               value={editContent}
               onChange={e => setEditContent(e.target.value)}
-              className="w-full bg-black border border-zinc-700 rounded-lg px-4 py-2 text-white"
+              className="w-full bg-base-campo border border-z-campo-700 rounded-lg px-4 py-2 text-tinta"
               rows={3}
             />
             <div className="flex gap-2 mt-2">
@@ -206,7 +206,7 @@ export function LessonView() {
             </div>
           </div>
         ) : (
-          <p className="text-zinc-300 mt-3">{comment.content}</p>
+          <p className="text-z-tinta-300 mt-3">{comment.content}</p>
         )}
 
         {replyingTo === comment.id && (
@@ -215,7 +215,7 @@ export function LessonView() {
               value={replyContent}
               onChange={e => setReplyContent(e.target.value)}
               placeholder="Escreva sua resposta..."
-              className="w-full bg-black border border-zinc-700 rounded-lg px-4 py-2 text-white"
+              className="w-full bg-base-campo border border-z-campo-700 rounded-lg px-4 py-2 text-tinta"
               rows={3}
             />
             <div className="flex gap-2 mt-2">
@@ -240,25 +240,25 @@ export function LessonView() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-black flex items-center justify-center">
-        <div className="text-white">Carregando...</div>
+      <div className="min-h-screen bg-base-fundo flex items-center justify-center">
+        <div className="text-tinta">Carregando...</div>
       </div>
     );
   }
 
   if (!lesson) {
     return (
-      <div className="min-h-screen bg-black flex items-center justify-center">
-        <div className="text-white">Aula não encontrada</div>
+      <div className="min-h-screen bg-base-fundo flex items-center justify-center">
+        <div className="text-tinta">Aula não encontrada</div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-black text-white p-6">
+    <div className="min-h-screen bg-base-fundo text-tinta p-6">
       <div className="max-w-6xl mx-auto">
         {/* Video Player */}
-        <div className="bg-zinc-900 rounded-2xl overflow-hidden mb-6">
+        <div className="bg-z-cartao rounded-2xl overflow-hidden mb-6">
           <video
             src={lesson.videoUrl}
             controls
@@ -268,11 +268,11 @@ export function LessonView() {
         </div>
 
         {/* Lesson Info */}
-        <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6 mb-6">
+        <div className="bg-z-cartao border border-z-divisoria rounded-2xl p-6 mb-6">
           <div className="flex items-start justify-between">
             <div>
-              <h1 className="text-3xl font-bold text-white mb-2">{lesson.title}</h1>
-              <p className="text-zinc-400">{lesson.description}</p>
+              <h1 className="text-3xl font-bold text-tinta mb-2">{lesson.title}</h1>
+              <p className="text-z-secundario">{lesson.description}</p>
             </div>
             <Button onClick={handleMarkComplete}>
               <CheckCircle size={20} className="mr-2" /> Marcar como Concluída
@@ -282,8 +282,8 @@ export function LessonView() {
 
         {/* Materials */}
         {lesson.materials.length > 0 && (
-          <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6 mb-6">
-            <h2 className="text-xl font-bold text-white mb-4 flex items-center gap-2">
+          <div className="bg-z-cartao border border-z-divisoria rounded-2xl p-6 mb-6">
+            <h2 className="text-xl font-bold text-tinta mb-4 flex items-center gap-2">
               <Download size={20} /> Materiais de Apoio
             </h2>
             <div className="grid gap-3">
@@ -292,10 +292,10 @@ export function LessonView() {
                   key={material.id}
                   href={material.fileUrl}
                   download
-                  className="flex items-center justify-between bg-black border border-zinc-700 rounded-lg px-4 py-3 hover:border-[#D4AF37] transition-all"
+                  className="flex items-center justify-between bg-base-poco border border-z-borda rounded-lg px-4 py-3 hover:border-acento-ouro transition-all"
                 >
-                  <span className="text-white">{material.title}</span>
-                  <Download size={18} className="text-[#D4AF37]" />
+                  <span className="text-tinta">{material.title}</span>
+                  <Download size={18} className="text-acento-marca" />
                 </a>
               ))}
             </div>
@@ -303,8 +303,8 @@ export function LessonView() {
         )}
 
         {/* Comments Section */}
-        <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6">
-          <h2 className="text-xl font-bold text-white mb-4 flex items-center gap-2">
+        <div className="bg-z-cartao border border-z-divisoria rounded-2xl p-6">
+          <h2 className="text-xl font-bold text-tinta mb-4 flex items-center gap-2">
             <MessageCircle size={20} /> Comentários ({comments.length})
           </h2>
 
@@ -314,7 +314,7 @@ export function LessonView() {
               value={newComment}
               onChange={e => setNewComment(e.target.value)}
               placeholder="Deixe seu comentário ou dúvida..."
-              className="w-full bg-black border border-zinc-700 rounded-lg px-4 py-3 text-white"
+              className="w-full bg-base-campo border border-z-campo-700 rounded-lg px-4 py-3 text-tinta"
               rows={4}
             />
             <Button onClick={handleSubmitComment} disabled={submitting} className="mt-3">
@@ -325,7 +325,7 @@ export function LessonView() {
           {/* Comments List */}
           <div>
             {comments.length === 0 ? (
-              <p className="text-zinc-500 text-center py-8">
+              <p className="text-z-apagado text-center py-8">
                 Nenhum comentário ainda. Seja o primeiro!
               </p>
             ) : (

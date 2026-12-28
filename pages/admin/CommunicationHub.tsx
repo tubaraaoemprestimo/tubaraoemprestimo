@@ -42,7 +42,7 @@ interface Coupon {
     partner_logo?: string;
 }
 
-const inputStyle = "w-full bg-black border border-zinc-700 rounded-lg p-3 text-white focus:border-[#D4AF37] outline-none transition-colors";
+const inputStyle = "w-full bg-base-campo border border-z-campo-700 rounded-lg p-3 text-tinta focus:border-acento-foco outline-none transition-colors";
 
 export const CommunicationHub: React.FC = () => {
     const { addToast } = useToast();
@@ -350,35 +350,35 @@ export const CommunicationHub: React.FC = () => {
 
     const getCategoryColor = (category: string) => {
         switch (category) {
-            case 'COBRANCA': return 'bg-red-900/30 text-red-400';
-            case 'MARKETING': return 'bg-blue-900/30 text-blue-400';
-            case 'ATENDIMENTO': return 'bg-green-900/30 text-green-400';
-            case 'SISTEMA': return 'bg-purple-900/30 text-purple-400';
-            default: return 'bg-zinc-800 text-zinc-400';
+            case 'COBRANCA': return 'bg-sinal-red-900/30 text-sinal-red-400';
+            case 'MARKETING': return 'bg-sinal-blue-900/30 text-sinal-blue-400';
+            case 'ATENDIMENTO': return 'bg-sinal-green-900/30 text-sinal-green-400';
+            case 'SISTEMA': return 'bg-sinal-purple-900/30 text-sinal-purple-400';
+            default: return 'bg-z-apoio text-z-secundario';
         }
     };
 
     const getStatusBadge = (status: string) => {
         switch (status) {
-            case 'PENDING': return <span className="flex items-center gap-1 px-2 py-1 rounded-full text-xs bg-yellow-900/30 text-yellow-400"><Clock size={12} /> Pendente</span>;
-            case 'POSTED': return <span className="flex items-center gap-1 px-2 py-1 rounded-full text-xs bg-green-900/30 text-green-400"><CheckCircle size={12} /> Postado</span>;
-            case 'FAILED': return <span className="flex items-center gap-1 px-2 py-1 rounded-full text-xs bg-red-900/30 text-red-400"><AlertCircle size={12} /> Falhou</span>;
-            case 'APPROVED': return <span className="flex items-center gap-1 px-2 py-1 rounded-full text-xs bg-green-900/30 text-green-400"><CheckCircle size={12} /> Aprovada</span>;
-            case 'REJECTED': return <span className="flex items-center gap-1 px-2 py-1 rounded-full text-xs bg-red-900/30 text-red-400"><X size={12} /> Rejeitada</span>;
-            case 'PAID': return <span className="flex items-center gap-1 px-2 py-1 rounded-full text-xs bg-[#D4AF37]/20 text-[#D4AF37]"><DollarSign size={12} /> Pago</span>;
+            case 'PENDING': return <span className="flex items-center gap-1 px-2 py-1 rounded-full text-xs bg-sinal-yellow-900/30 text-sinal-yellow-400"><Clock size={12} /> Pendente</span>;
+            case 'POSTED': return <span className="flex items-center gap-1 px-2 py-1 rounded-full text-xs bg-sinal-green-900/30 text-sinal-green-400"><CheckCircle size={12} /> Postado</span>;
+            case 'FAILED': return <span className="flex items-center gap-1 px-2 py-1 rounded-full text-xs bg-sinal-red-900/30 text-sinal-red-400"><AlertCircle size={12} /> Falhou</span>;
+            case 'APPROVED': return <span className="flex items-center gap-1 px-2 py-1 rounded-full text-xs bg-sinal-green-900/30 text-sinal-green-400"><CheckCircle size={12} /> Aprovada</span>;
+            case 'REJECTED': return <span className="flex items-center gap-1 px-2 py-1 rounded-full text-xs bg-sinal-red-900/30 text-sinal-red-400"><X size={12} /> Rejeitada</span>;
+            case 'PAID': return <span className="flex items-center gap-1 px-2 py-1 rounded-full text-xs bg-acento-ouro/20 text-acento-ouro"><DollarSign size={12} /> Pago</span>;
             default: return null;
         }
     };
 
     return (
-        <div data-tb-ctx={`admin.comunicacao.${activeTab}`} data-ui="module" className="p-4 md:p-8 bg-black min-h-screen text-white pb-32">
+        <div data-tb-ctx={`admin.comunicacao.${activeTab}`} data-ui="module" className="p-4 md:p-8 bg-base-fundo min-h-screen text-tinta pb-32">
             {/* Header */}
             <div data-ui="page-heading" className="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4">
                 <div>
-                    <h1 className="text-3xl font-bold text-[#D4AF37] flex items-center gap-2">
+                    <h1 className="text-3xl font-bold text-acento-ouro flex items-center gap-2">
                         <Megaphone size={32} /> Central de Comunicação
                     </h1>
-                    <p className="text-zinc-500 mt-1">Templates, Campanhas, Status WhatsApp e Indicações</p>
+                    <p className="text-z-apagado mt-1">Templates, Campanhas, Status WhatsApp e Indicações</p>
                 </div>
                 <div className="flex gap-2">
                     <Button variant="secondary" onClick={loadAllData}>
@@ -389,33 +389,33 @@ export const CommunicationHub: React.FC = () => {
 
             {/* KPIs */}
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
-                <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-4">
+                <div className="bg-z-cartao border border-z-divisoria rounded-xl p-4">
                     <div className="flex items-center gap-2 mb-1">
-                        <MessageSquare size={16} className="text-blue-400" />
-                        <span className="text-zinc-400 text-sm">Templates</span>
+                        <MessageSquare size={16} className="text-sinal-blue-400" />
+                        <span className="text-z-secundario text-sm">Templates</span>
                     </div>
-                    <p className="text-2xl font-bold text-white">{stats.totalTemplates}</p>
+                    <p className="text-2xl font-bold text-tinta">{stats.totalTemplates}</p>
                 </div>
-                <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-4">
+                <div className="bg-z-cartao border border-z-divisoria rounded-xl p-4">
                     <div className="flex items-center gap-2 mb-1">
-                        <Megaphone size={16} className="text-green-400" />
-                        <span className="text-zinc-400 text-sm">Campanhas Ativas</span>
+                        <Megaphone size={16} className="text-sinal-green-400" />
+                        <span className="text-z-secundario text-sm">Campanhas Ativas</span>
                     </div>
-                    <p className="text-2xl font-bold text-white">{stats.activeCampaigns}</p>
+                    <p className="text-2xl font-bold text-tinta">{stats.activeCampaigns}</p>
                 </div>
-                <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-4">
+                <div className="bg-z-cartao border border-z-divisoria rounded-xl p-4">
                     <div className="flex items-center gap-2 mb-1">
-                        <Camera size={16} className="text-purple-400" />
-                        <span className="text-zinc-400 text-sm">Status Agendados</span>
+                        <Camera size={16} className="text-sinal-purple-400" />
+                        <span className="text-z-secundario text-sm">Status Agendados</span>
                     </div>
-                    <p className="text-2xl font-bold text-white">{stats.pendingStatus}</p>
+                    <p className="text-2xl font-bold text-tinta">{stats.pendingStatus}</p>
                 </div>
-                <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-4">
+                <div className="bg-z-cartao border border-z-divisoria rounded-xl p-4">
                     <div className="flex items-center gap-2 mb-1">
-                        <Gift size={16} className="text-[#D4AF37]" />
-                        <span className="text-zinc-400 text-sm">Bônus Pagos</span>
+                        <Gift size={16} className="text-acento-marca" />
+                        <span className="text-z-secundario text-sm">Bônus Pagos</span>
                     </div>
-                    <p className="text-2xl font-bold text-[#D4AF37]">R$ {stats.paidBonuses.toLocaleString()}</p>
+                    <p className="text-2xl font-bold text-acento-ouro">R$ {stats.paidBonuses.toLocaleString()}</p>
                 </div>
             </div>
 
@@ -426,14 +426,14 @@ export const CommunicationHub: React.FC = () => {
                         key={tab.id}
                         onClick={() => setActiveTab(tab.id as TabType)}
                         className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold transition-all whitespace-nowrap ${activeTab === tab.id
-                            ? 'bg-[#D4AF37] text-black'
-                            : 'bg-zinc-900 text-zinc-400 hover:bg-zinc-800'
+                            ? 'bg-acento text-base-sobre-destaque'
+                            : 'bg-z-cartao text-z-secundario hover:bg-z-apoio'
                             }`}
                     >
                         {tab.icon}
                         {tab.label}
                         {tab.count > 0 && (
-                            <span className={`ml-1 px-2 py-0.5 text-xs rounded-full ${activeTab === tab.id ? 'bg-black/20 text-black' : 'bg-zinc-800 text-zinc-300'}`}>
+                            <span className={`ml-1 px-2 py-0.5 text-xs rounded-full ${activeTab === tab.id ? 'bg-base-rebaixo/20 text-black' : 'bg-z-apoio text-z-tinta-300'}`}>
                                 {tab.count}
                             </span>
                         )}
@@ -446,13 +446,13 @@ export const CommunicationHub: React.FC = () => {
                 <div className="space-y-6">
                     <div className="flex justify-between items-center">
                         <div className="relative flex-1 max-w-md">
-                            <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500" />
+                            <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-z-apagado" />
                             <input
                                 type="text"
                                 placeholder="Buscar templates..."
                                 value={searchTerm}
                                 onChange={e => setSearchTerm(e.target.value)}
-                                className="w-full pl-10 pr-4 py-2 bg-zinc-900 border border-zinc-700 rounded-lg text-white focus:border-[#D4AF37] outline-none"
+                                className="w-full pl-10 pr-4 py-2 bg-z-cartao border border-z-campo-700 rounded-lg text-tinta focus:border-acento-foco outline-none"
                             />
                         </div>
                         <Button onClick={() => { setEditingTemplate({}); setIsTemplateModalOpen(true); }}>
@@ -462,10 +462,10 @@ export const CommunicationHub: React.FC = () => {
 
                     <div data-tb-tour="admin.comunicacao.modelos" className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                         {templates.filter(t => t.name.toLowerCase().includes(searchTerm.toLowerCase())).map(template => (
-                            <div key={template.id} className="bg-zinc-900 border border-zinc-800 rounded-xl p-4 hover:border-[#D4AF37]/50 transition-colors">
+                            <div key={template.id} className="bg-z-cartao border border-z-divisoria rounded-xl p-4 hover:border-acento-ouro/50 transition-colors">
                                 <div className="flex justify-between items-start mb-3">
                                     <div>
-                                        <h3 className="font-bold text-white">{template.name}</h3>
+                                        <h3 className="font-bold text-tinta">{template.name}</h3>
                                         <span className={`inline-block px-2 py-0.5 rounded text-xs mt-1 ${getCategoryColor(template.category)}`}>
                                             {template.category}
                                         </span>
@@ -473,23 +473,23 @@ export const CommunicationHub: React.FC = () => {
                                     <div className="flex gap-1">
                                         <button
                                             onClick={() => { setEditingTemplate(template); setIsTemplateModalOpen(true); }}
-                                            className="p-1.5 bg-zinc-800 rounded hover:bg-zinc-700"
+                                            className="p-1.5 bg-z-apoio rounded hover:bg-z-trilho"
                                         >
                                             <Edit2 size={14} />
                                         </button>
                                         <button
                                             onClick={() => handleDeleteTemplate(template.id)}
-                                            className="p-1.5 bg-red-900/30 text-red-400 rounded hover:bg-red-900/50"
+                                            className="p-1.5 bg-sinal-red-900/30 text-sinal-red-400 rounded hover:bg-sinal-red-900/50"
                                         >
                                             <Trash2 size={14} />
                                         </button>
                                     </div>
                                 </div>
-                                <p className="text-zinc-400 text-sm line-clamp-3">{template.content}</p>
+                                <p className="text-z-secundario text-sm line-clamp-3">{template.content}</p>
                             </div>
                         ))}
                         {templates.length === 0 && (
-                            <div className="col-span-full text-center py-12 text-zinc-500">
+                            <div className="col-span-full text-center py-12 text-z-apagado">
                                 <MessageSquare size={48} className="mx-auto mb-4 opacity-50" />
                                 <p>Nenhum template criado</p>
                             </div>
@@ -502,7 +502,7 @@ export const CommunicationHub: React.FC = () => {
             {activeTab === 'campaigns' && (
                 <div className="space-y-6">
 <div className="flex justify-between items-center">
-        <p className="text-zinc-400">Gerencie campanhas e cupons</p>
+        <p className="text-z-secundario">Gerencie campanhas e cupons</p>
         <div className="flex gap-2">
           <Button variant="secondary" onClick={() => { setEditingCoupon({ discount_percent: 10, usage_limit: 100, active: true }); setIsCouponModalOpen(true); }}>
             <Plus size={18} /> Novo Cupom
@@ -515,11 +515,11 @@ export const CommunicationHub: React.FC = () => {
 
                     <div data-tb-tour="admin.comunicacao.campanhas" className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         {campaigns.map(campaign => (
-                            <div key={campaign.id} className="bg-zinc-900 border border-zinc-800 rounded-xl p-6">
+                            <div key={campaign.id} className="bg-z-cartao border border-z-divisoria rounded-xl p-6">
                                 <div className="flex justify-between items-start mb-4">
                                     <div>
-                                        <h3 className="font-bold text-white text-lg">{campaign.name}</h3>
-                                        <span className={`inline-block px-2 py-0.5 rounded text-xs mt-1 ${campaign.status === 'ACTIVE' ? 'bg-green-900/30 text-green-400' : 'bg-zinc-800 text-zinc-400'
+                                        <h3 className="font-bold text-tinta text-lg">{campaign.name}</h3>
+                                        <span className={`inline-block px-2 py-0.5 rounded text-xs mt-1 ${campaign.status === 'ACTIVE' ? 'bg-sinal-green-900/30 text-sinal-green-400' : 'bg-z-apoio text-z-secundario'
                                             }`}>
                                             {campaign.status}
                                         </span>
@@ -528,20 +528,20 @@ export const CommunicationHub: React.FC = () => {
                                         <img src={campaign.image_url} alt="" className="w-16 h-16 rounded-lg object-cover" />
                                     )}
                                 </div>
-<p className="text-zinc-400 text-sm mb-4">{campaign.description}</p>
+<p className="text-z-secundario text-sm mb-4">{campaign.description}</p>
               <div className="flex gap-2">
                 <Button size="sm" onClick={() => handleSendCampaign(campaign)}>
                   <Send size={14} /> Disparar
                 </Button>
                 <button
                   onClick={() => { setEditingCampaign(campaign); setIsCampaignModalOpen(true); }}
-                  className="p-2 bg-zinc-800 text-zinc-400 rounded-lg hover:bg-zinc-700"
+                  className="p-2 bg-z-apoio text-z-secundario rounded-lg hover:bg-z-trilho"
                 >
                   <Edit2 size={14} />
                 </button>
                 <button
                   onClick={() => handleDeleteCampaign(campaign.id)}
-                  className="p-2 bg-red-900/30 text-red-400 rounded-lg hover:bg-red-900/50"
+                  className="p-2 bg-sinal-red-900/30 text-sinal-red-400 rounded-lg hover:bg-sinal-red-900/50"
                 >
                   <Trash2 size={14} />
                 </button>
@@ -549,7 +549,7 @@ export const CommunicationHub: React.FC = () => {
                             </div>
                         ))}
                         {campaigns.length === 0 && (
-                            <div className="col-span-full text-center py-12 text-zinc-500">
+                            <div className="col-span-full text-center py-12 text-z-apagado">
                                 <Megaphone size={48} className="mx-auto mb-4 opacity-50" />
                                 <p>Nenhuma campanha criada</p>
                             </div>
@@ -557,45 +557,45 @@ export const CommunicationHub: React.FC = () => {
                     </div>
 
                     {/* Cupons */}
-                    <div data-tb-tour="admin.comunicacao.cupons" className="bg-zinc-900 border border-zinc-800 rounded-xl p-6">
-                        <h3 className="font-bold text-white mb-4 flex items-center gap-2">
-                            <Percent size={20} className="text-[#D4AF37]" /> Cupons de Desconto
+                    <div data-tb-tour="admin.comunicacao.cupons" className="bg-z-cartao border border-z-divisoria rounded-xl p-6">
+                        <h3 className="font-bold text-tinta mb-4 flex items-center gap-2">
+                            <Percent size={20} className="text-acento-marca" /> Cupons de Desconto
                         </h3>
                         <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                             {coupons.map(coupon => (
-                                <div key={coupon.id} className={`bg-black border rounded-lg overflow-hidden ${coupon.active ? 'border-green-500/30' : 'border-zinc-700'}`}>
+                                <div key={coupon.id} className={`bg-base-poco border rounded-lg overflow-hidden ${coupon.active ? 'border-green-500/30' : 'border-z-borda'}`}>
                                     {coupon.image_url && (
                                         <img src={coupon.image_url} className="w-full h-32 object-cover" alt={coupon.partner_name || 'Cupom'} />
                                     )}
                                     <div className="p-4">
                                         <div className="flex justify-between items-center mb-2">
-                                            <span className="font-mono font-bold text-[#D4AF37] text-lg">{coupon.code}</span>
-                                            <span className={`text-xs px-2 py-0.5 rounded ${coupon.active ? 'bg-green-900/30 text-green-400' : 'bg-zinc-800 text-zinc-500'}`}>
+                                            <span className="font-mono font-bold text-acento-ouro text-lg">{coupon.code}</span>
+                                            <span className={`text-xs px-2 py-0.5 rounded ${coupon.active ? 'bg-sinal-green-900/30 text-sinal-green-400' : 'bg-z-apoio text-z-apagado'}`}>
                                                 {coupon.active ? 'Ativo' : 'Inativo'}
                                             </span>
                                         </div>
-                                        <p className="text-white font-bold text-2xl">{coupon.discount_percent}% OFF</p>
+                                        <p className="text-tinta font-bold text-2xl">{coupon.discount_percent}% OFF</p>
                                         {coupon.partner_name && (
-                                            <p className="text-sm text-zinc-300 mt-1 flex items-center gap-1">
-                                                <UserPlus size={12} className="text-[#D4AF37]" /> {coupon.partner_name}
+                                            <p className="text-sm text-z-tinta-300 mt-1 flex items-center gap-1">
+                                                <UserPlus size={12} className="text-acento-marca" /> {coupon.partner_name}
                                             </p>
                                         )}
                                         {coupon.description && (
-                                            <p className="text-xs text-zinc-400 mt-1 line-clamp-2">{coupon.description}</p>
+                                            <p className="text-xs text-z-secundario mt-1 line-clamp-2">{coupon.description}</p>
                                         )}
-                                        <p className="text-xs text-zinc-500 mt-1">
+                                        <p className="text-xs text-z-apagado mt-1">
                                             Usado {coupon.times_used}/{coupon.usage_limit} vezes
                                         </p>
                                         <div className="flex gap-2 mt-3">
                                             <button
                                                 onClick={() => { setEditingCoupon(coupon); setIsCouponModalOpen(true); }}
-                                                className="p-1.5 bg-zinc-800 text-zinc-400 rounded hover:bg-zinc-700"
+                                                className="p-1.5 bg-z-apoio text-z-secundario rounded hover:bg-z-trilho"
                                             >
                                                 <Edit2 size={12} />
                                             </button>
                                             <button
                                                 onClick={() => handleDeleteCoupon(coupon.id)}
-                                                className="p-1.5 bg-red-900/30 text-red-400 rounded hover:bg-red-900/50"
+                                                className="p-1.5 bg-sinal-red-900/30 text-sinal-red-400 rounded hover:bg-sinal-red-900/50"
                                             >
                                                 <Trash2 size={12} />
                                             </button>
@@ -612,7 +612,7 @@ export const CommunicationHub: React.FC = () => {
             {activeTab === 'status' && (
                 <div className="space-y-6">
                     <div className="flex justify-between items-center">
-                        <p className="text-zinc-400">Agende fotos para seu status do WhatsApp</p>
+                        <p className="text-z-secundario">Agende fotos para seu status do WhatsApp</p>
                         <Button onClick={() => setIsStatusModalOpen(true)}>
                             <Plus size={18} /> Agendar Status
                         </Button>
@@ -620,22 +620,22 @@ export const CommunicationHub: React.FC = () => {
 
                     <div data-tb-tour="admin.comunicacao.status" className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                         {scheduledStatus.map(status => (
-                            <div key={status.id} className="bg-zinc-900 border border-zinc-800 rounded-xl overflow-hidden">
-                                <div className="aspect-video bg-black">
+                            <div key={status.id} className="bg-z-cartao border border-z-divisoria rounded-xl overflow-hidden">
+                                <div className="aspect-video bg-base-poco">
                                     <img src={status.image_url} alt="" className="w-full h-full object-cover" />
                                 </div>
                                 <div className="p-4">
                                     <div className="flex justify-between items-center mb-2">
                                         {getStatusBadge(status.status)}
-                                        <span className="text-xs text-zinc-500">
+                                        <span className="text-xs text-z-apagado">
                                             {new Date(status.scheduled_at).toLocaleString('pt-BR')}
                                         </span>
                                     </div>
                                     {status.caption && (
-                                        <p className="text-zinc-400 text-sm line-clamp-2">{status.caption}</p>
+                                        <p className="text-z-secundario text-sm line-clamp-2">{status.caption}</p>
                                     )}
                                     {status.error_message && (
-                                        <p className="text-red-400 text-xs mt-2">{status.error_message}</p>
+                                        <p className="text-sinal-red-400 text-xs mt-2">{status.error_message}</p>
                                     )}
                                     <div className="flex gap-2 mt-3">
                                         {status.status === 'PENDING' && (
@@ -651,7 +651,7 @@ export const CommunicationHub: React.FC = () => {
                             </div>
                         ))}
                         {scheduledStatus.length === 0 && (
-                            <div className="col-span-full text-center py-12 text-zinc-500">
+                            <div className="col-span-full text-center py-12 text-z-apagado">
                                 <Camera size={48} className="mx-auto mb-4 opacity-50" />
                                 <p>Nenhum status agendado</p>
                             </div>
@@ -665,50 +665,50 @@ export const CommunicationHub: React.FC = () => {
                 <div className="space-y-6">
                     {/* Stats */}
                     <div data-tb-tour="admin.comunicacao.indicacoes" className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                        <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-4">
-                            <p className="text-zinc-400 text-sm">Total Indicações</p>
-                            <p className="text-2xl font-bold text-white">{referrals.length}</p>
+                        <div className="bg-z-cartao border border-z-divisoria rounded-xl p-4">
+                            <p className="text-z-secundario text-sm">Total Indicações</p>
+                            <p className="text-2xl font-bold text-tinta">{referrals.length}</p>
                         </div>
-                        <div className="bg-zinc-900 border border-yellow-500/30 rounded-xl p-4">
-                            <p className="text-zinc-400 text-sm">Pendentes</p>
-                            <p className="text-2xl font-bold text-yellow-400">{referrals.filter(r => r.status === 'PENDING').length}</p>
+                        <div className="bg-z-cartao border border-yellow-500/30 rounded-xl p-4">
+                            <p className="text-z-secundario text-sm">Pendentes</p>
+                            <p className="text-2xl font-bold text-sinal-yellow-400">{referrals.filter(r => r.status === 'PENDING').length}</p>
                         </div>
-                        <div className="bg-zinc-900 border border-green-500/30 rounded-xl p-4">
-                            <p className="text-zinc-400 text-sm">Aprovadas</p>
-                            <p className="text-2xl font-bold text-green-400">{referrals.filter(r => r.status === 'APPROVED').length}</p>
+                        <div className="bg-z-cartao border border-green-500/30 rounded-xl p-4">
+                            <p className="text-z-secundario text-sm">Aprovadas</p>
+                            <p className="text-2xl font-bold text-sinal-green-400">{referrals.filter(r => r.status === 'APPROVED').length}</p>
                         </div>
-                        <div className="bg-zinc-900 border border-[#D4AF37]/30 rounded-xl p-4">
-                            <p className="text-zinc-400 text-sm">Bônus: R$ {bonusValue}</p>
-                            <p className="text-2xl font-bold text-[#D4AF37]">
+                        <div className="bg-z-cartao border border-acento-ouro/30 rounded-xl p-4">
+                            <p className="text-z-secundario text-sm">Bônus: R$ {bonusValue}</p>
+                            <p className="text-2xl font-bold text-acento-ouro">
                                 R$ {(referrals.filter(r => r.status === 'PAID').length * bonusValue).toLocaleString()}
                             </p>
                         </div>
                     </div>
 
                     {/* List */}
-                    <div data-tb-tour="admin.comunicacao.registros" className="bg-zinc-900 border border-zinc-800 rounded-xl overflow-hidden">
+                    <div data-tb-tour="admin.comunicacao.registros" className="bg-z-cartao border border-z-divisoria rounded-xl overflow-hidden">
                         <table className="w-full">
-                            <thead className="bg-zinc-950 border-b border-zinc-800">
+                            <thead className="bg-z-poco-suave border-b border-z-divisoria">
                                 <tr>
-                                    <th className="text-left p-4 text-zinc-400 text-sm">Quem Indicou</th>
-                                    <th className="text-left p-4 text-zinc-400 text-sm">Indicado</th>
-                                    <th className="text-left p-4 text-zinc-400 text-sm">Data</th>
-                                    <th className="text-left p-4 text-zinc-400 text-sm">Status</th>
-                                    <th className="text-right p-4 text-zinc-400 text-sm">Ações</th>
+                                    <th className="text-left p-4 text-z-secundario text-sm">Quem Indicou</th>
+                                    <th className="text-left p-4 text-z-secundario text-sm">Indicado</th>
+                                    <th className="text-left p-4 text-z-secundario text-sm">Data</th>
+                                    <th className="text-left p-4 text-z-secundario text-sm">Status</th>
+                                    <th className="text-right p-4 text-z-secundario text-sm">Ações</th>
                                 </tr>
                             </thead>
-                            <tbody className="divide-y divide-zinc-800">
+                            <tbody className="divide-y divide-z-divisoria">
                                 {referrals.map(referral => (
-                                    <tr key={referral.id} className="hover:bg-zinc-800/30">
+                                    <tr key={referral.id} className="hover:bg-z-apoio/30">
                                         <td className="p-4">
-                                            <p className="font-bold text-white">{referral.referrerName}</p>
-                                            <p className="text-xs text-zinc-500">{referral.referrerPhone}</p>
+                                            <p className="font-bold text-tinta">{referral.referrerName}</p>
+                                            <p className="text-xs text-z-apagado">{referral.referrerPhone}</p>
                                         </td>
                                         <td className="p-4">
-                                            <p className="font-bold text-white">{referral.referredName}</p>
-                                            <p className="text-xs text-zinc-500">{referral.referredPhone}</p>
+                                            <p className="font-bold text-tinta">{referral.referredName}</p>
+                                            <p className="text-xs text-z-apagado">{referral.referredPhone}</p>
                                         </td>
-                                        <td className="p-4 text-zinc-400">
+                                        <td className="p-4 text-z-secundario">
                                             {new Date(referral.createdAt).toLocaleDateString('pt-BR')}
                                         </td>
                                         <td className="p-4">
@@ -718,7 +718,7 @@ export const CommunicationHub: React.FC = () => {
                                             <div className="flex justify-end gap-2">
                                                 {referral.status === 'PENDING' && (
                                                     <>
-                                                        <Button size="sm" className="bg-green-600" onClick={() => handleApproveReferral(referral)}>
+                                                        <Button size="sm" className="bg-sinal-green-600" onClick={() => handleApproveReferral(referral)}>
                                                             <CheckCircle size={14} />
                                                         </Button>
                                                         <Button size="sm" variant="danger" onClick={() => handleRejectReferral(referral)}>
@@ -727,7 +727,7 @@ export const CommunicationHub: React.FC = () => {
                                                     </>
                                                 )}
                                                 {referral.status === 'APPROVED' && (
-                                                    <Button size="sm" className="bg-[#D4AF37] text-black" onClick={() => handlePayBonus(referral)}>
+                                                    <Button size="sm" className="bg-acento text-base-sobre-destaque" onClick={() => handlePayBonus(referral)}>
                                                         <DollarSign size={14} /> Pagar R${bonusValue}
                                                     </Button>
                                                 )}
@@ -737,7 +737,7 @@ export const CommunicationHub: React.FC = () => {
                                 ))}
                                 {referrals.length === 0 && (
                                     <tr>
-                                        <td colSpan={5} className="p-8 text-center text-zinc-500">
+                                        <td colSpan={5} className="p-8 text-center text-z-apagado">
                                             <Gift size={48} className="mx-auto mb-4 opacity-50" />
                                             <p>Nenhuma indicação registrada</p>
                                         </td>
@@ -752,14 +752,14 @@ export const CommunicationHub: React.FC = () => {
             {/* Template Modal */}
             {isTemplateModalOpen && (
                 <div className="fixed inset-0 bg-black/90 backdrop-blur-md flex items-center justify-center z-50 p-4">
-                    <div className="bg-zinc-900 border border-zinc-800 rounded-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
-                        <div className="sticky top-0 bg-zinc-900 p-6 border-b border-zinc-800 flex justify-between items-center">
-                            <h3 className="text-xl font-bold text-white">{editingTemplate.id ? 'Editar Template' : 'Novo Template'}</h3>
-                            <button onClick={() => setIsTemplateModalOpen(false)}><X className="text-zinc-500 hover:text-white" /></button>
+                    <div className="bg-z-cartao border border-z-divisoria rounded-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
+                        <div className="sticky top-0 bg-z-cartao p-6 border-b border-z-divisoria flex justify-between items-center">
+                            <h3 className="text-xl font-bold text-tinta">{editingTemplate.id ? 'Editar Template' : 'Novo Template'}</h3>
+                            <button onClick={() => setIsTemplateModalOpen(false)}><X className="text-z-apagado hover:text-tinta" /></button>
                         </div>
                         <div className="p-6 space-y-4">
                             <div>
-                                <label className="block text-sm text-zinc-400 mb-1">Nome</label>
+                                <label className="block text-sm text-z-secundario mb-1">Nome</label>
                                 <input
                                     type="text"
                                     value={editingTemplate.name || ''}
@@ -768,7 +768,7 @@ export const CommunicationHub: React.FC = () => {
                                 />
                             </div>
                             <div>
-                                <label className="block text-sm text-zinc-400 mb-1">Categoria</label>
+                                <label className="block text-sm text-z-secundario mb-1">Categoria</label>
                                 <select
                                     value={editingTemplate.category || 'ATENDIMENTO'}
                                     onChange={e => setEditingTemplate(prev => ({ ...prev, category: e.target.value as any }))}
@@ -781,7 +781,7 @@ export const CommunicationHub: React.FC = () => {
                                 </select>
                             </div>
                             <div>
-                                <label className="block text-sm text-zinc-400 mb-1">Conteúdo</label>
+                                <label className="block text-sm text-z-secundario mb-1">Conteúdo</label>
                                 <textarea
                                     value={editingTemplate.content || ''}
                                     onChange={e => setEditingTemplate(prev => ({ ...prev, content: e.target.value }))}
@@ -800,14 +800,14 @@ export const CommunicationHub: React.FC = () => {
 {/* Campaign Modal */}
 {isCampaignModalOpen && (
 <div className="fixed inset-0 bg-black/90 backdrop-blur-md flex items-center justify-center z-50 p-4">
-  <div className="bg-zinc-900 border border-zinc-800 rounded-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
-    <div className="sticky top-0 bg-zinc-900 p-6 border-b border-zinc-800 flex justify-between items-center">
-      <h3 className="text-xl font-bold text-white">{editingCampaign.id ? 'Editar Campanha' : 'Nova Campanha'}</h3>
-      <button onClick={() => setIsCampaignModalOpen(false)}><X className="text-zinc-500 hover:text-white" /></button>
+  <div className="bg-z-cartao border border-z-divisoria rounded-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
+    <div className="sticky top-0 bg-z-cartao p-6 border-b border-z-divisoria flex justify-between items-center">
+      <h3 className="text-xl font-bold text-tinta">{editingCampaign.id ? 'Editar Campanha' : 'Nova Campanha'}</h3>
+      <button onClick={() => setIsCampaignModalOpen(false)}><X className="text-z-apagado hover:text-tinta" /></button>
     </div>
     <div className="p-6 space-y-4">
       <div>
-        <label className="block text-sm text-zinc-400 mb-1">Nome</label>
+        <label className="block text-sm text-z-secundario mb-1">Nome</label>
         <input
           type="text"
           value={editingCampaign.name || ''}
@@ -816,7 +816,7 @@ export const CommunicationHub: React.FC = () => {
         />
       </div>
       <div>
-        <label className="block text-sm text-zinc-400 mb-1">Descrição</label>
+        <label className="block text-sm text-z-secundario mb-1">Descrição</label>
         <textarea
           value={editingCampaign.description || ''}
           onChange={e => setEditingCampaign(prev => ({ ...prev, description: e.target.value }))}
@@ -824,7 +824,7 @@ export const CommunicationHub: React.FC = () => {
         />
       </div>
       <div>
-        <label className="block text-sm text-zinc-400 mb-1">URL da Imagem (opcional)</label>
+        <label className="block text-sm text-z-secundario mb-1">URL da Imagem (opcional)</label>
         <input
           type="text"
           value={editingCampaign.image_url || ''}
@@ -834,7 +834,7 @@ export const CommunicationHub: React.FC = () => {
         />
       </div>
       <div>
-        <label className="block text-sm text-zinc-400 mb-1">Link (opcional)</label>
+        <label className="block text-sm text-z-secundario mb-1">Link (opcional)</label>
         <input
           type="text"
           value={editingCampaign.link || ''}
@@ -844,7 +844,7 @@ export const CommunicationHub: React.FC = () => {
         />
       </div>
       <div>
-        <label className="block text-sm text-zinc-400 mb-1">Status</label>
+        <label className="block text-sm text-z-secundario mb-1">Status</label>
         <select
           value={editingCampaign.status || 'ACTIVE'}
           onChange={e => setEditingCampaign(prev => ({ ...prev, status: e.target.value as any }))}
@@ -865,10 +865,10 @@ export const CommunicationHub: React.FC = () => {
 {/* Coupon Modal */}
 {isCouponModalOpen && (
 <div className="fixed inset-0 bg-black/90 backdrop-blur-md flex items-center justify-center z-50 p-4">
-  <div className="bg-zinc-900 border border-zinc-800 rounded-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
-    <div className="sticky top-0 bg-zinc-900 p-6 border-b border-zinc-800 flex justify-between items-center">
-      <h3 className="text-xl font-bold text-white">{editingCoupon.id ? 'Editar Cupom' : 'Novo Cupom'}</h3>
-      <button onClick={() => setIsCouponModalOpen(false)}><X className="text-zinc-500 hover:text-white" /></button>
+  <div className="bg-z-cartao border border-z-divisoria rounded-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
+    <div className="sticky top-0 bg-z-cartao p-6 border-b border-z-divisoria flex justify-between items-center">
+      <h3 className="text-xl font-bold text-tinta">{editingCoupon.id ? 'Editar Cupom' : 'Novo Cupom'}</h3>
+      <button onClick={() => setIsCouponModalOpen(false)}><X className="text-z-apagado hover:text-tinta" /></button>
     </div>
     <div className="p-6 space-y-4">
       <ImageUpload
@@ -880,7 +880,7 @@ export const CommunicationHub: React.FC = () => {
         aspectRatio="16:9"
       />
       <div>
-        <label className="block text-sm text-zinc-400 mb-1">Código</label>
+        <label className="block text-sm text-z-secundario mb-1">Código</label>
         <input
           type="text"
           value={editingCoupon.code || ''}
@@ -890,7 +890,7 @@ export const CommunicationHub: React.FC = () => {
         />
       </div>
       <div>
-        <label className="block text-sm text-zinc-400 mb-1">Desconto (%)</label>
+        <label className="block text-sm text-z-secundario mb-1">Desconto (%)</label>
         <input
           type="number"
           min="1"
@@ -901,7 +901,7 @@ export const CommunicationHub: React.FC = () => {
         />
       </div>
       <div>
-        <label className="block text-sm text-zinc-400 mb-1">Parceiro</label>
+        <label className="block text-sm text-z-secundario mb-1">Parceiro</label>
         <input
           type="text"
           value={editingCoupon.partner_name || ''}
@@ -920,7 +920,7 @@ export const CommunicationHub: React.FC = () => {
         maxSize={5}
       />
       <div>
-        <label className="block text-sm text-zinc-400 mb-1">Descrição</label>
+        <label className="block text-sm text-z-secundario mb-1">Descrição</label>
         <textarea
           value={editingCoupon.description || ''}
           onChange={e => setEditingCoupon(prev => ({ ...prev, description: e.target.value }))}
@@ -929,7 +929,7 @@ export const CommunicationHub: React.FC = () => {
         />
       </div>
       <div>
-        <label className="block text-sm text-zinc-400 mb-1">Limite de Uso</label>
+        <label className="block text-sm text-z-secundario mb-1">Limite de Uso</label>
         <input
           type="number"
           min="1"
@@ -939,7 +939,7 @@ export const CommunicationHub: React.FC = () => {
         />
       </div>
       <div>
-        <label className="block text-sm text-zinc-400 mb-1">Válido até</label>
+        <label className="block text-sm text-z-secundario mb-1">Válido até</label>
         <input
           type="date"
           value={editingCoupon.valid_until || ''}
@@ -955,7 +955,7 @@ export const CommunicationHub: React.FC = () => {
           onChange={e => setEditingCoupon(prev => ({ ...prev, active: e.target.checked }))}
           className="w-4 h-4"
         />
-        <label htmlFor="coupon-active" className="text-sm text-zinc-400">Ativo</label>
+        <label htmlFor="coupon-active" className="text-sm text-z-secundario">Ativo</label>
       </div>
       <Button onClick={handleSaveCoupon} className="w-full">
         <Save size={18} /> Salvar Cupom
@@ -968,10 +968,10 @@ export const CommunicationHub: React.FC = () => {
 {/* Status Scheduling Modal */}
 {isStatusModalOpen && (
 <div className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center z-50 p-4 overflow-y-auto">
-  <div className="bg-zinc-900 border border-zinc-800 rounded-2xl w-full max-w-md p-6 shadow-2xl my-8 max-h-[90vh] overflow-y-auto">
+  <div className="bg-z-cartao border border-z-divisoria rounded-2xl w-full max-w-md p-6 shadow-2xl my-8 max-h-[90vh] overflow-y-auto">
     <div className="flex justify-between items-center mb-6">
-      <h3 className="text-lg font-bold text-[#D4AF37]">Agendar Status WhatsApp</h3>
-      <button onClick={() => setIsStatusModalOpen(false)}><X className="text-zinc-500 hover:text-white" /></button>
+      <h3 className="text-lg font-bold text-acento-ouro">Agendar Status WhatsApp</h3>
+      <button onClick={() => setIsStatusModalOpen(false)}><X className="text-z-apagado hover:text-tinta" /></button>
     </div>
     <div className="space-y-4">
       {/* Image Upload Component */}
@@ -986,9 +986,9 @@ export const CommunicationHub: React.FC = () => {
       />
 
       <div>
-        <label className="block text-sm text-zinc-400 mb-1">Legenda</label>
+        <label className="block text-sm text-z-secundario mb-1">Legenda</label>
         <textarea value={newStatus.caption} onChange={e => setNewStatus(p => ({ ...p, caption: e.target.value }))}
-          placeholder="Texto do status..." rows={3} className="w-full bg-black border border-zinc-700 rounded-lg p-3 text-white text-sm" />
+          placeholder="Texto do status..." rows={3} className="w-full bg-base-campo border border-z-campo-700 rounded-lg p-3 text-tinta text-sm" />
       </div>
 
       {/* AI Caption Generator - visible when image is uploaded */}
@@ -999,21 +999,21 @@ export const CommunicationHub: React.FC = () => {
         />
       )}
       <div>
-        <label className="block text-sm text-zinc-400 mb-1">Data/Hora do Agendamento</label>
+        <label className="block text-sm text-z-secundario mb-1">Data/Hora do Agendamento</label>
         <input type="datetime-local" value={newStatus.scheduledAt} onChange={e => setNewStatus(p => ({ ...p, scheduledAt: e.target.value }))}
-          className="w-full bg-black border border-zinc-700 rounded-lg p-3 text-white text-sm" />
-        <p className="text-xs text-zinc-600 mt-1">Deixe vazio para postar imediatamente</p>
+          className="w-full bg-base-campo border border-z-campo-700 rounded-lg p-3 text-tinta text-sm" />
+        <p className="text-xs text-z-sutil mt-1">Deixe vazio para postar imediatamente</p>
       </div>
       {/* Recurrence scheduling */}
       <div>
-        <label className="block text-sm text-zinc-400 mb-1">
+        <label className="block text-sm text-z-secundario mb-1">
           <Repeat size={14} className="inline mr-1" />
           Recorrência
         </label>
         <select
           value={newStatus.recurrenceType}
           onChange={e => setNewStatus(p => ({ ...p, recurrenceType: e.target.value as 'once' | 'daily' | 'weekly' | 'monthly' }))}
-          className="w-full bg-black border border-zinc-700 rounded-lg p-3 text-white text-sm focus:border-[#D4AF37] outline-none transition-colors"
+          className="w-full bg-base-campo border border-z-campo-700 rounded-lg p-3 text-tinta text-sm focus:border-acento-foco outline-none transition-colors"
         >
           <option value="once">Apenas uma vez</option>
           <option value="daily">Diariamente</option>
@@ -1023,16 +1023,16 @@ export const CommunicationHub: React.FC = () => {
       </div>
       {newStatus.recurrenceType !== 'once' && (
         <div>
-          <label className="block text-sm text-zinc-400 mb-1">Repetir quantas vezes?</label>
+          <label className="block text-sm text-z-secundario mb-1">Repetir quantas vezes?</label>
           <input
             type="number"
             min="2"
             max="90"
             value={newStatus.recurrenceCount}
             onChange={e => setNewStatus(p => ({ ...p, recurrenceCount: Math.max(2, parseInt(e.target.value) || 2) }))}
-            className="w-full bg-black border border-zinc-700 rounded-lg p-3 text-white text-sm focus:border-[#D4AF37] outline-none transition-colors"
+            className="w-full bg-base-campo border border-z-campo-700 rounded-lg p-3 text-tinta text-sm focus:border-acento-foco outline-none transition-colors"
           />
-          <p className="text-xs text-zinc-600 mt-1">
+          <p className="text-xs text-z-sutil mt-1">
             {newStatus.recurrenceType === 'daily' && `Será postado por ${newStatus.recurrenceCount} dias consecutivos`}
             {newStatus.recurrenceType === 'weekly' && `Será postado por ${newStatus.recurrenceCount} semanas`}
             {newStatus.recurrenceType === 'monthly' && `Será postado por ${newStatus.recurrenceCount} meses`}

@@ -1,6 +1,7 @@
 ﻿import React, { useState, useEffect } from 'react';
 import { Save, Plus, Trash2, Edit2, X, Percent, Zap, QrCode, RotateCcw, MessageSquare, Clock, Palette, Upload, Image as ImageIcon, Building2, Settings as SettingsIcon, AlertCircle, Target, TrendingUp, DollarSign, Users } from 'lucide-react';
 import { Button } from '../../components/Button';
+import { Aparencia } from '../../components/SeletorDeTema';
 import { apiService } from '../../services/apiService';
 import { emailService } from '../../services/emailService';
 import { useBrand } from '../../contexts/BrandContext';
@@ -10,7 +11,7 @@ import { useToast } from '../../components/Toast';
 import { PIXSettings } from './PIXSettings';
 import { WhatsAppButtonsConnect } from '../../components/admin/WhatsAppButtonsConnect';
 
-const inputStyle = "w-full bg-black border border-zinc-700 rounded-lg p-3 text-white focus:border-[#D4AF37] outline-none transition-colors";
+const inputStyle = "w-full bg-base-campo border border-z-campo-700 rounded-lg p-3 text-tinta focus:border-acento-foco outline-none transition-colors";
 
 export const Settings: React.FC = () => {
   const { addToast } = useToast();
@@ -285,49 +286,49 @@ export const Settings: React.FC = () => {
   const renderFinancialTab = () => (
     <div className="grid lg:grid-cols-3 gap-8 animate-in fade-in slide-in-from-bottom-2">
       <div className="lg:col-span-1 space-y-6">
-        <div data-tb-tour="admin.ajustes.taxas" className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6">
+        <div data-tb-tour="admin.ajustes.taxas" className="bg-z-cartao border border-z-divisoria rounded-2xl p-6">
           <h2 className="text-xl font-bold mb-6 flex items-center gap-2">
-            <Percent size={20} className="text-[#D4AF37]" /> Taxas Globais
+            <Percent size={20} className="text-acento-marca" /> Taxas Globais
           </h2>
           <div className="space-y-4">
             <div>
-              <label className="block text-sm text-zinc-400 mb-2">Juros Mensal do Empréstimo (%)</label>
+              <label className="block text-sm text-z-secundario mb-2">Juros Mensal do Empréstimo (%)</label>
               <input type="number" step="0.1" value={settings.monthlyInterestRate} onChange={(e) => setSettings({ ...settings, monthlyInterestRate: Number(e.target.value) })} className={inputStyle} />
-              <p className="text-xs text-zinc-600 mt-1">Taxa aplicada no cálculo das recorrências</p>
+              <p className="text-xs text-z-sutil mt-1">Taxa aplicada no cálculo das recorrências</p>
             </div>
           </div>
         </div>
 
         {/* Juros de Atraso */}
-        <div data-tb-tour="admin.ajustes.atraso" className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6">
+        <div data-tb-tour="admin.ajustes.atraso" className="bg-z-cartao border border-z-divisoria rounded-2xl p-6">
           <h2 className="text-xl font-bold mb-4 flex items-center gap-2">
-            <AlertCircle size={20} className="text-red-500" /> Juros de Atraso
+            <AlertCircle size={20} className="text-sinal-red-500" /> Juros de Atraso
           </h2>
-          <p className="text-zinc-500 text-sm mb-6">Aplicados quando o cliente atrasa o pagamento da recorrência.</p>
+          <p className="text-z-apagado text-sm mb-6">Aplicados quando o cliente atrasa o pagamento da recorrência.</p>
 
           <div className="space-y-6">
             {/* Multa Fixa */}
             <div>
-              <label className="block text-sm font-bold text-zinc-300 mb-2">Multa por Atraso</label>
+              <label className="block text-sm font-bold text-z-tinta-300 mb-2">Multa por Atraso</label>
               <div className="flex gap-2 items-center">
                 <input
                   type="number"
                   step="0.01"
                   value={settings.lateFixedFee || 0}
                   onChange={(e) => setSettings({ ...settings, lateFixedFee: Number(e.target.value) })}
-                  className="flex-1 bg-black border border-zinc-700 rounded-lg p-3 text-white text-lg font-bold focus:border-[#D4AF37] outline-none transition-colors"
+                  className="flex-1 bg-base-campo border border-z-campo-700 rounded-lg p-3 text-tinta text-lg font-bold focus:border-acento-foco outline-none transition-colors"
                   placeholder="0.00"
                 />
                 <select
                   value={settings.lateFixedFeeType || 'FIXED'}
                   onChange={(e) => setSettings({ ...settings, lateFixedFeeType: e.target.value as any })}
-                  className="w-16 bg-black border border-zinc-700 rounded-lg p-3 text-white text-center font-bold focus:border-[#D4AF37] outline-none"
+                  className="w-16 bg-base-campo border border-z-campo-700 rounded-lg p-3 text-tinta text-center font-bold focus:border-acento-foco outline-none"
                 >
                   <option value="FIXED">R$</option>
                   <option value="PERCENT">%</option>
                 </select>
               </div>
-              <p className="text-xs text-zinc-600 mt-2">
+              <p className="text-xs text-z-sutil mt-2">
                 {settings.lateFixedFeeType === 'PERCENT'
                   ? '% do valor da recorrência'
                   : 'Valor fixo aplicado uma vez ao atrasar'}
@@ -336,83 +337,83 @@ export const Settings: React.FC = () => {
 
             {/* Juros/Dia */}
             <div>
-              <label className="block text-sm font-bold text-zinc-300 mb-2">Juros por Dia de Atraso</label>
+              <label className="block text-sm font-bold text-z-tinta-300 mb-2">Juros por Dia de Atraso</label>
               <div className="flex gap-2 items-center">
                 <input
                   type="number"
                   step="0.01"
                   value={settings.lateInterestDaily || 0}
                   onChange={(e) => setSettings({ ...settings, lateInterestDaily: Number(e.target.value) })}
-                  className="flex-1 bg-black border border-zinc-700 rounded-lg p-3 text-white text-lg font-bold focus:border-[#D4AF37] outline-none transition-colors"
+                  className="flex-1 bg-base-campo border border-z-campo-700 rounded-lg p-3 text-tinta text-lg font-bold focus:border-acento-foco outline-none transition-colors"
                   placeholder="0.033"
                 />
                 <select
                   value={settings.lateInterestDailyType || 'PERCENT'}
                   onChange={(e) => setSettings({ ...settings, lateInterestDailyType: e.target.value as any })}
-                  className="w-16 bg-black border border-zinc-700 rounded-lg p-3 text-white text-center font-bold focus:border-[#D4AF37] outline-none"
+                  className="w-16 bg-base-campo border border-z-campo-700 rounded-lg p-3 text-tinta text-center font-bold focus:border-acento-foco outline-none"
                 >
                   <option value="PERCENT">%</option>
                   <option value="FIXED">R$</option>
                 </select>
               </div>
-              <p className="text-xs text-zinc-600 mt-2">Aplicado a cada dia de atraso</p>
+              <p className="text-xs text-z-sutil mt-2">Aplicado a cada dia de atraso</p>
             </div>
 
             {/* Juros/Mês */}
             <div>
-              <label className="block text-sm font-bold text-zinc-300 mb-2">Juros por Mês de Atraso</label>
+              <label className="block text-sm font-bold text-z-tinta-300 mb-2">Juros por Mês de Atraso</label>
               <div className="flex gap-2 items-center">
                 <input
                   type="number"
                   step="0.1"
                   value={settings.lateInterestMonthly || 0}
                   onChange={(e) => setSettings({ ...settings, lateInterestMonthly: Number(e.target.value) })}
-                  className="flex-1 bg-black border border-zinc-700 rounded-lg p-3 text-white text-lg font-bold focus:border-[#D4AF37] outline-none transition-colors"
+                  className="flex-1 bg-base-campo border border-z-campo-700 rounded-lg p-3 text-tinta text-lg font-bold focus:border-acento-foco outline-none transition-colors"
                   placeholder="1.0"
                 />
                 <select
                   value={settings.lateInterestMonthlyType || 'PERCENT'}
                   onChange={(e) => setSettings({ ...settings, lateInterestMonthlyType: e.target.value as any })}
-                  className="w-16 bg-black border border-zinc-700 rounded-lg p-3 text-white text-center font-bold focus:border-[#D4AF37] outline-none"
+                  className="w-16 bg-base-campo border border-z-campo-700 rounded-lg p-3 text-tinta text-center font-bold focus:border-acento-foco outline-none"
                 >
                   <option value="PERCENT">%</option>
                   <option value="FIXED">R$</option>
                 </select>
               </div>
-              <p className="text-xs text-zinc-600 mt-2">Juros moratórios mensais</p>
+              <p className="text-xs text-z-sutil mt-2">Juros moratórios mensais</p>
             </div>
 
             {/* Juros/Ano */}
             <div>
-              <label className="block text-sm font-bold text-zinc-300 mb-2">Juros por Ano de Atraso</label>
+              <label className="block text-sm font-bold text-z-tinta-300 mb-2">Juros por Ano de Atraso</label>
               <div className="flex gap-2 items-center">
                 <input
                   type="number"
                   step="0.5"
                   value={settings.lateInterestYearly || 0}
                   onChange={(e) => setSettings({ ...settings, lateInterestYearly: Number(e.target.value) })}
-                  className="flex-1 bg-black border border-zinc-700 rounded-lg p-3 text-white text-lg font-bold focus:border-[#D4AF37] outline-none transition-colors"
+                  className="flex-1 bg-base-campo border border-z-campo-700 rounded-lg p-3 text-tinta text-lg font-bold focus:border-acento-foco outline-none transition-colors"
                   placeholder="12.0"
                 />
                 <select
                   value={settings.lateInterestYearlyType || 'PERCENT'}
                   onChange={(e) => setSettings({ ...settings, lateInterestYearlyType: e.target.value as any })}
-                  className="w-16 bg-black border border-zinc-700 rounded-lg p-3 text-white text-center font-bold focus:border-[#D4AF37] outline-none"
+                  className="w-16 bg-base-campo border border-z-campo-700 rounded-lg p-3 text-tinta text-center font-bold focus:border-acento-foco outline-none"
                 >
                   <option value="PERCENT">%</option>
                   <option value="FIXED">R$</option>
                 </select>
               </div>
-              <p className="text-xs text-zinc-600 mt-2">Taxa anual de referência</p>
+              <p className="text-xs text-z-sutil mt-2">Taxa anual de referência</p>
             </div>
 
             {/* Exemplo de cálculo */}
-            <div className="bg-black/50 p-4 rounded-xl border border-zinc-800">
-              <p className="text-xs text-zinc-500 mb-2">Exemplo de cálculo (recorrência de R$ 500, 10 dias de atraso):</p>
-              <div className="text-sm text-zinc-300 space-y-1">
+            <div className="bg-base-rebaixo/50 p-4 rounded-xl border border-z-divisoria">
+              <p className="text-xs text-z-apagado mb-2">Exemplo de cálculo (recorrência de R$ 500, 10 dias de atraso):</p>
+              <div className="text-sm text-z-tinta-300 space-y-1">
                 <p>• Multa: {settings.lateFixedFeeType === 'PERCENT' ? `${settings.lateFixedFee || 0}% = R$ ${(500 * Number(settings.lateFixedFee || 0) / 100).toFixed(2)}` : `R$ ${Number(settings.lateFixedFee || 0).toFixed(2)}`}</p>
                 <p>• Juros 10 dias: {settings.lateInterestDailyType === 'FIXED' ? `R$ ${(Number(settings.lateInterestDaily || 0) * 10).toFixed(2)}` : `${settings.lateInterestDaily || 0}% x 10 = R$ ${(500 * (Number(settings.lateInterestDaily || 0) / 100) * 10).toFixed(2)}`}</p>
-                <p className="text-[#D4AF37] font-bold pt-2 border-t border-zinc-800">
+                <p className="text-acento-ouro font-bold pt-2 border-t border-z-divisoria">
                   Total: R$ {Number(
                     500 +
                     (settings.lateFixedFeeType === 'PERCENT' ? (500 * Number(settings.lateFixedFee || 0) / 100) : Number(settings.lateFixedFee || 0)) +
@@ -426,13 +427,13 @@ export const Settings: React.FC = () => {
 
 
         {/* PIX Configuration */}
-        <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6">
+        <div className="bg-z-cartao border border-z-divisoria rounded-2xl p-6">
           <h2 className="text-xl font-bold mb-6 flex items-center gap-2">
-            <QrCode size={20} className="text-green-500" /> Chave PIX
+            <QrCode size={20} className="text-sinal-green-500" /> Chave PIX
           </h2>
           <div className="space-y-4">
             <div>
-              <label className="block text-sm text-zinc-400 mb-2">Tipo da Chave</label>
+              <label className="block text-sm text-z-secundario mb-2">Tipo da Chave</label>
               <select
                 value={settings.pixKeyType || 'ALEATORIA'}
                 onChange={(e) => setSettings({ ...settings, pixKeyType: e.target.value as any })}
@@ -446,7 +447,7 @@ export const Settings: React.FC = () => {
               </select>
             </div>
             <div>
-              <label className="block text-sm text-zinc-400 mb-2">Chave PIX</label>
+              <label className="block text-sm text-z-secundario mb-2">Chave PIX</label>
               <input
                 type="text"
                 value={settings.pixKey || ''}
@@ -456,7 +457,7 @@ export const Settings: React.FC = () => {
               />
             </div>
             <div>
-              <label className="block text-sm text-zinc-400 mb-2">Nome do Recebedor</label>
+              <label className="block text-sm text-z-secundario mb-2">Nome do Recebedor</label>
               <input
                 type="text"
                 value={settings.pixReceiverName || ''}
@@ -464,7 +465,7 @@ export const Settings: React.FC = () => {
                 className={inputStyle}
                 placeholder="Nome que aparece no PIX"
               />
-              <p className="text-xs text-zinc-600 mt-1">Este nome aparecerá no QR Code do cliente</p>
+              <p className="text-xs text-z-sutil mt-1">Este nome aparecerá no QR Code do cliente</p>
             </div>
             <div className="pt-4">
               <Button onClick={handleSaveSettings} isLoading={loadingFinancial} className="w-full"><Save size={18} /> Salvar Configurações</Button>
@@ -474,19 +475,19 @@ export const Settings: React.FC = () => {
       </div>
 
       <div className="lg:col-span-2">
-        <div data-tb-tour="admin.ajustes.pacotes" className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6">
+        <div data-tb-tour="admin.ajustes.pacotes" className="bg-z-cartao border border-z-divisoria rounded-2xl p-6">
           <div className="flex justify-between items-center mb-6">
             <h2 className="text-xl font-bold">Pacotes de Empréstimo</h2>
             <Button onClick={() => { setCurrentPkg({}); setIsPkgModalOpen(true); }} size="sm"><Plus size={18} /> Novo</Button>
           </div>
           <div className="grid gap-4">
             {packages.map((pkg) => (
-              <div key={pkg.id} className="bg-black border border-zinc-800 rounded-xl p-4 flex flex-col md:flex-row md:items-center justify-between gap-4 hover:border-[#D4AF37]/50 transition-colors">
+              <div key={pkg.id} className="bg-base-poco border border-z-divisoria rounded-xl p-4 flex flex-col md:flex-row md:items-center justify-between gap-4 hover:border-acento-ouro/50 transition-colors">
                 <div>
-                  <h3 className="font-bold text-lg text-white">{pkg.name}</h3>
-                  <div className="text-sm text-zinc-400 flex flex-wrap gap-4 mt-1">
+                  <h3 className="font-bold text-lg text-tinta">{pkg.name}</h3>
+                  <div className="text-sm text-z-secundario flex flex-wrap gap-4 mt-1">
                     <span>R$ {(pkg.minValue || 0).toLocaleString()} - {(pkg.maxValue || 0).toLocaleString()}</span>
-                    <span className="text-[#D4AF37]">{pkg.interestRate || 0}% a.m.</span>
+                    <span className="text-acento-ouro">{pkg.interestRate || 0}% a.m.</span>
                   </div>
                 </div>
                 <div className="flex gap-2">
@@ -502,13 +503,13 @@ export const Settings: React.FC = () => {
   );
 
   const renderAutomationTab = () => (
-    <div data-tb-tour="admin.ajustes.regua" className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6 animate-in fade-in slide-in-from-bottom-2">
+    <div data-tb-tour="admin.ajustes.regua" className="bg-z-cartao border border-z-divisoria rounded-2xl p-6 animate-in fade-in slide-in-from-bottom-2">
       <div className="flex justify-between items-center mb-8">
         <div>
           <h2 className="text-xl font-bold flex items-center gap-2">
-            <Zap size={20} className="text-[#D4AF37]" /> Régua de Cobrança
+            <Zap size={20} className="text-acento-marca" /> Régua de Cobrança
           </h2>
-          <p className="text-zinc-400 text-sm mt-1">Configure mensagens automáticas via WhatsApp/Email.</p>
+          <p className="text-z-secundario text-sm mt-1">Configure mensagens automáticas via WhatsApp/Email.</p>
         </div>
         <Button onClick={() => { setCurrentRule({ active: true, type: 'WHATSAPP' }); setIsRuleModalOpen(true); }} size="sm">
           <Plus size={18} /> Nova Regra
@@ -520,23 +521,23 @@ export const Settings: React.FC = () => {
           const isBefore = rule.daysOffset < 0;
           const isAfter = rule.daysOffset > 0;
           const label = isBefore ? `${Math.abs(rule.daysOffset)} dias Antes` : isAfter ? `${rule.daysOffset} dias Depois` : 'No Vencimento';
-          const color = isBefore ? 'text-blue-400' : isAfter ? 'text-red-400' : 'text-yellow-400';
+          const color = isBefore ? 'text-sinal-blue-400' : isAfter ? 'text-sinal-red-400' : 'text-sinal-yellow-400';
 
           return (
-            <div key={rule.id} className="relative group bg-black border border-zinc-800 rounded-xl p-6 flex flex-col md:flex-row gap-6 hover:border-[#D4AF37]/50 transition-colors">
+            <div key={rule.id} className="relative group bg-base-poco border border-z-divisoria rounded-xl p-6 flex flex-col md:flex-row gap-6 hover:border-acento-ouro/50 transition-colors">
               <div className="flex items-start gap-4 flex-1">
-                <div className="bg-zinc-900 p-3 rounded-lg border border-zinc-800">
-                  {rule.type === 'WHATSAPP' ? <MessageSquare size={24} className="text-green-500" /> : <Clock size={24} className="text-blue-500" />}
+                <div className="bg-z-cartao p-3 rounded-lg border border-z-divisoria">
+                  {rule.type === 'WHATSAPP' ? <MessageSquare size={24} className="text-sinal-green-500" /> : <Clock size={24} className="text-sinal-blue-500" />}
                 </div>
                 <div>
                   <div className={`text-sm font-bold uppercase tracking-wider mb-1 ${color}`}>{label}</div>
-                  <p className="text-zinc-300 italic">"{rule.messageTemplate}"</p>
-                  <div className="mt-2 text-xs text-zinc-500 font-mono bg-zinc-900 px-2 py-1 rounded w-fit">
+                  <p className="text-z-tinta-300 italic">"{rule.messageTemplate}"</p>
+                  <div className="mt-2 text-xs text-z-apagado font-mono bg-z-cartao px-2 py-1 rounded w-fit">
                     Canal: {rule.type}
                   </div>
                 </div>
               </div>
-              <div className="flex items-center gap-4 border-l border-zinc-800 pl-6">
+              <div className="flex items-center gap-4 border-l border-z-divisoria pl-6">
                 <div className="flex gap-2">
                   <Button variant="secondary" onClick={() => { setCurrentRule(rule); setIsRuleModalOpen(true); }} className="px-3"><Edit2 size={16} /></Button>
                   <Button variant="danger" onClick={() => handleDeleteRule(rule.id)} className="px-3"><Trash2 size={16} /></Button>
@@ -550,20 +551,20 @@ export const Settings: React.FC = () => {
   );
 
   const renderIntegrationTab = () => (
-    <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6 animate-in fade-in slide-in-from-bottom-2">
+    <div className="bg-z-cartao border border-z-divisoria rounded-2xl p-6 animate-in fade-in slide-in-from-bottom-2">
       <WhatsAppButtonsConnect />
 
       {/* Seção de Email */}
-      <div data-tb-tour="admin.ajustes.email" className="mt-8 border-t border-zinc-800 pt-8">
+      <div data-tb-tour="admin.ajustes.email" className="mt-8 border-t border-z-divisoria pt-8">
         <h2 className="text-xl font-bold flex items-center gap-2 mb-2">
-          <MessageSquare size={20} className="text-blue-500" /> Email Transacional (Resend)
+          <MessageSquare size={20} className="text-sinal-blue-500" /> Email Transacional (Resend)
         </h2>
-        <p className="text-zinc-400 text-sm mb-6">Teste o envio de emails do domínio tubaraoemprestimo.com.br.</p>
+        <p className="text-z-secundario text-sm mb-6">Teste o envio de emails do domínio tubaraoemprestimo.com.br.</p>
 
-        <div className="bg-black p-6 rounded-xl border border-zinc-800">
+        <div className="bg-base-poco p-6 rounded-xl border border-z-divisoria">
           <div className="flex flex-col md:flex-row gap-4 items-end">
             <div className="flex-1 w-full">
-              <label className="text-xs text-zinc-500 uppercase font-bold mb-1 block">Email de Destino para Teste</label>
+              <label className="text-xs text-z-apagado uppercase font-bold mb-1 block">Email de Destino para Teste</label>
               <input
                 type="email"
                 placeholder="seu.email@exemplo.com"
@@ -580,7 +581,7 @@ export const Settings: React.FC = () => {
               Testar Envio
             </Button>
           </div>
-          <p className="text-xs text-zinc-600 mt-4">
+          <p className="text-xs text-z-sutil mt-4">
             API Key configurada via código (Modo Dev). Remova antes de ir para produção real.
           </p>
         </div>
@@ -590,20 +591,20 @@ export const Settings: React.FC = () => {
 
 
   const renderBrandingTab = () => (
-    <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6 animate-in fade-in slide-in-from-bottom-2 space-y-8">
+    <div className="bg-z-cartao border border-z-divisoria rounded-2xl p-6 animate-in fade-in slide-in-from-bottom-2 space-y-8">
       <div>
         <h2 className="text-xl font-bold flex items-center gap-2 mb-2">
-          <Palette size={20} className="text-[#D4AF37]" /> Identidade Visual & Empresa
+          <Palette size={20} className="text-acento-marca" /> Identidade Visual & Empresa
         </h2>
-        <p className="text-zinc-400 text-sm">Personalize o nome, cores, logo e dados legais da sua empresa.</p>
+        <p className="text-z-secundario text-sm">Personalize o nome, cores, logo e dados legais da sua empresa.</p>
       </div>
 
       <div className="grid md:grid-cols-2 gap-8">
         {/* Visual Settings */}
         <div className="space-y-6">
-          <h3 className="text-[#D4AF37] font-bold uppercase text-xs tracking-wider">Visual</h3>
+          <h3 className="text-acento-ouro font-bold uppercase text-xs tracking-wider">Visual</h3>
           <div>
-            <label className="block text-sm text-zinc-400 mb-2">Nome do Sistema</label>
+            <label className="block text-sm text-z-secundario mb-2">Nome do Sistema</label>
             <input
               value={localBrand.systemName}
               onChange={(e) => setLocalBrand({ ...localBrand, systemName: e.target.value })}
@@ -614,7 +615,7 @@ export const Settings: React.FC = () => {
 
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm text-zinc-400 mb-2">Cor Primária</label>
+              <label className="block text-sm text-z-secundario mb-2">Cor Primária</label>
               <div className="flex gap-2">
                 <input
                   type="color"
@@ -630,7 +631,7 @@ export const Settings: React.FC = () => {
               </div>
             </div>
             <div>
-              <label className="block text-sm text-zinc-400 mb-2">Cor Secundária</label>
+              <label className="block text-sm text-z-secundario mb-2">Cor Secundária</label>
               <div className="flex gap-2">
                 <input
                   type="color"
@@ -647,10 +648,10 @@ export const Settings: React.FC = () => {
             </div>
           </div>
 
-          <div className="bg-black p-6 rounded-xl border border-zinc-800 flex flex-col items-center justify-center">
-            <label className="block text-sm text-zinc-400 mb-4 text-center">Logotipo</label>
+          <div className="bg-base-poco p-6 rounded-xl border border-z-divisoria flex flex-col items-center justify-center">
+            <label className="block text-sm text-z-secundario mb-4 text-center">Logotipo</label>
 
-            <div className="relative group w-48 h-24 flex items-center justify-center border-2 border-dashed border-zinc-700 rounded-lg overflow-hidden bg-zinc-900/50 mb-4">
+            <div className="relative group w-48 h-24 flex items-center justify-center border-2 border-dashed border-z-borda rounded-lg overflow-hidden bg-z-cartao/50 mb-4">
               <img
                 src={localBrand.logoUrl || "/Logo.png"}
                 alt="Logo Preview"
@@ -680,12 +681,12 @@ export const Settings: React.FC = () => {
 
         {/* Company Info Settings */}
         <div data-tb-tour="admin.ajustes.empresa" className="space-y-6">
-          <h3 className="text-[#D4AF37] font-bold uppercase text-xs tracking-wider flex items-center gap-2">
+          <h3 className="text-acento-ouro font-bold uppercase text-xs tracking-wider flex items-center gap-2">
             <Building2 size={16} /> Dados da Empresa (Recibos/Contratos)
           </h3>
 
           <div>
-            <label className="block text-sm text-zinc-400 mb-2">Razão Social</label>
+            <label className="block text-sm text-z-secundario mb-2">Razão Social</label>
             <input
               value={localBrand.companyName}
               onChange={(e) => setLocalBrand({ ...localBrand, companyName: e.target.value })}
@@ -695,7 +696,7 @@ export const Settings: React.FC = () => {
           </div>
 
           <div>
-            <label className="block text-sm text-zinc-400 mb-2">CNPJ</label>
+            <label className="block text-sm text-z-secundario mb-2">CNPJ</label>
             <input
               value={localBrand.cnpj}
               onChange={(e) => setLocalBrand({ ...localBrand, cnpj: e.target.value })}
@@ -705,7 +706,7 @@ export const Settings: React.FC = () => {
           </div>
 
           <div>
-            <label className="block text-sm text-zinc-400 mb-2">Endereço Completo</label>
+            <label className="block text-sm text-z-secundario mb-2">Endereço Completo</label>
             <input
               value={localBrand.address}
               onChange={(e) => setLocalBrand({ ...localBrand, address: e.target.value })}
@@ -715,7 +716,7 @@ export const Settings: React.FC = () => {
           </div>
 
           <div>
-            <label className="block text-sm text-zinc-400 mb-2">Telefone de Contato</label>
+            <label className="block text-sm text-z-secundario mb-2">Telefone de Contato</label>
             <input
               value={localBrand.phone}
               onChange={(e) => setLocalBrand({ ...localBrand, phone: e.target.value })}
@@ -726,7 +727,7 @@ export const Settings: React.FC = () => {
         </div>
       </div>
 
-      <div className="pt-6 border-t border-zinc-800 flex justify-end gap-4">
+      <div className="pt-6 border-t border-z-divisoria flex justify-end gap-4">
         <Button variant="secondary" onClick={handleRestoreBrand}>
           Restaurar Padrão
         </Button>
@@ -738,7 +739,7 @@ export const Settings: React.FC = () => {
   );
 
   const renderGoalsTab = () => {
-    if (!goals) return <div className="text-zinc-500 p-8 text-center">Carregando metas...</div>;
+    if (!goals) return <div className="text-z-apagado p-8 text-center">Carregando metas...</div>;
 
     // Ensure projections array exists with defaults
     const safeGoals = {
@@ -761,27 +762,27 @@ export const Settings: React.FC = () => {
     return (
       <div className="space-y-8 animate-in fade-in slide-in-from-bottom-2">
         {/* Monthly Goals */}
-        <div data-tb-tour="admin.ajustes.metas" className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6">
+        <div data-tb-tour="admin.ajustes.metas" className="bg-z-cartao border border-z-divisoria rounded-2xl p-6">
           <div className="flex items-center gap-3 mb-6">
-            <div className="p-3 bg-[#D4AF37]/20 rounded-xl">
-              <Target size={24} className="text-[#D4AF37]" />
+            <div className="p-3 bg-acento-marca-suave/20 rounded-xl">
+              <Target size={24} className="text-acento-marca" />
             </div>
             <div>
-              <h2 className="text-xl font-bold text-white">Metas do Mês</h2>
-              <p className="text-zinc-400 text-sm">Defina suas metas mensais que aparecerão no Dashboard</p>
+              <h2 className="text-xl font-bold text-tinta">Metas do Mês</h2>
+              <p className="text-z-secundario text-sm">Defina suas metas mensais que aparecerão no Dashboard</p>
             </div>
           </div>
 
           <div className="grid md:grid-cols-3 gap-6">
-            <div className="bg-black border border-zinc-800 rounded-xl p-6">
+            <div className="bg-base-poco border border-z-divisoria rounded-xl p-6">
               <div className="flex items-center gap-3 mb-4">
-                <div className="p-2 bg-[#D4AF37]/20 rounded-lg">
-                  <DollarSign size={20} className="text-[#D4AF37]" />
+                <div className="p-2 bg-acento-marca-suave/20 rounded-lg">
+                  <DollarSign size={20} className="text-acento-marca" />
                 </div>
-                <label className="text-sm text-zinc-400">Meta Volume Emprestado</label>
+                <label className="text-sm text-z-secundario">Meta Volume Emprestado</label>
               </div>
               <div className="flex items-center gap-2">
-                <span className="text-zinc-500">R$</span>
+                <span className="text-z-apagado">R$</span>
                 <input
                   type="number"
                   value={safeGoals.monthlyLoanGoal}
@@ -790,15 +791,15 @@ export const Settings: React.FC = () => {
                   step="10000"
                 />
               </div>
-              <p className="text-xs text-zinc-600 mt-2">Valor total a emprestar no mês</p>
+              <p className="text-xs text-z-sutil mt-2">Valor total a emprestar no mês</p>
             </div>
 
-            <div className="bg-black border border-zinc-800 rounded-xl p-6">
+            <div className="bg-base-poco border border-z-divisoria rounded-xl p-6">
               <div className="flex items-center gap-3 mb-4">
                 <div className="p-2 bg-blue-500/20 rounded-lg">
-                  <Users size={20} className="text-blue-400" />
+                  <Users size={20} className="text-sinal-blue-400" />
                 </div>
-                <label className="text-sm text-zinc-400">Meta Novos Clientes</label>
+                <label className="text-sm text-z-secundario">Meta Novos Clientes</label>
               </div>
               <input
                 type="number"
@@ -806,15 +807,15 @@ export const Settings: React.FC = () => {
                 onChange={(e) => setGoals({ ...safeGoals, monthlyClientGoal: Number(e.target.value) })}
                 className={inputStyle}
               />
-              <p className="text-xs text-zinc-600 mt-2">Quantidade de novos clientes</p>
+              <p className="text-xs text-z-sutil mt-2">Quantidade de novos clientes</p>
             </div>
 
-            <div className="bg-black border border-zinc-800 rounded-xl p-6">
+            <div className="bg-base-poco border border-z-divisoria rounded-xl p-6">
               <div className="flex items-center gap-3 mb-4">
                 <div className="p-2 bg-green-500/20 rounded-lg">
-                  <Percent size={20} className="text-green-400" />
+                  <Percent size={20} className="text-sinal-green-400" />
                 </div>
-                <label className="text-sm text-zinc-400">Meta Taxa de Aprovação</label>
+                <label className="text-sm text-z-secundario">Meta Taxa de Aprovação</label>
               </div>
               <div className="flex items-center gap-2">
                 <input
@@ -825,19 +826,19 @@ export const Settings: React.FC = () => {
                   min="0"
                   max="100"
                 />
-                <span className="text-zinc-500">%</span>
+                <span className="text-z-apagado">%</span>
               </div>
-              <p className="text-xs text-zinc-600 mt-2">Percentual de aprovações</p>
+              <p className="text-xs text-z-sutil mt-2">Percentual de aprovações</p>
             </div>
           </div>
 
           <div className="grid md:grid-cols-2 gap-6 mt-6">
-            <div className="bg-black border border-zinc-800 rounded-xl p-6">
+            <div className="bg-base-poco border border-z-divisoria rounded-xl p-6">
               <div className="flex items-center gap-3 mb-4">
                 <div className="p-2 bg-purple-500/20 rounded-lg">
-                  <TrendingUp size={20} className="text-purple-400" />
+                  <TrendingUp size={20} className="text-sinal-purple-400" />
                 </div>
-                <label className="text-sm text-zinc-400">Crescimento Esperado (%)</label>
+                <label className="text-sm text-z-secundario">Crescimento Esperado (%)</label>
               </div>
               <div className="flex items-center gap-2">
                 <input
@@ -847,16 +848,16 @@ export const Settings: React.FC = () => {
                   className={inputStyle}
                   step="0.5"
                 />
-                <span className="text-zinc-500">% ao mês</span>
+                <span className="text-z-apagado">% ao mês</span>
               </div>
             </div>
 
-            <div className="bg-black border border-zinc-800 rounded-xl p-6">
+            <div className="bg-base-poco border border-z-divisoria rounded-xl p-6">
               <div className="flex items-center gap-3 mb-4">
                 <div className="p-2 bg-orange-500/20 rounded-lg">
-                  <Target size={20} className="text-orange-400" />
+                  <Target size={20} className="text-sinal-orange-400" />
                 </div>
-                <label className="text-sm text-zinc-400">Período da Meta</label>
+                <label className="text-sm text-z-secundario">Período da Meta</label>
               </div>
               <input
                 type="text"
@@ -865,34 +866,34 @@ export const Settings: React.FC = () => {
                 className={inputStyle}
                 placeholder="12/2024"
               />
-              <p className="text-xs text-zinc-600 mt-2">Mês/Ano de referência</p>
+              <p className="text-xs text-z-sutil mt-2">Mês/Ano de referência</p>
             </div>
           </div>
         </div>
 
         {/* Annual Projections */}
-        <div data-tb-tour="admin.ajustes.projecoes" className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6">
+        <div data-tb-tour="admin.ajustes.projecoes" className="bg-z-cartao border border-z-divisoria rounded-2xl p-6">
           <div className="flex items-center gap-3 mb-6">
             <div className="p-3 bg-purple-500/20 rounded-xl">
-              <TrendingUp size={24} className="text-purple-400" />
+              <TrendingUp size={24} className="text-sinal-purple-400" />
             </div>
             <div>
-              <h2 className="text-xl font-bold text-white">Projeções Anuais</h2>
-              <p className="text-zinc-400 text-sm">Configure a projeção de receita para cada mês do ano</p>
+              <h2 className="text-xl font-bold text-tinta">Projeções Anuais</h2>
+              <p className="text-z-secundario text-sm">Configure a projeção de receita para cada mês do ano</p>
             </div>
           </div>
 
           <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4">
             {safeGoals.projections.map((proj, index) => (
-              <div key={proj.month} className="bg-black border border-zinc-800 rounded-xl p-4">
-                <label className="block text-xs text-zinc-500 mb-2 font-bold uppercase">{proj.month}</label>
+              <div key={proj.month} className="bg-base-poco border border-z-divisoria rounded-xl p-4">
+                <label className="block text-xs text-z-apagado mb-2 font-bold uppercase">{proj.month}</label>
                 <div className="flex items-center gap-1">
-                  <span className="text-zinc-600 text-xs">R$</span>
+                  <span className="text-z-sutil text-xs">R$</span>
                   <input
                     type="number"
                     value={proj.target}
                     onChange={(e) => updateProjection(index, Number(e.target.value))}
-                    className="w-full bg-zinc-900 border border-zinc-700 rounded-lg p-2 text-white text-sm focus:border-[#D4AF37] outline-none"
+                    className="w-full bg-z-cartao border border-z-campo-700 rounded-lg p-2 text-tinta text-sm focus:border-acento-foco outline-none"
                     step="5000"
                   />
                 </div>
@@ -900,10 +901,10 @@ export const Settings: React.FC = () => {
             ))}
           </div>
 
-          <div className="mt-4 p-4 bg-black/50 rounded-xl border border-zinc-800">
+          <div className="mt-4 p-4 bg-base-rebaixo/50 rounded-xl border border-z-divisoria">
             <div className="flex justify-between items-center">
-              <span className="text-zinc-400 text-sm">Total Projeção Anual:</span>
-              <span className="text-[#D4AF37] font-bold text-lg">
+              <span className="text-z-secundario text-sm">Total Projeção Anual:</span>
+              <span className="text-acento-ouro font-bold text-lg">
                 R$ {safeGoals.projections.reduce((acc, p) => acc + p.target, 0).toLocaleString()}
               </span>
             </div>
@@ -937,16 +938,16 @@ export const Settings: React.FC = () => {
     return (
       <div className="space-y-6">
         {/* Header */}
-        <div className="bg-gradient-to-r from-purple-900/30 to-pink-900/30 border border-purple-700/30 rounded-2xl p-6">
+        <div className="bg-gradient-to-r from-sinal-purple-900/30 to-sinal-pink-900/30 border border-sinal-purple-700/30 rounded-2xl p-6">
           <div className="flex items-center gap-3 mb-4">
-            <Palette className="text-purple-400" size={28} />
+            <Palette className="text-sinal-purple-400" size={28} />
             <div>
-              <h2 className="text-2xl font-bold text-white">Paleta de Cores</h2>
-              <p className="text-zinc-400 text-sm">Personalize as cores do sistema em tempo real</p>
+              <h2 className="text-2xl font-bold text-tinta">Paleta de Cores</h2>
+              <p className="text-z-secundario text-sm">Personalize as cores do sistema em tempo real</p>
             </div>
           </div>
-          <p className="text-zinc-300 text-sm">
-            As alterações são aplicadas <strong className="text-purple-400">instantaneamente</strong> em todo o sistema,
+          <p className="text-z-tinta-300 text-sm">
+            As alterações são aplicadas <strong className="text-sinal-purple-400">instantaneamente</strong> em todo o sistema,
             tanto para administradores quanto para clientes.
           </p>
         </div>
@@ -954,25 +955,25 @@ export const Settings: React.FC = () => {
         {/* Color Pickers Grid */}
         <div data-tb-tour="admin.ajustes.paleta" className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {colorFields.map((field) => (
-            <div key={field.key} className="bg-zinc-900 border border-zinc-800 rounded-xl p-4">
-              <label className="block text-sm font-bold text-white mb-1">{field.label}</label>
-              <p className="text-xs text-zinc-500 mb-3">{field.description}</p>
+            <div key={field.key} className="bg-z-cartao border border-z-divisoria rounded-xl p-4">
+              <label className="block text-sm font-bold text-tinta mb-1">{field.label}</label>
+              <p className="text-xs text-z-apagado mb-3">{field.description}</p>
               <div className="flex items-center gap-3">
                 <input
                   type="color"
                   value={(themeColors as any)[field.key]}
                   onChange={(e) => setThemeColors(prev => ({ ...prev, [field.key]: e.target.value }))}
-                  className="w-12 h-12 rounded-lg border-2 border-zinc-700 cursor-pointer"
+                  className="w-12 h-12 rounded-lg border-2 border-z-campo-700 cursor-pointer"
                 />
                 <input
                   type="text"
                   value={(themeColors as any)[field.key]}
                   onChange={(e) => setThemeColors(prev => ({ ...prev, [field.key]: e.target.value }))}
-                  className="flex-1 bg-black border border-zinc-700 rounded-lg p-2 text-white text-sm font-mono uppercase"
+                  className="flex-1 bg-base-campo border border-z-campo-700 rounded-lg p-2 text-tinta text-sm font-mono uppercase"
                   placeholder="#FFFFFF"
                 />
                 <div
-                  className="w-10 h-10 rounded-lg border border-zinc-600"
+                  className="w-10 h-10 rounded-lg border border-z-borda-forte"
                   style={{ backgroundColor: (themeColors as any)[field.key] }}
                 />
               </div>
@@ -981,8 +982,8 @@ export const Settings: React.FC = () => {
         </div>
 
         {/* Preview */}
-        <div data-tb-tour="admin.ajustes.previa" className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6">
-          <h3 className="text-lg font-bold text-white mb-4 flex items-center gap-2">
+        <div data-tb-tour="admin.ajustes.previa" className="bg-z-cartao border border-z-divisoria rounded-2xl p-6">
+          <h3 className="text-lg font-bold text-tinta mb-4 flex items-center gap-2">
             ??? Preview em Tempo Real
           </h3>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
@@ -1010,7 +1011,7 @@ export const Settings: React.FC = () => {
           <Button variant="secondary" onClick={handleResetTheme}>
             <RotateCcw size={18} className="mr-2" /> Restaurar Padrão
           </Button>
-          <Button onClick={handleSaveTheme} isLoading={loadingTheme} className="bg-purple-500 hover:bg-purple-600">
+          <Button onClick={handleSaveTheme} isLoading={loadingTheme} className="bg-sinal-purple-500 hover:bg-purple-600">
             <Save size={18} className="mr-2" /> Salvar Cores
           </Button>
         </div>
@@ -1022,10 +1023,10 @@ export const Settings: React.FC = () => {
     return (
       <div className="space-y-6">
         {/* Enable/Disable Toggle */}
-        <div data-tb-tour="admin.ajustes.regiao" className="flex items-center justify-between p-4 bg-zinc-900 rounded-xl border border-zinc-800">
+        <div data-tb-tour="admin.ajustes.regiao" className="flex items-center justify-between p-4 bg-z-cartao rounded-xl border border-z-divisoria">
           <div>
-            <h3 className="text-lg font-bold text-white">Geolocalização Ativa</h3>
-            <p className="text-sm text-zinc-400">Ativar/desativar restrição por região</p>
+            <h3 className="text-lg font-bold text-tinta">Geolocalização Ativa</h3>
+            <p className="text-sm text-z-secundario">Ativar/desativar restrição por região</p>
           </div>
           <label className="relative inline-flex items-center cursor-pointer">
             <input
@@ -1034,14 +1035,14 @@ export const Settings: React.FC = () => {
               onChange={(e) => setGeofence({...geofence, enabled: e.target.checked})}
               className="sr-only peer"
             />
-            <div className="w-11 h-6 bg-zinc-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[#D4AF37]"></div>
+            <div className="w-11 h-6 bg-z-trilho peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-acento"></div>
           </label>
         </div>
 
         {/* Allowed States */}
-        <div data-tb-tour="admin.ajustes.estados" className="p-4 bg-zinc-900 rounded-xl border border-zinc-800">
-          <h3 className="text-lg font-bold text-white mb-2">Estados Permitidos (UF)</h3>
-          <p className="text-sm text-zinc-400 mb-4">Lista de estados onde o empréstimo pode ser contratado</p>
+        <div data-tb-tour="admin.ajustes.estados" className="p-4 bg-z-cartao rounded-xl border border-z-divisoria">
+          <h3 className="text-lg font-bold text-tinta mb-2">Estados Permitidos (UF)</h3>
+          <p className="text-sm text-z-secundario mb-4">Lista de estados onde o empréstimo pode ser contratado</p>
 
           <div className="flex gap-2 mb-4">
             <input
@@ -1049,7 +1050,7 @@ export const Settings: React.FC = () => {
               placeholder="Ex: SP"
               value={newStateInput}
               onChange={(e) => setNewStateInput(e.target.value.toUpperCase())}
-              className="flex-1 bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2 text-white uppercase"
+              className="flex-1 bg-z-apoio border border-z-campo-700 rounded-lg px-3 py-2 text-tinta uppercase"
               maxLength={2}
             />
             <button
@@ -1059,7 +1060,7 @@ export const Settings: React.FC = () => {
                   setNewStateInput('');
                 }
               }}
-              className="bg-[#D4AF37] text-black px-4 py-2 rounded-lg font-bold hover:bg-[#B8963A]"
+              className="bg-acento text-base-sobre-destaque px-4 py-2 rounded-lg font-bold hover:bg-acento-b8963a"
             >
               Adicionar
             </button>
@@ -1068,11 +1069,11 @@ export const Settings: React.FC = () => {
           {geofence.allowedStates.length > 0 ? (
             <div className="flex flex-wrap gap-2">
               {geofence.allowedStates.map((state) => (
-                <span key={state} className="bg-zinc-800 border border-zinc-700 px-3 py-1 rounded-full text-sm text-white flex items-center gap-2">
+                <span key={state} className="bg-z-apoio border border-z-borda px-3 py-1 rounded-full text-sm text-tinta flex items-center gap-2">
                   {state}
                   <button
                     onClick={() => setGeofence({...geofence, allowedStates: geofence.allowedStates.filter(s => s !== state)})}
-                    className="text-red-400 hover:text-red-300"
+                    className="text-sinal-red-400 hover:text-sinal-red-300"
                   >
                     ✕
                   </button>
@@ -1080,14 +1081,14 @@ export const Settings: React.FC = () => {
               ))}
             </div>
           ) : (
-            <p className="text-sm text-zinc-500 italic">Nenhum estado configurado (todos permitidos se geolocalização ativa)</p>
+            <p className="text-sm text-z-apagado italic">Nenhum estado configurado (todos permitidos se geolocalização ativa)</p>
           )}
         </div>
 
         {/* Allowed Cities */}
-        <div className="p-4 bg-zinc-900 rounded-xl border border-zinc-800">
-          <h3 className="text-lg font-bold text-white mb-2">Cidades Permitidas</h3>
-          <p className="text-sm text-zinc-400 mb-4">Lista de cidades específicas (opcional — se vazia, todos os municípios dos estados permitidos são aceitos)</p>
+        <div className="p-4 bg-z-cartao rounded-xl border border-z-divisoria">
+          <h3 className="text-lg font-bold text-tinta mb-2">Cidades Permitidas</h3>
+          <p className="text-sm text-z-secundario mb-4">Lista de cidades específicas (opcional — se vazia, todos os municípios dos estados permitidos são aceitos)</p>
 
           <div className="flex gap-2 mb-4">
             <input
@@ -1095,7 +1096,7 @@ export const Settings: React.FC = () => {
               placeholder="Ex: São Paulo"
               value={newCityInput}
               onChange={(e) => setNewCityInput(e.target.value)}
-              className="flex-1 bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2 text-white"
+              className="flex-1 bg-z-apoio border border-z-campo-700 rounded-lg px-3 py-2 text-tinta"
             />
             <button
               onClick={() => {
@@ -1104,7 +1105,7 @@ export const Settings: React.FC = () => {
                   setNewCityInput('');
                 }
               }}
-              className="bg-[#D4AF37] text-black px-4 py-2 rounded-lg font-bold hover:bg-[#B8963A]"
+              className="bg-acento text-base-sobre-destaque px-4 py-2 rounded-lg font-bold hover:bg-acento-b8963a"
             >
               Adicionar
             </button>
@@ -1113,11 +1114,11 @@ export const Settings: React.FC = () => {
           {geofence.allowedCities.length > 0 ? (
             <div className="flex flex-wrap gap-2">
               {geofence.allowedCities.map((city) => (
-                <span key={city} className="bg-zinc-800 border border-zinc-700 px-3 py-1 rounded-full text-sm text-white flex items-center gap-2">
+                <span key={city} className="bg-z-apoio border border-z-borda px-3 py-1 rounded-full text-sm text-tinta flex items-center gap-2">
                   {city}
                   <button
                     onClick={() => setGeofence({...geofence, allowedCities: geofence.allowedCities.filter(c => c !== city)})}
-                    className="text-red-400 hover:text-red-300"
+                    className="text-sinal-red-400 hover:text-sinal-red-300"
                   >
                     ✕
                   </button>
@@ -1125,20 +1126,20 @@ export const Settings: React.FC = () => {
               ))}
             </div>
           ) : (
-            <p className="text-sm text-zinc-500 italic">Nenhuma cidade configurada</p>
+            <p className="text-sm text-z-apagado italic">Nenhuma cidade configurada</p>
           )}
         </div>
 
         {/* Block Message */}
-        <div data-tb-tour="admin.ajustes.bloqueio" className="p-4 bg-zinc-900 rounded-xl border border-zinc-800">
-          <h3 className="text-lg font-bold text-white mb-2">Mensagem de Bloqueio</h3>
-          <p className="text-sm text-zinc-400 mb-4">Mensagem exibida quando o cliente está fora da área de atendimento</p>
+        <div data-tb-tour="admin.ajustes.bloqueio" className="p-4 bg-z-cartao rounded-xl border border-z-divisoria">
+          <h3 className="text-lg font-bold text-tinta mb-2">Mensagem de Bloqueio</h3>
+          <p className="text-sm text-z-secundario mb-4">Mensagem exibida quando o cliente está fora da área de atendimento</p>
 
           <textarea
             value={geofence.blockMessage}
             onChange={(e) => setGeofence({...geofence, blockMessage: e.target.value})}
             rows={3}
-            className="w-full bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2 text-white"
+            className="w-full bg-z-apoio border border-z-campo-700 rounded-lg px-3 py-2 text-tinta"
           />
         </div>
 
@@ -1147,7 +1148,7 @@ export const Settings: React.FC = () => {
           <button
             onClick={handleSaveGeofence}
             disabled={loadingGeofence}
-            className="bg-[#D4AF37] text-black px-6 py-3 rounded-lg font-bold hover:bg-[#B8963A] disabled:opacity-50"
+            className="bg-acento text-base-sobre-destaque px-6 py-3 rounded-lg font-bold hover:bg-acento-b8963a disabled:opacity-50"
           >
             {loadingGeofence ? 'Salvando...' : 'Salvar Configurações'}
           </button>
@@ -1158,21 +1159,23 @@ export const Settings: React.FC = () => {
 
 
   return (
-    <div data-tb-ctx={`admin.ajustes.${activeTab}`} data-ui="module" className="p-4 md:p-8 bg-black min-h-screen text-white pb-32">
+    <div data-tb-ctx={`admin.ajustes.${activeTab}`} data-ui="module" className="p-4 md:p-8 bg-base-fundo min-h-screen text-tinta pb-32">
       <div data-ui="page-heading" className="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4">
-        <h1 className="text-3xl font-bold text-[#D4AF37] flex items-center gap-2">
+        <h1 className="text-3xl font-bold text-acento-ouro flex items-center gap-2">
           <SettingsIcon size={32} /> Configurações do Sistema
         </h1>
       </div>
 
-      <div data-tb-tour="admin.ajustes.abas" data-ui="tabs" className="flex flex-wrap gap-2 mb-8 bg-zinc-900/50 p-1 rounded-xl w-fit border border-zinc-800">
+      <Aparencia className="mb-6 max-w-xl" />
+
+      <div data-tb-tour="admin.ajustes.abas" data-ui="tabs" className="flex flex-wrap gap-2 mb-8 bg-z-cartao/50 p-1 rounded-xl w-fit border border-z-divisoria">
         {['FINANCIAL', 'GOALS', 'AUTOMATION', 'INTEGRATION', 'BRANDING', 'TEMA', 'PAYMENTS', 'GEOFENCING'].map((tab) => (
           <button
             key={tab}
             onClick={() => setActiveTab(tab as any)}
             className={`px-4 py-2 rounded-lg text-sm font-bold transition-all ${activeTab === tab
-              ? 'bg-[#D4AF37] text-black shadow-lg'
-              : 'text-zinc-400 hover:text-white hover:bg-zinc-800'
+              ? 'bg-acento text-base-sobre-destaque shadow-lg'
+              : 'text-z-secundario hover:text-tinta hover:bg-z-apoio'
               }`}
           >
             {tab === 'FINANCIAL' ? 'Financeiro' :
@@ -1201,26 +1204,26 @@ export const Settings: React.FC = () => {
         <Modal title={currentPkg.id ? 'Editar Pacote' : 'Novo Pacote'} onClose={() => setIsPkgModalOpen(false)}>
           <div className="space-y-4">
             <div>
-              <label className="block text-sm text-zinc-400 mb-1">Nome do Pacote</label>
+              <label className="block text-sm text-z-secundario mb-1">Nome do Pacote</label>
               <input value={currentPkg.name || ''} onChange={e => setCurrentPkg({ ...currentPkg, name: e.target.value })} className={inputStyle} placeholder="Ex: Ouro" />
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <label className="block text-sm text-zinc-400 mb-1">Min (R$)</label>
+                <label className="block text-sm text-z-secundario mb-1">Min (R$)</label>
                 <input type="number" value={currentPkg.minValue || ''} onChange={e => setCurrentPkg({ ...currentPkg, minValue: Number(e.target.value) })} className={inputStyle} />
               </div>
               <div>
-                <label className="block text-sm text-zinc-400 mb-1">Máx (R$)</label>
+                <label className="block text-sm text-z-secundario mb-1">Máx (R$)</label>
                 <input type="number" value={currentPkg.maxValue || ''} onChange={e => setCurrentPkg({ ...currentPkg, maxValue: Number(e.target.value) })} className={inputStyle} />
               </div>
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <label className="block text-sm text-zinc-400 mb-1">Juros (%)</label>
+                <label className="block text-sm text-z-secundario mb-1">Juros (%)</label>
                 <input type="number" step="0.1" value={currentPkg.interestRate || ''} onChange={e => setCurrentPkg({ ...currentPkg, interestRate: Number(e.target.value) })} className={inputStyle} />
               </div>
               <div>
-                <label className="block text-sm text-zinc-400 mb-1">Recorrências (Max)</label>
+                <label className="block text-sm text-z-secundario mb-1">Recorrências (Max)</label>
                 <input type="number" value={currentPkg.maxInstallments || ''} onChange={e => setCurrentPkg({ ...currentPkg, maxInstallments: Number(e.target.value) })} className={inputStyle} />
               </div>
             </div>
@@ -1233,7 +1236,7 @@ export const Settings: React.FC = () => {
         <Modal title={currentRule.id ? 'Editar Regra' : 'Nova Regra'} onClose={() => setIsRuleModalOpen(false)}>
           <div className="space-y-4">
             <div>
-              <label className="block text-sm text-zinc-400 mb-1">Quando enviar?</label>
+              <label className="block text-sm text-z-secundario mb-1">Quando enviar?</label>
               <div className="flex gap-2">
                 <select
                   value={currentRule.daysOffset}
@@ -1251,7 +1254,7 @@ export const Settings: React.FC = () => {
             </div>
 
             <div>
-              <label className="block text-sm text-zinc-400 mb-1">Canal de Envio</label>
+              <label className="block text-sm text-z-secundario mb-1">Canal de Envio</label>
               <select
                 value={currentRule.type}
                 onChange={e => setCurrentRule({ ...currentRule, type: e.target.value as CollectionRuleType })}
@@ -1264,14 +1267,14 @@ export const Settings: React.FC = () => {
             </div>
 
             <div>
-              <label className="block text-sm text-zinc-400 mb-1">Mensagem</label>
+              <label className="block text-sm text-z-secundario mb-1">Mensagem</label>
               <textarea
                 value={currentRule.messageTemplate || ''}
                 onChange={e => setCurrentRule({ ...currentRule, messageTemplate: e.target.value })}
                 className={`${inputStyle} h-24 resize-none`}
                 placeholder="Olá {nome}, sua fatura vence hoje..."
               />
-              <p className="text-xs text-zinc-500 mt-1">Variáveis: {'{nome}'}, {'{valor}'}, {'{vencimento}'}, {'{link_pagamento}'}</p>
+              <p className="text-xs text-z-apagado mt-1">Variáveis: {'{nome}'}, {'{valor}'}, {'{vencimento}'}, {'{link_pagamento}'}</p>
             </div>
 
             <Button onClick={handleSaveRule} isLoading={loadingAutomation} className="w-full mt-2">Salvar Regra</Button>
@@ -1284,10 +1287,10 @@ export const Settings: React.FC = () => {
 
 const Modal = ({ title, onClose, children }: any) => (
   <div className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-    <div className="bg-zinc-900 border border-zinc-800 rounded-2xl w-full max-w-lg p-6 shadow-2xl animate-in zoom-in duration-200">
-      <div className="flex justify-between items-center mb-6 border-b border-zinc-800 pb-4">
-        <h3 className="text-xl font-bold text-[#D4AF37]">{title}</h3>
-        <button onClick={onClose} className="text-zinc-500 hover:text-white"><X /></button>
+    <div className="bg-z-cartao border border-z-divisoria rounded-2xl w-full max-w-lg p-6 shadow-2xl animate-in zoom-in duration-200">
+      <div className="flex justify-between items-center mb-6 border-b border-z-divisoria pb-4">
+        <h3 className="text-xl font-bold text-acento-ouro">{title}</h3>
+        <button onClick={onClose} className="text-z-apagado hover:text-tinta"><X /></button>
       </div>
       {children}
     </div>

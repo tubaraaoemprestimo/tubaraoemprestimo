@@ -90,34 +90,34 @@ export function CentralDoDia({ onVoltar }: { onVoltar: () => void }) {
   };
   const r = resumo.dados, cartao = (id: string) => r?.cartoes.find(c => c.id === id), l = itens.dados, atual = cartao(fila);
   const filtrosAtivos = [q, !minha && p('responsavel'), p('produto')].filter(Boolean).length;
-  const aba = (on: boolean) => `min-h-[44px] rounded-lg px-2.5 text-sm sm:px-3 font-semibold ${on ? 'bg-[#D4AF37] text-black' : 'text-zinc-300 hover:bg-zinc-800'}`;
+  const aba = (on: boolean) => `min-h-[44px] rounded-lg px-2.5 text-sm sm:px-3 font-semibold ${on ? 'bg-acento text-base-sobre-destaque' : 'text-z-tinta-300 hover:bg-z-apoio'}`;
 
   return (
-    <div ref={topo} data-tb-ctx="admin.painel.central" className="min-h-screen bg-black p-4 text-white md:p-8">
+    <div ref={topo} data-tb-ctx="admin.painel.central" className="min-h-screen bg-base-fundo p-4 text-tinta md:p-8">
       <header className="mb-4 flex items-center gap-3 md:mb-5">
-        <button type="button" onClick={onVoltar} aria-label="Voltar ao painel" className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center gap-1.5 rounded-lg bg-zinc-900 px-3 text-sm font-semibold text-zinc-200 hover:bg-zinc-800"><ArrowLeft size={16} aria-hidden="true" /> <span className="hidden sm:inline">Voltar ao painel</span></button>
-        <div className="mr-auto min-w-0"><h1 className="text-2xl font-bold leading-tight text-[#D4AF37] md:text-3xl">Central do dia</h1>
-          <p className="text-xs text-zinc-400" role="status">{r ? `Atualizado às ${momento(r.geradaEm).slice(-5)}` : resumo.carregando ? 'Carregando…' : ''}</p></div>
-        <button type="button" onClick={atualizar} aria-label="Atualizar a Central" className="flex h-11 w-11 items-center justify-center rounded-lg bg-zinc-900 text-zinc-300 hover:bg-zinc-800"><RefreshCw size={16} className={resumo.carregando ? 'animate-spin motion-reduce:animate-none' : ''} /></button>
+        <button type="button" onClick={onVoltar} aria-label="Voltar ao painel" className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center gap-1.5 rounded-lg bg-z-cartao px-3 text-sm font-semibold text-z-tinta-200 hover:bg-z-apoio"><ArrowLeft size={16} aria-hidden="true" /> <span className="hidden sm:inline">Voltar ao painel</span></button>
+        <div className="mr-auto min-w-0"><h1 className="text-2xl font-bold leading-tight text-acento-ouro md:text-3xl">Central do dia</h1>
+          <p className="text-xs text-z-secundario" role="status">{r ? `Atualizado às ${momento(r.geradaEm).slice(-5)}` : resumo.carregando ? 'Carregando…' : ''}</p></div>
+        <button type="button" onClick={atualizar} aria-label="Atualizar a Central" className="flex h-11 w-11 items-center justify-center rounded-lg bg-z-cartao text-z-tinta-300 hover:bg-z-apoio"><RefreshCw size={16} className={resumo.carregando ? 'animate-spin motion-reduce:animate-none' : ''} /></button>
       </header>
 
-      <div data-tb-tour="admin.central.filtros" className="mb-4 grid gap-3 rounded-2xl border border-zinc-800 bg-zinc-950 p-3 lg:grid-cols-[auto_auto_1fr]">
+      <div data-tb-tour="admin.central.filtros" className="mb-4 grid gap-3 rounded-2xl border border-z-divisoria bg-z-poco-suave p-3 lg:grid-cols-[auto_auto_1fr]">
         <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Data">
           {([['Ontem', somarDias(hoje, -1)], ['Hoje', ''], ['Amanhã', somarDias(hoje, 1)]] as const).map(([n, d]) => <button key={n} type="button" aria-pressed={escolhida === d} onClick={() => muda({ data: d, pagina: '' })} className={aba(escolhida === d)}>{n}</button>)}
-          <input type="date" aria-label="Escolher data" value={data} onChange={e => muda({ data: e.target.value, pagina: '' })} className="min-h-[44px] min-w-[8.5rem] flex-1 rounded-lg border border-zinc-700 bg-black px-2 text-base sm:flex-none" />
+          <input type="date" aria-label="Escolher data" value={data} onChange={e => muda({ data: e.target.value, pagina: '' })} className="min-h-[44px] min-w-[8.5rem] flex-1 rounded-lg border border-z-campo-700 bg-base-campo px-2 text-base sm:flex-none" />
         </div>
         <div className="flex items-center gap-1" role="group" aria-label="De quem">
           <button type="button" aria-pressed={minha} onClick={() => muda({ escopo: 'minha', responsavel: '', pagina: '' })} className={aba(minha)}>Minha fila</button>
           <button type="button" aria-pressed={!minha} onClick={() => muda({ escopo: '', pagina: '' })} className={aba(!minha)}>Equipe</button>
-          <button type="button" aria-expanded={maisFiltros} onClick={() => setMaisFiltros(v => !v)} className="ml-auto inline-flex min-h-[44px] items-center gap-1.5 rounded-lg px-3 text-sm font-semibold text-zinc-300 hover:bg-zinc-800 sm:hidden"><SlidersHorizontal size={15} aria-hidden="true" /> Filtros{filtrosAtivos ? ` (${filtrosAtivos})` : ''}</button>
+          <button type="button" aria-expanded={maisFiltros} onClick={() => setMaisFiltros(v => !v)} className="ml-auto inline-flex min-h-[44px] items-center gap-1.5 rounded-lg px-3 text-sm font-semibold text-z-tinta-300 hover:bg-z-apoio sm:hidden"><SlidersHorizontal size={15} aria-hidden="true" /> Filtros{filtrosAtivos ? ` (${filtrosAtivos})` : ''}</button>
         </div>
         <div className={`${maisFiltros ? 'grid' : 'hidden sm:grid'} gap-2 sm:grid-cols-2 xl:grid-cols-3`}>
-          <label className="relative sm:col-span-2 xl:col-span-1"><Search size={16} aria-hidden="true" className="absolute left-3 top-3.5 text-zinc-500" /><input value={busca} onChange={e => { setBusca(e.target.value); if (p('pagina')) muda({ pagina: '' }); }} placeholder="Cliente ou contrato" aria-label="Buscar cliente ou contrato" className={`${campo} pl-9`} /></label>
+          <label className="relative sm:col-span-2 xl:col-span-1"><Search size={16} aria-hidden="true" className="absolute left-3 top-3.5 text-z-apagado" /><input value={busca} onChange={e => { setBusca(e.target.value); if (p('pagina')) muda({ pagina: '' }); }} placeholder="Cliente ou contrato" aria-label="Buscar cliente ou contrato" className={`${campo} pl-9`} /></label>
           <select aria-label="Responsável" disabled={minha} value={p('responsavel')} onChange={e => muda({ responsavel: e.target.value, pagina: '' })} className={campo}><option value="">Todos os responsáveis</option>{equipe.map(u => <option key={u.id} value={u.id}>{u.nome}</option>)}</select>
           <select aria-label="Produto" value={p('produto')} onChange={e => muda({ produto: e.target.value, pagina: '' })} className={campo}><option value="">Todos os produtos</option>{[...new Set([...(l?.produtos || []), 'Empréstimo CLT', 'Empréstimo com garantia', 'Garantia de veículo', 'Comércio e autônomo', 'Financiamento de moto', 'Limpa nome', 'Financiamento de celular', ...(p('produto') ? [p('produto')] : [])])].sort().map(x => <option key={x}>{x}</option>)}</select>
         </div>
       </div>
-      {r && r.momento !== 'HOJE' && <p className="mb-4 text-sm text-zinc-300">{r.momento === 'PASSADO' ? `Consulta de ${diaBR(data)}. Filas marcadas “agora” mostram a posição atual, não a daquele dia.` : `Previsão para ${diaBR(data)}. Filas marcadas “agora” mostram a posição atual.`}</p>}
+      {r && r.momento !== 'HOJE' && <p className="mb-4 text-sm text-z-tinta-300">{r.momento === 'PASSADO' ? `Consulta de ${diaBR(data)}. Filas marcadas “agora” mostram a posição atual, não a daquele dia.` : `Previsão para ${diaBR(data)}. Filas marcadas “agora” mostram a posição atual.`}</p>}
       {resumo.erro && <div className="mb-4"><Aviso tom="erro">Não foi possível carregar a Central. {resumo.erro} <button type="button" onClick={resumo.recarregar} className="min-h-[36px] font-semibold underline">Tentar de novo</button></Aviso></div>}
 
       <div data-tb-tour="admin.central.cartoes" className="space-y-5">
@@ -126,58 +126,58 @@ export function CentralDoDia({ onVoltar }: { onVoltar: () => void }) {
           if (cs && !cs.length) return null;
           return (
             <section key={titulo} aria-label={titulo}>
-              <h2 className="text-sm font-bold text-white">{titulo} <span className="font-normal text-zinc-400">· {sub}</span></h2>
+              <h2 className="text-sm font-bold text-tinta">{titulo} <span className="font-normal text-z-secundario">· {sub}</span></h2>
               <div className="mt-2 grid grid-cols-1 gap-2 min-[380px]:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                 {cs ? cs.map(c => (
-                  <article key={c.id} className={`flex flex-col rounded-xl border bg-zinc-950 ${fila === c.id ? 'border-[#D4AF37]' : 'border-zinc-800'}`}>
-                    <button type="button" disabled={c.estado !== 'OK'} aria-expanded={c.estado === 'OK' ? fila === c.id : undefined} onClick={() => abrirFila(c.id)} className="flex flex-1 flex-col items-start rounded-t-xl p-3 text-left enabled:hover:bg-zinc-900">
-                      <span className="block text-sm font-semibold text-zinc-200">{c.titulo}</span>
+                  <article key={c.id} className={`flex flex-col rounded-xl border bg-z-poco-suave ${fila === c.id ? 'border-acento-ouro' : 'border-z-divisoria'}`}>
+                    <button type="button" disabled={c.estado !== 'OK'} aria-expanded={c.estado === 'OK' ? fila === c.id : undefined} onClick={() => abrirFila(c.id)} className="flex flex-1 flex-col items-start rounded-t-xl p-3 text-left enabled:hover:bg-z-cartao">
+                      <span className="block text-sm font-semibold text-z-tinta-200">{c.titulo}</span>
                       {c.estado === 'OK' ? <>
-                        <span className="mt-1 flex flex-wrap items-baseline gap-x-1.5"><span className={`text-2xl font-bold ${c.quantidade ? 'text-white' : 'text-zinc-500'}`}>{c.quantidade}{c.parcial ? '+' : ''}</span><span className="text-xs text-zinc-400">{unidade(c.quantidade, c.unidade)}</span></span>
-                        {c.valor && <span className={`block text-sm font-semibold ${c.valor === 'prometido' ? 'text-zinc-300' : 'text-[#D4AF37]'}`}>{reais(c.valorCentavos)} <span className="font-normal text-zinc-400">{VALOR[c.valor]}</span></span>}
-                      </> : <span className="mt-1 block text-sm text-amber-200">{c.estado === 'ERRO' ? 'Indisponível agora' : 'Sem fonte no servidor'}</span>}
-                      <span className="mt-1 block text-[11px] text-zinc-500">{c.referencia === 'ATUAL' ? 'agora' : diaBR(r!.data)}{minha && !c.temResponsavel && c.estado === 'OK' ? ' · fila da equipe' : ''}</span>
+                        <span className="mt-1 flex flex-wrap items-baseline gap-x-1.5"><span className={`text-2xl font-bold ${c.quantidade ? 'text-tinta' : 'text-z-apagado'}`}>{c.quantidade}{c.parcial ? '+' : ''}</span><span className="text-xs text-z-secundario">{unidade(c.quantidade, c.unidade)}</span></span>
+                        {c.valor && <span className={`block text-sm font-semibold ${c.valor === 'prometido' ? 'text-z-tinta-300' : 'text-acento-ouro'}`}>{reais(c.valorCentavos)} <span className="font-normal text-z-secundario">{VALOR[c.valor]}</span></span>}
+                      </> : <span className="mt-1 block text-sm text-sinal-amber-200">{c.estado === 'ERRO' ? 'Indisponível agora' : 'Sem fonte no servidor'}</span>}
+                      <span className="mt-1 block text-[11px] text-z-apagado">{c.referencia === 'ATUAL' ? 'agora' : diaBR(r!.data)}{minha && !c.temResponsavel && c.estado === 'OK' ? ' · fila da equipe' : ''}</span>
                     </button>
-                    {c.estado === 'ERRO' && <button type="button" onClick={resumo.recarregar} className="min-h-[40px] border-t border-zinc-800 px-3 text-left text-xs font-semibold text-zinc-200">Tentar de novo</button>}
-                    <details className="border-t border-zinc-900 px-3 text-xs text-zinc-400"><summary className="flex min-h-[36px] cursor-pointer items-center">O que conta</summary><p className="pb-2">{c.motivo || c.criterio} <span className="block text-zinc-500">Origem: {c.origem}.</span></p></details>
+                    {c.estado === 'ERRO' && <button type="button" onClick={resumo.recarregar} className="min-h-[40px] border-t border-z-divisoria px-3 text-left text-xs font-semibold text-z-tinta-200">Tentar de novo</button>}
+                    <details className="border-t border-z-linha px-3 text-xs text-z-secundario"><summary className="flex min-h-[36px] cursor-pointer items-center">O que conta</summary><p className="pb-2">{c.motivo || c.criterio} <span className="block text-z-apagado">Origem: {c.origem}.</span></p></details>
                   </article>
-                )) : ids.slice(0, 4).map(i => <div key={i} aria-hidden="true" className="h-28 animate-pulse rounded-xl bg-zinc-900 motion-reduce:animate-none" />)}
+                )) : ids.slice(0, 4).map(i => <div key={i} aria-hidden="true" className="h-28 animate-pulse rounded-xl bg-z-cartao motion-reduce:animate-none" />)}
               </div>
             </section>
           );
         })}
       </div>
 
-      {caps.promessas && <section aria-label="Promessas do mês" className="mt-5 rounded-xl border border-zinc-800 bg-zinc-950 p-3">
-        <h2 className="text-sm font-bold">Promessas do mês <span className="font-normal text-zinc-400">· de {diaBR(mes.de)} a {diaBR(mes.ate)}, pela data prometida</span></h2>
-        {ind.dados ? <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-2 text-sm sm:grid-cols-3 xl:grid-cols-6">{INDICADOR.map(([k, n]) => <div key={k}><dt className="text-xs text-zinc-400">{n}</dt><dd><strong>{ind.dados![k].quantidade}</strong> <span className="text-zinc-400">· {reais(ind.dados![k].valorCentavos)}</span></dd></div>)}</dl>
-          : <p className="mt-2 text-sm text-zinc-400">{ind.erro ? <>Indisponível agora. <button type="button" onClick={ind.recarregar} className="min-h-[36px] font-semibold underline">Tentar de novo</button></> : 'Carregando…'}</p>}
-        <p className="mt-2 text-xs text-zinc-500">Combinados com clientes, não recebimentos. Cada reagendamento conta uma vez, na data nova. Canceladas não entram.</p>
+      {caps.promessas && <section aria-label="Promessas do mês" className="mt-5 rounded-xl border border-z-divisoria bg-z-poco-suave p-3">
+        <h2 className="text-sm font-bold">Promessas do mês <span className="font-normal text-z-secundario">· de {diaBR(mes.de)} a {diaBR(mes.ate)}, pela data prometida</span></h2>
+        {ind.dados ? <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-2 text-sm sm:grid-cols-3 xl:grid-cols-6">{INDICADOR.map(([k, n]) => <div key={k}><dt className="text-xs text-z-secundario">{n}</dt><dd><strong>{ind.dados![k].quantidade}</strong> <span className="text-z-secundario">· {reais(ind.dados![k].valorCentavos)}</span></dd></div>)}</dl>
+          : <p className="mt-2 text-sm text-z-secundario">{ind.erro ? <>Indisponível agora. <button type="button" onClick={ind.recarregar} className="min-h-[36px] font-semibold underline">Tentar de novo</button></> : 'Carregando…'}</p>}
+        <p className="mt-2 text-xs text-z-apagado">Combinados com clientes, não recebimentos. Cada reagendamento conta uma vez, na data nova. Canceladas não entram.</p>
       </section>}
 
-      {fila && <section ref={lista} data-tb-tour="admin.central.lista" aria-label={l?.fila.titulo || atual?.titulo || 'Lista'} className="mt-6 scroll-mt-20 rounded-2xl border border-zinc-800 bg-zinc-950">
-        <div className="flex flex-wrap items-center gap-3 border-b border-zinc-800 p-3">
-          <h2 className="mr-auto font-bold">{l?.fila.titulo || atual?.titulo || 'Carregando…'} {l && <span className="font-normal text-zinc-400">· {l.total}{l.parcial ? '+' : ''} {unidade(l.total, l.fila.unidade)}</span>}</h2>
-          {l && (l.situacoes.length > 1 || p('situacao')) && <select aria-label="Situação" value={p('situacao')} onChange={e => muda({ situacao: e.target.value, pagina: '' })} className="min-h-[44px] rounded-lg border border-zinc-700 bg-black px-2 text-sm"><option value="">Todas as situações</option>{l.situacoes.map(s => <option key={s}>{s}</option>)}</select>}
-          <button type="button" onClick={() => muda({ fila: '', pagina: '', situacao: '' })} className="min-h-[44px] rounded-lg px-3 text-sm text-zinc-300 hover:bg-zinc-800">Fechar lista</button>
+      {fila && <section ref={lista} data-tb-tour="admin.central.lista" aria-label={l?.fila.titulo || atual?.titulo || 'Lista'} className="mt-6 scroll-mt-20 rounded-2xl border border-z-divisoria bg-z-poco-suave">
+        <div className="flex flex-wrap items-center gap-3 border-b border-z-divisoria p-3">
+          <h2 className="mr-auto font-bold">{l?.fila.titulo || atual?.titulo || 'Carregando…'} {l && <span className="font-normal text-z-secundario">· {l.total}{l.parcial ? '+' : ''} {unidade(l.total, l.fila.unidade)}</span>}</h2>
+          {l && (l.situacoes.length > 1 || p('situacao')) && <select aria-label="Situação" value={p('situacao')} onChange={e => muda({ situacao: e.target.value, pagina: '' })} className="min-h-[44px] rounded-lg border border-z-campo-700 bg-base-campo px-2 text-sm"><option value="">Todas as situações</option>{l.situacoes.map(s => <option key={s}>{s}</option>)}</select>}
+          <button type="button" onClick={() => muda({ fila: '', pagina: '', situacao: '' })} className="min-h-[44px] rounded-lg px-3 text-sm text-z-tinta-300 hover:bg-z-apoio">Fechar lista</button>
         </div>
         {itens.erro && !l ? <div className="p-3"><Aviso tom="erro">{itens.erro} <button type="button" onClick={itens.recarregar} className="min-h-[36px] font-semibold underline">Tentar de novo</button></Aviso></div>
-          : !l ? <p role="status" className="p-6 text-center text-sm text-zinc-400">Carregando a lista…</p>
-          : !l.itens.length ? <p className="p-6 text-center text-sm text-zinc-400">Nada nesta fila com os filtros atuais.</p>
-          : <ul className="divide-y divide-zinc-900">{l.itens.map(i => (
+          : !l ? <p role="status" className="p-6 text-center text-sm text-z-secundario">Carregando a lista…</p>
+          : !l.itens.length ? <p className="p-6 text-center text-sm text-z-secundario">Nada nesta fila com os filtros atuais.</p>
+          : <ul className="divide-y divide-z-linha">{l.itens.map(i => (
             <li key={i.id} className="flex flex-col gap-2 p-3 sm:flex-row sm:items-center">
               <div className="min-w-0 flex-1 text-sm">
-                <p className="break-words font-semibold">{i.cliente}{i.contratoRef && <span className="font-normal text-zinc-500"> {i.contratoRef}</span>}</p>
-                <p className="text-zinc-400">{[i.produto, i.obrigacao, i.data && `${diaBR(i.data)}${i.hora ? ` ${i.hora}` : ''}`].filter(Boolean).join(' · ')}</p>
-                <p className="text-xs text-zinc-500">{i.situacao} · {i.responsavel ? `com ${i.responsavel.nome || 'responsável não encontrado'}` : 'sem responsável'} · {i.origem}</p>
+                <p className="break-words font-semibold">{i.cliente}{i.contratoRef && <span className="font-normal text-z-apagado"> {i.contratoRef}</span>}</p>
+                <p className="text-z-secundario">{[i.produto, i.obrigacao, i.data && `${diaBR(i.data)}${i.hora ? ` ${i.hora}` : ''}`].filter(Boolean).join(' · ')}</p>
+                <p className="text-xs text-z-apagado">{i.situacao} · {i.responsavel ? `com ${i.responsavel.nome || 'responsável não encontrado'}` : 'sem responsável'} · {i.origem}</p>
               </div>
-              {i.valorCentavos !== null && <p className="shrink-0 font-bold text-[#D4AF37]">{reais(i.valorCentavos)}</p>}
+              {i.valorCentavos !== null && <p className="shrink-0 font-bold text-acento-ouro">{reais(i.valorCentavos)}</p>}
               <div className="flex shrink-0 flex-wrap gap-2">
                 {caps.promessas && i.clienteId && (fila === 'vencendo' || fila === 'atrasos') && <Botao onClick={() => setJanela({ clienteId: i.clienteId!, j: { nova: { sugestao: fila === 'vencendo' ? { parcelaId: i.id } : { contratoId: i.id } } } })}>Registrar promessa</Botao>}
                 <Botao onClick={() => abrir(i)} disabled={i.destino.tipo === 'ficha' && !i.destino.id}>{i.proximaAcao} <ArrowRight size={14} aria-hidden="true" /></Botao>
               </div>
             </li>))}</ul>}
-        {l && l.paginas > 1 && <nav aria-label="Páginas" className="flex items-center justify-center gap-3 border-t border-zinc-800 p-3 text-sm"><Botao disabled={l.pagina <= 1} onClick={() => muda({ pagina: String(l.pagina - 1) })}>Anterior</Botao><span>{l.pagina} de {l.paginas}</span><Botao disabled={l.pagina >= l.paginas} onClick={() => muda({ pagina: String(l.pagina + 1) })}>Próxima</Botao></nav>}
+        {l && l.paginas > 1 && <nav aria-label="Páginas" className="flex items-center justify-center gap-3 border-t border-z-divisoria p-3 text-sm"><Botao disabled={l.pagina <= 1} onClick={() => muda({ pagina: String(l.pagina - 1) })}>Anterior</Botao><span>{l.pagina} de {l.paginas}</span><Botao disabled={l.pagina >= l.paginas} onClick={() => muda({ pagina: String(l.pagina + 1) })}>Próxima</Botao></nav>}
       </section>}
 
       {janela?.j && <JanelasPromessa key={janela.clienteId} alvo={{ clienteId: janela.clienteId }} janela={janela.j} setJanela={j => setJanela(j && { clienteId: janela.clienteId, j })} origem="CENTRAL"

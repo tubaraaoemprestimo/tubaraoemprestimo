@@ -44,7 +44,7 @@ export const OfflineStatus: React.FC = () => {
     if (!showBanner) return null;
 
     return (
-        <div className={`fixed top-0 left-0 right-0 z-[200] animate-in slide-in-from-top duration-300 ${isOnline ? 'bg-green-600' : 'bg-red-600'
+        <div className={`fixed top-0 left-0 right-0 z-[200] animate-in slide-in-from-top duration-300 ${isOnline ? 'bg-sinal-green-600' : 'bg-sinal-red-600'
             }`}>
             <div className="flex items-center justify-center gap-2 py-2 px-4 text-white text-sm font-medium">
                 {isOnline ? (

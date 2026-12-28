@@ -173,19 +173,19 @@ export const PhoneFinancingWizard: React.FC = () => {
 
     const header = (
         <header className="flex items-center gap-3 mb-4">
-            <button type="button" onClick={back} aria-label="Voltar" className="p-2 rounded-full bg-zinc-900 text-zinc-300 hover:text-white focus-visible:ring-2 focus-visible:ring-[#D4AF37]">
+            <button type="button" onClick={back} aria-label="Voltar" className="p-2 rounded-full bg-z-cartao text-z-tinta-300 hover:text-tinta focus-visible:ring-2 focus-visible:ring-acento-foco">
                 <ChevronLeft size={20} />
             </button>
             <div data-tb-tour="cliente.celular-pedido.etapa" className="min-w-0">
-                <h1 className="text-lg font-bold text-white truncate">Financiamento de Celulares</h1>
-                <p className="text-xs text-zinc-400">Etapa {step + 1} de {STEPS.length} — {STEPS[step]}</p>
+                <h1 className="text-lg font-bold text-tinta truncate">Financiamento de Celulares</h1>
+                <p className="text-xs text-z-secundario">Etapa {step + 1} de {STEPS.length} — {STEPS[step]}</p>
             </div>
         </header>
     );
 
     const progress = (
         <div className="flex gap-1 mb-5" aria-hidden="true">
-            {STEPS.map((_, i) => <div key={i} className={`h-1 flex-1 rounded-full ${i <= step ? 'bg-[#D4AF37]' : 'bg-zinc-800'}`} />)}
+            {STEPS.map((_, i) => <div key={i} className={`h-1 flex-1 rounded-full ${i <= step ? 'bg-acento' : 'bg-z-apoio'}`} />)}
         </div>
     );
 
@@ -195,9 +195,9 @@ export const PhoneFinancingWizard: React.FC = () => {
         body = offerError ? <ErrorBox message={offerError} onRetry={loadOffer} />
             : offerDisabled ? (
                 <div className={`${cardCls} text-center space-y-3`}>
-                    <Smartphone size={40} className="mx-auto text-zinc-500" aria-hidden="true" />
-                    <h2 className="font-bold text-white">Indisponível no momento</h2>
-                    <p className="text-sm text-zinc-400">O financiamento de celulares ainda não está aberto para novas solicitações. Avisaremos quando estiver disponível.</p>
+                    <Smartphone size={40} className="mx-auto text-z-apagado" aria-hidden="true" />
+                    <h2 className="font-bold text-tinta">Indisponível no momento</h2>
+                    <p className="text-sm text-z-secundario">O financiamento de celulares ainda não está aberto para novas solicitações. Avisaremos quando estiver disponível.</p>
                     <Button variant="secondary" onClick={() => navigate('/client/dashboard')} className="w-full">Voltar ao início</Button>
                 </div>
             )
@@ -205,18 +205,18 @@ export const PhoneFinancingWizard: React.FC = () => {
                     : (
                         <div className="space-y-4">
                             <div className={`${cardCls} space-y-2`}>
-                                <Smartphone size={32} className="text-[#D4AF37]" aria-hidden="true" />
-                                <h2 className="text-xl font-bold text-white">Seu celular novo, em recorrências</h2>
-                                <p className="text-sm text-zinc-300">Escolha um aparelho, simule a entrada e as recorrências e envie sua proposta para análise.</p>
+                                <Smartphone size={32} className="text-acento-marca" aria-hidden="true" />
+                                <h2 className="text-xl font-bold text-tinta">Seu celular novo, em recorrências</h2>
+                                <p className="text-sm text-z-tinta-300">Escolha um aparelho, simule a entrada e as recorrências e envie sua proposta para análise.</p>
                             </div>
                             <div className={cardCls}>
-                                <h3 className="font-semibold text-white mb-2">Condições</h3>
+                                <h3 className="font-semibold text-tinta mb-2">Condições</h3>
                                 <Row label="Recorrências" value={offer.maxInstallments ? `até ${recurrenceCount(offer.maxInstallments)}` : '—'} />
                                 <Row label="Entrada mínima" value={formatBps(offer.minDownPaymentBps)} />
                                 <Row label="Juros ao mês" value={formatBps(offer.monthlyInterestBps)} />
-                                {offer.commercialTerms && <p className="text-xs text-zinc-400 mt-3 whitespace-pre-line">{offer.commercialTerms}</p>}
+                                {offer.commercialTerms && <p className="text-xs text-z-secundario mt-3 whitespace-pre-line">{offer.commercialTerms}</p>}
                             </div>
-                            <p className="flex gap-2 text-xs text-zinc-400">
+                            <p className="flex gap-2 text-xs text-z-secundario">
                                 <Info size={14} className="shrink-0 mt-0.5" aria-hidden="true" />
                                 Financiamento próprio em recorrências, diferente de parcelamento no cartão de crédito. Toda proposta passa por análise.
                             </p>
@@ -229,17 +229,17 @@ export const PhoneFinancingWizard: React.FC = () => {
                 : (
                     <div className="space-y-4">
                         <fieldset className="space-y-3">
-                            <legend className="text-sm text-zinc-300 mb-2">Escolha o aparelho</legend>
-                            {products.length === 0 && <p className="text-sm text-zinc-400">Nenhum aparelho disponível na vitrine agora. Você pode solicitar uma cotação.</p>}
+                            <legend className="text-sm text-z-tinta-300 mb-2">Escolha o aparelho</legend>
+                            {products.length === 0 && <p className="text-sm text-z-secundario">Nenhum aparelho disponível na vitrine agora. Você pode solicitar uma cotação.</p>}
                             {products.map(p => (
                                 <div key={p.id} className={cardCls}>
                                     <div className="flex gap-3 mb-3">
                                         {p.imageUrl
-                                            ? <img src={p.imageUrl} alt="" loading="lazy" className="w-16 h-16 object-contain rounded-lg bg-zinc-900" />
-                                            : <div className="w-16 h-16 rounded-lg bg-zinc-900 flex items-center justify-center text-zinc-600"><Smartphone aria-hidden="true" /></div>}
+                                            ? <img src={p.imageUrl} alt="" loading="lazy" className="w-16 h-16 object-contain rounded-lg bg-z-cartao" />
+                                            : <div className="w-16 h-16 rounded-lg bg-z-cartao flex items-center justify-center text-z-sutil"><Smartphone aria-hidden="true" /></div>}
                                         <div className="min-w-0">
-                                            <p className="font-bold text-white">{p.brand} {p.model}</p>
-                                            {p.description && <p className="text-xs text-zinc-400 line-clamp-2">{p.description}</p>}
+                                            <p className="font-bold text-tinta">{p.brand} {p.model}</p>
+                                            {p.description && <p className="text-xs text-z-secundario line-clamp-2">{p.description}</p>}
                                         </div>
                                     </div>
                                     <div className="space-y-2">
@@ -247,13 +247,13 @@ export const PhoneFinancingWizard: React.FC = () => {
                                             const out = s.availableUnits <= 0;
                                             const checked = !wantsQuote && skuId === s.id;
                                             return (
-                                                <label key={s.id} className={`flex items-center gap-3 p-3 rounded-xl border cursor-pointer focus-within:ring-2 focus-within:ring-[#D4AF37] ${checked ? 'border-[#D4AF37] bg-[#D4AF37]/10' : 'border-zinc-800'} ${out ? 'opacity-50 cursor-not-allowed' : ''}`}>
-                                                    <input type="radio" name="sku" className="accent-[#D4AF37]" disabled={out} checked={checked}
+                                                <label key={s.id} className={`flex items-center gap-3 p-3 rounded-xl border cursor-pointer focus-within:ring-2 focus-within:ring-acento-foco ${checked ? 'border-acento-ouro bg-acento-ouro/10' : 'border-z-divisoria'} ${out ? 'opacity-50 cursor-not-allowed' : ''}`}>
+                                                    <input type="radio" name="sku" className="accent-acento" disabled={out} checked={checked}
                                                         onChange={() => { setSkuId(s.id); setWantsQuote(false); }} />
-                                                    <span className="flex-1 text-sm text-white">{[s.storage, s.color, s.condition].filter(Boolean).join(' · ')}</span>
+                                                    <span className="flex-1 text-sm text-tinta">{[s.storage, s.color, s.condition].filter(Boolean).join(' · ')}</span>
                                                     <span className="text-right text-sm">
-                                                        <span className="block font-bold text-[#D4AF37]">{formatCents(s.cashPriceCents)}</span>
-                                                        <span className="block text-[11px] text-zinc-500">{out ? 'Sem estoque' : 'à vista'}</span>
+                                                        <span className="block font-bold text-acento-ouro">{formatCents(s.cashPriceCents)}</span>
+                                                        <span className="block text-[11px] text-z-apagado">{out ? 'Sem estoque' : 'à vista'}</span>
                                                     </span>
                                                 </label>
                                             );
@@ -261,10 +261,10 @@ export const PhoneFinancingWizard: React.FC = () => {
                                     </div>
                                 </div>
                             ))}
-                            <label className={`flex items-center gap-3 p-4 rounded-2xl border cursor-pointer focus-within:ring-2 focus-within:ring-[#D4AF37] ${wantsQuote ? 'border-[#D4AF37] bg-[#D4AF37]/10' : 'border-zinc-800 bg-[#1a1a1a]'}`}>
-                                <input type="radio" name="sku" className="accent-[#D4AF37]" checked={wantsQuote} onChange={() => { setWantsQuote(true); setSkuId(null); }} />
-                                <HelpCircle size={18} className="text-[#D4AF37]" aria-hidden="true" />
-                                <span className="text-sm text-white">Solicitar cotação sem modelo definido</span>
+                            <label className={`flex items-center gap-3 p-4 rounded-2xl border cursor-pointer focus-within:ring-2 focus-within:ring-acento-foco ${wantsQuote ? 'border-acento-ouro bg-acento-ouro/10' : 'border-z-divisoria bg-base-cartao-1a1a1a'}`}>
+                                <input type="radio" name="sku" className="accent-acento" checked={wantsQuote} onChange={() => { setWantsQuote(true); setSkuId(null); }} />
+                                <HelpCircle size={18} className="text-acento-marca" aria-hidden="true" />
+                                <span className="text-sm text-tinta">Solicitar cotação sem modelo definido</span>
                             </label>
                         </fieldset>
                         <Button variant="gold" className="w-full" disabled={!skuId && !wantsQuote} onClick={() => setStep(wantsQuote ? 3 : 2)}>Continuar</Button>
@@ -274,9 +274,9 @@ export const PhoneFinancingWizard: React.FC = () => {
         body = (
             <div className="space-y-4">
                 <div className={cardCls}>
-                    <p className="text-xs text-zinc-400">Aparelho escolhido</p>
-                    <p className="font-bold text-white">{skuTitle(selected.product, selected.sku)}</p>
-                    <p className="text-sm text-[#D4AF37]">{formatCents(selected.sku.cashPriceCents)} à vista</p>
+                    <p className="text-xs text-z-secundario">Aparelho escolhido</p>
+                    <p className="font-bold text-tinta">{skuTitle(selected.product, selected.sku)}</p>
+                    <p className="text-sm text-acento-ouro">{formatCents(selected.sku.cashPriceCents)} à vista</p>
                 </div>
                 <Field id="down" label="Entrada (R$)" error={downInput ? downError : null} hint={minDownCents ? `Mínimo ${formatCents(minDownCents)}` : undefined}>
                     <input id="down" inputMode="decimal" className={inputCls} placeholder="0,00" value={downInput}
@@ -299,7 +299,7 @@ export const PhoneFinancingWizard: React.FC = () => {
                         <Row label="Juros ao mês" value={formatBps(simulation.monthlyInterestBps)} />
                         <Row label="Total (entrada + recorrências)" value={formatCents(simulation.totalCents)} />
                         {simulation.schedule[0] && <Row label="1º vencimento previsto" value={formatDate(simulation.schedule[0].dueDate)} />}
-                        <p className="text-xs text-zinc-400 mt-3">Simulação sujeita a análise. Financiamento próprio em recorrências, diferente de parcelamento no cartão de crédito.</p>
+                        <p className="text-xs text-z-secundario mt-3">Simulação sujeita a análise. Financiamento próprio em recorrências, diferente de parcelamento no cartão de crédito.</p>
                     </div>
                 )}
                 <Button variant="gold" className="w-full" disabled={!simulation} onClick={() => setStep(3)}>Continuar</Button>
@@ -320,19 +320,19 @@ export const PhoneFinancingWizard: React.FC = () => {
                     <textarea id="notes" rows={3} className={inputCls} value={notes} maxLength={1000} onChange={e => setNotes(e.target.value)} />
                 </Field>
                 <fieldset className="space-y-2">
-                    <legend className="text-sm font-medium text-zinc-300 mb-1">Documentos</legend>
+                    <legend className="text-sm font-medium text-z-tinta-300 mb-1">Documentos</legend>
                     {DOCS.map(d => (
                         <div key={d.kind}>
-                            <label className={`flex items-center gap-3 p-3 rounded-xl border cursor-pointer focus-within:ring-2 focus-within:ring-[#D4AF37] ${docs[d.kind] ? 'border-green-600/50' : dataErrors[d.kind] ? 'border-red-500/60' : 'border-zinc-800'} bg-[#1a1a1a]`}>
-                                {uploading === d.kind ? <Loader2 size={18} className="animate-spin text-[#D4AF37]" aria-hidden="true" />
-                                    : docs[d.kind] ? <FileCheck2 size={18} className="text-green-400" aria-hidden="true" />
-                                        : <Upload size={18} className="text-zinc-400" aria-hidden="true" />}
-                                <span className="flex-1 text-sm text-white">{d.label}</span>
-                                <span className="text-xs text-zinc-400">{docs[d.kind] ? 'Enviado — trocar' : 'Enviar'}</span>
+                            <label className={`flex items-center gap-3 p-3 rounded-xl border cursor-pointer focus-within:ring-2 focus-within:ring-acento-foco ${docs[d.kind] ? 'border-green-600/50' : dataErrors[d.kind] ? 'border-red-500/60' : 'border-z-divisoria'} bg-base-cartao-1a1a1a`}>
+                                {uploading === d.kind ? <Loader2 size={18} className="animate-spin text-acento-marca" aria-hidden="true" />
+                                    : docs[d.kind] ? <FileCheck2 size={18} className="text-sinal-green-400" aria-hidden="true" />
+                                        : <Upload size={18} className="text-z-secundario" aria-hidden="true" />}
+                                <span className="flex-1 text-sm text-tinta">{d.label}</span>
+                                <span className="text-xs text-z-secundario">{docs[d.kind] ? 'Enviado — trocar' : 'Enviar'}</span>
                                 <input type="file" accept="image/*,application/pdf" className="sr-only" disabled={!!uploading} aria-label={d.label}
                                     onChange={e => { handleUpload(d.kind, e.target.files?.[0]); e.target.value = ''; }} />
                             </label>
-                            {dataErrors[d.kind] && <p role="alert" className="text-xs text-red-400 mt-1">{dataErrors[d.kind]}</p>}
+                            {dataErrors[d.kind] && <p role="alert" className="text-xs text-sinal-red-400 mt-1">{dataErrors[d.kind]}</p>}
                         </div>
                     ))}
                 </fieldset>
@@ -343,7 +343,7 @@ export const PhoneFinancingWizard: React.FC = () => {
         body = (
             <div className="space-y-4">
                 <div className={cardCls}>
-                    <h2 className="font-semibold text-white mb-2">Resumo</h2>
+                    <h2 className="font-semibold text-tinta mb-2">Resumo</h2>
                     <Row label="Aparelho" value={selected ? skuTitle(selected.product, selected.sku) : 'Cotação sem modelo definido'} />
                     {simulation && <>
                         <Row label="Preço à vista" value={formatCents(simulation.cashPriceCents)} />
@@ -355,12 +355,12 @@ export const PhoneFinancingWizard: React.FC = () => {
                     <Row label="Ocupação" value={occupation} />
                     <Row label="Documentos" value={`${DOCS.filter(d => docs[d.kind]).length} de ${DOCS.length}`} />
                 </div>
-                <label className="flex items-start gap-3 text-sm text-zinc-300">
-                    <input type="checkbox" className="mt-1 accent-[#D4AF37]" checked={lgpd} onChange={e => setLgpd(e.target.checked)} />
+                <label className="flex items-start gap-3 text-sm text-z-tinta-300">
+                    <input type="checkbox" className="mt-1 accent-acento" checked={lgpd} onChange={e => setLgpd(e.target.checked)} />
                     <span>Autorizo o tratamento dos meus dados pessoais e documentos para análise desta proposta, conforme a LGPD (Lei 13.709/2018).</span>
                 </label>
-                <label className="flex items-start gap-3 text-sm text-zinc-300">
-                    <input type="checkbox" className="mt-1 accent-[#D4AF37]" checked={terms} onChange={e => setTerms(e.target.checked)} />
+                <label className="flex items-start gap-3 text-sm text-z-tinta-300">
+                    <input type="checkbox" className="mt-1 accent-acento" checked={terms} onChange={e => setTerms(e.target.checked)} />
                     <span>Li e aceito os termos do financiamento de celulares (versão {TERMS_VERSION}). Entendo que a simulação está sujeita a análise e que é um financiamento próprio, diferente de parcelamento no cartão.</span>
                 </label>
                 <ErrorBox message={submitError} />
@@ -370,11 +370,11 @@ export const PhoneFinancingWizard: React.FC = () => {
     } else if (step === 5) {
         body = (
             <div className={`${cardCls} text-center space-y-3`}>
-                <CheckCircle2 size={48} className="mx-auto text-green-400" aria-hidden="true" />
-                <h2 className="text-xl font-bold text-white">Proposta enviada!</h2>
-                <p className="text-sm text-zinc-300">Protocolo</p>
-                <p className="text-2xl font-mono font-bold text-[#D4AF37] select-all">{protocol}</p>
-                <p className="text-xs text-zinc-400">Nossa equipe vai analisar sua proposta. Você pode acompanhar o andamento a qualquer momento.</p>
+                <CheckCircle2 size={48} className="mx-auto text-sinal-green-400" aria-hidden="true" />
+                <h2 className="text-xl font-bold text-tinta">Proposta enviada!</h2>
+                <p className="text-sm text-z-tinta-300">Protocolo</p>
+                <p className="text-2xl font-mono font-bold text-acento-ouro select-all">{protocol}</p>
+                <p className="text-xs text-z-secundario">Nossa equipe vai analisar sua proposta. Você pode acompanhar o andamento a qualquer momento.</p>
                 <Button variant="gold" className="w-full" onClick={() => navigate(MY_ROUTE)}>Acompanhar</Button>
             </div>
         );
@@ -384,7 +384,7 @@ export const PhoneFinancingWizard: React.FC = () => {
     }
 
     return (
-        <div data-tb-ctx={`cliente.celular-pedido.${step === 0 && offerDisabled ? 'indisponivel' : step}`} className="min-h-screen bg-black text-white px-4 py-4 max-w-lg mx-auto">
+        <div data-tb-ctx={`cliente.celular-pedido.${step === 0 && offerDisabled ? 'indisponivel' : step}`} className="min-h-screen bg-base-fundo text-tinta px-4 py-4 max-w-lg mx-auto">
             {header}
             {progress}
             {body}

@@ -112,9 +112,9 @@ const handlePerformAnalysis = async () => {
 
     const getRecommendationBadge = (recommendation: 'APPROVE' | 'REVIEW' | 'DENY') => {
         const config = {
-            APPROVE: { bg: 'bg-green-500/20', text: 'text-green-400', label: 'APROVADO', icon: CheckCircle },
-            REVIEW: { bg: 'bg-yellow-500/20', text: 'text-yellow-400', label: 'EM ANÁLISE', icon: AlertCircle },
-            DENY: { bg: 'bg-red-500/20', text: 'text-red-400', label: 'NEGADO', icon: XCircle },
+            APPROVE: { bg: 'bg-green-500/20', text: 'text-sinal-green-400', label: 'APROVADO', icon: CheckCircle },
+            REVIEW: { bg: 'bg-yellow-500/20', text: 'text-sinal-yellow-400', label: 'EM ANÁLISE', icon: AlertCircle },
+            DENY: { bg: 'bg-red-500/20', text: 'text-sinal-red-400', label: 'NEGADO', icon: XCircle },
         };
         const c = config[recommendation];
         return (
@@ -136,7 +136,7 @@ const handlePerformAnalysis = async () => {
                         cx="80"
                         cy="80"
                         r="70"
-                        stroke="#27272a"
+                        stroke="rgb(var(--t-grafico-trilho))"
                         strokeWidth="12"
                         fill="none"
                     />
@@ -153,7 +153,7 @@ const handlePerformAnalysis = async () => {
                     />
                 </svg>
                 <div className="absolute inset-0 flex flex-col items-center justify-center">
-                    <span className="text-3xl font-bold text-white">{score}</span>
+                    <span className="text-3xl font-bold text-tinta">{score}</span>
                     <span
                         className="text-lg font-bold"
                         style={{ color }}
@@ -168,10 +168,10 @@ const handlePerformAnalysis = async () => {
     const FactorBar: React.FC<{ label: string; value: number; color: string }> = ({ label, value, color }) => (
         <div className="space-y-1">
             <div className="flex justify-between text-sm">
-                <span className="text-zinc-400">{label}</span>
-                <span className="text-white font-medium">{value}%</span>
+                <span className="text-z-secundario">{label}</span>
+                <span className="text-tinta font-medium">{value}%</span>
             </div>
-            <div className="h-2 bg-zinc-800 rounded-full overflow-hidden">
+            <div className="h-2 bg-z-apoio rounded-full overflow-hidden">
                 <div
                     className="h-full rounded-full transition-all duration-500"
                     style={{ width: `${value}%`, backgroundColor: color }}
@@ -185,10 +185,10 @@ const handlePerformAnalysis = async () => {
             {/* Header */}
             <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
                 <div>
-                    <h1 className="text-2xl md:text-3xl font-bold text-[#D4AF37] flex items-center gap-3">
+                    <h1 className="text-2xl md:text-3xl font-bold text-acento-ouro flex items-center gap-3">
                         <Landmark size={32} /> Open Finance
                     </h1>
-                    <p className="text-zinc-400 mt-1">
+                    <p className="text-z-secundario mt-1">
                         Consulta de score, análise de renda e avaliação de crédito
                     </p>
                 </div>
@@ -201,63 +201,63 @@ const handlePerformAnalysis = async () => {
 
             {/* Stats Cards */}
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-4">
+                <div className="bg-z-cartao border border-z-divisoria rounded-xl p-4">
                     <div className="flex items-center gap-3">
                         <div className="p-2 bg-green-500/20 rounded-lg">
-                            <CheckCircle size={20} className="text-green-400" />
+                            <CheckCircle size={20} className="text-sinal-green-400" />
                         </div>
                         <div>
-                            <p className="text-2xl font-bold text-white">
+                            <p className="text-2xl font-bold text-tinta">
                                 {historicalAnalyses.filter(a => a.recommendation === 'APPROVE').length}
                             </p>
-                            <p className="text-xs text-zinc-400">Aprovados</p>
+                            <p className="text-xs text-z-secundario">Aprovados</p>
                         </div>
                     </div>
                 </div>
 
-                <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-4">
+                <div className="bg-z-cartao border border-z-divisoria rounded-xl p-4">
                     <div className="flex items-center gap-3">
                         <div className="p-2 bg-yellow-500/20 rounded-lg">
-                            <AlertCircle size={20} className="text-yellow-400" />
+                            <AlertCircle size={20} className="text-sinal-yellow-400" />
                         </div>
                         <div>
-                            <p className="text-2xl font-bold text-white">
+                            <p className="text-2xl font-bold text-tinta">
                                 {historicalAnalyses.filter(a => a.recommendation === 'REVIEW').length}
                             </p>
-                            <p className="text-xs text-zinc-400">Em Análise</p>
+                            <p className="text-xs text-z-secundario">Em Análise</p>
                         </div>
                     </div>
                 </div>
 
-                <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-4">
+                <div className="bg-z-cartao border border-z-divisoria rounded-xl p-4">
                     <div className="flex items-center gap-3">
                         <div className="p-2 bg-red-500/20 rounded-lg">
-                            <XCircle size={20} className="text-red-400" />
+                            <XCircle size={20} className="text-sinal-red-400" />
                         </div>
                         <div>
-                            <p className="text-2xl font-bold text-white">
+                            <p className="text-2xl font-bold text-tinta">
                                 {historicalAnalyses.filter(a => a.recommendation === 'DENY').length}
                             </p>
-                            <p className="text-xs text-zinc-400">Negados</p>
+                            <p className="text-xs text-z-secundario">Negados</p>
                         </div>
                     </div>
                 </div>
 
-                <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-4">
+                <div className="bg-z-cartao border border-z-divisoria rounded-xl p-4">
                     <div className="flex items-center gap-3">
                         <div className="p-2 bg-blue-500/20 rounded-lg">
-                            <FileText size={20} className="text-blue-400" />
+                            <FileText size={20} className="text-sinal-blue-400" />
                         </div>
                         <div>
-                            <p className="text-2xl font-bold text-white">{historicalScores.length}</p>
-                            <p className="text-xs text-zinc-400">Consultas</p>
+                            <p className="text-2xl font-bold text-tinta">{historicalScores.length}</p>
+                            <p className="text-xs text-z-secundario">Consultas</p>
                         </div>
                     </div>
                 </div>
             </div>
 
             {/* Tabs */}
-            <div className="flex gap-2 border-b border-zinc-800 pb-2">
+            <div className="flex gap-2 border-b border-z-divisoria pb-2">
                 {[
                     { id: 'analysis', label: 'Nova Análise', icon: Search },
                     { id: 'history', label: 'Histórico', icon: Clock },
@@ -267,8 +267,8 @@ const handlePerformAnalysis = async () => {
                         key={tab.id}
                         onClick={() => setActiveTab(tab.id as any)}
                         className={`flex items-center gap-2 px-4 py-2 rounded-lg transition-all ${activeTab === tab.id
-                            ? 'bg-[#D4AF37] text-black font-medium'
-                            : 'text-zinc-400 hover:text-white hover:bg-zinc-800'
+                            ? 'bg-acento text-base-sobre-destaque font-medium'
+                            : 'text-z-secundario hover:text-tinta hover:bg-z-apoio'
                             }`}
                     >
                         <tab.icon size={18} />
@@ -282,20 +282,20 @@ const handlePerformAnalysis = async () => {
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                     {/* Customer Selection */}
                     <div className="lg:col-span-1 space-y-6">
-                        <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-6">
-                            <h3 className="text-lg font-bold text-white mb-4 flex items-center gap-2">
-                                <User size={20} className="text-[#D4AF37]" />
+                        <div className="bg-z-cartao border border-z-divisoria rounded-xl p-6">
+                            <h3 className="text-lg font-bold text-tinta mb-4 flex items-center gap-2">
+                                <User size={20} className="text-acento-marca" />
                                 Selecionar Cliente
                             </h3>
 
                             <div className="relative mb-4">
-                                <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500" />
+                                <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-z-apagado" />
                                 <input
                                     type="text"
                                     value={searchTerm}
                                     onChange={(e) => setSearchTerm(e.target.value)}
                                     placeholder="Buscar por nome ou CPF..."
-                                    className="w-full bg-black border border-zinc-700 rounded-lg pl-10 pr-4 py-3 text-white focus:border-[#D4AF37] outline-none"
+                                    className="w-full bg-base-campo border border-z-campo-700 rounded-lg pl-10 pr-4 py-3 text-tinta focus:border-acento-foco outline-none"
                                 />
                             </div>
 
@@ -309,47 +309,47 @@ const handlePerformAnalysis = async () => {
                                             setDeclaredIncome(customer.monthlyIncome?.toString() || '');
                                         }}
                                         className={`p-4 rounded-lg cursor-pointer transition-all ${selectedCustomer?.id === customer.id
-                                            ? 'bg-[#D4AF37]/20 border border-[#D4AF37]'
-                                            : 'bg-black hover:bg-zinc-800 border border-zinc-800'
+                                            ? 'bg-acento-ouro/20 border border-acento-ouro'
+                                            : 'bg-base-poco hover:bg-z-apoio border border-z-divisoria'
                                             }`}
                                     >
-                                        <p className="text-white font-medium">{customer.name}</p>
-                                        <p className="text-sm text-zinc-500">{customer.cpf}</p>
+                                        <p className="text-tinta font-medium">{customer.name}</p>
+                                        <p className="text-sm text-z-apagado">{customer.cpf}</p>
                                     </div>
                                 ))}
                             </div>
                         </div>
 
                         {selectedCustomer && (
-                            <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-6">
-                                <h3 className="text-lg font-bold text-white mb-4 flex items-center gap-2">
-                                    <DollarSign size={20} className="text-[#D4AF37]" />
+                            <div className="bg-z-cartao border border-z-divisoria rounded-xl p-6">
+                                <h3 className="text-lg font-bold text-tinta mb-4 flex items-center gap-2">
+                                    <DollarSign size={20} className="text-acento-marca" />
                                     Dados para Análise
                                 </h3>
 
                                 <div className="space-y-4">
                                     <div>
-                                        <label className="block text-sm text-zinc-400 mb-2">Renda Declarada (R$)</label>
+                                        <label className="block text-sm text-z-secundario mb-2">Renda Declarada (R$)</label>
                                         <input
                                             type="number"
                                             value={declaredIncome}
                                             onChange={(e) => setDeclaredIncome(e.target.value)}
-                                            className="w-full bg-black border border-zinc-700 rounded-lg p-3 text-white focus:border-[#D4AF37] outline-none"
+                                            className="w-full bg-base-campo border border-z-campo-700 rounded-lg p-3 text-tinta focus:border-acento-foco outline-none"
                                             placeholder="5000.00"
                                         />
                                     </div>
 
-                                    <div className="p-4 bg-black/50 rounded-lg">
-                                        <p className="text-sm text-zinc-400 mb-2">Situação Atual:</p>
+                                    <div className="p-4 bg-base-rebaixo/50 rounded-lg">
+                                        <p className="text-sm text-z-secundario mb-2">Situação Atual:</p>
                                         <div className="flex justify-between text-sm">
-                                            <span className="text-zinc-500">Dívida Total:</span>
-                                            <span className="text-red-400 font-medium">
+                                            <span className="text-z-apagado">Dívida Total:</span>
+                                            <span className="text-sinal-red-400 font-medium">
                                                 R$ {selectedCustomer.totalDebt.toLocaleString()}
                                             </span>
                                         </div>
                                         <div className="flex justify-between text-sm mt-1">
-                                            <span className="text-zinc-500">Status:</span>
-                                            <span className={selectedCustomer.status === 'ACTIVE' ? 'text-green-400' : 'text-red-400'}>
+                                            <span className="text-z-apagado">Status:</span>
+                                            <span className={selectedCustomer.status === 'ACTIVE' ? 'text-sinal-green-400' : 'text-sinal-red-400'}>
                                                 {selectedCustomer.status}
                                             </span>
                                         </div>
@@ -382,11 +382,11 @@ const handlePerformAnalysis = async () => {
                         {currentAnalysis ? (
                             <div className="space-y-6">
                                 {/* Recommendation */}
-                                <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-6">
+                                <div className="bg-z-cartao border border-z-divisoria rounded-xl p-6">
                                     <div className="flex flex-col md:flex-row items-center justify-between gap-4">
                                         <div className="text-center md:text-left">
-                                            <h3 className="text-lg text-zinc-400">Recomendação Final</h3>
-                                            <p className="text-3xl font-bold text-white mt-2">
+                                            <h3 className="text-lg text-z-secundario">Recomendação Final</h3>
+                                            <p className="text-3xl font-bold text-tinta mt-2">
                                                 Limite Sugerido: R$ {currentAnalysis.suggestedLimit.toLocaleString()}
                                             </p>
                                         </div>
@@ -397,9 +397,9 @@ const handlePerformAnalysis = async () => {
                                 {/* Scores */}
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                                     {/* Internal Score */}
-                                    <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-6">
-                                        <h3 className="text-lg font-bold text-white mb-4 flex items-center gap-2">
-                                            <Shield size={20} className="text-[#D4AF37]" />
+                                    <div className="bg-z-cartao border border-z-divisoria rounded-xl p-6">
+                                        <h3 className="text-lg font-bold text-tinta mb-4 flex items-center gap-2">
+                                            <Shield size={20} className="text-acento-marca" />
                                             Score Interno
                                         </h3>
 
@@ -435,9 +435,9 @@ const handlePerformAnalysis = async () => {
                                     </div>
 
                                     {/* Serasa Score */}
-                                    <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-6">
-                                        <h3 className="text-lg font-bold text-white mb-4 flex items-center gap-2">
-                                            <ExternalLink size={20} className="text-green-500" />
+                                    <div className="bg-z-cartao border border-z-divisoria rounded-xl p-6">
+                                        <h3 className="text-lg font-bold text-tinta mb-4 flex items-center gap-2">
+                                            <ExternalLink size={20} className="text-sinal-green-500" />
                                             Score Serasa
                                         </h3>
 
@@ -450,15 +450,15 @@ const handlePerformAnalysis = async () => {
 
                                         {currentAnalysis.serasaScore.restrictions?.hasRestriction && (
                                             <div className="bg-red-500/10 border border-red-500/30 rounded-lg p-4 mb-4">
-                                                <p className="text-red-400 font-medium flex items-center gap-2">
+                                                <p className="text-sinal-red-400 font-medium flex items-center gap-2">
                                                     <AlertCircle size={16} />
                                                     Restrição Encontrada
                                                 </p>
-                                                <p className="text-sm text-zinc-400 mt-1">
+                                                <p className="text-sm text-z-secundario mt-1">
                                                     {currentAnalysis.serasaScore.restrictions.type}
                                                 </p>
                                                 {currentAnalysis.serasaScore.restrictions.value && (
-                                                    <p className="text-sm text-red-300 mt-1">
+                                                    <p className="text-sm text-sinal-red-300 mt-1">
                                                         Valor: R$ {currentAnalysis.serasaScore.restrictions.value.toLocaleString()}
                                                     </p>
                                                 )}
@@ -491,46 +491,46 @@ const handlePerformAnalysis = async () => {
                                 </div>
 
                                 {/* Income Analysis */}
-                                <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-6">
-                                    <h3 className="text-lg font-bold text-white mb-4 flex items-center gap-2">
-                                        <TrendingUp size={20} className="text-[#D4AF37]" />
+                                <div className="bg-z-cartao border border-z-divisoria rounded-xl p-6">
+                                    <h3 className="text-lg font-bold text-tinta mb-4 flex items-center gap-2">
+                                        <TrendingUp size={20} className="text-acento-marca" />
                                         Análise de Renda
                                     </h3>
 
                                     <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
-                                        <div className="bg-black/50 rounded-lg p-4 text-center">
-                                            <p className="text-2xl font-bold text-green-400">
+                                        <div className="bg-base-rebaixo/50 rounded-lg p-4 text-center">
+                                            <p className="text-2xl font-bold text-sinal-green-400">
                                                 R$ {currentAnalysis.incomeAnalysis.monthlyIncome.toLocaleString()}
                                             </p>
-                                            <p className="text-xs text-zinc-500">Renda Mensal</p>
+                                            <p className="text-xs text-z-apagado">Renda Mensal</p>
                                         </div>
-                                        <div className="bg-black/50 rounded-lg p-4 text-center">
-                                            <p className="text-2xl font-bold text-blue-400">
+                                        <div className="bg-base-rebaixo/50 rounded-lg p-4 text-center">
+                                            <p className="text-2xl font-bold text-sinal-blue-400">
                                                 {currentAnalysis.incomeAnalysis.currentCommitment}%
                                             </p>
-                                            <p className="text-xs text-zinc-500">Comprometido</p>
+                                            <p className="text-xs text-z-apagado">Comprometido</p>
                                         </div>
-                                        <div className="bg-black/50 rounded-lg p-4 text-center">
-                                            <p className="text-2xl font-bold text-yellow-400">
+                                        <div className="bg-base-rebaixo/50 rounded-lg p-4 text-center">
+                                            <p className="text-2xl font-bold text-sinal-yellow-400">
                                                 {currentAnalysis.incomeAnalysis.availableCommitment}%
                                             </p>
-                                            <p className="text-xs text-zinc-500">Disponível</p>
+                                            <p className="text-xs text-z-apagado">Disponível</p>
                                         </div>
-                                        <div className="bg-black/50 rounded-lg p-4 text-center">
-                                            <p className="text-2xl font-bold text-[#D4AF37]">
+                                        <div className="bg-base-rebaixo/50 rounded-lg p-4 text-center">
+                                            <p className="text-2xl font-bold text-acento-ouro">
                                                 R$ {currentAnalysis.incomeAnalysis.maxLoanAmount.toLocaleString()}
                                             </p>
-                                            <p className="text-xs text-zinc-500">Limite Máximo</p>
+                                            <p className="text-xs text-z-apagado">Limite Máximo</p>
                                         </div>
                                     </div>
 
                                     {/* Commitment Bar */}
                                     <div className="mb-4">
                                         <div className="flex justify-between text-sm mb-2">
-                                            <span className="text-zinc-400">Comprometimento de Renda</span>
-                                            <span className="text-zinc-500">Limite: 30%</span>
+                                            <span className="text-z-secundario">Comprometimento de Renda</span>
+                                            <span className="text-z-apagado">Limite: 30%</span>
                                         </div>
-                                        <div className="h-4 bg-zinc-800 rounded-full overflow-hidden relative">
+                                        <div className="h-4 bg-z-apoio rounded-full overflow-hidden relative">
                                             <div
                                                 className="h-full bg-red-500/50 absolute"
                                                 style={{ width: `${currentAnalysis.incomeAnalysis.currentCommitment}%` }}
@@ -547,27 +547,27 @@ const handlePerformAnalysis = async () => {
                                                 style={{ left: '30%' }}
                                             />
                                         </div>
-                                        <div className="flex justify-between text-xs text-zinc-500 mt-1">
+                                        <div className="flex justify-between text-xs text-z-apagado mt-1">
                                             <span>0%</span>
-                                            <span className="text-red-400">Atual: {currentAnalysis.incomeAnalysis.currentCommitment}%</span>
+                                            <span className="text-sinal-red-400">Atual: {currentAnalysis.incomeAnalysis.currentCommitment}%</span>
                                             <span>100%</span>
                                         </div>
                                     </div>
 
                                     <div className="grid grid-cols-2 gap-4">
-                                        <div className="bg-black/30 rounded-lg p-4">
-                                            <p className="text-sm text-zinc-400 mb-1">Fonte de Renda</p>
-                                            <p className="text-white font-medium">
+                                        <div className="bg-base-rebaixo/30 rounded-lg p-4">
+                                            <p className="text-sm text-z-secundario mb-1">Fonte de Renda</p>
+                                            <p className="text-tinta font-medium">
                                                 {currentAnalysis.incomeAnalysis.incomeSource === 'SALARY' ? 'Assalariado' :
                                                     currentAnalysis.incomeAnalysis.incomeSource === 'BUSINESS' ? 'Empresário' :
                                                         currentAnalysis.incomeAnalysis.incomeSource === 'FREELANCE' ? 'Autônomo' : 'Outros'}
                                             </p>
                                         </div>
-                                        <div className="bg-black/30 rounded-lg p-4">
-                                            <p className="text-sm text-zinc-400 mb-1">Estabilidade</p>
-                                            <p className={`font-medium ${currentAnalysis.incomeAnalysis.stability === 'HIGH' ? 'text-green-400' :
-                                                currentAnalysis.incomeAnalysis.stability === 'MEDIUM' ? 'text-yellow-400' :
-                                                    'text-red-400'
+                                        <div className="bg-base-rebaixo/30 rounded-lg p-4">
+                                            <p className="text-sm text-z-secundario mb-1">Estabilidade</p>
+                                            <p className={`font-medium ${currentAnalysis.incomeAnalysis.stability === 'HIGH' ? 'text-sinal-green-400' :
+                                                currentAnalysis.incomeAnalysis.stability === 'MEDIUM' ? 'text-sinal-yellow-400' :
+                                                    'text-sinal-red-400'
                                                 }`}>
                                                 {currentAnalysis.incomeAnalysis.stability === 'HIGH' ? 'Alta' :
                                                     currentAnalysis.incomeAnalysis.stability === 'MEDIUM' ? 'Média' : 'Baixa'}
@@ -577,12 +577,12 @@ const handlePerformAnalysis = async () => {
                                 </div>
                             </div>
                         ) : (
-                            <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-12 text-center">
-                                <Landmark size={64} className="text-zinc-600 mx-auto mb-4" />
-                                <h3 className="text-xl font-bold text-zinc-400 mb-2">
+                            <div className="bg-z-cartao border border-z-divisoria rounded-xl p-12 text-center">
+                                <Landmark size={64} className="text-z-sutil mx-auto mb-4" />
+                                <h3 className="text-xl font-bold text-z-secundario mb-2">
                                     Selecione um cliente para análise
                                 </h3>
-                                <p className="text-zinc-500">
+                                <p className="text-z-apagado">
                                     Escolha um cliente na lista ao lado e clique em "Realizar Análise Completa"
                                 </p>
                             </div>
@@ -593,44 +593,44 @@ const handlePerformAnalysis = async () => {
 
             {/* History Tab */}
             {activeTab === 'history' && (
-                <div className="bg-zinc-900 border border-zinc-800 rounded-xl overflow-hidden">
+                <div className="bg-z-cartao border border-z-divisoria rounded-xl overflow-hidden">
                     <div className="overflow-x-auto">
                         <table className="w-full">
-                            <thead className="bg-zinc-800">
+                            <thead className="bg-z-apoio">
                                 <tr>
-                                    <th className="text-left p-4 text-zinc-400 font-medium">Cliente</th>
-                                    <th className="text-left p-4 text-zinc-400 font-medium">Data</th>
-                                    <th className="text-left p-4 text-zinc-400 font-medium">Fonte</th>
-                                    <th className="text-left p-4 text-zinc-400 font-medium">Score</th>
-                                    <th className="text-left p-4 text-zinc-400 font-medium">Classificação</th>
-                                    <th className="text-left p-4 text-zinc-400 font-medium">Restrição</th>
+                                    <th className="text-left p-4 text-z-secundario font-medium">Cliente</th>
+                                    <th className="text-left p-4 text-z-secundario font-medium">Data</th>
+                                    <th className="text-left p-4 text-z-secundario font-medium">Fonte</th>
+                                    <th className="text-left p-4 text-z-secundario font-medium">Score</th>
+                                    <th className="text-left p-4 text-z-secundario font-medium">Classificação</th>
+                                    <th className="text-left p-4 text-z-secundario font-medium">Restrição</th>
                                 </tr>
                             </thead>
-                            <tbody className="divide-y divide-zinc-800">
+                            <tbody className="divide-y divide-z-divisoria">
                                 {historicalScores.slice().reverse().map(score => {
                                     const customer = customers.find(c => c.id === score.customerId);
                                     return (
                                         <tr
                                             key={score.id}
-                                            className="hover:bg-zinc-800/50 transition-colors"
+                                            className="hover:bg-z-apoio/50 transition-colors"
                                         >
                                             <td className="p-4">
-                                                <p className="text-white font-medium">{customer?.name || 'N/A'}</p>
-                                                <p className="text-xs text-zinc-500">{customer?.cpf || '-'}</p>
+                                                <p className="text-tinta font-medium">{customer?.name || 'N/A'}</p>
+                                                <p className="text-xs text-z-apagado">{customer?.cpf || '-'}</p>
                                             </td>
-                                            <td className="p-4 text-zinc-400">
+                                            <td className="p-4 text-z-secundario">
                                                 {new Date(score.consultedAt).toLocaleDateString()}
                                             </td>
                                             <td className="p-4">
-                                                <span className={`px-2 py-1 rounded text-xs font-medium ${score.source === 'SERASA' ? 'bg-green-500/20 text-green-400' :
-                                                    score.source === 'SPC' ? 'bg-blue-500/20 text-blue-400' :
-                                                        'bg-zinc-700 text-zinc-300'
+                                                <span className={`px-2 py-1 rounded text-xs font-medium ${score.source === 'SERASA' ? 'bg-green-500/20 text-sinal-green-400' :
+                                                    score.source === 'SPC' ? 'bg-blue-500/20 text-sinal-blue-400' :
+                                                        'bg-z-trilho text-z-tinta-300'
                                                     }`}>
                                                     {score.source}
                                                 </span>
                                             </td>
                                             <td className="p-4">
-                                                <span className="text-white font-bold">{score.score}</span>
+                                                <span className="text-tinta font-bold">{score.score}</span>
                                             </td>
                                             <td className="p-4">
                                                 <span
@@ -645,11 +645,11 @@ const handlePerformAnalysis = async () => {
                                             </td>
                                             <td className="p-4">
                                                 {score.restrictions?.hasRestriction ? (
-                                                    <span className="text-red-400 flex items-center gap-1">
+                                                    <span className="text-sinal-red-400 flex items-center gap-1">
                                                         <AlertCircle size={14} /> Sim
                                                     </span>
                                                 ) : (
-                                                    <span className="text-green-400 flex items-center gap-1">
+                                                    <span className="text-sinal-green-400 flex items-center gap-1">
                                                         <CheckCircle size={14} /> Não
                                                     </span>
                                                 )}
@@ -663,8 +663,8 @@ const handlePerformAnalysis = async () => {
 
                     {historicalScores.length === 0 && (
                         <div className="p-12 text-center">
-                            <Clock size={48} className="text-zinc-600 mx-auto mb-4" />
-                            <p className="text-zinc-400">Nenhuma consulta realizada ainda</p>
+                            <Clock size={48} className="text-z-sutil mx-auto mb-4" />
+                            <p className="text-z-secundario">Nenhuma consulta realizada ainda</p>
                         </div>
                     )}
                 </div>
@@ -674,8 +674,8 @@ const handlePerformAnalysis = async () => {
             {activeTab === 'dashboard' && (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     {/* Score Distribution */}
-                    <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-6">
-                        <h3 className="text-lg font-bold text-white mb-4">Distribuição de Scores</h3>
+                    <div className="bg-z-cartao border border-z-divisoria rounded-xl p-6">
+                        <h3 className="text-lg font-bold text-tinta mb-4">Distribuição de Scores</h3>
                         <div className="space-y-4">
                             {['A', 'B', 'C', 'D', 'E'].map(classification => {
                                 const count = historicalScores.filter(s => s.classification === classification).length;
@@ -691,14 +691,14 @@ const handlePerformAnalysis = async () => {
                                             {classification}
                                         </div>
                                         <div className="flex-1">
-                                            <div className="h-4 bg-zinc-800 rounded-full overflow-hidden">
+                                            <div className="h-4 bg-z-apoio rounded-full overflow-hidden">
                                                 <div
                                                     className="h-full rounded-full transition-all"
                                                     style={{ width: `${percentage}%`, backgroundColor: color }}
                                                 />
                                             </div>
                                         </div>
-                                        <span className="text-white font-medium w-12 text-right">{count}</span>
+                                        <span className="text-tinta font-medium w-12 text-right">{count}</span>
                                     </div>
                                 );
                             })}
@@ -706,8 +706,8 @@ const handlePerformAnalysis = async () => {
                     </div>
 
                     {/* Recommendations Distribution */}
-                    <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-6">
-                        <h3 className="text-lg font-bold text-white mb-4">Recomendações</h3>
+                    <div className="bg-z-cartao border border-z-divisoria rounded-xl p-6">
+                        <h3 className="text-lg font-bold text-tinta mb-4">Recomendações</h3>
                         <div className="flex justify-center gap-8">
                             {[
                                 { key: 'APPROVE', label: 'Aprovados', color: '#22c55e' },
@@ -724,7 +724,7 @@ const handlePerformAnalysis = async () => {
                                         >
                                             {count}
                                         </div>
-                                        <p className="text-sm text-zinc-400">{label}</p>
+                                        <p className="text-sm text-z-secundario">{label}</p>
                                     </div>
                                 );
                             })}
@@ -732,19 +732,19 @@ const handlePerformAnalysis = async () => {
                     </div>
 
                     {/* Average Commitment */}
-                    <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-6">
-                        <h3 className="text-lg font-bold text-white mb-4">Comprometimento Médio</h3>
+                    <div className="bg-z-cartao border border-z-divisoria rounded-xl p-6">
+                        <h3 className="text-lg font-bold text-tinta mb-4">Comprometimento Médio</h3>
                         {historicalAnalyses.length > 0 ? (
                             <>
                                 <div className="text-center mb-4">
-                                    <p className="text-4xl font-bold text-[#D4AF37]">
+                                    <p className="text-4xl font-bold text-acento-ouro">
                                         {(historicalAnalyses.reduce((sum, a) => sum + a.currentCommitment, 0) / historicalAnalyses.length).toFixed(1)}%
                                     </p>
-                                    <p className="text-zinc-500">da renda comprometida em média</p>
+                                    <p className="text-z-apagado">da renda comprometida em média</p>
                                 </div>
-                                <div className="h-4 bg-zinc-800 rounded-full overflow-hidden">
+                                <div className="h-4 bg-z-apoio rounded-full overflow-hidden">
                                     <div
-                                        className="h-full bg-[#D4AF37] rounded-full transition-all"
+                                        className="h-full bg-acento rounded-full transition-all"
                                         style={{
                                             width: `${(historicalAnalyses.reduce((sum, a) => sum + a.currentCommitment, 0) / historicalAnalyses.length)}%`
                                         }}
@@ -752,30 +752,30 @@ const handlePerformAnalysis = async () => {
                                 </div>
                             </>
                         ) : (
-                            <p className="text-center text-zinc-500">Nenhuma análise realizada</p>
+                            <p className="text-center text-z-apagado">Nenhuma análise realizada</p>
                         )}
                     </div>
 
                     {/* Suggested Limits */}
-                    <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-6">
-                        <h3 className="text-lg font-bold text-white mb-4">Limites Sugeridos</h3>
+                    <div className="bg-z-cartao border border-z-divisoria rounded-xl p-6">
+                        <h3 className="text-lg font-bold text-tinta mb-4">Limites Sugeridos</h3>
                         {historicalAnalyses.length > 0 ? (
                             <div className="grid grid-cols-2 gap-4">
-                                <div className="bg-black/30 rounded-lg p-4 text-center">
-                                    <p className="text-2xl font-bold text-green-400">
+                                <div className="bg-base-rebaixo/30 rounded-lg p-4 text-center">
+                                    <p className="text-2xl font-bold text-sinal-green-400">
                                         R$ {Math.max(...historicalAnalyses.map(a => a.maxLoanAmount)).toLocaleString()}
                                     </p>
-                                    <p className="text-xs text-zinc-500">Maior Limite</p>
+                                    <p className="text-xs text-z-apagado">Maior Limite</p>
                                 </div>
-                                <div className="bg-black/30 rounded-lg p-4 text-center">
-                                    <p className="text-2xl font-bold text-blue-400">
+                                <div className="bg-base-rebaixo/30 rounded-lg p-4 text-center">
+                                    <p className="text-2xl font-bold text-sinal-blue-400">
                                         R$ {Math.round(historicalAnalyses.reduce((sum, a) => sum + a.maxLoanAmount, 0) / historicalAnalyses.length).toLocaleString()}
                                     </p>
-                                    <p className="text-xs text-zinc-500">Média</p>
+                                    <p className="text-xs text-z-apagado">Média</p>
                                 </div>
                             </div>
                         ) : (
-                            <p className="text-center text-zinc-500">Nenhuma análise realizada</p>
+                            <p className="text-center text-z-apagado">Nenhuma análise realizada</p>
                         )}
                     </div>
                 </div>

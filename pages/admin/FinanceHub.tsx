@@ -331,10 +331,10 @@ export const FinanceHub: React.FC = () => {
     });
 
     const getLevelIcon = (level: number) => {
-        if (level >= 8) return <Crown className="text-yellow-400" size={20} />;
-        if (level >= 5) return <Trophy className="text-yellow-500" size={20} />;
-        if (level >= 3) return <Medal className="text-orange-400" size={20} />;
-        return <Star className="text-zinc-400" size={20} />;
+        if (level >= 8) return <Crown className="text-sinal-yellow-400" size={20} />;
+        if (level >= 5) return <Trophy className="text-sinal-yellow-500" size={20} />;
+        if (level >= 3) return <Medal className="text-sinal-orange-400" size={20} />;
+        return <Star className="text-z-secundario" size={20} />;
     };
 
     const tabs = [
@@ -346,20 +346,20 @@ export const FinanceHub: React.FC = () => {
     ] as const;
 
     return (
-        <div data-tb-ctx={`admin.financeiro.${activeTab}`} data-ui="module" className="p-4 md:p-8 bg-black min-h-screen text-white pb-32">
+        <div data-tb-ctx={`admin.financeiro.${activeTab}`} data-ui="module" className="p-4 md:p-8 bg-base-fundo min-h-screen text-tinta pb-32">
             {/* Header */}
             <div data-ui="page-heading" className="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4">
                 <div>
-                    <h1 className="text-3xl font-bold text-[#D4AF37] flex items-center gap-2">
+                    <h1 className="text-3xl font-bold text-acento-ouro flex items-center gap-2">
                         <Sparkles size={32} /> Central Financeira
                     </h1>
-                    <p className="text-zinc-500 mt-1">Pagamentos, Comprovantes e Gamificação</p>
+                    <p className="text-z-apagado mt-1">Pagamentos, Comprovantes e Gamificação</p>
                 </div>
                 <div data-tb-tour="admin.financeiro.acoes" className="flex gap-2">
                     <Button variant="secondary" onClick={loadAllData}>
                         <RefreshCw size={18} className={loading ? 'animate-spin' : ''} /> Atualizar
                     </Button>
-                    <Button onClick={() => setIsPaymentModalOpen(true)} className="bg-[#D4AF37] text-black">
+                    <Button onClick={() => setIsPaymentModalOpen(true)} className="bg-acento text-base-sobre-destaque">
                         <Plus size={18} /> Registrar Pagamento
                     </Button>
                 </div>
@@ -372,14 +372,14 @@ export const FinanceHub: React.FC = () => {
                         key={tab.id}
                         onClick={() => setActiveTab(tab.id as TabType)}
                         className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold transition-all whitespace-nowrap ${activeTab === tab.id
-                            ? 'bg-[#D4AF37] text-black'
-                            : 'bg-zinc-900 text-zinc-400 hover:bg-zinc-800'
+                            ? 'bg-acento text-base-sobre-destaque'
+                            : 'bg-z-cartao text-z-secundario hover:bg-z-apoio'
                             }`}
                     >
                         {tab.icon}
                         {tab.label}
                         {tab.badge !== undefined && tab.badge > 0 && (
-                            <span className="ml-1 px-2 py-0.5 text-xs rounded-full bg-red-500 text-white">
+                            <span className="ml-1 px-2 py-0.5 text-xs rounded-full bg-sinal-red-500 text-white">
                                 {tab.badge}
                             </span>
                         )}
@@ -392,58 +392,58 @@ export const FinanceHub: React.FC = () => {
                 <div className="space-y-6">
                     {/* KPIs Principais */}
                     <div data-tb-tour="admin.financeiro.totais" data-ui="totals" className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                        <div className="bg-gradient-to-br from-green-500/20 to-green-900/10 border border-green-500/30 rounded-2xl p-6">
+                        <div className="bg-gradient-to-br from-green-500/20 to-sinal-green-900/10 border border-green-500/30 rounded-2xl p-6">
                             <div className="flex items-center gap-2 mb-2">
-                                <CheckCircle2 className="text-green-400" size={20} />
-                                <span className="text-zinc-400 text-sm">Recebido</span>
+                                <CheckCircle2 className="text-sinal-green-400" size={20} />
+                                <span className="text-z-secundario text-sm">Recebido</span>
                             </div>
-                            <p className="text-2xl font-bold text-white">
+                            <p className="text-2xl font-bold text-tinta">
                                 R$ {stats.totalReceived.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
                             </p>
                         </div>
 
-                        <div className="bg-gradient-to-br from-yellow-500/20 to-yellow-900/10 border border-yellow-500/30 rounded-2xl p-6">
+                        <div className="bg-gradient-to-br from-yellow-500/20 to-sinal-yellow-900/10 border border-yellow-500/30 rounded-2xl p-6">
                             <div className="flex items-center gap-2 mb-2">
-                                <Clock className="text-yellow-400" size={20} />
-                                <span className="text-zinc-400 text-sm">Pendente</span>
+                                <Clock className="text-sinal-yellow-400" size={20} />
+                                <span className="text-z-secundario text-sm">Pendente</span>
                             </div>
-                            <p className="text-2xl font-bold text-white">
+                            <p className="text-2xl font-bold text-tinta">
                                 R$ {stats.pendingConfirmation.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
                             </p>
                         </div>
 
-                        <div className="bg-gradient-to-br from-blue-500/20 to-blue-900/10 border border-blue-500/30 rounded-2xl p-6">
+                        <div className="bg-gradient-to-br from-blue-500/20 to-sinal-blue-900/10 border border-blue-500/30 rounded-2xl p-6">
                             <div className="flex items-center gap-2 mb-2">
-                                <Receipt className="text-blue-400" size={20} />
-                                <span className="text-zinc-400 text-sm">Comprovantes</span>
+                                <Receipt className="text-sinal-blue-400" size={20} />
+                                <span className="text-z-secundario text-sm">Comprovantes</span>
                             </div>
-                            <p className="text-2xl font-bold text-white">{stats.pendingReceipts}</p>
-                            <p className="text-xs text-zinc-500">aguardando análise</p>
+                            <p className="text-2xl font-bold text-tinta">{stats.pendingReceipts}</p>
+                            <p className="text-xs text-z-apagado">aguardando análise</p>
                         </div>
 
-                        <div className="bg-gradient-to-br from-purple-500/20 to-purple-900/10 border border-purple-500/30 rounded-2xl p-6">
+                        <div className="bg-gradient-to-br from-purple-500/20 to-sinal-purple-900/10 border border-purple-500/30 rounded-2xl p-6">
                             <div className="flex items-center gap-2 mb-2">
-                                <Trophy className="text-purple-400" size={20} />
-                                <span className="text-zinc-400 text-sm">Top Cliente</span>
+                                <Trophy className="text-sinal-purple-400" size={20} />
+                                <span className="text-z-secundario text-sm">Top Cliente</span>
                             </div>
-                            <p className="text-lg font-bold text-white truncate">{stats.bestClient}</p>
+                            <p className="text-lg font-bold text-tinta truncate">{stats.bestClient}</p>
                         </div>
                     </div>
 
                     {/* Gamification Banner */}
-                    <div className="bg-gradient-to-r from-[#D4AF37]/20 via-purple-500/20 to-blue-500/20 border border-[#D4AF37]/30 rounded-2xl p-6">
+                    <div className="bg-gradient-to-r from-acento-ouro/20 via-purple-500/20 to-blue-500/20 border border-acento-ouro/30 rounded-2xl p-6">
                         <div className="flex items-center gap-4">
-                            <div className="p-4 bg-[#D4AF37]/20 rounded-2xl">
-                                <Flame className="text-[#D4AF37]" size={40} />
+                            <div className="p-4 bg-acento-marca-suave/20 rounded-2xl">
+                                <Flame className="text-acento-marca" size={40} />
                             </div>
                             <div className="flex-1">
-                                <h3 className="text-xl font-bold text-white mb-1">🎮 Sistema de Gamificação Ativo!</h3>
-                                <p className="text-zinc-400">
+                                <h3 className="text-xl font-bold text-tinta mb-1">🎮 Sistema de Gamificação Ativo!</h3>
+                                <p className="text-z-secundario">
                                     Clientes ganham pontos e sobem de nível a cada pagamento em dia.
                                     Veja o ranking e premie os melhores!
                                 </p>
                             </div>
-                            <Button onClick={() => setActiveTab('ranking')} className="bg-[#D4AF37] text-black">
+                            <Button onClick={() => setActiveTab('ranking')} className="bg-acento text-base-sobre-destaque">
                                 <Trophy size={18} /> Ver Ranking
                             </Button>
                         </div>
@@ -452,27 +452,27 @@ export const FinanceHub: React.FC = () => {
                     {/* Últimas Atividades */}
                     <div data-tb-tour="admin.financeiro.recentes" className="grid grid-cols-1 md:grid-cols-2 gap-6">
                         {/* Últimos Pagamentos */}
-                        <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6">
-                            <h3 className="text-lg font-bold text-white mb-4 flex items-center gap-2">
-                                <DollarSign className="text-green-400" size={20} /> Últimos Pagamentos
+                        <div className="bg-z-cartao border border-z-divisoria rounded-2xl p-6">
+                            <h3 className="text-lg font-bold text-tinta mb-4 flex items-center gap-2">
+                                <DollarSign className="text-sinal-green-400" size={20} /> Últimos Pagamentos
                             </h3>
                             <div className="space-y-3">
                                 {payments.slice(0, 5).map(p => (
-                                    <div key={p.id} className="flex items-center justify-between p-3 bg-black rounded-xl border border-zinc-800">
+                                    <div key={p.id} className="flex items-center justify-between p-3 bg-base-poco rounded-xl border border-z-divisoria">
                                         <div>
-                                            <p className="font-bold text-white">{getRequestName(p.request_id)}</p>
-                                            <p className="text-xs text-zinc-500">{p.payment_type === 'PARCELA' ? 'RECORRÊNCIA' : p.payment_type}</p>
+                                            <p className="font-bold text-tinta">{getRequestName(p.request_id)}</p>
+                                            <p className="text-xs text-z-apagado">{p.payment_type === 'PARCELA' ? 'RECORRÊNCIA' : p.payment_type}</p>
                                         </div>
                                         <div className="text-right">
-                                            <p className="font-bold text-green-400">
+                                            <p className="font-bold text-sinal-green-400">
                                                 R$ {p.amount.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
                                             </p>
                                             {p.confirmed ? (
-                                                <span className="text-xs text-green-400 flex items-center gap-1 justify-end">
+                                                <span className="text-xs text-sinal-green-400 flex items-center gap-1 justify-end">
                                                     <CheckCircle2 size={12} /> Confirmado
                                                 </span>
                                             ) : (
-                                                <span className="text-xs text-yellow-400 flex items-center gap-1 justify-end">
+                                                <span className="text-xs text-sinal-yellow-400 flex items-center gap-1 justify-end">
                                                     <Clock size={12} /> Pendente
                                                 </span>
                                             )}
@@ -480,46 +480,46 @@ export const FinanceHub: React.FC = () => {
                                     </div>
                                 ))}
                                 {payments.length === 0 && (
-                                    <p className="text-center text-zinc-500 py-4">Nenhum pagamento registrado</p>
+                                    <p className="text-center text-z-apagado py-4">Nenhum pagamento registrado</p>
                                 )}
                             </div>
                         </div>
 
                         {/* Últimos Comprovantes */}
-                        <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6">
-                            <h3 className="text-lg font-bold text-white mb-4 flex items-center gap-2">
-                                <Receipt className="text-blue-400" size={20} /> Últimos Comprovantes
+                        <div className="bg-z-cartao border border-z-divisoria rounded-2xl p-6">
+                            <h3 className="text-lg font-bold text-tinta mb-4 flex items-center gap-2">
+                                <Receipt className="text-sinal-blue-400" size={20} /> Últimos Comprovantes
                             </h3>
                             <div className="space-y-3">
                                 {receipts.slice(0, 5).map(r => (
                                     <div
                                         key={r.id}
-                                        className="flex items-center justify-between p-3 bg-black rounded-xl border border-zinc-800 cursor-pointer hover:border-[#D4AF37]/50"
+                                        className="flex items-center justify-between p-3 bg-base-poco rounded-xl border border-z-divisoria cursor-pointer hover:border-acento-ouro/50"
                                         onClick={() => setSelectedReceipt(r)}
                                     >
                                         <div className="flex items-center gap-3">
                                             <div className={`p-2 rounded-lg ${r.receiptType === 'IMAGE' ? 'bg-blue-500/20' : 'bg-red-500/20'}`}>
-                                                {r.receiptType === 'IMAGE' ? <Image size={16} className="text-blue-400" /> : <FileText size={16} className="text-red-400" />}
+                                                {r.receiptType === 'IMAGE' ? <Image size={16} className="text-sinal-blue-400" /> : <FileText size={16} className="text-sinal-red-400" />}
                                             </div>
                                             <div>
-                                                <p className="font-bold text-white">{r.customerName}</p>
-                                                <p className="text-xs text-zinc-500">
+                                                <p className="font-bold text-tinta">{r.customerName}</p>
+                                                <p className="text-xs text-z-apagado">
                                                     {new Date(r.submittedAt).toLocaleDateString('pt-BR')}
                                                 </p>
                                             </div>
                                         </div>
                                         <div className="text-right">
-                                            <p className="font-bold text-[#D4AF37]">
+                                            <p className="font-bold text-acento-ouro">
                                                 {r.amount != null ? `R$ ${r.amount.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}` : 'Valor a confirmar'}
                                             </p>
-                                            {r.status === 'PENDING' && <span className="text-xs text-yellow-400">Analisar</span>}
-                                            {r.status === 'APPROVED' && <span className="text-xs text-green-400">Aprovado</span>}
-                                            {r.status === 'REJECTED' && <span className="text-xs text-red-400">Rejeitado</span>}
+                                            {r.status === 'PENDING' && <span className="text-xs text-sinal-yellow-400">Analisar</span>}
+                                            {r.status === 'APPROVED' && <span className="text-xs text-sinal-green-400">Aprovado</span>}
+                                            {r.status === 'REJECTED' && <span className="text-xs text-sinal-red-400">Rejeitado</span>}
                                         </div>
                                     </div>
                                 ))}
                                 {receipts.length === 0 && (
-                                    <p className="text-center text-zinc-500 py-4">Nenhum comprovante enviado</p>
+                                    <p className="text-center text-z-apagado py-4">Nenhum comprovante enviado</p>
                                 )}
                             </div>
                         </div>
@@ -538,8 +538,8 @@ export const FinanceHub: React.FC = () => {
                                     key={f}
                                     onClick={() => setPaymentFilter(f)}
                                     className={`px-4 py-2 rounded-lg text-sm font-bold transition-all ${paymentFilter === f
-                                        ? 'bg-[#D4AF37] text-black'
-                                        : 'bg-zinc-800 text-zinc-400 hover:bg-zinc-700'
+                                        ? 'bg-acento text-base-sobre-destaque'
+                                        : 'bg-z-apoio text-z-secundario hover:bg-z-trilho'
                                         }`}
                                 >
                                     {f === 'all' ? 'Todos' : f === 'pending' ? 'Pendentes' : 'Confirmados'}
@@ -547,34 +547,34 @@ export const FinanceHub: React.FC = () => {
                             ))}
                         </div>
                         <div className="relative flex-1 max-w-xs">
-                            <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500" />
+                            <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-z-apagado" />
                             <input
                                 type="text"
                                 placeholder="Buscar cliente..."
                                 value={searchTerm}
                                 onChange={e => setSearchTerm(e.target.value)}
-                                className="w-full pl-10 pr-4 py-2 bg-zinc-900 border border-zinc-700 rounded-lg text-white focus:border-[#D4AF37] outline-none"
+                                className="w-full pl-10 pr-4 py-2 bg-z-cartao border border-z-campo-700 rounded-lg text-tinta focus:border-acento-foco outline-none"
                             />
                         </div>
                     </div>
 
                     {/* Lista de Pagamentos */}
-                    <div data-tb-tour="admin.financeiro.lista" className="bg-zinc-900 border border-zinc-800 rounded-2xl overflow-hidden">
+                    <div data-tb-tour="admin.financeiro.lista" className="bg-z-cartao border border-z-divisoria rounded-2xl overflow-hidden">
                         {loading ? (
-                            <div className="p-8 text-center text-zinc-500">Carregando...</div>
+                            <div className="p-8 text-center text-z-apagado">Carregando...</div>
                         ) : filteredPayments.length === 0 ? (
-                            <div className="p-8 text-center text-zinc-500">Nenhum pagamento encontrado</div>
+                            <div className="p-8 text-center text-z-apagado">Nenhum pagamento encontrado</div>
                         ) : (
                             <div data-ui="table" aria-label="Tabela com rolagem horizontal" className="overflow-x-auto">
                                 <table className="w-full">
-                                    <thead className="bg-zinc-950">
-                                        <tr className="border-b border-zinc-800">
-                                            <th className="text-left p-4 text-zinc-400 text-sm">Cliente</th>
-                                            <th className="text-left p-4 text-zinc-400 text-sm">Tipo</th>
-                                            <th className="text-left p-4 text-zinc-400 text-sm">Valor</th>
-                                            <th className="text-left p-4 text-zinc-400 text-sm">Data</th>
-                                            <th className="text-left p-4 text-zinc-400 text-sm">Status</th>
-                                            <th className="text-right p-4 text-zinc-400 text-sm">Ações</th>
+                                    <thead className="bg-z-poco-suave">
+                                        <tr className="border-b border-z-divisoria">
+                                            <th className="text-left p-4 text-z-secundario text-sm">Cliente</th>
+                                            <th className="text-left p-4 text-z-secundario text-sm">Tipo</th>
+                                            <th className="text-left p-4 text-z-secundario text-sm">Valor</th>
+                                            <th className="text-left p-4 text-z-secundario text-sm">Data</th>
+                                            <th className="text-left p-4 text-z-secundario text-sm">Status</th>
+                                            <th className="text-right p-4 text-z-secundario text-sm">Ações</th>
                                         </tr>
                                     </thead>
                                     <tbody>
@@ -585,32 +585,32 @@ export const FinanceHub: React.FC = () => {
                                             const displayDate = dateStr ? new Date(dateStr).toLocaleDateString('pt-BR') : '-';
                                             const statusLabel = p.status === 'APPROVED' ? 'Aprovado' : p.status === 'REJECTED' ? 'Rejeitado' : 'Pendente';
                                             return (
-                                            <tr key={p.id} className="border-b border-zinc-800/50 hover:bg-zinc-800/30">
+                                            <tr key={p.id} className="border-b border-z-divisoria/50 hover:bg-z-apoio/30">
                                                 <td className="p-4">
-                                                    <p className="font-bold text-white">{p.customerName || 'Desconhecido'}</p>
+                                                    <p className="font-bold text-tinta">{p.customerName || 'Desconhecido'}</p>
                                                 </td>
                                                 <td className="p-4">
-                                                    <span className="px-2 py-1 rounded text-xs font-bold bg-blue-900/30 text-blue-400">
+                                                    <span className="px-2 py-1 rounded text-xs font-bold bg-sinal-blue-900/30 text-sinal-blue-400">
                                                         Comprovante
                                                     </span>
                                                 </td>
-                                                <td className="p-4 font-bold text-green-400">
+                                                <td className="p-4 font-bold text-sinal-green-400">
                                                     R$ {Number(p.amount || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
                                                 </td>
-                                                <td className="p-4 text-zinc-400">
+                                                <td className="p-4 text-z-secundario">
                                                     {displayDate}
                                                 </td>
                                                 <td className="p-4">
                                                     {isApproved ? (
-                                                        <span className="flex items-center gap-1 text-green-400 text-sm">
+                                                        <span className="flex items-center gap-1 text-sinal-green-400 text-sm">
                                                             <CheckCircle2 size={14} /> Confirmado
                                                         </span>
                                                     ) : p.status === 'REJECTED' ? (
-                                                        <span className="flex items-center gap-1 text-red-400 text-sm">
+                                                        <span className="flex items-center gap-1 text-sinal-red-400 text-sm">
                                                             <X size={14} /> Rejeitado
                                                         </span>
                                                     ) : (
-                                                        <span className="flex items-center gap-1 text-yellow-400 text-sm">
+                                                        <span className="flex items-center gap-1 text-sinal-yellow-400 text-sm">
                                                             <Clock size={14} /> Pendente
                                                         </span>
                                                     )}
@@ -620,7 +620,7 @@ export const FinanceHub: React.FC = () => {
                                                         {!isApproved && p.status !== 'REJECTED' && (
                                                             <button
                                                                 onClick={() => handleConfirmPayment(p.id!)}
-                                                                className="p-2 bg-green-900/30 text-green-400 rounded-lg hover:bg-green-900/50"
+                                                                className="p-2 bg-sinal-green-900/30 text-sinal-green-400 rounded-lg hover:bg-sinal-green-900/50"
                                                                 title="Confirmar"
                                                             >
                                                                 <Check size={16} />
@@ -628,7 +628,7 @@ export const FinanceHub: React.FC = () => {
                                                         )}
                                                         <button
                                                             onClick={() => handleDeletePayment(p.id!)}
-                                                            className="p-2 bg-red-900/30 text-red-400 rounded-lg hover:bg-red-900/50"
+                                                            className="p-2 bg-sinal-red-900/30 text-sinal-red-400 rounded-lg hover:bg-sinal-red-900/50"
                                                             title="Excluir"
                                                         >
                                                             <Trash2 size={16} />
@@ -654,17 +654,17 @@ export const FinanceHub: React.FC = () => {
                             <div
                                 key={f}
                                 onClick={() => setReceiptFilter(f)}
-                                className={`bg-zinc-900 border rounded-xl p-4 cursor-pointer transition-all ${receiptFilter === f
+                                className={`bg-z-cartao border rounded-xl p-4 cursor-pointer transition-all ${receiptFilter === f
                                     ? f === 'PENDING' ? 'border-yellow-500' :
                                         f === 'APPROVED' ? 'border-green-500' :
-                                            f === 'REJECTED' ? 'border-red-500' : 'border-[#D4AF37]'
-                                    : 'border-zinc-800 hover:border-zinc-600'
+                                            f === 'REJECTED' ? 'border-red-500' : 'border-acento-ouro'
+                                    : 'border-z-divisoria hover:border-z-borda-forte'
                                     }`}
                             >
-                                <p className="text-zinc-400 text-sm">
+                                <p className="text-z-secundario text-sm">
                                     {f === 'ALL' ? 'Todos' : f === 'PENDING' ? 'Pendentes' : f === 'APPROVED' ? 'Aprovados' : 'Rejeitados'}
                                 </p>
-                                <p className="text-2xl font-bold text-white">
+                                <p className="text-2xl font-bold text-tinta">
                                     {f === 'ALL' ? receipts.length : receipts.filter(r => r.status === f).length}
                                 </p>
                             </div>
@@ -672,15 +672,15 @@ export const FinanceHub: React.FC = () => {
                     </div>
 
                     {/* Lista */}
-                    <div data-tb-tour="admin.financeiro.lista" className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6">
+                    <div data-tb-tour="admin.financeiro.lista" className="bg-z-cartao border border-z-divisoria rounded-2xl p-6">
                         <div className="relative mb-6">
-                            <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500" />
+                            <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-z-apagado" />
                             <input
                                 type="text"
                                 placeholder="Buscar cliente..."
                                 value={searchTerm}
                                 onChange={e => setSearchTerm(e.target.value)}
-                                className="w-full pl-10 pr-4 py-3 bg-black border border-zinc-700 rounded-lg text-white focus:border-[#D4AF37] outline-none"
+                                className="w-full pl-10 pr-4 py-3 bg-base-campo border border-z-campo-700 rounded-lg text-tinta focus:border-acento-foco outline-none"
                             />
                         </div>
 
@@ -689,37 +689,37 @@ export const FinanceHub: React.FC = () => {
                                 <div
                                     key={receipt.id}
                                     onClick={() => setSelectedReceipt(receipt)}
-                                    className={`bg-black border rounded-xl p-4 cursor-pointer hover:border-[#D4AF37]/50 transition-colors ${receipt.status === 'PENDING' ? 'border-yellow-500/30' : 'border-zinc-800'
+                                    className={`bg-base-poco border rounded-xl p-4 cursor-pointer hover:border-acento-ouro/50 transition-colors ${receipt.status === 'PENDING' ? 'border-yellow-500/30' : 'border-z-divisoria'
                                         }`}
                                 >
                                     <div className="flex items-center justify-between">
                                         <div className="flex items-center gap-4">
                                             <div className={`p-3 rounded-lg ${receipt.receiptType === 'IMAGE' ? 'bg-blue-500/20' : 'bg-red-500/20'}`}>
-                                                {receipt.receiptType === 'IMAGE' ? <Image size={24} className="text-blue-400" /> : <FileText size={24} className="text-red-400" />}
+                                                {receipt.receiptType === 'IMAGE' ? <Image size={24} className="text-sinal-blue-400" /> : <FileText size={24} className="text-sinal-red-400" />}
                                             </div>
                                             <div>
-                                                <p className="font-bold text-white">{receipt.customerName}</p>
-                                                <p className="text-[#D4AF37] font-bold">
+                                                <p className="font-bold text-tinta">{receipt.customerName}</p>
+                                                <p className="text-acento-ouro font-bold">
                                                     {receipt.amount != null ? `R$ ${receipt.amount.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}` : 'Valor a confirmar'}
                                                 </p>
-                                                <p className="text-xs text-zinc-500">
+                                                <p className="text-xs text-z-apagado">
                                                     {new Date(receipt.submittedAt).toLocaleString('pt-BR')}
                                                 </p>
                                             </div>
                                         </div>
                                         <div className="flex items-center gap-4">
                                             {receipt.status === 'PENDING' && (
-                                                <span className="flex items-center gap-1 px-2 py-1 rounded-full text-xs bg-yellow-900/30 text-yellow-400">
+                                                <span className="flex items-center gap-1 px-2 py-1 rounded-full text-xs bg-sinal-yellow-900/30 text-sinal-yellow-400">
                                                     <Clock size={12} /> Pendente
                                                 </span>
                                             )}
                                             {receipt.status === 'APPROVED' && (
-                                                <span className="flex items-center gap-1 px-2 py-1 rounded-full text-xs bg-green-900/30 text-green-400">
+                                                <span className="flex items-center gap-1 px-2 py-1 rounded-full text-xs bg-sinal-green-900/30 text-sinal-green-400">
                                                     <CheckCircle2 size={12} /> Aprovado
                                                 </span>
                                             )}
                                             {receipt.status === 'REJECTED' && (
-                                                <span className="flex items-center gap-1 px-2 py-1 rounded-full text-xs bg-red-900/30 text-red-400">
+                                                <span className="flex items-center gap-1 px-2 py-1 rounded-full text-xs bg-sinal-red-900/30 text-sinal-red-400">
                                                     <X size={12} /> Rejeitado
                                                 </span>
                                             )}
@@ -731,7 +731,7 @@ export const FinanceHub: React.FC = () => {
                                 </div>
                             ))}
                             {filteredReceipts.length === 0 && (
-                                <p className="text-center text-zinc-500 py-8">Nenhum comprovante encontrado</p>
+                                <p className="text-center text-z-apagado py-8">Nenhum comprovante encontrado</p>
                             )}
                         </div>
                     </div>
@@ -745,9 +745,9 @@ export const FinanceHub: React.FC = () => {
                 <div className="space-y-6">
                     {/* Banner Gamificação */}
                     <div className="bg-gradient-to-r from-yellow-500/20 via-orange-500/20 to-red-500/20 border border-yellow-500/30 rounded-2xl p-8 text-center">
-                        <Trophy className="mx-auto text-yellow-400 mb-4" size={48} />
-                        <h2 className="text-2xl font-bold text-white mb-2">🏆 Ranking de Clientes</h2>
-                        <p className="text-zinc-400">
+                        <Trophy className="mx-auto text-sinal-yellow-400 mb-4" size={48} />
+                        <h2 className="text-2xl font-bold text-tinta mb-2">🏆 Ranking de Clientes</h2>
+                        <p className="text-z-secundario">
                             Clientes ganham pontos por pagamentos em dia! Premie os melhores pagadores.
                         </p>
                     </div>
@@ -758,41 +758,41 @@ export const FinanceHub: React.FC = () => {
                             {rankings.slice(0, 3).map((client, index) => (
                                 <div
                                     key={client.id}
-                                    className={`relative bg-zinc-900 border rounded-2xl p-6 text-center ${index === 0
+                                    className={`relative bg-z-cartao border rounded-2xl p-6 text-center ${index === 0
                                         ? 'border-yellow-500 bg-gradient-to-b from-yellow-500/10 to-transparent'
                                         : index === 1
-                                            ? 'border-zinc-400 bg-gradient-to-b from-zinc-400/10 to-transparent'
+                                            ? 'border-z-borda-400 bg-gradient-to-b from-zinc-400/10 to-transparent'
                                             : 'border-orange-600 bg-gradient-to-b from-orange-600/10 to-transparent'
                                         }`}
                                 >
-                                    <div className={`absolute -top-4 left-1/2 -translate-x-1/2 w-8 h-8 rounded-full flex items-center justify-center text-lg font-bold ${index === 0 ? 'bg-yellow-500 text-black' :
-                                        index === 1 ? 'bg-zinc-400 text-black' : 'bg-orange-600 text-white'
+                                    <div className={`absolute -top-4 left-1/2 -translate-x-1/2 w-8 h-8 rounded-full flex items-center justify-center text-lg font-bold ${index === 0 ? 'bg-sinal-yellow-500 text-black' :
+                                        index === 1 ? 'bg-zinc-400 text-black' : 'bg-sinal-orange-600 text-white'
                                         }`}>
                                         {index + 1}
                                     </div>
 
                                     <div className="mt-4 mb-4">
-                                        {index === 0 && <Crown className="mx-auto text-yellow-400" size={40} />}
-                                        {index === 1 && <Trophy className="mx-auto text-zinc-400" size={36} />}
-                                        {index === 2 && <Medal className="mx-auto text-orange-500" size={32} />}
+                                        {index === 0 && <Crown className="mx-auto text-sinal-yellow-400" size={40} />}
+                                        {index === 1 && <Trophy className="mx-auto text-z-secundario" size={36} />}
+                                        {index === 2 && <Medal className="mx-auto text-sinal-orange-500" size={32} />}
                                     </div>
 
-                                    <h3 className="text-lg font-bold text-white mb-1">{client.name}</h3>
-                                    <p className="text-2xl font-bold text-[#D4AF37]">{client.score} pts</p>
+                                    <h3 className="text-lg font-bold text-tinta mb-1">{client.name}</h3>
+                                    <p className="text-2xl font-bold text-acento-ouro">{client.score} pts</p>
 
-                                    <div className="mt-4 flex items-center justify-center gap-2 text-sm text-zinc-400">
-                                        <Flame className="text-orange-400" size={14} />
+                                    <div className="mt-4 flex items-center justify-center gap-2 text-sm text-z-secundario">
+                                        <Flame className="text-sinal-orange-400" size={14} />
                                         <span>{client.streak} pagamentos seguidos</span>
                                     </div>
 
-                                    <div className="mt-2 text-sm text-zinc-500">
+                                    <div className="mt-2 text-sm text-z-apagado">
                                         Nível {client.level} • {client.totalPayments} pagamentos
                                     </div>
 
                                     {client.badges.length > 0 && (
                                         <div className="mt-3 flex flex-wrap justify-center gap-1">
                                             {client.badges.slice(0, 2).map((badge, i) => (
-                                                <span key={i} className="text-xs px-2 py-1 bg-zinc-800 rounded-full">
+                                                <span key={i} className="text-xs px-2 py-1 bg-z-apoio rounded-full">
                                                     {badge}
                                                 </span>
                                             ))}
@@ -804,37 +804,37 @@ export const FinanceHub: React.FC = () => {
                     )}
 
                     {/* Lista Completa */}
-                    <div data-tb-tour="admin.financeiro.ranking" className="bg-zinc-900 border border-zinc-800 rounded-2xl overflow-hidden">
-                        <div className="p-4 border-b border-zinc-800">
-                            <h3 className="font-bold text-white">Ranking Completo</h3>
+                    <div data-tb-tour="admin.financeiro.ranking" className="bg-z-cartao border border-z-divisoria rounded-2xl overflow-hidden">
+                        <div className="p-4 border-b border-z-divisoria">
+                            <h3 className="font-bold text-tinta">Ranking Completo</h3>
                         </div>
-                        <div className="divide-y divide-zinc-800">
+                        <div className="divide-y divide-z-divisoria">
                             {rankings.map((client, index) => (
-                                <div key={client.id} className="flex items-center gap-4 p-4 hover:bg-zinc-800/30">
-                                    <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold ${index < 3 ? 'bg-[#D4AF37] text-black' : 'bg-zinc-800 text-zinc-400'
+                                <div key={client.id} className="flex items-center gap-4 p-4 hover:bg-z-apoio/30">
+                                    <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold ${index < 3 ? 'bg-acento text-base-sobre-destaque' : 'bg-z-apoio text-z-secundario'
                                         }`}>
                                         {index + 1}
                                     </div>
                                     <div className="flex-1">
                                         <div className="flex items-center gap-2">
-                                            <p className="font-bold text-white">{client.name}</p>
+                                            <p className="font-bold text-tinta">{client.name}</p>
                                             {getLevelIcon(client.level)}
-                                            <span className="text-xs text-zinc-500">Nível {client.level}</span>
+                                            <span className="text-xs text-z-apagado">Nível {client.level}</span>
                                         </div>
-                                        <p className="text-xs text-zinc-500">
+                                        <p className="text-xs text-z-apagado">
                                             {client.totalPayments} pagamentos • {client.paymentsOnTime} em dia
                                         </p>
                                     </div>
                                     <div className="text-right">
-                                        <p className="font-bold text-[#D4AF37]">{client.score} pts</p>
-                                        <div className="flex items-center gap-1 text-xs text-orange-400">
+                                        <p className="font-bold text-acento-ouro">{client.score} pts</p>
+                                        <div className="flex items-center gap-1 text-xs text-sinal-orange-400">
                                             <Flame size={12} /> {client.streak} em sequência
                                         </div>
                                     </div>
                                 </div>
                             ))}
                             {rankings.length === 0 && (
-                                <p className="text-center text-zinc-500 py-8">
+                                <p className="text-center text-z-apagado py-8">
                                     Nenhum cliente com pagamentos confirmados ainda
                                 </p>
                             )}
@@ -842,34 +842,34 @@ export const FinanceHub: React.FC = () => {
                     </div>
 
                     {/* Badges Legend */}
-                    <div data-tb-tour="admin.financeiro.conquistas" className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6">
-                        <h3 className="font-bold text-white mb-4 flex items-center gap-2">
-                            <Award className="text-[#D4AF37]" size={20} /> Conquistas Disponíveis
+                    <div data-tb-tour="admin.financeiro.conquistas" className="bg-z-cartao border border-z-divisoria rounded-2xl p-6">
+                        <h3 className="font-bold text-tinta mb-4 flex items-center gap-2">
+                            <Award className="text-acento-marca" size={20} /> Conquistas Disponíveis
                         </h3>
                         <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
-                            <div className="bg-black p-3 rounded-xl border border-zinc-800 text-center">
+                            <div className="bg-base-poco p-3 rounded-xl border border-z-divisoria text-center">
                                 <span className="text-2xl">🌟</span>
-                                <p className="text-xs text-white mt-1">Primeiro Pagamento</p>
+                                <p className="text-xs text-tinta mt-1">Primeiro Pagamento</p>
                             </div>
-                            <div className="bg-black p-3 rounded-xl border border-zinc-800 text-center">
+                            <div className="bg-base-poco p-3 rounded-xl border border-z-divisoria text-center">
                                 <span className="text-2xl">💎</span>
-                                <p className="text-xs text-white mt-1">Cliente Fiel</p>
-                                <p className="text-[10px] text-zinc-500">5+ pagamentos</p>
+                                <p className="text-xs text-tinta mt-1">Cliente Fiel</p>
+                                <p className="text-[10px] text-z-apagado">5+ pagamentos</p>
                             </div>
-                            <div className="bg-black p-3 rounded-xl border border-zinc-800 text-center">
+                            <div className="bg-base-poco p-3 rounded-xl border border-z-divisoria text-center">
                                 <span className="text-2xl">👑</span>
-                                <p className="text-xs text-white mt-1">Cliente VIP</p>
-                                <p className="text-[10px] text-zinc-500">10+ pagamentos</p>
+                                <p className="text-xs text-tinta mt-1">Cliente VIP</p>
+                                <p className="text-[10px] text-z-apagado">10+ pagamentos</p>
                             </div>
-                            <div className="bg-black p-3 rounded-xl border border-zinc-800 text-center">
+                            <div className="bg-base-poco p-3 rounded-xl border border-z-divisoria text-center">
                                 <span className="text-2xl">⚡</span>
-                                <p className="text-xs text-white mt-1">Pagador Pontual</p>
-                                <p className="text-[10px] text-zinc-500">3+ em dia</p>
+                                <p className="text-xs text-tinta mt-1">Pagador Pontual</p>
+                                <p className="text-[10px] text-z-apagado">3+ em dia</p>
                             </div>
-                            <div className="bg-black p-3 rounded-xl border border-zinc-800 text-center">
+                            <div className="bg-base-poco p-3 rounded-xl border border-z-divisoria text-center">
                                 <span className="text-2xl">🔥</span>
-                                <p className="text-xs text-white mt-1">Sequência de Fogo</p>
-                                <p className="text-[10px] text-zinc-500">6+ em dia seguidos</p>
+                                <p className="text-xs text-tinta mt-1">Sequência de Fogo</p>
+                                <p className="text-[10px] text-z-apagado">6+ em dia seguidos</p>
                             </div>
                         </div>
                     </div>
@@ -879,23 +879,23 @@ export const FinanceHub: React.FC = () => {
             {/* Modal Novo Pagamento */}
             {isPaymentModalOpen && (
                 <div className="fixed inset-0 bg-black/90 backdrop-blur-md flex items-center justify-center z-50 p-4">
-                    <div className="bg-zinc-900 border border-zinc-800 rounded-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto shadow-2xl">
-                        <div className="sticky top-0 bg-zinc-900 p-6 pb-4 border-b border-zinc-800 flex justify-between items-center">
-                            <h3 className="text-xl font-bold text-white flex items-center gap-2">
-                                <DollarSign className="text-[#D4AF37]" /> Registrar Pagamento
+                    <div className="bg-z-cartao border border-z-divisoria rounded-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto shadow-2xl">
+                        <div className="sticky top-0 bg-z-cartao p-6 pb-4 border-b border-z-divisoria flex justify-between items-center">
+                            <h3 className="text-xl font-bold text-tinta flex items-center gap-2">
+                                <DollarSign className="text-acento-marca" /> Registrar Pagamento
                             </h3>
                             <button onClick={() => { setIsPaymentModalOpen(false); resetPaymentForm(); }}>
-                                <X className="text-zinc-500 hover:text-white" />
+                                <X className="text-z-apagado hover:text-tinta" />
                             </button>
                         </div>
 
                         <div className="p-6 space-y-4">
                             <div>
-                                <label className="block text-sm font-bold text-zinc-400 mb-1">Cliente / Solicitação *</label>
+                                <label className="block text-sm font-bold text-z-secundario mb-1">Cliente / Solicitação *</label>
                                 <select
                                     value={selectedRequestId}
                                     onChange={e => setSelectedRequestId(e.target.value)}
-                                    className="w-full bg-black border border-zinc-700 rounded-lg p-3 text-white focus:border-[#D4AF37] outline-none"
+                                    className="w-full bg-base-campo border border-z-campo-700 rounded-lg p-3 text-tinta focus:border-acento-foco outline-none"
                                 >
                                     <option value="">Selecione...</option>
                                     {requests.map(req => (
@@ -907,15 +907,15 @@ export const FinanceHub: React.FC = () => {
                             </div>
 
                             <div>
-                                <label className="block text-sm font-bold text-zinc-400 mb-1">Tipo *</label>
+                                <label className="block text-sm font-bold text-z-secundario mb-1">Tipo *</label>
                                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                                     {(['JUROS', 'PARCELA', 'TOTAL', 'MULTA'] as const).map(type => (
                                         <button
                                             key={type}
                                             onClick={() => setPaymentType(type)}
                                             className={`p-2 rounded-lg text-sm font-bold transition-all ${paymentType === type
-                                                ? 'bg-[#D4AF37] text-black'
-                                                : 'bg-zinc-800 text-zinc-400 hover:bg-zinc-700'
+                                                ? 'bg-acento text-base-sobre-destaque'
+                                                : 'bg-z-apoio text-z-secundario hover:bg-z-trilho'
                                                 }`}
                                         >
                                             {type === 'PARCELA' ? 'RECORRÊNCIA' : type}
@@ -938,45 +938,45 @@ export const FinanceHub: React.FC = () => {
                                 );
 
                                 return (
-                                    <div className={`p-4 rounded-xl border ${isAutonomo ? 'bg-blue-900/10 border-blue-500/30' : 'bg-zinc-800/50 border-zinc-700'}`}>
+                                    <div className={`p-4 rounded-xl border ${isAutonomo ? 'bg-sinal-blue-900/10 border-blue-500/30' : 'bg-z-apoio/50 border-z-borda'}`}>
                                         <div className="flex items-center gap-2 mb-3">
-                                            <Calculator size={16} className={isAutonomo ? 'text-blue-400' : 'text-zinc-400'} />
-                                            <span className="text-sm font-bold text-white">Cálculo de Juros</span>
+                                            <Calculator size={16} className={isAutonomo ? 'text-sinal-blue-400' : 'text-z-secundario'} />
+                                            <span className="text-sm font-bold text-tinta">Cálculo de Juros</span>
                                             {isAutonomo && (
-                                                <span className="px-2 py-0.5 bg-blue-500/20 text-blue-400 rounded text-xs font-bold">
+                                                <span className="px-2 py-0.5 bg-blue-500/20 text-sinal-blue-400 rounded text-xs font-bold">
                                                     AUTÔNOMO - Sem Domingo
                                                 </span>
                                             )}
                                         </div>
                                         <div className="grid grid-cols-2 gap-3 text-sm">
                                             <div>
-                                                <p className="text-zinc-500">Valor base</p>
-                                                <p className="text-white font-bold">R$ {loanAmount.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>
+                                                <p className="text-z-apagado">Valor base</p>
+                                                <p className="text-tinta font-bold">R$ {loanAmount.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>
                                             </div>
                                             <div>
-                                                <p className="text-zinc-500">Taxa diária</p>
-                                                <p className="text-white font-bold">{dailyRate}% ao dia</p>
+                                                <p className="text-z-apagado">Taxa diária</p>
+                                                <p className="text-tinta font-bold">{dailyRate}% ao dia</p>
                                             </div>
                                             <div>
-                                                <p className="text-zinc-500">Dias totais</p>
-                                                <p className="text-white font-bold">{result.totalDays} dias</p>
+                                                <p className="text-z-apagado">Dias totais</p>
+                                                <p className="text-tinta font-bold">{result.totalDays} dias</p>
                                             </div>
                                             <div>
-                                                <p className="text-zinc-500">Dias cobrados</p>
-                                                <p className={`font-bold ${isAutonomo ? 'text-blue-400' : 'text-white'}`}>
+                                                <p className="text-z-apagado">Dias cobrados</p>
+                                                <p className={`font-bold ${isAutonomo ? 'text-sinal-blue-400' : 'text-tinta'}`}>
                                                     {result.chargedDays} dias
                                                     {isAutonomo && result.skippedSundays > 0 && (
-                                                        <span className="text-xs text-zinc-500 ml-1">(-{result.skippedSundays} dom)</span>
+                                                        <span className="text-xs text-z-apagado ml-1">(-{result.skippedSundays} dom)</span>
                                                     )}
                                                 </p>
                                             </div>
                                         </div>
-                                        <div className="mt-3 pt-3 border-t border-zinc-700 flex items-center justify-between">
-                                            <span className="text-zinc-400">Juros sugerido:</span>
+                                        <div className="mt-3 pt-3 border-t border-z-borda flex items-center justify-between">
+                                            <span className="text-z-secundario">Juros sugerido:</span>
                                             <button
                                                 type="button"
                                                 onClick={() => setAmount(result.interest.toFixed(2).replace('.', ','))}
-                                                className="flex items-center gap-2 px-3 py-1.5 bg-[#D4AF37]/20 text-[#D4AF37] rounded-lg hover:bg-[#D4AF37]/30 font-bold"
+                                                className="flex items-center gap-2 px-3 py-1.5 bg-acento-ouro/20 text-acento-ouro rounded-lg hover:bg-acento-ouro/30 font-bold"
                                             >
                                                 R$ {result.interest.toLocaleString('pt-BR', { minimumFractionDigits: 2 })} → Usar
                                             </button>
@@ -986,38 +986,38 @@ export const FinanceHub: React.FC = () => {
                             })()}
                             <div className="grid grid-cols-2 gap-4">
                                 <div>
-                                    <label className="block text-sm font-bold text-zinc-400 mb-1">Valor (R$) *</label>
+                                    <label className="block text-sm font-bold text-z-secundario mb-1">Valor (R$) *</label>
                                     <input
                                         type="text"
                                         value={amount}
                                         onChange={e => setAmount(e.target.value)}
                                         placeholder="0,00"
-                                        className="w-full bg-black border border-zinc-700 rounded-lg p-3 text-white focus:border-[#D4AF37] outline-none"
+                                        className="w-full bg-base-campo border border-z-campo-700 rounded-lg p-3 text-tinta focus:border-acento-foco outline-none"
                                     />
                                 </div>
                                 <div>
-                                    <label className="block text-sm font-bold text-zinc-400 mb-1">Data *</label>
+                                    <label className="block text-sm font-bold text-z-secundario mb-1">Data *</label>
                                     <input
                                         type="date"
                                         value={paymentDate}
                                         onChange={e => setPaymentDate(e.target.value)}
-                                        className="w-full bg-black border border-zinc-700 rounded-lg p-3 text-white focus:border-[#D4AF37] outline-none"
+                                        className="w-full bg-base-campo border border-z-campo-700 rounded-lg p-3 text-tinta focus:border-acento-foco outline-none"
                                     />
                                 </div>
                             </div>
 
                             <div>
-                                <label className="block text-sm font-bold text-zinc-400 mb-1">Mês de Referência</label>
+                                <label className="block text-sm font-bold text-z-secundario mb-1">Mês de Referência</label>
                                 <input
                                     type="month"
                                     value={referenceMonth}
                                     onChange={e => setReferenceMonth(e.target.value)}
-                                    className="w-full bg-black border border-zinc-700 rounded-lg p-3 text-white focus:border-[#D4AF37] outline-none"
+                                    className="w-full bg-base-campo border border-z-campo-700 rounded-lg p-3 text-tinta focus:border-acento-foco outline-none"
                                 />
                             </div>
 
                             <div>
-                                <label className="block text-sm font-bold text-zinc-400 mb-1">Comprovante</label>
+                                <label className="block text-sm font-bold text-z-secundario mb-1">Comprovante</label>
                                 <div className="relative">
                                     <input
                                         type="file"
@@ -1028,10 +1028,10 @@ export const FinanceHub: React.FC = () => {
                                     />
                                     <label
                                         htmlFor="proof-upload"
-                                        className="flex items-center justify-center gap-2 w-full p-3 border border-dashed border-zinc-700 rounded-lg cursor-pointer hover:border-[#D4AF37]"
+                                        className="flex items-center justify-center gap-2 w-full p-3 border border-dashed border-z-borda rounded-lg cursor-pointer hover:border-acento-ouro"
                                     >
-                                        <Upload size={18} className="text-zinc-500" />
-                                        <span className="text-zinc-400">
+                                        <Upload size={18} className="text-z-apagado" />
+                                        <span className="text-z-secundario">
                                             {proofFile ? proofFile.name : 'Anexar comprovante'}
                                         </span>
                                     </label>
@@ -1039,16 +1039,16 @@ export const FinanceHub: React.FC = () => {
                             </div>
 
                             <div>
-                                <label className="block text-sm font-bold text-zinc-400 mb-1">Observações</label>
+                                <label className="block text-sm font-bold text-z-secundario mb-1">Observações</label>
                                 <textarea
                                     value={notes}
                                     onChange={e => setNotes(e.target.value)}
                                     placeholder="Informações adicionais..."
-                                    className="w-full h-20 bg-black border border-zinc-700 rounded-lg p-3 text-white focus:border-[#D4AF37] outline-none resize-none"
+                                    className="w-full h-20 bg-base-campo border border-z-campo-700 rounded-lg p-3 text-tinta focus:border-acento-foco outline-none resize-none"
                                 />
                             </div>
 
-                            <Button onClick={handleCreatePayment} isLoading={saving} className="w-full bg-[#D4AF37] text-black">
+                            <Button onClick={handleCreatePayment} isLoading={saving} className="w-full bg-acento text-base-sobre-destaque">
                                 <Check size={18} className="mr-2" /> Registrar Pagamento
                             </Button>
                         </div>
@@ -1061,31 +1061,31 @@ export const FinanceHub: React.FC = () => {
             {
                 selectedReceipt && (
                     <div className="fixed inset-0 bg-black/90 backdrop-blur-md flex items-center justify-center z-50 p-4">
-                        <div className="bg-zinc-900 border border-zinc-800 rounded-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
-                            <div className="p-6 border-b border-zinc-800 flex justify-between items-center">
-                                <h2 className="text-xl font-bold text-white">Analisar Comprovante</h2>
-                                <button onClick={() => setSelectedReceipt(null)} className="text-zinc-500 hover:text-white">
+                        <div className="bg-z-cartao border border-z-divisoria rounded-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
+                            <div className="p-6 border-b border-z-divisoria flex justify-between items-center">
+                                <h2 className="text-xl font-bold text-tinta">Analisar Comprovante</h2>
+                                <button onClick={() => setSelectedReceipt(null)} className="text-z-apagado hover:text-tinta">
                                     <X size={24} />
                                 </button>
                             </div>
 
                             <div className="p-6 space-y-6">
                                 <div className="grid grid-cols-2 gap-4">
-                                    <div className="bg-black p-4 rounded-xl border border-zinc-800">
-                                        <p className="text-xs text-zinc-500 mb-1">Cliente</p>
-                                        <p className="text-white font-bold">{selectedReceipt.customerName}</p>
+                                    <div className="bg-base-poco p-4 rounded-xl border border-z-divisoria">
+                                        <p className="text-xs text-z-apagado mb-1">Cliente</p>
+                                        <p className="text-tinta font-bold">{selectedReceipt.customerName}</p>
                                     </div>
-                                    <div className="bg-black p-4 rounded-xl border border-zinc-800">
-                                        <p className="text-xs text-zinc-500 mb-1">Valor</p>
-                                        <p className="text-[#D4AF37] font-bold text-lg">
+                                    <div className="bg-base-poco p-4 rounded-xl border border-z-divisoria">
+                                        <p className="text-xs text-z-apagado mb-1">Valor</p>
+                                        <p className="text-acento-ouro font-bold text-lg">
                                             {selectedReceipt.amount != null ? `R$ ${selectedReceipt.amount.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}` : 'Valor a confirmar'}
                                         </p>
                                     </div>
                                 </div>
 
                                 <div>
-                                    <p className="text-sm text-zinc-400 mb-2">Comprovante Enviado</p>
-                                    <div className="bg-black border border-zinc-800 rounded-xl p-4">
+                                    <p className="text-sm text-z-secundario mb-2">Comprovante Enviado</p>
+                                    <div className="bg-base-poco border border-z-divisoria rounded-xl p-4">
                                         {selectedReceipt.receiptType === 'IMAGE' ? (
                                             <img
                                                 src={selectedReceipt.receiptUrl}
@@ -1094,12 +1094,12 @@ export const FinanceHub: React.FC = () => {
                                             />
                                         ) : (
                                             <div className="text-center py-8">
-                                                <FileText size={48} className="mx-auto text-red-400 mb-4" />
+                                                <FileText size={48} className="mx-auto text-sinal-red-400 mb-4" />
                                                 <a
                                                     href={selectedReceipt.receiptUrl}
                                                     target="_blank"
                                                     rel="noopener noreferrer"
-                                                    className="text-[#D4AF37] hover:underline"
+                                                    className="text-acento-ouro hover:underline"
                                                 >
                                                     Visualizar PDF
                                                 </a>
@@ -1111,14 +1111,14 @@ export const FinanceHub: React.FC = () => {
                                 {selectedReceipt.status === 'PENDING' && (
                                     <div className="space-y-4">
                                         <div>
-                                            <label className="block text-sm text-zinc-400 mb-2">
+                                            <label className="block text-sm text-z-secundario mb-2">
                                                 Motivo da rejeição (opcional)
                                             </label>
                                             <textarea
                                                 value={rejectionReason}
                                                 onChange={e => setRejectionReason(e.target.value)}
                                                 placeholder="Informe o motivo caso rejeite..."
-                                                className="w-full bg-black border border-zinc-700 rounded-lg p-3 text-white focus:border-[#D4AF37] outline-none h-20 resize-none"
+                                                className="w-full bg-base-campo border border-z-campo-700 rounded-lg p-3 text-tinta focus:border-acento-foco outline-none h-20 resize-none"
                                             />
                                         </div>
 
@@ -1133,7 +1133,7 @@ export const FinanceHub: React.FC = () => {
                                                     <X size={18} /> Rejeitar
                                                 </Button>
                                                 <Button
-                                                    className="flex-1 bg-yellow-600 hover:bg-yellow-700"
+                                                    className="flex-1 bg-sinal-yellow-600 hover:bg-yellow-700"
                                                     onClick={() => handleApproveReceipt(selectedReceipt, { isInterestOnly: true })}
                                                     isLoading={processing === selectedReceipt.id}
                                                 >
@@ -1142,7 +1142,7 @@ export const FinanceHub: React.FC = () => {
                                             </div>
                                             <div className="flex gap-3">
                                                 <Button
-                                                    className="flex-1 bg-green-600 hover:bg-green-700"
+                                                    className="flex-1 bg-sinal-green-600 hover:bg-sinal-green-700"
                                                     onClick={() => handleApproveReceipt(selectedReceipt)}
                                                     isLoading={processing === selectedReceipt.id}
                                                 >
@@ -1156,7 +1156,7 @@ export const FinanceHub: React.FC = () => {
                                                     <Check size={18} /> Quitação Total
                                                 </Button>
                                             </div>
-                                            <p className="text-xs text-zinc-500 text-center">
+                                            <p className="text-xs text-z-apagado text-center">
                                                 <strong>Juros</strong>: não desconta do capital (CLT/Garantia) | <strong>Amortização</strong>: desconta do capital (Comércio) | <strong>Quitação</strong>: encerra contrato
                                             </p>
                                         </div>
@@ -1165,19 +1165,19 @@ export const FinanceHub: React.FC = () => {
 
                                 {selectedReceipt.status !== 'PENDING' && (
                                     <div className={`p-4 rounded-xl ${selectedReceipt.status === 'APPROVED'
-                                        ? 'bg-green-900/20 border border-green-700/30'
-                                        : 'bg-red-900/20 border border-red-700/30'
+                                        ? 'bg-sinal-green-900/20 border border-sinal-green-700/30'
+                                        : 'bg-sinal-red-900/20 border border-sinal-red-700/30'
                                         }`}>
-                                        <p className={`font-bold ${selectedReceipt.status === 'APPROVED' ? 'text-green-400' : 'text-red-400'}`}>
+                                        <p className={`font-bold ${selectedReceipt.status === 'APPROVED' ? 'text-sinal-green-400' : 'text-sinal-red-400'}`}>
                                             {selectedReceipt.status === 'APPROVED' ? '✅ Pagamento Aprovado' : '❌ Comprovante Rejeitado'}
                                         </p>
                                         {selectedReceipt.reviewedAt && (
-                                            <p className="text-xs text-zinc-500 mt-1">
+                                            <p className="text-xs text-z-apagado mt-1">
                                                 Analisado em {new Date(selectedReceipt.reviewedAt).toLocaleString('pt-BR')}
                                             </p>
                                         )}
                                         {selectedReceipt.rejectionReason && (
-                                            <p className="text-sm text-red-300 mt-2">
+                                            <p className="text-sm text-sinal-red-300 mt-2">
                                                 Motivo: {selectedReceipt.rejectionReason}
                                             </p>
                                         )}
