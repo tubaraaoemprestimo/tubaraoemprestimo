@@ -383,6 +383,8 @@ export const Requests: React.FC = () => {
         }
     };
 
+    const taxaNegociada = (r: any) => { const t = Number(r.monthlyRate ?? r.monthly_rate); return r.profileType !== 'INVESTIDOR' && t > 0 ? String(t > 1 ? t : Math.round(t * 10000) / 100) : ''; };
+
     // FASE 2: Abrir modal de ativação de contrato
     const openActivationModal = () => {
         if (!selectedRequest) return;
@@ -397,7 +399,8 @@ export const Requests: React.FC = () => {
             totalInstallments: selectedRequest.installments.toString(),
             firstPaymentDate: firstPayment.toISOString().split('T')[0],
             pixReceiptUrl: '',
-            interestRate: selectedRequest.profileType === 'CLT' ? '30' : '',
+            // A taxa negociada na proposta vale; sem ela, CLT usa 30%.
+            interestRate: taxaNegociada(selectedRequest) || (selectedRequest.profileType === 'CLT' ? '30' : ''),
             paymentFrequency: selectedRequest.profileType === 'AUTONOMO' ? 'DAILY' : 'MONTHLY',
             dueDay: selectedRequest.preferredDueDay?.toString() || '10',
             adminNotes: ''

@@ -979,7 +979,7 @@ export const Contracts: React.FC = () => {
                               )}
                               {pending && (
                                 <button
-                                  onClick={() => { setReceiptPreview(r); setReceiptRejectReason(''); setReceiptApproveAmount(r.amount ? String(r.amount) : ''); }}
+                                  onClick={() => { setReceiptPreview(r); setReceiptRejectReason(''); }}
                                   className="text-xs bg-acento text-base-sobre-destaque px-3 py-1.5 rounded-lg font-bold hover:bg-yellow-500"
                                 >
                                   Aprovar / Rejeitar

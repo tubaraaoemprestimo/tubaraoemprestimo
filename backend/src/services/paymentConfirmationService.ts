@@ -1,4 +1,4 @@
-import { proximoVencimento } from './contratacao';
+import { proximoVencimento, taxaDaContratacao, valorDaRecorrencia } from './contratacao';
 import type { Prisma } from '@prisma/client';
 import { prisma } from './prisma';
 import { sendWhatsAppMessage } from './whatsapp';
@@ -114,11 +114,15 @@ export async function applyPaymentInTransaction(tx: Prisma.TransactionClient, re
             });
 
             // Gerar nova parcela de juros para o próximo mês
-            const interestRate = Number(loan.interestRate || 30) / 100; // 30% -> 0.30
-            const nextInterestAmount = Number(loan.principalAmount) * interestRate;
+            // Mesma taxa e mesma conta da cobrança: contrato, cliente, configuração, 30%.
+            const interestRate = await taxaDaContratacao('CLT', loan.interestRate, loan.customer, tx);
+            const nextInterestAmount = valorDaRecorrencia({ perfil: 'CLT', principal: Number(loan.principalAmount || loan.amount), quantidade: 1, fracao: interestRate });
             const nextDueDate = proximoVencimento(installment.dueDate);
 
-            await tx.installment.create({
+            // Contrato criado com várias recorrências já tem a próxima: outra no mesmo mês cobraria o juro duas vezes.
+            const inicioDoMes = new Date(nextDueDate.getFullYear(), nextDueDate.getMonth(), 1);
+            const jaExiste = loan.installments.some((i: any) => i.id !== installment.id && ['OPEN', 'LATE', 'AWAITING_CONFIRMATION'].includes(i.status) && new Date(i.dueDate) >= inicioDoMes);
+            if (!jaExiste) await tx.installment.create({
                 data: {
                     loanId: loan.id,
                     amount: nextInterestAmount,

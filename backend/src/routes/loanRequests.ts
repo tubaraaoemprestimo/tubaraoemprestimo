@@ -994,6 +994,8 @@ loanRequestsRouter.post('/:id/activate-contract', requireAdmin, async (req: Requ
 
         const numero = (v: unknown) => (v === undefined || v === null || v === '' ? null : parseFloat(String(v)) || null);
         if (Number.isNaN(Date.parse(firstPaymentDate))) return res.status(400).json({ error: 'Data do primeiro pagamento inválida' });
+        const taxa = numero(interestRate);
+        if (taxa !== null && taxa > 0 && taxa <= 1) return res.status(400).json({ error: 'Informe a taxa em % ao mês. Exemplo: 30 para 30%.' });
         if ((fracaoDaTaxa(interestRate) ?? 0) > 1) return res.status(400).json({ error: 'Taxa de juros acima de 100% ao mês. Confira o valor.' });
         const { repetido, loan, request } = await ativarContrato(id, {
             principal: parseFloat(principalAmount), quantidade: parseInt(totalInstallments), primeiroPagamento: String(firstPaymentDate), pixReceiptUrl, taxa: interestRate,

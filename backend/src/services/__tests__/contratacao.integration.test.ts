@@ -25,6 +25,8 @@ describe('regras puras da contratação', () => {
         ['paga antes, no mês anterior', '2027-01-05', '2026-12-28', '2027-02-05'], ['paga antes, no mesmo mês', '2027-01-05', '2027-01-03', '2027-02-05'], ['paga no dia', '2027-01-05', '2027-01-05', '2027-02-05'],
         ['paga atrasada: como já era', '2026-11-05', '2026-12-10', '2027-01-05'], ['dia 31 em mês curto', '2027-01-31', '2027-01-30', '2027-02-28'],
     ])('próxima recorrência, %s', (_n, vence, hoje, esperado) => { expect(dia(proximoVencimento(new Date(`${vence}T12:00:00`), new Date(`${hoje}T12:00:00`)))).toBe(esperado); });
+    it('pagamento tarde da noite mantém a hora do vencimento', () => { expect(proximoVencimento(new Date(2027, 0, 5), new Date(2027, 0, 5, 22, 30)).getTime()).toBe(new Date(2027, 1, 5).getTime()); });
+    it('a primeira recorrência é a data informada, mesmo com outro dia de vencimento', () => { expect(vencimentos('2027-01-27T12:00:00', 3, 'MONTHLY', 10).map(dia)).toEqual(['2027-01-27', '2027-02-10', '2027-03-10']); });
     it('diária pula domingo; mensal não transborda o mês curto', () => {
         expect(vencimentos('2027-01-02T12:00:00', 3, 'DAILY').map(dia)).toEqual(['2027-01-02', '2027-01-04', '2027-01-05']);
         expect(vencimentos('2027-01-31T12:00:00', 3, 'MONTHLY', 31).map(dia)).toEqual(['2027-01-31', '2027-02-28', '2027-03-31']);
@@ -64,6 +66,12 @@ describe.skipIf(!URL_TESTE)('contratação — rotas reais e PostgreSQL descart�
         await pedido('CLT', 'APPROVED'); await ativar({ interestRate: null }); expect((await parcelas())[0].amount).toBe(300);
         await db.installment.deleteMany(); await db.loan.deleteMany(); await db.loanRequest.deleteMany(); await pedido('MOTO', 'APPROVED'); await ativar({ interestRate: null, totalInstallments: 2 }); expect((await parcelas()).map((p: any) => p.amount)).toEqual([500, 500]);
     });
+    it('taxa negociada na proposta vale quando o campo vem vazio', async () => { await pedido('GARANTIA', 'APPROVED', { monthlyRate: 10 }); await ativar({ interestRate: null }); expect((await parcelas())[0].amount).toBe(100); expect((await db.loan.findFirst()).interestRate).toBe(10); });
+    it('link gerado antes da liberação e não pago não trava a ativação; com aviso de pagamento, trava', async () => {
+        await pedido('CLT', 'PENDING', { monthlyRate: 30 }); await pedir('adm', 'PUT', '/api/loan-requests/ped/approve'); const l = await db.loan.findFirst(), cob = (id: string, x: object = {}) => db.paymentCharge.create({ data: { id, customerId: 'c-cli', loanId: l.id, installmentId: 'antiga', chargeType: 'INTEREST_ONLY', description: 'x', amountCents: 30000, status: 'PAYMENT_LINK_CREATED', ...x } });
+        await cob('k1', { webhookPayload: { eventos: [{ nsu: 'n' }] } }); expect((await ativar()).s).toBe(409); await db.paymentCharge.deleteMany(); await cob('k2'); expect((await ativar()).s).toBe(200); expect((await db.paymentCharge.findFirst()).status).toBe('CANCELLED');
+    });
+    it('taxa em fração na tela é recusada: 0,3 pode ser 0,3% ou 30%', async () => { await pedido('CLT', 'APPROVED'); for (const t of [0.3, 1]) expect((await ativar({ interestRate: t })).s).toBe(400); expect(await db.loan.count()).toBe(0); });
     it('taxa acima de 100% é recusada e nada é criado', async () => { await pedido('CLT', 'APPROVED'); expect((await ativar({ interestRate: 3000 })).s).toBe(400); expect(await db.loan.count()).toBe(0); });
     it('dois cliques: um contrato, uma saída de caixa; reativar não devolve o saldo já pago', async () => {
         await pedido('MOTO', 'APPROVED'); const r = await Promise.all([ativar(), ativar()]); expect(r.map(x => x.s)).toEqual([200, 200]); expect(r.filter(x => x.j.repetido)).toHaveLength(1);
@@ -72,7 +80,7 @@ describe.skipIf(!URL_TESTE)('contratação — rotas reais e PostgreSQL descart�
     });
     it('contrato pré-criado na aprovação: as recorrências são refeitas com o valor certo e o caixa não repete', async () => {
         await pedido('CLT', 'PENDING', { monthlyRate: 30 }); expect((await pedir('adm', 'PUT', '/api/loan-requests/ped/approve')).s).toBe(200); expect((await parcelas())[0].amount).toBe(300);
-        expect((await ativar({ principalAmount: 2000 })).s).toBe(200); expect((await parcelas()).map((p: any) => p.amount)).toEqual([600]); expect([await db.loan.count(), await db.transaction.count()]).toEqual([1, 1]);
+        expect((await ativar({ principalAmount: 2000 })).s).toBe(200); expect((await parcelas()).map((p: any) => p.amount)).toEqual([600]); expect([await db.loan.count(), await db.transaction.count()]).toEqual([1, 1]); expect((await db.transaction.findFirst()).amount).toBe(2000); expect((await db.customer.findFirst()).totalDebt).toBe(2000);
     });
     it('contraproposta: o aceite responde certo, não cria contrato nem caixa, e a equipe ativa depois', async () => {
         await pedido('CLT', 'PENDING_ACCEPTANCE', { approvedAmount: 800, requestedAmount: 1000, monthlyRate: 30 });

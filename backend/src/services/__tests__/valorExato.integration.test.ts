@@ -321,6 +321,13 @@ describe.skipIf(!URL_TESTE)('Valor exato — rotas reais e PostgreSQL descartáv
             expect(await medir()).toMatchObject({ principal: 0, caixa: 130000, lancamentos: 1, declaracoes: 1, pendente: 0 });
             expect(await db.paymentReceipt.count()).toBe(1);
         });
+        it('contrato CLT antigo, com taxa em fração e a próxima recorrência já criada: não duplica o mês nem cobra R$ 3,00', async () => {
+            await contrato('loan', 'cli', 'CLT', 1000, 0.3, [[300, 9], [300, 40]]); const id = (await emitir('interest_only')).j.charge.id; ip.respostas.set(id, pago(30000, 30000)); await aviso(id, 'nsu-1', 30000);
+            let ps = await db.installment.findMany({ where: { loanId: 'loan' }, orderBy: { dueDate: 'asc' } }); expect(ps.map((p: any) => [p.amount, p.status])).toEqual([[300, 'PAID'], [300, 'OPEN']]);
+            passar(60e3); const b = (await emitir('interest_only')).j.charge.id; ip.respostas.set(b, pago(30000, 30000)); await aviso(b, 'nsu-2', 30000);
+            ps = await db.installment.findMany({ where: { loanId: 'loan' }, orderBy: { dueDate: 'asc' } }); expect(ps.map((p: any) => [p.amount, p.status])).toEqual([[300, 'PAID'], [300, 'PAID'], [300, 'OPEN']]); expect(new Set(ps.map((p: any) => p.dueDate.toISOString().slice(0, 7))).size).toBe(3);
+        });
+        it('contrato aprovado e ainda não liberado não emite cobrança', async () => { await clt(); await db.loan.update({ where: { id: 'loan' }, data: { status: 'APPROVED' } }); expect((await emitir('interest_only')).s).toBeGreaterThanOrEqual(400); expect(ip.links).toHaveLength(0); });
         it('dois pagamentos distintos consultados antes da trava: uma baixa e o segundo valor pendente', async () => {
             await clt(); const id = (await emitir('full')).j.charge.id; for (const n of ['nsu-1', 'nsu-2']) ip.respostas.set(`${id}|${n}`, pago(130000, 130000));
             // As duas consultas ficam presas no provedor: ambas leem a cobrança aberta e só depois disputam a trava.

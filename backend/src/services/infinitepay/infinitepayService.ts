@@ -444,6 +444,7 @@ export function createInfinitePayService(deps: InfinitePayDeps) {
         const loan = await prisma.loan.findUnique({ where: { id: loanId }, include: incluirContrato });
         if (!loan) throw new ChargeError('Empréstimo não encontrado', 'NOT_FOUND');
         if (!customer || customer.id !== loan.customerId) throw new ChargeError('Sem permissão', 'FORBIDDEN');
+        if (loan.status === 'APPROVED') throw new ChargeError('Este contrato ainda não foi liberado. Não há valor a pagar.', 'NOTHING_DUE');
         const quote = await deps.computeQuote(loan, customer, type, { referencia: now });
         const target = quote.targetInstallment;
         if (!target || !(quote.paymentAmount > 0)) throw new ChargeError('Não há valor em aberto para este contrato', 'NOTHING_DUE');

@@ -225,6 +225,10 @@ describe.skipIf(!URL_TESTE)('Atendimento no WhatsApp — PostgreSQL descartável
             await moto(); await moto('ana', 'moto-0002'); await cobrar('rev-1', 'moto-0001', 'NEEDS_REVIEW', 1, { paidAmountCents: 48400 });
             const r = await escolher(ANA, await identificar(ANA, 'ana@exemplo.invalid', await dizer(ANA, 'já paguei')), /0002/); expect(texto(r)).toMatch(/Ainda não encontrei/); expect(texto(r)).not.toMatch(/valor diferente/);
         });
+        it('conferência antiga de parcela já resolvida não responde pela parcela atual', async () => {
+            await moto(); await cobrar('rev-velha', 'moto-0001', 'NEEDS_REVIEW', 20, { paidAmountCents: 48400 }); await db.installment.update({ where: { id: 'moto-0001-p1' }, data: { status: 'PAID' } }); await cobrar('nova', 'moto-0001', 'PAYMENT_LINK_CREATED', 0.1, { installmentId: 'moto-0001-p2' });
+            const r = await identificar(ANA, 'ana@exemplo.invalid', await dizer(ANA, 'já paguei')); expect(texto(r)).toMatch(/Ainda não encontrei/); expect(texto(r)).not.toMatch(/conferência\. Não|valor diferente/);
+        });
         it('recibo antigo pago e link novo aberto: não confirma o antigo no lugar do atual', async () => {
             await moto(); await cobrar('velha', 'moto-0001', 'PAID', 20); await db.installment.update({ where: { id: 'moto-0001-p1' }, data: { status: 'PAID' } }); await cobrar('nova', 'moto-0001', 'PAYMENT_LINK_CREATED', 0.1, { installmentId: 'moto-0001-p2' });
             const r = await identificar(ANA, 'ana@exemplo.invalid', await dizer(ANA, 'já paguei')); expect(texto(r)).toMatch(/Ainda não encontrei/); expect(texto(r)).not.toMatch(/confirmado:/);

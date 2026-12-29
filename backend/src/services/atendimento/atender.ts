@@ -372,7 +372,8 @@ export async function atender(x: Entrada): Promise<void> {
         let c = await ultima();
         // Consulta de novo no provedor o que ainda não foi confirmado. É a mesma conferência da tela de retorno.
         if (c && ['PAYMENT_LINK_CREATED', 'EXPIRED', 'CANCELLED'].includes(c.status)) { await servico.getChargeStatus(dono.user.id, false, c.id); c = await ultima(); }
-        const revisao = await db.paymentCharge.findFirst({ where: { ...doContrato, status: { in: ['NEEDS_REVIEW', 'CONFIRMING'] }, ...(daConversa && c?.status === 'PAID' && { installmentId: c.installmentId }) }, orderBy: { createdAt: 'desc' } });
+        // Conferência de parcela já resolvida não responde por esta.
+        const revisao = await db.paymentCharge.findFirst({ where: { ...doContrato, status: { in: ['NEEDS_REVIEW', 'CONFIRMING'] }, installmentId: { in: daConversa ? [c?.installmentId || ''] : [...l.installments.map((i: any) => i.id), ...(c?.installmentId ? [c.installmentId] : [])] } }, orderBy: { createdAt: 'desc' } });
         if (revisao) {
             await perguntar(nome + (revisao.paidAmountCents != null && revisao.paidAmountCents !== revisao.amountCents ? CONFERENCIA : `Seu pagamento foi localizado e está em conferência. ${NAO_PAGUE}`), opcoes());
             anotar(est, 'Pagamento em conferência', agora()); return void (await marcar('CONSULTA_OK', { motivo: 'PAGAMENTO_EM_CONFERENCIA' }));

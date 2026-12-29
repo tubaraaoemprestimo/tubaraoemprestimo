@@ -234,7 +234,6 @@ export const PaymentReceipts: React.FC = () => {
                                             variant="secondary"
                                             onClick={() => {
                                                 setSelectedReceipt(receipt);
-                                                setApprovalAmount(receipt.amount ? String(receipt.amount) : '');
                                                 setReceiptImgFailed(false);
                                             }}
                                         >

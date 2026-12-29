@@ -31,7 +31,8 @@ export function valorDaRecorrencia(e: { perfil?: string | null; principal: numbe
 
 /** Próxima recorrência de juro. Pagar antes do vencimento não pode repetir a mesma competência. */
 export function proximoVencimento(vencimento: Date | null | undefined, agora = new Date()): Date {
-    const noMes = (base: Date, meses: number, dia: number) => { const r = new Date(base); r.setDate(1); r.setMonth(r.getMonth() + meses); r.setDate(Math.min(dia, new Date(r.getFullYear(), r.getMonth() + 1, 0).getDate())); return r; };
+    const hora = vencimento ? new Date(vencimento) : agora;
+    const noMes = (base: Date, meses: number, dia: number) => { const r = new Date(base); r.setDate(1); r.setHours(hora.getHours(), hora.getMinutes(), hora.getSeconds(), hora.getMilliseconds()); r.setMonth(r.getMonth() + meses); r.setDate(Math.min(dia, new Date(r.getFullYear(), r.getMonth() + 1, 0).getDate())); return r; };
     if (!vencimento) return noMes(agora, 1, agora.getDate());
     const v = new Date(vencimento), r = noMes(agora, 1, v.getDate()), mes = (d: Date) => d.getFullYear() * 12 + d.getMonth();
     return mes(r) > mes(v) ? r : noMes(v, 1, v.getDate());
@@ -64,7 +65,7 @@ export interface Ativacao {
     fixo?: number | null; diaria?: number | null; frequencia: string; dia?: number | null; notas?: string | null;
 }
 
-/** Vencimentos da ativação: diária pula domingo; mensal usa o dia do contrato. */
+/** Vencimentos da ativação: a primeira é a data informada; diária pula domingo; nas seguintes, mensal usa o dia do contrato. */
 export function vencimentos(primeiro: string, quantidade: number, frequencia: string, dia?: number | null): Date[] {
     const base = new Date(primeiro), datas: Date[] = [];
     base.setHours(0, 0, 0, 0);
@@ -75,6 +76,7 @@ export function vencimentos(primeiro: string, quantidade: number, frequencia: st
     }
     for (let i = 0; i < quantidade; i++) {
         const d = new Date(base);
+        if (i === 0) { datas.push(d); continue; }
         if (frequencia === 'WEEKLY') d.setDate(d.getDate() + i * 7);
         else { const alvo = dia || base.getDate(); d.setDate(1); d.setMonth(d.getMonth() + i); d.setDate(Math.min(alvo, new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate())); }
         datas.push(d);
@@ -100,7 +102,7 @@ export async function ativarContrato(id: string, a: Ativacao): Promise<{ repetid
         if (!['APPROVED', 'PENDING_ACCEPTANCE', 'ACTIVE'].includes(request.status)) throw new ContratacaoRecusada(400, 'Solicitação precisa estar aprovada ou ativa');
         if (!request.customerId) throw new ContratacaoRecusada(400, 'Cliente não encontrado');
 
-        const perfil = request.profileType || '', fracao = await taxaDaContratacao(perfil, a.taxa, request.customer, tx), datas = vencimentos(a.primeiroPagamento, a.quantidade, a.frequencia, a.dia);
+        const perfil = request.profileType || '', fracao = await taxaDaContratacao(perfil, a.taxa || (perfil !== 'INVESTIDOR' && request.monthlyRate) || null, request.customer, tx), datas = vencimentos(a.primeiroPagamento, a.quantidade, a.frequencia, a.dia);
         const valor = valorDaRecorrencia({ perfil, principal: a.principal, quantidade: a.quantidade, fracao, fixo: a.fixo, diaria: a.diaria });
         const proxima = new Date(a.primeiroPagamento);
         if (a.frequencia === 'DAILY') proxima.setDate(proxima.getDate() + 1); else if (a.frequencia === 'WEEKLY') proxima.setDate(proxima.getDate() + 7); else proxima.setMonth(proxima.getMonth() + 1);
@@ -113,9 +115,17 @@ export async function ativarContrato(id: string, a: Ativacao): Promise<{ repetid
         let loan: any;
         if (existente) {
             // Pré-criado na aprovação, ainda não liberado. A saída de caixa dele já foi lançada lá.
-            const ids = existente.installments.map((i: any) => i.id);
-            const usado = existente.installments.some((i: any) => i.status !== 'OPEN') || (await tx.paymentReceipt.count({ where: { installmentId: { in: ids } } })) + (await tx.paymentCharge.count({ where: { loanId: existente.id } })) > 0;
-            if (usado) throw new ContratacaoRecusada(409, 'Este contrato já tem cobrança ou pagamento. Confira o contrato antes de ativar.');
+            const ids = existente.installments.map((i: any) => i.id), cobrancas = await tx.paymentCharge.findMany({ where: { loanId: existente.id } });
+            const comDinheiro = existente.installments.some((i: any) => i.status !== 'OPEN') || cobrancas.some((k: any) => k.paidAmountCents != null || k.transactionNsu || k.webhookPayload || ['PAID', 'NEEDS_REVIEW', 'CONFIRMING'].includes(k.status)) || (await tx.paymentReceipt.count({ where: { installmentId: { in: ids } } })) > 0;
+            if (comDinheiro) throw new ContratacaoRecusada(409, 'Este contrato já tem pagamento ou comprovante. Confira o contrato antes de ativar.');
+            // Link gerado antes da liberação e nunca pago sai de uso com as recorrências antigas.
+            await tx.paymentCharge.updateMany({ where: { loanId: existente.id, status: { in: ['PENDING', 'PAYMENT_LINK_CREATED', 'EXPIRED'] } }, data: { status: 'CANCELLED' } });
+            const diferenca = Math.round((a.principal - Number(existente.amount)) * 100) / 100;
+            if (diferenca) {
+                const saida = await tx.transaction.findFirst({ where: { type: 'OUT', category: 'LOAN', amount: existente.amount, description: `Empréstimo aprovado - ${request.clientName}`, createdAt: { gte: new Date(new Date(existente.createdAt).getTime() - 60000) } }, orderBy: { createdAt: 'asc' } });
+                if (saida) await tx.transaction.update({ where: { id: saida.id }, data: { amount: a.principal } });
+                await tx.customer.update({ where: { id: request.customerId }, data: { totalDebt: { increment: diferenca } } });
+            }
             loan = await tx.loan.update({ where: { id: existente.id }, data: dados });
             await tx.installment.deleteMany({ where: { loanId: loan.id } });
         } else {
