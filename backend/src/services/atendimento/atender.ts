@@ -195,10 +195,11 @@ export async function atender(x: Entrada): Promise<void> {
             if (acao === 'FALTA') return await saldo(dono, true);
             if (acao === 'PAGAR') return await pagar(dono);
             if (acao === 'JA_PAGUEI') return await jaPaguei(dono);
+            if (acao === 'QUAL_PAGAMENTO') return await jaPaguei(dono, undefined, true);
         } catch (e: any) {
             if (e instanceof SemVez || perdeu) throw e;
             console.error('[Atendimento] consulta:', e?.message);
-            return falhaTecnica(acao, ['PAGAR', 'JA_PAGUEI', 'SALDO', 'FALTA'].includes(acao));
+            return falhaTecnica(acao, ['PAGAR', 'JA_PAGUEI', 'QUAL_PAGAMENTO', 'SALDO', 'FALTA'].includes(acao));
         }
     }
     async function executar(acao: string) {
@@ -347,31 +348,51 @@ export async function atender(x: Entrada): Promise<void> {
         }
     }
 
-    async function jaPaguei(dono: VerifiedOwner) {
+    /**
+     * "Já paguei" responde sobre uma obrigação só: a cobrança desta conversa ou, sem ela, a última do contrato.
+     * Pagamento confirmado de outra parcela ou de outro contrato não prova este.
+     */
+    async function jaPaguei(dono: VerifiedOwner, escolhido?: string, perguntarQual = false) {
+        const citada = !perguntarQual && !escolhido ? est.demanda?.cobranca : undefined, emConversa = escolhido || s.data.loanId;
         est.contexto = 'PAGAMENTO';
         limpar(); s.step = 'MENU';
         if (!dono.customer?.id) { await perguntar('Não encontrei contrato neste cadastro.', [PESSOA]); return respondida('Sem contrato'); }
-        const servico = getInfinitePayService(), desde = new Date(agora().getTime() - 45 * 864e5);
-        let cobrancas = await db.paymentCharge.findMany({ where: { customerId: dono.customer.id, createdAt: { gte: desde }, checkoutUrl: { not: null } }, orderBy: { createdAt: 'desc' }, take: 6 });
+        const meu = { customerId: dono.customer.id }, servico = getInfinitePayService(), desde = new Date(agora().getTime() - 45 * 864e5);
+        const daConversa = citada ? await db.paymentCharge.findFirst({ where: { ...meu, id: citada } }) : null;
+        // Abertos e os que tiveram cobrança recente: um contrato encerrado ontem também conta.
+        const recentes = await db.paymentCharge.findMany({ where: { ...meu, OR: [{ createdAt: { gte: desde } }, { status: { in: ['NEEDS_REVIEW', 'CONFIRMING'] } }] }, select: { loanId: true } });
+        const lista = await db.loan.findMany({ where: { ...meu, OR: [{ status: { in: ATIVOS } }, { id: { in: recentes.map((c: any) => c.loanId) } }] }, orderBy: { createdAt: 'desc' }, take: 9, include: { installments: { where: { status: { in: ABERTAS } }, orderBy: { dueDate: 'asc' } } } });
+        if (!lista.length) { await perguntar(`Não encontrei contrato aberto nem cobrança recente neste cadastro. ${NAO_PAGUE}`, [PESSOA]); return void (await marcar('CONSULTA_OK')); }
+        const l = lista.find((z: any) => z.id === (daConversa?.loanId || (perguntarQual ? null : emConversa))) || (lista.length === 1 ? lista[0] : null);
+        if (!l) return escolherContrato(lista, 'PAGO');
+        s.data.loanId = l.id;
+        const doContrato = { ...meu, loanId: l.id }, nome = lista.length > 1 ? `${nomeDoContrato(l)[0].toUpperCase()}${nomeDoContrato(l).slice(1)}.\n` : '';
+        const opcoes = (...b: Button[]) => [...b, ...(lista.length > 1 && b.length < 2 ? [{ id: 'v2:OUTRO_CONTRATO', title: 'Outro contrato' }] : []), PESSOA];
+        const ultima = () => db.paymentCharge.findFirst({ where: { ...doContrato, ...(daConversa ? { id: daConversa.id } : { checkoutUrl: { not: null }, createdAt: { gte: desde } }) }, orderBy: { createdAt: 'desc' } });
+        let c = await ultima();
         // Consulta de novo no provedor o que ainda não foi confirmado. É a mesma conferência da tela de retorno.
-        const pendente = cobrancas.find((c: any) => ['PAYMENT_LINK_CREATED', 'EXPIRED', 'CANCELLED'].includes(c.status));
-        if (pendente && !['PAID', 'NEEDS_REVIEW'].includes(cobrancas[0].status)) { await servico.getChargeStatus(dono.user.id, false, pendente.id); cobrancas = await db.paymentCharge.findMany({ where: { customerId: dono.customer.id, createdAt: { gte: desde } }, orderBy: { createdAt: 'desc' }, take: 8 }); }
-        const revisao = await db.paymentCharge.findFirst({ where: { customerId: dono.customer.id, status: { in: ['NEEDS_REVIEW', 'CONFIRMING'] } }, orderBy: { createdAt: 'desc' } });
+        if (c && ['PAYMENT_LINK_CREATED', 'EXPIRED', 'CANCELLED'].includes(c.status)) { await servico.getChargeStatus(dono.user.id, false, c.id); c = await ultima(); }
+        const revisao = await db.paymentCharge.findFirst({ where: { ...doContrato, status: { in: ['NEEDS_REVIEW', 'CONFIRMING'] }, ...(daConversa && c?.status === 'PAID' && { installmentId: c.installmentId }) }, orderBy: { createdAt: 'desc' } });
         if (revisao) {
-            await perguntar(revisao.paidAmountCents != null && revisao.paidAmountCents !== revisao.amountCents ? CONFERENCIA : `Seu pagamento foi localizado e está em conferência. ${NAO_PAGUE}`, [PESSOA]);
+            await perguntar(nome + (revisao.paidAmountCents != null && revisao.paidAmountCents !== revisao.amountCents ? CONFERENCIA : `Seu pagamento foi localizado e está em conferência. ${NAO_PAGUE}`), opcoes());
             anotar(est, 'Pagamento em conferência', agora()); return void (await marcar('CONSULTA_OK', { motivo: 'PAGAMENTO_EM_CONFERENCIA' }));
         }
-        const paga = cobrancas.find((c: any) => c.status === 'PAID');
-        if (paga) {
-            const [i, l] = await Promise.all([db.installment.findUnique({ where: { id: paga.installmentId } }), db.loan.findUnique({ where: { id: paga.loanId } })]);
-            await perguntar(`Pagamento confirmado: ${brl(paga.amountCents / 100)}, em ${dia(paga.paidAt)}${i ? `, da parcela com vencimento em ${dia(i.dueDate)}` : ''}.\n${l && Number(l.remainingAmount) > 0 ? `Saldo atual do contrato: ${brl(l.remainingAmount)}.` : 'O contrato está quitado.'}\n\nO recibo está em: ${APP_URL}/#/client/documents`, [{ id: 'v2:OUTRO_PAGAMENTO', title: 'É outro pagamento' }, PESSOA]);
+        if (c?.status === 'PAID') {
+            const [i, atual] = await Promise.all([c.installmentId ? db.installment.findUnique({ where: { id: c.installmentId } }) : null, db.loan.findUnique({ where: { id: l.id }, include: { installments: { where: { status: { in: ABERTAS } }, orderBy: { dueDate: 'asc' } } } })]);
+            const aberta = atual?.installments[0], saldoAtual = Number(atual?.remainingAmount);
+            const situacao = atual?.status === 'COMPLETED' && !aberta && !(saldoAtual > 0) ? 'O contrato está quitado.'
+                : atual && ATIVOS.includes(atual.status) && saldoAtual > 0 ? `Saldo atual do contrato: ${brl(saldoAtual)}.${aberta ? ` A parcela com vencimento em ${dia(aberta.dueDate)} continua em aberto.` : ''}`
+                : 'A situação do contrato está sendo conferida pela equipe.';
+            await perguntar(`${nome}Pagamento confirmado: ${brl(c.amountCents / 100)}, em ${dia(c.paidAt)}${i ? `, da parcela com vencimento em ${dia(i.dueDate)}` : ''}.\n${situacao}\n\nO recibo está em: ${APP_URL}/#/client/documents`, opcoes({ id: 'v2:OUTRO_PAGAMENTO', title: 'É outro pagamento' }));
             anotar(est, 'Pagamento confirmado', agora()); await respondida('Pagamento confirmado');
-            return resolver();
+            // Sem a cobrança desta conversa, e com parcela em aberto, a pessoa pode estar falando de outro pagamento.
+            return daConversa || !aberta ? resolver() : undefined;
         }
-        const enviado = await db.paymentReceipt.findFirst({ where: { customerId: dono.customer.id, status: 'PENDING' }, orderBy: { createdAt: 'desc' } });
-        await perguntar(enviado
+        const parcelas = (await db.installment.findMany({ where: { loanId: l.id }, select: { id: true } })).map((p: any) => p.id);
+        const enviado = await db.paymentReceipt.findFirst({ where: { ...meu, status: 'PENDING', installmentId: { in: parcelas } }, orderBy: { createdAt: 'desc' } });
+        await perguntar(nome + (enviado
             ? `Seu comprovante de ${dia(enviado.createdAt)} está em conferência. O pagamento ainda não foi confirmado. ${NAO_PAGUE}`
-            : `Ainda não encontrei a confirmação desse pagamento. ${NAO_PAGUE}\n\nVocê pode enviar o comprovante para a equipe conferir. Ele não dá baixa sozinho.`, enviado ? [PESSOA] : [{ id: 'v2:COMPROVANTE', title: 'Enviar comprovante' }, PESSOA]);
+            : `Ainda não encontrei a confirmação desse pagamento. ${NAO_PAGUE}\n\nVocê pode enviar o comprovante para a equipe conferir. Ele não dá baixa sozinho.`), enviado ? opcoes() : opcoes({ id: 'v2:COMPROVANTE', title: 'Enviar comprovante' }));
         anotar(est, 'Pagamento não localizado', agora()); await marcar('CONSULTA_OK');
     }
 
@@ -389,7 +410,7 @@ export async function atender(x: Entrada): Promise<void> {
                 if (m[1] === 'opcao') return await confirmarOpcao(+m[2]);
                 const loanId = s.data.contratos?.[+m[4]];
                 if (!loanId) return vencida_();
-                return m[3] === 'PAGAR' ? await pagar(dono, loanId) : await saldo(dono, m[3] === 'FALTA', loanId);
+                return m[3] === 'PAGO' ? await jaPaguei(dono, loanId) : m[3] === 'PAGAR' ? await pagar(dono, loanId) : await saldo(dono, m[3] === 'FALTA', loanId);
             } catch (e) { if (e instanceof SemVez || perdeu) throw e; return falhaTecnica(m[1] === 'pedido' ? 'PEDIDO' : 'PAGAR', m[1] !== 'pedido'); }
         }
         const perfil = /^svc:(\w+)$/.exec(alvo)?.[1];
@@ -409,6 +430,7 @@ export async function atender(x: Entrada): Promise<void> {
             case 'v2:FALTA_SALDO': case 'v2:FALTA': return intencao({ intencao: 'QUANTO_FALTA' }, true);
             case 'v2:PIX_RECEBER': return intencao({ intencao: 'LIBERACAO' });
             case 'v2:PIX_CONFERIR': return intencao({ intencao: 'JA_PAGUEI' });
+            case 'v2:OUTRO_CONTRATO': return executar('QUAL_PAGAMENTO');
             case 'v2:OUTRO_PAGAMENTO': await demanda('COMPROVANTE'); return executar('COMPROVANTE');
             case 'v2:APP': await demanda('OUTROS'); s.step = 'MENU'; await perguntar(APP_TEXT, [{ id: 'v2:SENHA', title: 'Esqueci a senha' }, PESSOA]); return respondida('Orientação do aplicativo');
             case 'v2:DOC_PEDIDO': return intencao({ intencao: 'DOCUMENTO' });

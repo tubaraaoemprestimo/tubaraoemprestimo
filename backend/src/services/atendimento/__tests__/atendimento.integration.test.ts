@@ -213,6 +213,34 @@ describe.skipIf(!URL_TESTE)('Atendimento no WhatsApp — PostgreSQL descartável
             r = await dizer(ANA, 'segue o comprovante do pix'); r = await escolher(ANA, r, /15\/03/); r = await foto(ANA); expect(texto(r)).toMatch(/Já existe um comprovante/); expect((await quantos()).comprovantes).toBe(a.comprovantes + 1);
             expect(texto(await dizer(ANA, 'já paguei'))).toMatch(/em conferência/); expect((await eventos()).some((e: any) => e.e === 'RESOLVIDA_BOT')).toBe(false); guardar('04-comprovante');
         });
+        const cobrar = (id: string, loanId: string, status: string, dias: number, extra: object = {}) => db.paymentCharge.create({ data: { id, customerId: 'c-ana', loanId, installmentId: `${loanId}-p1`, chargeType: 'INTEREST_ONLY', description: 'Fictícia', amountCents: 48500, status, checkoutUrl: `https://checkout.infinitepay.io/simulado/${id}`, expiresAt: new Date(AGORA.getTime() + DIA), createdAt: new Date(AGORA.getTime() - dias * DIA), ...(status === 'PAID' && { paidAt: new Date(AGORA.getTime() - dias * DIA), paidAmountCents: 48500, transactionNsu: `n-${id}` }), ...extra } });
+        const resolveu = async () => (await eventos()).some((e: any) => e.e === 'RESOLVIDA_BOT');
+        it('dois contratos: pagamento confirmado de um não responde pelo outro', async () => {
+            await moto(); await moto('ana', 'moto-0002'); await cobrar('paga-1', 'moto-0001', 'PAID', 3); await db.installment.update({ where: { id: 'moto-0001-p1' }, data: { status: 'PAID' } });
+            let r = await identificar(ANA, 'ana@exemplo.invalid', await dizer(ANA, 'já paguei')); expect(texto(r)).toMatch(/mais de um contrato/); expect(texto(r)).not.toMatch(/confirmado/);
+            const lista = r; r = await escolher(ANA, lista, /0002/); expect(texto(r)).toMatch(/final 0002[\s\S]*Ainda não encontrei/); expect(texto(r)).not.toMatch(/Pagamento confirmado|quitado/); expect(await resolveu()).toBe(false);
+            r = await escolher(ANA, r, /Outro contrato/); expect(texto(r)).toMatch(/mais de um contrato/); r = await escolher(ANA, r, /0001/); expect(texto(r)).toMatch(/final 0001[\s\S]*Pagamento confirmado: R\$ 485,00/);
+        });
+        it('conferência em outro contrato não trava a resposta deste', async () => {
+            await moto(); await moto('ana', 'moto-0002'); await cobrar('rev-1', 'moto-0001', 'NEEDS_REVIEW', 1, { paidAmountCents: 48400 });
+            const r = await escolher(ANA, await identificar(ANA, 'ana@exemplo.invalid', await dizer(ANA, 'já paguei')), /0002/); expect(texto(r)).toMatch(/Ainda não encontrei/); expect(texto(r)).not.toMatch(/valor diferente/);
+        });
+        it('recibo antigo pago e link novo aberto: não confirma o antigo no lugar do atual', async () => {
+            await moto(); await cobrar('velha', 'moto-0001', 'PAID', 20); await db.installment.update({ where: { id: 'moto-0001-p1' }, data: { status: 'PAID' } }); await cobrar('nova', 'moto-0001', 'PAYMENT_LINK_CREATED', 0.1, { installmentId: 'moto-0001-p2' });
+            const r = await identificar(ANA, 'ana@exemplo.invalid', await dizer(ANA, 'já paguei')); expect(texto(r)).toMatch(/Ainda não encontrei/); expect(texto(r)).not.toMatch(/confirmado:/);
+        });
+        it('último pagamento confirmado e parcela seguinte aberta: diz as duas coisas e não encerra o caso', async () => {
+            await moto(); await cobrar('velha', 'moto-0001', 'PAID', 20); await db.installment.update({ where: { id: 'moto-0001-p1' }, data: { status: 'PAID' } }); await db.loan.update({ where: { id: 'moto-0001' }, data: { remainingAmount: 485 } });
+            const r = await identificar(ANA, 'ana@exemplo.invalid', await dizer(ANA, 'já paguei')); expect(texto(r)).toMatch(/Pagamento confirmado: R\$ 485,00[\s\S]*Saldo atual do contrato: R\$ 485,00[\s\S]*14\/04\/2027 continua em aberto/); expect(await resolveu()).toBe(false);
+        });
+        it.each([['saldo zerado com contrato ativo', { remainingAmount: 0 }, /sendo conferida pela equipe/], ['encerrado com parcela aberta', { remainingAmount: 0, status: 'COMPLETED' }, /sendo conferida pela equipe/]])('%s: não afirma quitação', async (_n, dados, esperado) => {
+            await moto(); await cobrar('paga', 'moto-0001', 'PAID', 1); await db.loan.update({ where: { id: 'moto-0001' }, data: dados });
+            const r = await identificar(ANA, 'ana@exemplo.invalid', await dizer(ANA, 'já paguei')); expect(texto(r)).toMatch(esperado); expect(texto(r)).not.toMatch(/está quitado/);
+        });
+        it('contrato encerrado de verdade: confirma e diz que está quitado', async () => {
+            await moto(); await cobrar('paga', 'moto-0001', 'PAID', 1); await db.installment.updateMany({ data: { status: 'PAID' } }); await db.loan.update({ where: { id: 'moto-0001' }, data: { remainingAmount: 0, status: 'COMPLETED' } });
+            const r = await identificar(ANA, 'ana@exemplo.invalid', await dizer(ANA, 'já paguei')); expect(texto(r)).toMatch(/O contrato está quitado/); expect(await resolveu()).toBe(true);
+        });
         it('arquivo inválido não é guardado', async () => { await moto(); let r = await identificar(ANA, 'ana@exemplo.invalid', await dizer(ANA, 'comprovante do pix')); r = await escolher(ANA, r, /15\/03/); r = await foto(ANA, undefined, Buffer.from('isto não é imagem')); expect(texto(r)).toMatch(/Não consegui baixar/); expect(await db.paymentReceipt.count()).toBe(0); });
         it('parcela de outra pessoa não recebe o comprovante', async () => { await moto('bia'); let r = await identificar(ANA, 'ana@exemplo.invalid', await dizer(ANA, 'comprovante do pix')); expect(texto(r)).toMatch(/Não encontrei recorrência/); await db.waBotSession.update({ where: { phone: ANA }, data: { step: 'RECEIPT', data: { ...(await sessao()).data, installmentId: 'moto-0001-p1' } } }); await foto(ANA); expect(await db.paymentReceipt.count()).toBe(0); });
         it('foto sem contexto: pergunta de que é e não guarda nada', async () => { const r = await foto(ANA); expect(texto(r)).toMatch(/ainda não guardei/); expect(await db.paymentReceipt.count()).toBe(0); });
