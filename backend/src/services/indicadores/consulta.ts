@@ -177,7 +177,9 @@ export async function ranking(tipo: unknown, agora = new Date()) {
 }
 
 // ───────── Evento: uma linha, seus vínculos e sua história ─────────
-const campo = (nome: string, valor: unknown, tipo: 'texto' | 'dinheiro' | 'data' | 'dia' = 'texto') => (valor == null || valor === '' ? [] : [{ nome, valor: tipo === 'dinheiro' ? Number(valor) : valor instanceof Date ? valor.toISOString() : valor, tipo }]);
+/** Data que veio dentro do JSON do banco chega sem fuso; o banco guarda UTC. */
+const comFuso = (v: unknown) => (typeof v === 'string' && /T\d\d:\d\d/.test(v) && !/(Z|[+-]\d\d:?\d\d)$/.test(v) ? `${v}Z` : v);
+const campo = (nome: string, valor: unknown, tipo: 'texto' | 'dinheiro' | 'data' | 'dia' = 'texto') => (valor == null || valor === '' ? [] : [{ nome, valor: tipo === 'dinheiro' ? Number(valor) : valor instanceof Date ? valor.toISOString() : tipo === 'data' ? comFuso(valor) : valor, tipo }]);
 const vinc = (familia: Familia, id: string | null | undefined, titulo: string, detalhe?: string, valor?: number | null) => (id ? [{ familia, id, titulo, detalhe, valor }] : []);
 const doContrato = (l: string) => sql`contrato_id = ${l}`;
 
