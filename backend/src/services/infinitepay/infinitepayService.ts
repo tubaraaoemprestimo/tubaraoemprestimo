@@ -287,6 +287,9 @@ export function createInfinitePayService(deps: InfinitePayDeps) {
                 data: { status: CHARGE_STATUS.CONFIRMING, ...(nsu && { transactionNsu: nsu }), ...gravar, paidAt: charge.paidAt || agora },
             });
             if (!claimed || claimed.count !== 1) {
+                // Outro aviso resolveu o pedido entre a consulta e a trava. Transação diferente é outro dinheiro, não repetição.
+                if (outraTransacao(charge, pista)) return { situacao: 'SECOND_TRANSACTION', depois: () => registrarSegunda(charge, check, pista, origem) };
+                if (nsu && !charge.transactionNsu && SETTLED.includes(charge.status)) await tx.paymentCharge.update({ where: { id }, data: { transactionNsu: nsu } });
                 return { situacao: 'DUPLICATE', depois: () => audit('payment_duplicate', id, { transactionNsu: nsu, source: origem }) };
             }
 
@@ -351,8 +354,8 @@ export function createInfinitePayService(deps: InfinitePayDeps) {
         for (let tentativa = 1; ; tentativa++) {
             try {
                 const r = await prisma.$transaction(transacao, TX);
-                await r.depois();
-                return r.situacao;
+                const fim = await r.depois();
+                return r.situacao === 'SECOND_TRANSACTION' ? fim : r.situacao;
             } catch (err: any) {
                 // P2002: esta transação do provedor já pertence a outra cobrança. Nada é movido de lá.
                 if (err?.code === 'P2002') {
@@ -372,6 +375,8 @@ export function createInfinitePayService(deps: InfinitePayDeps) {
             }
         }
     }
+
+    const outraTransacao = (charge: any, pista: Pista) => SETTLED.includes(charge.status) && !!charge.transactionNsu && !!pista.transactionNsu && charge.transactionNsu !== pista.transactionNsu;
 
     /** Segunda transação de verdade no mesmo pedido: dinheiro pendente, nunca uma nova baixa. */
     async function registrarSegunda(charge: any, check: any, pista: Pista, origem: Origem): Promise<Situacao> {
@@ -413,7 +418,7 @@ export function createInfinitePayService(deps: InfinitePayDeps) {
             return check.amount !== undefined && check.amount !== charge.amountCents ? 'AMOUNT_MISMATCH' : 'INCOMPLETE';
         }
         // Outra transação em pedido já resolvido.
-        if (SETTLED.includes(charge.status) && charge.transactionNsu && pista.transactionNsu && charge.transactionNsu !== pista.transactionNsu) return registrarSegunda(charge, check, pista, origem);
+        if (outraTransacao(charge, pista)) return registrarSegunda(charge, check, pista, origem);
         // O aviso contradiz o provedor, que confirma o valor certo: este aviso não vale como gatilho; a próxima consulta resolve.
         if (informado !== undefined && Number(informado) !== charge.amountCents && check.amount === charge.amountCents && check.paid_amount === charge.amountCents) {
             await audit('webhook_amount_mismatch', charge.id, { expected: charge.amountCents, received: informado });
@@ -690,20 +695,33 @@ export function createInfinitePayService(deps: InfinitePayDeps) {
             if (!isInfinitePayConfigured(config)) return r;
             const pendentes: any[] = await prisma.$queryRaw`
                 SELECT id FROM (
-                    SELECT id, status, paid_amount_cents, amount_cents, error_message, last_checked_at,
+                    SELECT id, status, paid_amount_cents, amount_cents, error_message, last_checked_at, transaction_nsu, webhook_payload->'eventos' AS eventos,
                            (webhook_payload->'eventos'->-1->>'recebidoEm')::timestamptz AT TIME ZONE 'UTC' AS avisado
                     FROM payment_charges WHERE provider = 'INFINITEPAY' AND webhook_payload->'eventos'->-1 IS NOT NULL
                 ) c
                 WHERE avisado >= (${desde}::text)::timestamp
-                  AND (status IN ('PAYMENT_LINK_CREATED','CANCELLED','EXPIRED') OR (status = 'NEEDS_REVIEW' AND paid_amount_cents = amount_cents AND error_message = ${FALHA_AO_APLICAR}))
+                  AND (status IN ('PAYMENT_LINK_CREATED','CANCELLED','EXPIRED') OR (status = 'NEEDS_REVIEW' AND paid_amount_cents = amount_cents AND error_message = ${FALHA_AO_APLICAR})
+                    -- Pedido resolvido que recebeu aviso de outra transação ainda sem registro.
+                    OR (status IN ('PAID','NEEDS_REVIEW') AND EXISTS (
+                        SELECT 1 FROM jsonb_array_elements(eventos) e WHERE e->>'nsu' <> transaction_nsu AND NOT EXISTS (SELECT 1 FROM payment_charges o WHERE o.transaction_nsu = e->>'nsu'))))
                   AND (last_checked_at IS NULL OR last_checked_at <= (${agora}::text)::timestamp - greatest(interval '4 minutes', ((${agora}::text)::timestamp - avisado) / 6))
                 ORDER BY last_checked_at NULLS FIRST LIMIT ${RECONFERIR.porRodada}`;
             for (const { id } of pendentes) {
                 await prisma.paymentCharge.update({ where: { id }, data: { lastCheckedAt: deps.now() } });
                 const c = await prisma.paymentCharge.findUnique({ where: { id } });
-                const e = [...((c.webhookPayload as any)?.eventos || [])].reverse().find((x: any) => x.nsu);
+                const avisos: any[] = [...((c.webhookPayload as any)?.eventos || [])].reverse().filter((x: any) => x.nsu);
+                const resolvida = SETTLED.includes(c.status) && !!c.transactionNsu;
+                const refazer = c.status !== CHARGE_STATUS.PAID && (!resolvida || c.errorMessage === FALHA_AO_APLICAR);
+                const alvos: any[] = refazer ? [avisos.find(x => !resolvida || x.nsu === c.transactionNsu)] : [];
+                if (resolvida) {
+                    const conhecidas = new Set((await prisma.paymentCharge.findMany({ where: { transactionNsu: { in: avisos.map(x => x.nsu) } }, select: { transactionNsu: true } })).map((x: any) => x.transactionNsu));
+                    alvos.push(...avisos.filter((x, i) => !conhecidas.has(x.nsu) && avisos.findIndex(y => y.nsu === x.nsu) === i));
+                }
                 r.consultadas++;
-                if (await verificar(c, { transactionNsu: e?.nsu || undefined, slug: e?.slug || undefined, receiptUrl: e?.recibo || undefined }, 'nova_consulta') === 'CONFIRMED') r.aplicadas++;
+                for (const e of alvos) {
+                    const atual = await prisma.paymentCharge.findUnique({ where: { id } });
+                    if (await verificar(atual, { transactionNsu: e?.nsu || undefined, slug: e?.slug || undefined, receiptUrl: e?.recibo || undefined }, 'nova_consulta') === 'CONFIRMED') r.aplicadas++;
+                }
             }
             const semDocumento: any[] = await prisma.$queryRaw`
                 SELECT c.id FROM payment_charges c JOIN payment_receipts p ON p.id = c.id

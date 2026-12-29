@@ -321,6 +321,28 @@ describe.skipIf(!URL_TESTE)('Valor exato — rotas reais e PostgreSQL descartáv
             expect(await medir()).toMatchObject({ principal: 0, caixa: 130000, lancamentos: 1, declaracoes: 1, pendente: 0 });
             expect(await db.paymentReceipt.count()).toBe(1);
         });
+        it('dois pagamentos distintos consultados antes da trava: uma baixa e o segundo valor pendente', async () => {
+            await clt(); const id = (await emitir('full')).j.charge.id; for (const n of ['nsu-1', 'nsu-2']) ip.respostas.set(`${id}|${n}`, pago(130000, 130000));
+            // As duas consultas ficam presas no provedor: ambas leem a cobrança aberta e só depois disputam a trava.
+            ip.atraso = 400; try { await Promise.all([aviso(id, 'nsu-1', 130000), aviso(id, 'nsu-2', 130000)]); } finally { ip.atraso = 0; }
+            expect(await medir()).toMatchObject({ principal: 0, caixa: 130000, lancamentos: 1, declaracoes: 1, pendente: 130000 });
+            await Promise.all(['nsu-1', 'nsu-2', 'nsu-1', 'nsu-2'].map(n => aviso(id, n, 130000))); expect(await medir()).toMatchObject({ caixa: 130000, lancamentos: 1, pendente: 130000 });
+        });
+        it('segundo pagamento com a consulta fora do ar: a rotina encontra depois e guarda como pendente', async () => {
+            await clt(); const id = (await emitir('full')).j.charge.id; for (const n of ['nsu-1', 'nsu-2']) ip.respostas.set(`${id}|${n}`, pago(130000, 130000));
+            await aviso(id, 'nsu-1', 130000); ip.fora = true; try { await aviso(id, 'nsu-2', 130000); } finally { ip.fora = false; }
+            expect(await medir()).toMatchObject({ caixa: 130000, pendente: 0 }); passar(6 * 60e3); await novaConsulta();
+            expect(await medir()).toMatchObject({ caixa: 130000, lancamentos: 1, pendente: 130000 }); passar(6 * 60e3); await novaConsulta(); expect(await medir()).toMatchObject({ pendente: 130000 });
+        });
+        it('os dois avisos sem resposta do provedor: as rodadas seguintes fazem uma baixa e uma pendência', async () => {
+            await clt(); const id = (await emitir('full')).j.charge.id; for (const n of ['nsu-1', 'nsu-2']) ip.respostas.set(`${id}|${n}`, pago(130000, 130000));
+            ip.fora = true; try { await aviso(id, 'nsu-1', 130000); await aviso(id, 'nsu-2', 130000); } finally { ip.fora = false; }
+            for (let i = 0; i < 2; i++) { passar(6 * 60e3); await novaConsulta(); } expect(await medir()).toMatchObject({ caixa: 130000, lancamentos: 1, pendente: 130000 });
+        });
+        it('aviso inventado em pedido pago: o provedor não confirma e nada fica pendente', async () => {
+            await clt(); const id = (await emitir('full')).j.charge.id; ip.respostas.set(`${id}|nsu-1`, pago(130000, 130000)); await aviso(id, 'nsu-1', 130000); await aviso(id, 'inventada', 130000);
+            passar(6 * 60e3); await novaConsulta(); expect(await medir()).toMatchObject({ caixa: 130000, lancamentos: 1, pendente: 0 });
+        });
         it('falha ao gravar a baixa: nada pela metade; a nova consulta termina o serviço', async () => {
             await clt(); const id = (await emitir('full')).j.charge.id; ip.respostas.set(id, pago(130000, 130000));
             await db.$executeRawUnsafe(`CREATE OR REPLACE FUNCTION falha_teste() RETURNS trigger AS $$ BEGIN RAISE EXCEPTION 'queda simulada'; END $$ LANGUAGE plpgsql`);
