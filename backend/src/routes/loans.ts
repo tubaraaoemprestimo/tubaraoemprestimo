@@ -253,7 +253,7 @@ loansRouter.get('/admin/all', requireAdmin, async (req: Request, res: Response) 
         const page = Math.max(1, Number(req.query.page || 1));
         const limit = Math.min(50, Math.max(1, Number(req.query.limit || 50)));
         const skip = (page - 1) * limit;
-        console.log(`[Loans] admin/all search="${search}" status="${status}" type="${type}" modality="${modality}" page=${page} limit=${limit}`);
+        console.log(`[Loans] admin/all busca=${search ? 'sim' : 'não'} status="${status}" type="${type}" modality="${modality}" page=${page} limit=${limit}`);
 
         const where: any = {};
         const and: any[] = [];
