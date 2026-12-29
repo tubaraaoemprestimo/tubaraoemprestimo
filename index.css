@@ -710,3 +710,28 @@ body {
     [data-ui="module"] .grid-cols-7 > div { font-size:12px; }
   }
 }
+
+/* Investigação: card clicável e janela única do painel administrativo */
+[data-ui] [data-atualizar] { width:auto; height:auto; display:inline-flex; flex-direction:row; border:0; background:none; padding:0 4px; font-size:12px; }
+[data-investigar] { cursor:pointer; }
+[data-investigar][role="button"] { transition:transform .18s ease, border-color .18s ease; }
+[data-investigar][role="button"]:focus-visible, [data-ver-detalhes]:focus-visible { outline:2px solid rgb(var(--t-grafico-ouro)); outline-offset:2px; }
+@media (hover:hover) { [data-investigar][role="button"]:hover { transform:translateY(-2px); } }
+dialog[data-ui="investigacao"] { position:fixed; inset:0; width:100%; height:100dvh; max-width:none; max-height:none; margin:0; padding:0; border:0; overflow:hidden; background:transparent; animation:inv-sobe .2s ease-out; }
+dialog[data-ui="investigacao"]::backdrop { background:rgb(0 0 0 / .6); animation:inv-fundo .2s ease-out; }
+dialog[data-ui="investigacao"][data-saindo] { animation:inv-desce .14s ease-in forwards; }
+dialog[data-ui="investigacao"][data-saindo]::backdrop { animation:inv-fundo .14s ease-in reverse forwards; }
+@media (min-width:768px) {
+  dialog[data-ui="investigacao"] { width:min(960px, calc(100vw - 48px)); height:fit-content; max-height:92dvh; margin:auto; border-radius:16px; border:1px solid rgb(var(--t-grafico-grade)); animation-name:inv-abre; transform-origin:calc(var(--ox, 50vw) - (100vw - min(960px, 100vw - 48px)) / 2) calc(var(--oy, 50vh) - 4vh); }
+  dialog[data-ui="investigacao"][data-saindo] { animation-name:inv-fecha; }
+  dialog[data-ui="investigacao"]::backdrop { backdrop-filter:blur(3px); }
+}
+@keyframes inv-abre { from { opacity:0; transform:scale(.97); } }
+@keyframes inv-fecha { to { opacity:0; transform:scale(.97); } }
+@keyframes inv-sobe { from { opacity:0; transform:translateY(24px); } }
+@keyframes inv-desce { to { opacity:0; transform:translateY(24px); } }
+@keyframes inv-fundo { from { opacity:0; } }
+@media (prefers-reduced-motion:reduce) {
+  dialog[data-ui="investigacao"], dialog[data-ui="investigacao"]::backdrop { animation:none !important; backdrop-filter:none; }
+  [data-investigar][role="button"] { transition:none; } [data-investigar][role="button"]:hover { transform:none; }
+}

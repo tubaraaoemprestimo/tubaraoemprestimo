@@ -12,6 +12,8 @@ import { useToast } from '../../components/Toast';
 import { deviceSecurityService, TrustedDevice, SecurityBlock, SecurityAlert } from '../../services/deviceSecurityService';
 import { apiService } from '../../services/apiService';
 import { UserAccess } from '../../types';
+import { cartao, corpo, dataHora, dia, type DaTela, type Registro } from '../../components/admin/investigacao/loja';
+import { VerDetalhes } from '../../components/admin/investigacao/Investigacao';
 
 interface RiskLog {
     id: string;
@@ -204,6 +206,51 @@ export const AntiFraudMonitor: React.FC = () => {
         }).length
     };
 
+    // Origem dos detalhes: os mesmos eventos já carregados na tela.
+    const FONTE = 'Eventos de risco (GET /antifraud/risk-logs)';
+    const noPeriodo = `De ${dia(dateRange.start)} a ${dia(dateRange.end)}`;
+    const avisoTeto = logs.length >= 200 ? 'A consulta chegou ao limite de 200 eventos. Só entram os 200 mais recentes do período, então o número pode ser parcial.' : 'A consulta traz no máximo 200 eventos por período, os mais recentes.';
+    const SEM_NOTA = 'Evento gravado sem nota de risco aparece com nota 0 e nível baixo.';
+    const registroDoEvento = (l: RiskLog): Registro => {
+        const a = parseUserAgent(l.user_agent || '');
+        return {
+            id: l.id, titulo: l.action, detalhe: `IP ${l.ip || 'não informado'}, ${a.os}, ${a.browser}`, quando: l.created_at, valor: `Nota ${l.risk_score}`,
+            campos: [['Data e hora', dataHora(l.created_at)], ['IP', l.ip || 'Não informado'], ['Sistema', a.os], ['Navegador', `${a.browser} ${a.browserVersion}`.trim()], ['Aparelho', a.device], ['Nota de risco', l.risk_score], ['Nível', getRiskLevel(l.risk_score).level], ['Fatores', l.risk_factors?.join(', ')]]
+        };
+    };
+    const deEventos = (titulo: string, definicao: string, lista: RiskLog[], aviso = avisoTeto) => (): DaTela => ({
+        titulo, valor: String(lista.length), definicao, fonte: FONTE, periodo: noPeriodo, aviso, total: lista.length, registros: lista.map(l => ({ ...registroDoEvento(l), soma: 1 }))
+    });
+    const doEvento = (l: RiskLog) => (): DaTela => { const r = registroDoEvento(l); return { titulo: l.action, valor: `Nota ${l.risk_score}`, definicao: 'Evento de acesso ou de segurança registrado pelo sistema.', fonte: FONTE, periodo: dataHora(l.created_at), aviso: SEM_NOTA, campos: r.campos }; };
+    const doBloqueio = (b: SecurityBlock) => (): DaTela => ({
+        titulo: b.block_reason || 'Bloqueio', valor: 'Pendente', definicao: 'Acesso bloqueado à espera de liberação.', fonte: 'Bloqueios (GET /antifraud/security-blocks)', periodo: dataHora(b.created_at),
+        campos: [['Tipo', b.block_type.replace('_', ' ')], ['Motivo', b.block_reason], ['Data e hora', dataHora(b.created_at)], ['IP', b.ip_address || 'Não capturado'], ['Aparelho', b.device_info?.model]]
+    });
+    const doAlerta = (a: SecurityAlert) => (): DaTela => ({
+        titulo: a.title, valor: a.is_read ? 'Lido' : 'Não lido', definicao: a.description || 'Alerta de segurança.', fonte: 'Alertas (GET /antifraud/security-alerts)', periodo: dataHora(a.created_at),
+        campos: [['Gravidade', a.severity.toUpperCase()], ['Data e hora', dataHora(a.created_at)], ['Conta', a.user_name], ['E-mail', a.user_email]]
+    });
+    const doAparelho = (d: TrustedDevice) => (): DaTela => ({
+        titulo: d.device_name || 'Aparelho', valor: `${d.login_count} logins`, definicao: 'Aparelho autorizado para a conta do cliente selecionado.', fonte: 'Aparelhos da conta (GET /antifraud/device/list)', periodo: `Último acesso em ${dataHora(d.last_seen_at)}`,
+        campos: [['Modelo', d.device_model], ['Sistema', d.platform], ['Navegador', d.browser], ['Principal', d.is_primary ? 'Sim' : 'Não'], ['Verificado', d.is_verified ? 'Sim' : 'Não'], ['Primeiro acesso', dataHora(d.first_seen_at)], ['Último acesso', dataHora(d.last_seen_at)], ['Último IP', d.last_ip]]
+    });
+    const doLocal = (l: RiskLog) => (): DaTela => ({
+        titulo: 'Localização do Acesso', valor: 'Registrada', definicao: 'Posição que o aparelho informou no momento do acesso. A coordenada exata fica no próprio card.', fonte: FONTE, periodo: `Evento de ${dataHora(l.created_at)}`, aviso: 'A posição vem do aparelho e pode ter erro de alguns metros a quilômetros.', campos: [['Ação', l.action], ['IP', l.ip || 'Não informado']]
+    });
+    const naoLidos =securityAlerts.filter(a => !a.is_read);
+    const dosBloqueios = (): DaTela => ({
+        titulo: 'Bloqueios Pendentes', valor: String(securityBlocks.length), definicao: 'Bloqueios de acesso ainda não liberados.', fonte: 'Bloqueios (GET /antifraud/security-blocks)', periodo: 'Posição de agora', aviso: 'A consulta traz no máximo 100 bloqueios, os mais recentes.',
+        total: securityBlocks.length, registros: securityBlocks.map(b => ({ id: b.id, titulo: b.block_reason || 'Bloqueio', detalhe: `IP ${b.ip_address || 'não capturado'}`, quando: b.created_at, soma: 1, campos: doBloqueio(b)().campos }))
+    });
+    const dosAlertas = (): DaTela => ({
+        titulo: 'Alertas de Segurança novos', valor: String(naoLidos.length), definicao: 'Alertas ainda não marcados como lidos.', fonte: 'Alertas (GET /antifraud/security-alerts)', periodo: 'Os 30 alertas mais recentes', aviso: 'Só entram os 30 alertas mais recentes, e a lista da tela mostra 10. Pode haver alertas antigos não lidos fora deste número.',
+        total: naoLidos.length, registros: naoLidos.map(a => ({ id: a.id, titulo: a.title, detalhe: a.user_name, quando: a.created_at, valor: a.severity.toUpperCase(), soma: 1, campos: doAlerta(a)().campos }))
+    });
+    /** Caixa do modal: um dado do evento aberto e, quando ajuda, os outros eventos com o mesmo dado. */
+    const caixa = (nome: string, titulo: string, valor: string, definicao: string, igual?: (l: RiskLog) => boolean) => cartao(`admin.antifraude.acesso.${nome}`, () => ({
+        titulo, valor, definicao: igual ? `${definicao} A lista traz os eventos carregados com o mesmo dado.` : definicao, fonte: FONTE, periodo: `Evento de ${dataHora(selectedLog?.created_at)}`, registros: igual ? logs.filter(igual).map(registroDoEvento) : undefined
+    }));
+
     const exportToCSV = () => {
         const headers = ['Data', 'IP', 'Plataforma', 'Navegador', 'Ação', 'Score de Risco', 'Latitude', 'Longitude'];
         const rows = filteredLogs.map(log => {
@@ -297,35 +344,38 @@ export const AntiFraudMonitor: React.FC = () => {
 
             {/* Estatísticas */}
             <div data-tb-tour="admin.antifraude.totais" className="grid grid-cols-2 md:grid-cols-5 gap-4">
-                <div className="bg-z-cartao border border-z-divisoria rounded-xl p-4">
+                <div {...cartao('admin.antifraude.total', deEventos('Total de Acessos', 'Eventos registrados no período: entradas, localização, biometria e tentativas com falha. Uma pessoa pode gerar vários.', logs))} className="bg-z-cartao border border-z-divisoria rounded-xl p-4">
                     <div className="flex items-center gap-2 mb-1">
                         <Activity size={16} className="text-sinal-blue-400" />
                         <p className="text-z-secundario text-sm">Total de Acessos</p>
                     </div>
                     <p className="text-2xl font-bold text-tinta">{stats.total}</p>
                 </div>
-                <div className="bg-z-cartao border border-z-divisoria rounded-xl p-4">
+                <div {...cartao('admin.antifraude.alto', deEventos('Alto Risco', 'Eventos com nota de risco 50 ou mais.', logs.filter(l => l.risk_score >= 50), `${avisoTeto} ${SEM_NOTA}`))} className="bg-z-cartao border border-z-divisoria rounded-xl p-4">
                     <div className="flex items-center gap-2 mb-1">
                         <AlertTriangle size={16} className="text-sinal-red-400" />
                         <p className="text-z-secundario text-sm">Alto Risco</p>
                     </div>
                     <p className="text-2xl font-bold text-sinal-red-400">{stats.highRisk}</p>
                 </div>
-                <div className="bg-z-cartao border border-z-divisoria rounded-xl p-4">
+                <div {...cartao('admin.antifraude.medio', deEventos('Médio Risco', 'Eventos com nota de risco de 30 a 49.', logs.filter(l => l.risk_score >= 30 && l.risk_score < 50), `${avisoTeto} ${SEM_NOTA}`))} className="bg-z-cartao border border-z-divisoria rounded-xl p-4">
                     <div className="flex items-center gap-2 mb-1">
                         <AlertTriangle size={16} className="text-sinal-yellow-400" />
                         <p className="text-z-secundario text-sm">Médio Risco</p>
                     </div>
                     <p className="text-2xl font-bold text-sinal-yellow-400">{stats.mediumRisk}</p>
                 </div>
-                <div className="bg-z-cartao border border-z-divisoria rounded-xl p-4">
+                <div {...cartao('admin.antifraude.ips', () => ({
+                    titulo: 'IPs Únicos', valor: String(stats.uniqueIps), definicao: 'Endereços de internet diferentes entre os eventos do período.', fonte: FONTE, periodo: noPeriodo, aviso: `${avisoTeto} Eventos sem IP contam juntos como um endereço.`, total: stats.uniqueIps,
+                    registros: [...new Set(logs.map(l => l.ip))].map(ip => { const e = logs.filter(l => l.ip === ip); return { id: ip || 'sem-ip', titulo: ip || 'IP não informado', detalhe: `${e.length} evento(s)`, quando: e[0].created_at, soma: 1 }; })
+                }))} className="bg-z-cartao border border-z-divisoria rounded-xl p-4">
                     <div className="flex items-center gap-2 mb-1">
                         <Globe size={16} className="text-sinal-purple-400" />
                         <p className="text-z-secundario text-sm">IPs Únicos</p>
                     </div>
                     <p className="text-2xl font-bold text-sinal-purple-400">{stats.uniqueIps}</p>
                 </div>
-                <div className="bg-z-cartao border border-z-divisoria rounded-xl p-4">
+                <div {...cartao('admin.antifraude.mobile', deEventos('Acessos Mobile', 'Eventos feitos por celular ou tablet, conforme o navegador informou.', logs.filter(l => parseUserAgent(l.user_agent || '').isMobile)))} className="bg-z-cartao border border-z-divisoria rounded-xl p-4">
                     <div className="flex items-center gap-2 mb-1">
                         <Smartphone size={16} className="text-sinal-green-400" />
                         <p className="text-z-secundario text-sm">Acessos Mobile</p>
@@ -386,10 +436,11 @@ export const AntiFraudMonitor: React.FC = () => {
 
             {/* Lista de Logs */}
             <div data-tb-tour="admin.antifraude.acessos" className="bg-z-cartao border border-z-divisoria rounded-xl overflow-hidden">
-                <div className="p-4 border-b border-z-divisoria">
+                <div {...corpo('admin.antifraude.logs', deEventos('Logs de Acesso', 'Eventos do período que passam pela busca e pelo filtro de risco desta tela.', filteredLogs))} className="p-4 border-b border-z-divisoria">
                     <h3 className="text-tinta font-semibold flex items-center gap-2">
                         <Fingerprint size={18} className="text-sinal-red-500" />
                         Logs de Acesso ({filteredLogs.length})
+                        <VerDetalhes chave="admin.antifraude.logs" origem={deEventos('Logs de Acesso', 'Eventos do período que passam pela busca e pelo filtro de risco desta tela.', filteredLogs)} rotulo="Logs de Acesso" className="ml-auto" />
                     </h3>
                 </div>
 
@@ -465,6 +516,7 @@ export const AntiFraudMonitor: React.FC = () => {
                                                         <span className="text-z-secundario">{log.latitude.toFixed(4)}, {log.longitude.toFixed(4)}</span>
                                                     </span>
                                                 )}
+                                                <VerDetalhes chave="admin.antifraude.evento" origem={doEvento(log)} rotulo={`${log.action}, ${dataHora(log.created_at)}`} />
                                             </div>
                                         </div>
 
@@ -481,15 +533,16 @@ export const AntiFraudMonitor: React.FC = () => {
             {/* SEÇÃO: Bloqueios Pendentes */}
             {securityBlocks.length > 0 && (
                 <div className="bg-gradient-to-br from-red-500/10 to-sinal-red-900/5 border border-red-500/30 rounded-2xl overflow-hidden">
-                    <div className="p-4 border-b border-red-500/20 flex items-center justify-between">
+                    <div {...corpo('admin.antifraude.bloqueios', dosBloqueios)} className="p-4 border-b border-red-500/20 flex items-center justify-between">
                         <h3 className="text-tinta font-bold flex items-center gap-2">
                             <Lock size={18} className="text-sinal-red-400" />
                             🚨 Bloqueios Pendentes ({securityBlocks.length})
                         </h3>
+                        <VerDetalhes chave="admin.antifraude.bloqueios" origem={dosBloqueios} rotulo="Bloqueios Pendentes" />
                     </div>
                     <div className="divide-y divide-red-500/10">
                         {securityBlocks.map(block => (
-                            <div key={block.id} className="p-4 hover:bg-sinal-red-900/10">
+                            <div key={block.id} {...corpo('admin.antifraude.bloqueio', doBloqueio(block))} className="p-4 hover:bg-sinal-red-900/10">
                                 <div className="flex items-start justify-between gap-4">
                                     <div className="flex-1">
                                         <div className="flex items-center gap-2 mb-2">
@@ -510,6 +563,7 @@ export const AntiFraudMonitor: React.FC = () => {
                                                     <Smartphone size={12} /> {block.device_info.model}
                                                 </span>
                                             )}
+                                            <VerDetalhes chave="admin.antifraude.bloqueio" origem={doBloqueio(block)} rotulo={block.block_reason} />
                                         </div>
                                     </div>
                                     <Button
@@ -529,7 +583,7 @@ export const AntiFraudMonitor: React.FC = () => {
             {/* SEÇÃO: Alertas de Segurança */}
             {securityAlerts.length > 0 && (
                 <div className="bg-z-cartao border border-z-divisoria rounded-2xl overflow-hidden">
-                    <div className="p-4 border-b border-z-divisoria flex items-center justify-between">
+                    <div {...corpo('admin.antifraude.alertas', dosAlertas)} className="p-4 border-b border-z-divisoria flex items-center justify-between">
                         <h3 className="text-tinta font-bold flex items-center gap-2">
                             <Bell size={18} className="text-sinal-yellow-400" />
                             Alertas de Segurança
@@ -539,11 +593,13 @@ export const AntiFraudMonitor: React.FC = () => {
                                 </span>
                             )}
                         </h3>
+                        <VerDetalhes chave="admin.antifraude.alertas" origem={dosAlertas} rotulo="Alertas de Segurança" />
                     </div>
                     <div className="divide-y divide-z-divisoria max-h-[300px] overflow-y-auto">
                         {securityAlerts.slice(0, 10).map(alert => (
                             <div
                                 key={alert.id}
+                                {...corpo('admin.antifraude.alerta', doAlerta(alert))}
                                 className={`p-4 hover:bg-z-apoio/30 ${!alert.is_read ? 'bg-sinal-yellow-900/10 border-l-4 border-yellow-500' : ''}`}
                             >
                                 <div className="flex items-start justify-between gap-4">
@@ -565,6 +621,7 @@ export const AntiFraudMonitor: React.FC = () => {
                                         <div className="flex items-center gap-3 mt-2 text-xs text-z-apagado">
                                             <span>{alert.user_name}</span>
                                             <span>{alert.user_email}</span>
+                                            <VerDetalhes chave="admin.antifraude.alerta" origem={doAlerta(alert)} rotulo={alert.title} />
                                         </div>
                                     </div>
                                     {!alert.is_read && (
@@ -603,7 +660,10 @@ export const AntiFraudMonitor: React.FC = () => {
                             className={inputStyle + " pl-10"}
                         />
                     </div>
-                    <p className="text-z-apagado text-xs mb-2">
+                    <p {...cartao('admin.antifraude.clientes', () => ({
+                        titulo: 'Clientes na busca de aparelhos', valor: `${filteredClientUsers.length} de ${clientUsers.length} clientes`, definicao: 'Contas com função de cliente que passam pela busca acima, sobre o total de contas de cliente.', fonte: 'Usuários (GET /users)', periodo: 'Posição de agora', aviso: 'Conta de acesso não é o mesmo que cadastro de cliente. Se a consulta falhar, aparece zero.',
+                        total: filteredClientUsers.length, registros: filteredClientUsers.map(u => ({ id: u.id, titulo: u.name, detalhe: u.email, quando: u.createdAt, soma: 1 }))
+                    }))} className="text-z-apagado text-xs mb-2">
                         {filteredClientUsers.length} de {clientUsers.length} clientes
                     </p>
                     <div className="flex gap-2 mb-4">
@@ -637,7 +697,7 @@ export const AntiFraudMonitor: React.FC = () => {
                     {trustedDevices.length > 0 ? (
                         <div className="space-y-3">
                             {trustedDevices.map(device => (
-                                <div key={device.id} className="flex items-center justify-between p-3 bg-base-poco rounded-lg border border-z-divisoria">
+                                <div key={device.id} {...corpo('admin.antifraude.aparelho', doAparelho(device))} className="flex items-center justify-between p-3 bg-base-poco rounded-lg border border-z-divisoria">
                                     <div className="flex items-center gap-3">
                                         <div className={`w-10 h-10 rounded-full flex items-center justify-center ${device.is_primary ? 'bg-acento-marca-suave/20' : 'bg-z-apoio'}`}>
                                             <Smartphone size={20} className={device.is_primary ? 'text-acento-marca' : 'text-z-secundario'} />
@@ -658,6 +718,7 @@ export const AntiFraudMonitor: React.FC = () => {
                                             <p className="text-z-sutil text-xs">
                                                 Último: {new Date(device.last_seen_at).toLocaleString('pt-BR')} • IP: {device.last_ip}
                                             </p>
+                                            <VerDetalhes chave="admin.antifraude.aparelho" origem={doAparelho(device)} rotulo={device.device_name} />
                                         </div>
                                     </div>
                                     <button
@@ -704,7 +765,10 @@ export const AntiFraudMonitor: React.FC = () => {
                             return (
                                 <div className="space-y-6">
                                     {/* Score de Risco */}
-                                    <div className={`p-4 rounded-xl ${riskInfo.bgColor} border border-z-borda`}>
+                                    <div {...cartao('admin.antifraude.acesso.nota', () => ({
+                                        titulo: 'Score de Risco', valor: `${selectedLog.risk_score}/100`, definicao: 'Nota de risco gravada com o evento. Alto a partir de 50, médio de 30 a 49, baixo abaixo de 30.', fonte: FONTE, periodo: `Evento de ${dataHora(selectedLog.created_at)}`, aviso: SEM_NOTA,
+                                        campos: [['Nível', riskInfo.level], ['Fatores', selectedLog.risk_factors?.length ? selectedLog.risk_factors.join(', ') : 'Nenhum informado']]
+                                    }))} className={`p-4 rounded-xl ${riskInfo.bgColor} border border-z-borda`}>
                                         <div className="flex items-center justify-between">
                                             <div className="flex items-center gap-3">
                                                 <Shield size={24} className={riskInfo.color} />
@@ -722,7 +786,7 @@ export const AntiFraudMonitor: React.FC = () => {
                                     {/* Grid de informações */}
                                     <div className="grid grid-cols-2 gap-4">
                                         {/* IP */}
-                                        <div className="bg-z-apoio rounded-lg p-4">
+                                        <div {...caixa('ip', 'Endereço IP', selectedLog.ip || 'Não capturado', 'Endereço de internet usado no acesso.', l => l.ip === selectedLog.ip)} className="bg-z-apoio rounded-lg p-4">
                                             <div className="flex items-center gap-2 mb-2">
                                                 <Globe size={16} className="text-sinal-purple-400" />
                                                 <span className="text-z-secundario text-sm">Endereço IP</span>
@@ -731,7 +795,7 @@ export const AntiFraudMonitor: React.FC = () => {
                                         </div>
 
                                         {/* Data/Hora */}
-                                        <div className="bg-z-apoio rounded-lg p-4">
+                                        <div {...caixa('quando', 'Data/Hora', dataHora(selectedLog.created_at), 'Momento em que o servidor registrou o evento, no horário de Brasília.')} className="bg-z-apoio rounded-lg p-4">
                                             <div className="flex items-center gap-2 mb-2">
                                                 <Clock size={16} className="text-sinal-blue-400" />
                                                 <span className="text-z-secundario text-sm">Data/Hora</span>
@@ -740,7 +804,7 @@ export const AntiFraudMonitor: React.FC = () => {
                                         </div>
 
                                         {/* Sistema Operacional */}
-                                        <div className="bg-z-apoio rounded-lg p-4">
+                                        <div {...caixa('sistema', 'Sistema Operacional', deviceInfo.os, 'Sistema do aparelho, conforme o navegador informou.', l => parseUserAgent(l.user_agent || '').os === deviceInfo.os)} className="bg-z-apoio rounded-lg p-4">
                                             <div className="flex items-center gap-2 mb-2">
                                                 <Cpu size={16} className="text-sinal-green-400" />
                                                 <span className="text-z-secundario text-sm">Sistema Operacional</span>
@@ -749,7 +813,7 @@ export const AntiFraudMonitor: React.FC = () => {
                                         </div>
 
                                         {/* Navegador */}
-                                        <div className="bg-z-apoio rounded-lg p-4">
+                                        <div {...caixa('navegador', 'Navegador', `${deviceInfo.browser} ${deviceInfo.browserVersion}`.trim(), 'Navegador usado no acesso.', l => parseUserAgent(l.user_agent || '').browser === deviceInfo.browser)} className="bg-z-apoio rounded-lg p-4">
                                             <div className="flex items-center gap-2 mb-2">
                                                 <Globe size={16} className="text-sinal-orange-400" />
                                                 <span className="text-z-secundario text-sm">Navegador</span>
@@ -758,7 +822,7 @@ export const AntiFraudMonitor: React.FC = () => {
                                         </div>
 
                                         {/* Dispositivo */}
-                                        <div className="bg-z-apoio rounded-lg p-4">
+                                        <div {...caixa('tipo', 'Tipo de Dispositivo', deviceInfo.device, 'Computador, celular ou tablet, conforme o navegador informou.', l => parseUserAgent(l.user_agent || '').device === deviceInfo.device)} className="bg-z-apoio rounded-lg p-4">
                                             <div className="flex items-center gap-2 mb-2">
                                                 {deviceInfo.isMobile ? <Smartphone size={16} className="text-sinal-blue-400" /> : <Monitor size={16} className="text-z-secundario" />}
                                                 <span className="text-z-secundario text-sm">Tipo de Dispositivo</span>
@@ -767,7 +831,7 @@ export const AntiFraudMonitor: React.FC = () => {
                                         </div>
 
                                         {/* Modelo do Dispositivo */}
-                                        <div className="bg-z-apoio rounded-lg p-4">
+                                        <div {...caixa('modelo', 'Modelo do Aparelho', selectedLog.additional_data?.deviceModel || selectedLog.additional_data?.fingerprint?.deviceModel || 'Não identificado', 'Modelo informado pelo navegador. Muitos aparelhos não informam.')} className="bg-z-apoio rounded-lg p-4">
                                             <div className="flex items-center gap-2 mb-2">
                                                 <Smartphone size={16} className="text-sinal-pink-400" />
                                                 <span className="text-z-secundario text-sm">Modelo do Aparelho</span>
@@ -780,7 +844,7 @@ export const AntiFraudMonitor: React.FC = () => {
                                         </div>
 
                                         {/* Resolução */}
-                                        <div className="bg-z-apoio rounded-lg p-4">
+                                        <div {...caixa('tela', 'Resolução de Tela', selectedLog.screen_resolution || 'Não informado', 'Tamanho da tela do aparelho.', selectedLog.screen_resolution ? l => l.screen_resolution === selectedLog.screen_resolution : undefined)} className="bg-z-apoio rounded-lg p-4">
                                             <div className="flex items-center gap-2 mb-2">
                                                 <ScreenShare size={16} className="text-sinal-cyan-400" />
                                                 <span className="text-z-secundario text-sm">Resolução de Tela</span>
@@ -789,7 +853,7 @@ export const AntiFraudMonitor: React.FC = () => {
                                         </div>
 
                                         {/* Fuso Horário */}
-                                        <div className="bg-z-apoio rounded-lg p-4">
+                                        <div {...caixa('fuso', 'Fuso Horário', selectedLog.timezone || 'Não informado', 'Fuso configurado no aparelho.', selectedLog.timezone ? l => l.timezone === selectedLog.timezone : undefined)} className="bg-z-apoio rounded-lg p-4">
                                             <div className="flex items-center gap-2 mb-2">
                                                 <Clock size={16} className="text-sinal-yellow-400" />
                                                 <span className="text-z-secundario text-sm">Fuso Horário</span>
@@ -798,7 +862,7 @@ export const AntiFraudMonitor: React.FC = () => {
                                         </div>
 
                                         {/* Ação */}
-                                        <div className="bg-z-apoio rounded-lg p-4">
+                                        <div {...caixa('acao', 'Ação Realizada', selectedLog.action, 'Tipo de evento registrado pelo sistema.', l => l.action === selectedLog.action)} className="bg-z-apoio rounded-lg p-4">
                                             <div className="flex items-center gap-2 mb-2">
                                                 <Activity size={16} className="text-sinal-red-400" />
                                                 <span className="text-z-secundario text-sm">Ação Realizada</span>
@@ -811,7 +875,7 @@ export const AntiFraudMonitor: React.FC = () => {
                                     {selectedLog.additional_data && (
                                         <div className="grid grid-cols-2 gap-4">
                                             {/* Bateria */}
-                                            <div className="bg-z-apoio rounded-lg p-4">
+                                            <div {...caixa('bateria', 'Bateria', selectedLog.additional_data.battery ? `${selectedLog.additional_data.battery.level}%` : 'Não disponível', selectedLog.additional_data.battery ? `Carga no momento do acesso. ${selectedLog.additional_data.battery.charging ? 'Estava carregando.' : 'Estava fora da tomada.'}` : 'O aparelho não informou a carga.')} className="bg-z-apoio rounded-lg p-4">
                                                 <div className="flex items-center gap-2 mb-2">
                                                     <span className="text-sinal-yellow-400">🔋</span>
                                                     <span className="text-z-secundario text-sm">Bateria</span>
@@ -831,7 +895,7 @@ export const AntiFraudMonitor: React.FC = () => {
                                             </div>
 
                                             {/* Rede/Conexão */}
-                                            <div className="bg-z-apoio rounded-lg p-4">
+                                            <div {...caixa('conexao', 'Conexão', selectedLog.additional_data.connection ? String(selectedLog.additional_data.connection.effectiveType || 'N/A').toUpperCase() : 'Não disponível', `Qualidade da rede no momento do acesso.${selectedLog.additional_data.connection?.downlink ? ` Velocidade informada: ${selectedLog.additional_data.connection.downlink} Mbps.` : ''}`)} className="bg-z-apoio rounded-lg p-4">
                                                 <div className="flex items-center gap-2 mb-2">
                                                     <Wifi size={16} className="text-sinal-blue-400" />
                                                     <span className="text-z-secundario text-sm">Conexão</span>
@@ -855,7 +919,7 @@ export const AntiFraudMonitor: React.FC = () => {
                                             </div>
 
                                             {/* Memória do Dispositivo */}
-                                            <div className="bg-z-apoio rounded-lg p-4">
+                                            <div {...caixa('memoria', 'Memória RAM', (m => m ? `${m} GB` : 'Não informado')(selectedLog.additional_data.deviceMemory || selectedLog.additional_data.fingerprint?.deviceMemory), 'Memória que o navegador informou. O valor é aproximado.')} className="bg-z-apoio rounded-lg p-4">
                                                 <div className="flex items-center gap-2 mb-2">
                                                     <Cpu size={16} className="text-sinal-emerald-400" />
                                                     <span className="text-z-secundario text-sm">Memória RAM</span>
@@ -870,7 +934,7 @@ export const AntiFraudMonitor: React.FC = () => {
                                             </div>
 
                                             {/* CPU Cores */}
-                                            <div className="bg-z-apoio rounded-lg p-4">
+                                            <div {...caixa('processador', 'Processador (Cores)', (n => n ? `${n} núcleos` : 'Não informado')(selectedLog.additional_data.cpuCores || selectedLog.additional_data.fingerprint?.hardwareConcurrency), 'Quantidade de núcleos que o navegador informou.')} className="bg-z-apoio rounded-lg p-4">
                                                 <div className="flex items-center gap-2 mb-2">
                                                     <Cpu size={16} className="text-sinal-purple-400" />
                                                     <span className="text-z-secundario text-sm">Processador (Cores)</span>
@@ -885,7 +949,7 @@ export const AntiFraudMonitor: React.FC = () => {
                                             </div>
 
                                             {/* Idioma */}
-                                            <div className="bg-z-apoio rounded-lg p-4">
+                                            <div {...caixa('idioma', 'Idioma', selectedLog.additional_data.language || selectedLog.additional_data.fingerprint?.language || 'Não informado', 'Idioma configurado no navegador.')} className="bg-z-apoio rounded-lg p-4">
                                                 <div className="flex items-center gap-2 mb-2">
                                                     <Globe size={16} className="text-sinal-teal-400" />
                                                     <span className="text-z-secundario text-sm">Idioma</span>
@@ -898,7 +962,7 @@ export const AntiFraudMonitor: React.FC = () => {
                                             </div>
 
                                             {/* Touch / Cookies */}
-                                            <div className="bg-z-apoio rounded-lg p-4">
+                                            <div {...caixa('recursos', 'Recursos', `${(selectedLog.additional_data.touchSupport ?? selectedLog.additional_data.fingerprint?.touchSupport) ? 'Com' : 'Sem'} toque, ${(selectedLog.additional_data.cookiesEnabled ?? selectedLog.additional_data.fingerprint?.cookiesEnabled) ? 'com' : 'sem'} cookies`, 'Recursos do navegador no acesso. Recurso não informado aparece como ausente.')} className="bg-z-apoio rounded-lg p-4">
                                                 <div className="flex items-center gap-2 mb-2">
                                                     <Fingerprint size={16} className="text-sinal-rose-400" />
                                                     <span className="text-z-secundario text-sm">Recursos</span>
@@ -917,7 +981,7 @@ export const AntiFraudMonitor: React.FC = () => {
 
                                     {/* Localização com Mapa */}
                                     {selectedLog.latitude && selectedLog.longitude && (
-                                        <div className="bg-z-apoio rounded-lg overflow-hidden">
+                                        <div {...corpo('admin.antifraude.acesso.local', doLocal(selectedLog))} className="bg-z-apoio rounded-lg overflow-hidden">
                                             <div className="h-[200px]">
                                                 <iframe
                                                     width="100%"
@@ -932,6 +996,7 @@ export const AntiFraudMonitor: React.FC = () => {
                                                 <div className="flex items-center gap-2 mb-3">
                                                     <MapPin size={16} className="text-sinal-red-400" />
                                                     <span className="text-z-secundario text-sm">Localização do Acesso</span>
+                                                    <VerDetalhes chave="admin.antifraude.acesso.local" origem={doLocal(selectedLog)} rotulo="Localização do Acesso" className="ml-auto" />
                                                 </div>
                                                 <div className="flex items-center justify-between">
                                                     <div>
@@ -955,7 +1020,10 @@ export const AntiFraudMonitor: React.FC = () => {
 
                                     {/* Fatores de Risco */}
                                     {selectedLog.risk_factors && selectedLog.risk_factors.length > 0 && (
-                                        <div className="bg-z-apoio rounded-lg p-4">
+                                        <div {...cartao('admin.antifraude.acesso.fatores', () => ({
+                                            titulo: 'Fatores de Risco Identificados', valor: String(selectedLog.risk_factors.length), definicao: 'Motivos que o sistema gravou para a nota deste evento.', fonte: FONTE, periodo: `Evento de ${dataHora(selectedLog.created_at)}`,
+                                            total: selectedLog.risk_factors.length, registros: selectedLog.risk_factors.map((f, i) => ({ id: String(i), titulo: f, soma: 1 }))
+                                        }))} className="bg-z-apoio rounded-lg p-4">
                                             <div className="flex items-center gap-2 mb-3">
                                                 <AlertTriangle size={16} className="text-sinal-yellow-400" />
                                                 <span className="text-z-secundario text-sm">Fatores de Risco Identificados</span>
@@ -972,7 +1040,7 @@ export const AntiFraudMonitor: React.FC = () => {
                                     )}
 
                                     {/* User Agent Completo */}
-                                    <div className="bg-z-apoio rounded-lg p-4">
+                                    <div {...caixa('user_agent', 'User Agent Completo', selectedLog.user_agent ? `${deviceInfo.browser} em ${deviceInfo.os}` : 'Não disponível', 'Texto que o navegador envia para se identificar. O texto completo fica no próprio card.', selectedLog.user_agent ? l => l.user_agent === selectedLog.user_agent : undefined)} className="bg-z-apoio rounded-lg p-4">
                                         <div className="flex items-center gap-2 mb-2">
                                             <Fingerprint size={16} className="text-z-secundario" />
                                             <span className="text-z-secundario text-sm">User Agent Completo</span>

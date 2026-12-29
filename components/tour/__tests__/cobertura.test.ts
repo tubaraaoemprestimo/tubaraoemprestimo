@@ -68,7 +68,6 @@ const WINDOWS: Record<string, string[]> = {
   'pages/admin/Documents.tsx#isPreviewOpen': ['admin.documentos-contratos/previa'],
   'pages/admin/Documents.tsx#isReceiptModalOpen': ['admin.documentos-recibos/gerar-recibo'],
   'pages/admin/Documents.tsx#isDeclarationModalOpen': ['admin.documentos-quitacoes/gerar-quitacao'],
-  'pages/admin/FinanceHub.tsx#isPaymentModalOpen': ['admin.financeiro/registrar', 'admin.pagamentos/registrar'],
   'pages/admin/FinanceHub.tsx#selectedReceipt': ['admin.financeiro/analisar', 'admin.comprovantes/analisar'],
   'pages/admin/Investors.tsx#selected': ['admin.investidores/gestao'],
   'pages/admin/LegacyClients.tsx#Modal': ['admin.antigos-lista/convite', 'admin.antigos-lista/contestar', 'admin.antigos-lista/preferencias', 'admin.antigos-cadastro-1/planilha', 'admin.antigos-cadastro-4/convite'],

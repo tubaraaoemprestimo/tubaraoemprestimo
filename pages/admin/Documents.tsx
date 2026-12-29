@@ -13,6 +13,8 @@ import { apiService } from '../../services/apiService';
 import { useBrand } from '../../contexts/BrandContext';
 import { Receipt, DischargeDeclaration, Customer, Loan } from '../../types';
 import { useToast } from '../../components/Toast';
+import { cartao, corpo, brl, dia, dataHora, type DaTela, type Registro } from '../../components/admin/investigacao/loja';
+import { VerDetalhes } from '../../components/admin/investigacao/Investigacao';
 
 export const DocumentsPage: React.FC = () => {
     const { addToast } = useToast();
@@ -285,6 +287,47 @@ export const DocumentsPage: React.FC = () => {
         return labels[status];
     };
 
+    // Detalhe dos cards: a mesma lista que a tela mostra. Nada aqui vem do servidor, só cliente e contrato vinculados.
+    const SO_NESTE_NAVEGADOR = 'Estes registros ficam guardados só neste navegador. Em outro computador, ou com outro administrador, a lista é outra.';
+    const TIPO_MODELO: Record<string, string> = { LOAN: 'Empréstimo', REFINANCE: 'Refinanciamento' };
+    const vinculos = (clienteId: string, nome: string, contratoId?: string): Registro[] => [
+        { id: clienteId, titulo: nome, detalhe: 'Cliente', evento: { familia: 'clientes', id: clienteId } },
+        ...(contratoId && contratoId !== 'AVULSO' ? [{ id: contratoId, titulo: `Contrato final ${contratoId.slice(-4)}`, detalhe: 'Contrato vinculado', evento: { familia: 'contratos' as const, id: contratoId } }] : [])
+    ];
+    const camposDoDocumento = (d: GeneratedDocument): [string, string | undefined][] => [
+        ['Cliente', d.customerName], ['Situação', getStatusLabel(d.status)], ['Gerado em', dataHora(d.createdAt)], ['Assinado em', d.signedAt ? dataHora(d.signedAt) : 'Sem assinatura'], ['Válido até', d.validUntil ? dia(d.validUntil) : undefined]
+    ];
+    const detalheDosDocumentos = (titulo: string, lista: GeneratedDocument[], definicao: string, aviso = ''): DaTela => ({
+        titulo, valor: String(lista.length), definicao, fonte: 'Documentos gerados neste navegador', periodo: 'Todos os documentos guardados', aviso: `${aviso}${SO_NESTE_NAVEGADOR}`, total: lista.length,
+        registros: lista.map(d => ({ id: d.id, titulo: d.title, detalhe: d.customerName, quando: d.createdAt, situacao: getStatusLabel(d.status), soma: 1, campos: camposDoDocumento(d) }))
+    });
+    const detalheDoDocumento = (d: GeneratedDocument): DaTela => ({
+        titulo: d.title, valor: getStatusLabel(d.status), definicao: 'Documento gerado nesta tela a partir de um template.', fonte: 'Documentos gerados neste navegador', periodo: `Gerado em ${dataHora(d.createdAt)}`,
+        aviso: `Não é o contrato assinado na solicitação. ${SO_NESTE_NAVEGADOR}`, campos: camposDoDocumento(d), registros: vinculos(d.customerId, d.customerName, d.loanId)
+    });
+    const camposDoModelo = (t: ContractTemplateExtended): [string, string | number][] => [
+        ['Tipo', TIPO_MODELO[t.type] || 'Personalizado'], ['Seções', t.sections?.length || 0], ['Validade', `${t.validityDays} dias`], ['Variáveis', t.variables.length], ['Pede assinatura', t.requiresSignature ? 'Sim' : 'Não'], ['Origem', t.isDefault ? 'Padrão do sistema' : 'Criado neste navegador']
+    ];
+    const detalheDosModelos = (): DaTela => ({
+        titulo: 'Templates', valor: String(templates.length), definicao: 'Modelos disponíveis para gerar contrato nesta tela.', fonte: 'Modelos padrão do sistema e os criados neste navegador', aviso: SO_NESTE_NAVEGADOR, total: templates.length,
+        registros: templates.map(t => ({ id: t.id, titulo: t.name, detalhe: `${t.sections?.length || 0} seções, ${t.validityDays} dias de validade`, soma: 1, campos: camposDoModelo(t) }))
+    });
+    const detalheDoModelo = (t: ContractTemplateExtended): DaTela => {
+        const usados = documents.filter(d => d.title === t.name);
+        return { titulo: t.name, valor: `${t.sections?.length || 0} seções`, definicao: 'Modelo usado para gerar contrato nesta tela.', fonte: 'Modelos padrão do sistema e os criados neste navegador', aviso: t.isDefault ? undefined : SO_NESTE_NAVEGADOR, campos: [...camposDoModelo(t), ['Documentos com este título', usados.length]] };
+    };
+    const METODO: Record<string, string> = { CASH: 'Dinheiro', TRANSFER: 'Transferência', PIX: 'Pix' };
+    const detalheDoRecibo = (r: Receipt): DaTela => ({
+        titulo: `Recibo final ${r.id.slice(-6)}`, valor: brl(r.amount), definicao: 'Valor digitado ao gerar o recibo.', fonte: 'Recibos gerados neste navegador', periodo: `Pagamento informado em ${dia(r.paymentDate)}`,
+        aviso: `O recibo não prova pagamento: não está ligado a nenhuma recorrência nem ao caixa. ${SO_NESTE_NAVEGADOR}`,
+        campos: [['Cliente', r.customerName], ['Forma de pagamento', METODO[r.paymentMethod] || r.paymentMethod], ['Gerado em', dataHora(r.generatedAt)]], registros: vinculos(r.customerId, r.customerName, r.loanId)
+    });
+    const detalheDaQuitacao = (d: DischargeDeclaration): DaTela => ({
+        titulo: `Quitação final ${d.id.slice(-6)}`, valor: brl(d.originalAmount), definicao: 'Valor original do contrato escolhido ao gerar a declaração.', fonte: 'Declarações geradas neste navegador', periodo: `Gerada em ${dataHora(d.generatedAt)}`,
+        aviso: `A tela não confere se o contrato foi quitado, e grava o total pago igual ao valor original. Abra o contrato para conferir. ${SO_NESTE_NAVEGADOR}`,
+        campos: [['Cliente', d.customerName], ['Total pago impresso na declaração', brl(d.totalPaid)], ['Início do contrato', dia(d.startDate)]], registros: vinculos(d.customerId, d.customerName, d.loanId)
+    });
+
     return (
         <div data-tb-ctx={`admin.documentos.${activeTab}`} data-ui="module" className="p-4 md:p-8 bg-base-fundo min-h-screen text-tinta pb-32">
             <div data-ui="page-heading" className="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4">
@@ -303,19 +346,19 @@ export const DocumentsPage: React.FC = () => {
 
             {/* Stats */}
             <div data-tb-tour="admin.documentos.totais" className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
-                <div className="bg-z-cartao border border-z-divisoria rounded-xl p-4">
+                <div {...cartao('admin.documentos.total', () => detalheDosDocumentos('Total de contratos gerados aqui', documents, 'Documentos gerados nesta tela, em qualquer situação.', 'Não é a quantidade de contratos do sistema. '))} className="bg-z-cartao border border-z-divisoria rounded-xl p-4">
                     <p className="text-z-secundario text-sm">Total Contratos</p>
                     <p className="text-2xl font-bold text-acento-ouro">{documents.length}</p>
                 </div>
-                <div className="bg-z-cartao border border-z-divisoria rounded-xl p-4">
+                <div {...cartao('admin.documentos.assinados', () => detalheDosDocumentos('Assinados', documents.filter(d => d.status === 'SIGNED'), 'Documentos gerados nesta tela e assinados neste mesmo navegador.', 'O contrato que o cliente assina na solicitação não entra aqui. '))} className="bg-z-cartao border border-z-divisoria rounded-xl p-4">
                     <p className="text-z-secundario text-sm">Assinados</p>
                     <p className="text-2xl font-bold text-sinal-green-400">{documents.filter(d => d.status === 'SIGNED').length}</p>
                 </div>
-                <div className="bg-z-cartao border border-z-divisoria rounded-xl p-4">
+                <div {...cartao('admin.documentos.pendentes', () => detalheDosDocumentos('Pendentes', documents.filter(d => d.status === 'DRAFT'), 'Documentos gerados nesta tela que ainda são rascunho.'))} className="bg-z-cartao border border-z-divisoria rounded-xl p-4">
                     <p className="text-z-secundario text-sm">Pendentes</p>
                     <p className="text-2xl font-bold text-sinal-yellow-400">{documents.filter(d => d.status === 'DRAFT').length}</p>
                 </div>
-                <div className="bg-z-cartao border border-z-divisoria rounded-xl p-4">
+                <div {...cartao('admin.documentos.templates', detalheDosModelos)} className="bg-z-cartao border border-z-divisoria rounded-xl p-4">
                     <p className="text-z-secundario text-sm">Templates</p>
                     <p className="text-2xl font-bold text-sinal-blue-400">{templates.length}</p>
                 </div>
@@ -363,7 +406,7 @@ export const DocumentsPage: React.FC = () => {
                         </div>
                     ) : (
                         filteredDocuments.map(doc => (
-                            <div key={doc.id} className="bg-z-cartao border border-z-divisoria rounded-xl p-6 hover:border-acento-ouro/50 transition-colors">
+                            <div key={doc.id} {...corpo('admin.documentos.documento', () => detalheDoDocumento(doc))} className="bg-z-cartao border border-z-divisoria rounded-xl p-6 hover:border-acento-ouro/50 transition-colors">
                                 <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                                     <div className="flex items-start gap-4">
                                         <div className={`p-3 rounded-xl ${doc.status === 'SIGNED' ? 'bg-sinal-green-900/30' : 'bg-sinal-yellow-900/30'}`}>
@@ -384,6 +427,7 @@ export const DocumentsPage: React.FC = () => {
                                                     {new Date(doc.createdAt).toLocaleDateString('pt-BR')}
                                                 </span>
                                             </div>
+                                            <VerDetalhes chave="admin.documentos.documento" origem={() => detalheDoDocumento(doc)} rotulo={`${doc.title}, ${doc.customerName}`} className="-ml-2" />
                                         </div>
                                     </div>
 
@@ -429,7 +473,7 @@ export const DocumentsPage: React.FC = () => {
             {activeTab === 'templates' && (
                 <div data-tb-tour="admin.documentos.lista" className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                     {templates.map(template => (
-                        <div key={template.id} className="bg-z-cartao border border-z-divisoria rounded-xl p-6 hover:border-acento-ouro/50 transition-colors">
+                        <div key={template.id} {...corpo('admin.documentos.modelo', () => detalheDoModelo(template))} className="bg-z-cartao border border-z-divisoria rounded-xl p-6 hover:border-acento-ouro/50 transition-colors">
                             <div className="flex justify-between items-start mb-4">
                                 <div>
                                     <span className={`text-xs px-2 py-1 rounded-full ${template.type === 'LOAN' ? 'bg-sinal-blue-900/50 text-sinal-blue-400' :
@@ -467,6 +511,7 @@ export const DocumentsPage: React.FC = () => {
                                     Usar Template
                                 </Button>
                             </div>
+                            <VerDetalhes chave="admin.documentos.modelo" origem={() => detalheDoModelo(template)} rotulo={`template ${template.name}`} className="mt-2 -ml-2" />
                         </div>
                     ))}
 
@@ -510,9 +555,12 @@ export const DocumentsPage: React.FC = () => {
                                 </thead>
                                 <tbody>
                                     {receipts.map(receipt => (
-                                        <tr key={receipt.id} className="border-b border-z-divisoria/50 hover:bg-z-apoio/30">
+                                        <tr key={receipt.id} {...corpo('admin.documentos.recibo', () => detalheDoRecibo(receipt))} className="border-b border-z-divisoria/50 hover:bg-z-apoio/30">
                                             <td className="py-4 px-6 font-mono text-z-secundario">#{receipt.id.slice(-6)}</td>
-                                            <td className="py-4 px-6 font-bold text-tinta">{receipt.customerName}</td>
+                                            <td className="py-4 px-6 font-bold text-tinta">
+                                                <p>{receipt.customerName}</p>
+                                                <VerDetalhes chave="admin.documentos.recibo" origem={() => detalheDoRecibo(receipt)} rotulo={`recibo de ${receipt.customerName}`} className="-ml-2" />
+                                            </td>
                                             <td className="py-4 px-6 text-sinal-green-400">R$ {receipt.amount.toLocaleString()}</td>
                                             <td className="py-4 px-6 text-z-secundario">
                                                 {new Date(receipt.paymentDate).toLocaleDateString('pt-BR')}
@@ -578,9 +626,12 @@ export const DocumentsPage: React.FC = () => {
                                 </thead>
                                 <tbody>
                                     {declarations.map(decl => (
-                                        <tr key={decl.id} className="border-b border-z-divisoria/50 hover:bg-z-apoio/30">
+                                        <tr key={decl.id} {...corpo('admin.documentos.quitacao', () => detalheDaQuitacao(decl))} className="border-b border-z-divisoria/50 hover:bg-z-apoio/30">
                                             <td className="py-4 px-6 font-mono text-z-secundario">#{decl.id.slice(-6)}</td>
-                                            <td className="py-4 px-6 font-bold text-tinta">{decl.customerName}</td>
+                                            <td className="py-4 px-6 font-bold text-tinta">
+                                                <p>{decl.customerName}</p>
+                                                <VerDetalhes chave="admin.documentos.quitacao" origem={() => detalheDaQuitacao(decl)} rotulo={`quitação de ${decl.customerName}`} className="-ml-2" />
+                                            </td>
                                             <td className="py-4 px-6 text-z-secundario">{decl.cpf}</td>
                                             <td className="py-4 px-6 text-acento-ouro">R$ {decl.originalAmount.toLocaleString()}</td>
                                             <td className="py-4 px-6 text-z-secundario">

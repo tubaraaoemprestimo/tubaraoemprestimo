@@ -246,15 +246,14 @@ const FINANCEIRO: TourGuide[] = [
     must('admin.financeiro.totais', 'totais', 'Recebido e pendente', 'Separe o que entrou do que ainda espera. Comprovante aguardando análise não conta como recebido.'),
     must('admin.financeiro.recentes', 'recentes', 'Movimento recente', 'À esquerda ficam pagamentos registrados. À direita, comprovantes enviados pelos clientes. São etapas diferentes.'),
     must('admin.financeiro.abas', 'abas', 'As outras abas', 'Pagamentos e Comprovantes tratam registros. Conciliação cruza divergências. Ranking mostra pontualidade.'),
-    must('admin.financeiro.acoes', 'acoes', 'Atualizar e registrar', 'Atualizar busca os dados de novo. Registrar Pagamento cria um lançamento e altera a operação.'),
+    must('admin.financeiro.acoes', 'acoes', 'Atualizar', 'Busca os dados de novo. A baixa é automática quando a InfinitePay confirma o valor exato.'),
   ], [
-    win('registrar', 'Registrar pagamento', 'Escolha cliente, tipo e valor. O sistema mostra o cálculo dos juros. Confira se já não existe um lançamento igual.'),
     win('analisar', 'Analisar comprovante', 'Compare o arquivo com o valor e a cobrança. Para rejeitar, escreva um motivo que o cliente entenda.'),
   ]),
   guide('admin.pagamentos', 'Central Financeira', 'Pagamentos', 'Menu, Central Financeira, Pagamentos', ['admin.financeiro.payments'], [
     must('admin.financeiro.filtros', 'filtros', 'Separe por situação', 'Pendentes ainda precisam de confirmação. Confirmados já foram baixados.'),
     must('admin.financeiro.lista', 'lista', 'Confira o lançamento', 'Compare cliente, tipo, valor e data antes de confirmar qualquer registro.'),
-  ], [win('registrar', 'Registrar pagamento', 'Cria um lançamento manual. Antes, procure na lista se o pagamento já foi registrado.')]),
+  ], [win('conferir', 'Conferir pagamento', 'O sistema procura o pagamento na InfinitePay. Se o valor não for exato, nada muda.')]),
   guide('admin.comprovantes', 'Central Financeira', 'Comprovantes', 'Menu, Central Financeira, Comprovantes', ['admin.financeiro.receipts'], [
     must('admin.financeiro.filtros', 'filtros', 'Situação do comprovante', 'Os cartões mostram a quantidade em cada situação e também filtram a lista.'),
     must('admin.financeiro.lista', 'lista', 'Recebido não é confirmado', 'O arquivo é o que o cliente enviou. O pagamento só vale depois da análise.'),

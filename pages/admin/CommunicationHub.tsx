@@ -15,6 +15,8 @@ import { useToast } from '../../components/Toast';
 import { AIGenerateCaption } from '../../components/AIGenerateCaption';
 import { ImageUpload } from '../../components/ImageUpload';
 import { MessageTemplate, Campaign, Customer, Referral } from '../../types';
+import { cartao, corpo, brl, dia, dataHora, type DaTela, type Registro } from '../../components/admin/investigacao/loja';
+import { VerDetalhes } from '../../components/admin/investigacao/Investigacao';
 
 type TabType = 'templates' | 'campaigns' | 'status' | 'referrals';
 
@@ -370,6 +372,78 @@ export const CommunicationHub: React.FC = () => {
         }
     };
 
+    // Detalhe dos cards: as mesmas listas que a tela carregou. O servidor manda alguns campos com outro nome, por isso `any`.
+    const SE_FALHAR = 'Se a consulta falhar, a tela mostra zero sem avisar.';
+    const CATEGORIA: Record<string, string> = { COBRANCA: 'Cobrança', MARKETING: 'Marketing', ATENDIMENTO: 'Atendimento', SISTEMA: 'Sistema' };
+    const FONTE_MODELOS = 'Modelos de mensagem (GET /communication/templates)', FONTE_CAMPANHAS = 'Campanhas (GET /campaigns)', FONTE_CUPONS = 'Cupons (GET /communication/coupons)';
+    const FONTE_STATUS = 'Publicações agendadas (GET /communication/scheduled-status)', FONTE_INDICACOES = 'Indicações (GET /referrals)';
+
+    const camposDoModelo = (t: any): [string, string][] => [['Categoria', CATEGORIA[t.category] || t.category], ['Situação', t.isActive === false ? 'Inativo' : 'Ativo'], ['Criado em', dia(t.createdAt)]];
+    const detalheDosModelos = (): DaTela => ({
+        titulo: 'Templates', valor: String(stats.totalTemplates), definicao: 'Modelos de mensagem cadastrados, ativos ou não.', fonte: FONTE_MODELOS, periodo: 'Posição de agora', aviso: SE_FALHAR, total: templates.length,
+        registros: templates.map(t => ({ id: t.id, titulo: t.name, detalhe: t.content, soma: 1, campos: camposDoModelo(t) }))
+    });
+    const detalheDoModelo = (t: any): DaTela => ({ titulo: t.name, valor: CATEGORIA[t.category] || t.category || 'Sem categoria', definicao: t.content, fonte: FONTE_MODELOS, periodo: 'Posição de agora', campos: camposDoModelo(t) });
+
+    const nomeDaCampanha = (c: any): string => c.name || c.title || 'Campanha sem nome';
+    const camposDaCampanha = (c: any): [string, string][] => [['Situação no cadastro', c.active ? 'Ativa' : 'Inativa'], ['Início', dia(c.startDate)], ['Fim', dia(c.endDate)], ['Link', c.link || '']];
+    const detalheDasCampanhas = (): DaTela => ({
+        titulo: 'Campanhas ativas', valor: 'Indisponível', definicao: 'Deveria contar as campanhas ativas.', fonte: FONTE_CAMPANHAS, periodo: 'Posição de agora',
+        aviso: 'A tela procura a situação num campo que o servidor não envia, e por isso o resultado era sempre zero. A lista abaixo traz todas as campanhas com a situação gravada no cadastro.',
+        campos: [['Campanhas cadastradas', campaigns.length], ['Marcadas como ativas no cadastro', campaigns.filter(c => c.active).length]],
+        registros: campaigns.map(c => ({ id: c.id, titulo: nomeDaCampanha(c), detalhe: c.description, situacao: c.active ? 'Ativa' : 'Inativa', campos: camposDaCampanha(c) }))
+    });
+    const detalheDaCampanha = (c: any): DaTela => ({
+        titulo: nomeDaCampanha(c), valor: c.active ? 'Ativa' : 'Inativa', definicao: c.description || 'Campanha sem descrição.', fonte: FONTE_CAMPANHAS, periodo: 'Posição de agora', campos: camposDaCampanha(c),
+        aviso: 'O card procura nome e situação em campos que o servidor não envia. Os dados gravados estão aqui. O botão Disparar envia só aos 10 primeiros clientes com telefone.'
+    });
+
+    const detalheDoCupom = (c: any): DaTela => ({
+        titulo: `Cupom ${c.code}`, valor: c.active ? 'Ativo' : 'Inativo', definicao: c.description || 'Cupom de desconto, sem descrição.', fonte: FONTE_CUPONS, periodo: 'Posição de agora',
+        aviso: c.discount_percent == null ? 'O card procura o desconto e o uso em campos que o servidor não envia. Os valores gravados estão aqui.' : undefined,
+        campos: [['Desconto gravado', (c.discount_percent ?? c.discount) == null ? 'Indisponível' : `${c.discount_percent ?? c.discount}%`], ['Usos', c.times_used ?? c.usageCount ?? 'Indisponível'], ['Limite de usos', c.usage_limit ?? c.usageLimit ?? 'Indisponível'],
+            ['Parceiro', c.partner_name || c.partnerName], ['Válido até', c.valid_until || c.expiresAt ? dia(c.valid_until || c.expiresAt) : 'Sem data']]
+    });
+
+    const SITUACAO_STATUS: Record<string, string> = { PENDING: 'Pendente', SCHEDULED: 'Agendado', POSTING: 'Publicando', POSTED: 'Publicado', FAILED: 'Falhou', EXPIRED: 'Expirado' };
+    const camposDoStatus = (s: any): [string, string][] => [['Situação', SITUACAO_STATUS[s.status] || s.status], ['Agendado para', dataHora(s.scheduled_at || s.scheduledAt)], ['Publicado em', s.postedAt ? dataHora(s.postedAt) : ''], ['Motivo da falha', s.error_message || s.errorMessage || '']];
+    const detalheDosStatus = (): DaTela => {
+        const lista = scheduledStatus.filter(s => s.status === 'PENDING'), fora = scheduledStatus.filter(s => (s.status as string) === 'SCHEDULED').length;
+        return {
+            titulo: 'Status agendados', valor: String(stats.pendingStatus), definicao: 'Publicações com situação pendente.', fonte: FONTE_STATUS, periodo: 'Posição de agora', exclui: ['Publicações com situação agendado, já publicadas, expiradas ou com falha.'],
+            aviso: `${fora ? `Outras ${fora} publicações com situação agendado também vão sair e não entram nesta conta. ` : ''}${SE_FALHAR}`, total: lista.length,
+            registros: lista.map((s: any) => ({ id: s.id, titulo: s.caption || 'Sem legenda', quando: s.scheduled_at || s.scheduledAt, situacao: SITUACAO_STATUS[s.status], soma: 1, campos: camposDoStatus(s) }))
+        };
+    };
+    const detalheDoStatus = (s: any): DaTela => ({
+        titulo: 'Publicação no status do WhatsApp', valor: SITUACAO_STATUS[s.status] || s.status, definicao: s.caption || 'Publicação sem legenda.', fonte: FONTE_STATUS, periodo: 'Posição de agora', campos: camposDoStatus(s),
+        aviso: s.scheduled_at ? undefined : 'O card procura a imagem e a data em campos que o servidor não envia. A data gravada está aqui.'
+    });
+
+    const deQuem = (r: any): string => r.referrerName || r.referrer_name || 'Sem nome', indicado = (r: any): string => r.referredName || r.referred_name || 'Sem nome';
+    const camposDaIndicacao = (r: any): [string, string][] => [['Quem indicou', deQuem(r)], ['Indicado', indicado(r)], ['Data', dataHora(r.createdAt || r.created_at)], ['Aprovada em', r.approvedAt || r.approved_at ? dataHora(r.approvedAt || r.approved_at) : ''], ['Bônus gravado nesta indicação', brl(r.bonusAmount ?? r.bonus_amount)]];
+    const registroDaIndicacao = (r: any, soma: number, valor?: string): Registro => ({ id: r.id, titulo: indicado(r), detalhe: `Indicado por ${deQuem(r)}`, quando: r.createdAt || r.created_at, situacao: r.status, valor, soma, campos: camposDaIndicacao(r) });
+    const detalheDasIndicacoes = (titulo: string, lista: Referral[], definicao: string, exclui?: string[]): DaTela => ({
+        titulo, valor: String(lista.length), definicao, fonte: FONTE_INDICACOES, periodo: 'Todo o histórico', exclui, aviso: SE_FALHAR, total: lista.length, registros: lista.map(r => registroDaIndicacao(r, 1))
+    });
+    const detalheDoBonus = (): DaTela => {
+        const pagas = referrals.filter(r => (r.status as string) === 'PAID');
+        return {
+            titulo: 'Bônus pagos', valor: brl(stats.paidBonuses), definicao: 'Quantidade de indicações pagas vezes o bônus configurado hoje.', fonte: `${FONTE_INDICACOES} e valor do bônus (GET /communication/referral-bonus)`, periodo: 'Todo o histórico',
+            aviso: `É uma estimativa. Se o valor do bônus mudar na configuração, o total de pagamentos antigos muda junto. Se a configuração não carregar, a tela usa R$ 50. ${SE_FALHAR}`,
+            campos: [['Indicações pagas', pagas.length], ['Bônus configurado hoje', brl(bonusValue)], ['Soma do bônus gravado nas indicações pagas', brl(pagas.reduce((s, r: any) => s + (Number(r.bonusAmount ?? r.bonus_amount) || 0), 0))]],
+            total: stats.paidBonuses, formatar: brl, registros: pagas.map(r => registroDaIndicacao(r, bonusValue, brl(bonusValue)))
+        };
+    };
+    const detalheDaIndicacao = (r: any): DaTela => {
+        const quem = r.referrerCustomerId || r.referrer_customer_id, novo = r.referredCustomerId || r.referred_customer_id;
+        return {
+            titulo: `Indicação de ${indicado(r)}`, valor: ({ PENDING: 'Pendente', APPROVED: 'Aprovada', REJECTED: 'Rejeitada', PAID: 'Paga' } as Record<string, string>)[r.status] || r.status, definicao: `Indicado por ${deQuem(r)}.`, fonte: FONTE_INDICACOES, periodo: 'Posição de agora',
+            aviso: r.referrerName ? undefined : 'A linha procura nomes e data em campos que o servidor não envia. Os dados gravados estão aqui.', campos: camposDaIndicacao(r),
+            registros: [...(quem ? [{ id: quem, titulo: deQuem(r), detalhe: 'Quem indicou', evento: { familia: 'clientes' as const, id: quem } }] : []), ...(novo ? [{ id: novo, titulo: indicado(r), detalhe: 'Indicado, já com cadastro', evento: { familia: 'clientes' as const, id: novo } }] : [])]
+        };
+    };
+
     return (
         <div data-tb-ctx={`admin.comunicacao.${activeTab}`} data-ui="module" className="p-4 md:p-8 bg-base-fundo min-h-screen text-tinta pb-32">
             {/* Header */}
@@ -389,28 +463,28 @@ export const CommunicationHub: React.FC = () => {
 
             {/* KPIs */}
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
-                <div className="bg-z-cartao border border-z-divisoria rounded-xl p-4">
+                <div {...cartao('admin.comunicacao.templates', detalheDosModelos)} className="bg-z-cartao border border-z-divisoria rounded-xl p-4">
                     <div className="flex items-center gap-2 mb-1">
                         <MessageSquare size={16} className="text-sinal-blue-400" />
                         <span className="text-z-secundario text-sm">Templates</span>
                     </div>
                     <p className="text-2xl font-bold text-tinta">{stats.totalTemplates}</p>
                 </div>
-                <div className="bg-z-cartao border border-z-divisoria rounded-xl p-4">
+                <div {...cartao('admin.comunicacao.campanhas_ativas', detalheDasCampanhas)} className="bg-z-cartao border border-z-divisoria rounded-xl p-4">
                     <div className="flex items-center gap-2 mb-1">
                         <Megaphone size={16} className="text-sinal-green-400" />
                         <span className="text-z-secundario text-sm">Campanhas Ativas</span>
                     </div>
-                    <p className="text-2xl font-bold text-tinta">{stats.activeCampaigns}</p>
+                    <p className="text-base xl:text-2xl font-bold text-tinta break-words">Indisponível</p>
                 </div>
-                <div className="bg-z-cartao border border-z-divisoria rounded-xl p-4">
+                <div {...cartao('admin.comunicacao.status_agendados', detalheDosStatus)} className="bg-z-cartao border border-z-divisoria rounded-xl p-4">
                     <div className="flex items-center gap-2 mb-1">
                         <Camera size={16} className="text-sinal-purple-400" />
                         <span className="text-z-secundario text-sm">Status Agendados</span>
                     </div>
                     <p className="text-2xl font-bold text-tinta">{stats.pendingStatus}</p>
                 </div>
-                <div className="bg-z-cartao border border-z-divisoria rounded-xl p-4">
+                <div {...cartao('admin.comunicacao.bonus_pagos', detalheDoBonus)} className="bg-z-cartao border border-z-divisoria rounded-xl p-4">
                     <div className="flex items-center gap-2 mb-1">
                         <Gift size={16} className="text-acento-marca" />
                         <span className="text-z-secundario text-sm">Bônus Pagos</span>
@@ -462,7 +536,7 @@ export const CommunicationHub: React.FC = () => {
 
                     <div data-tb-tour="admin.comunicacao.modelos" className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                         {templates.filter(t => t.name.toLowerCase().includes(searchTerm.toLowerCase())).map(template => (
-                            <div key={template.id} className="bg-z-cartao border border-z-divisoria rounded-xl p-4 hover:border-acento-ouro/50 transition-colors">
+                            <div key={template.id} {...corpo('admin.comunicacao.modelo', () => detalheDoModelo(template))} className="bg-z-cartao border border-z-divisoria rounded-xl p-4 hover:border-acento-ouro/50 transition-colors">
                                 <div className="flex justify-between items-start mb-3">
                                     <div>
                                         <h3 className="font-bold text-tinta">{template.name}</h3>
@@ -486,6 +560,7 @@ export const CommunicationHub: React.FC = () => {
                                     </div>
                                 </div>
                                 <p className="text-z-secundario text-sm line-clamp-3">{template.content}</p>
+                                <VerDetalhes chave="admin.comunicacao.modelo" origem={() => detalheDoModelo(template)} rotulo={`template ${template.name}`} className="mt-1 -ml-2" />
                             </div>
                         ))}
                         {templates.length === 0 && (
@@ -515,7 +590,7 @@ export const CommunicationHub: React.FC = () => {
 
                     <div data-tb-tour="admin.comunicacao.campanhas" className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         {campaigns.map(campaign => (
-                            <div key={campaign.id} className="bg-z-cartao border border-z-divisoria rounded-xl p-6">
+                            <div key={campaign.id} {...corpo('admin.comunicacao.campanha', () => detalheDaCampanha(campaign))} className="bg-z-cartao border border-z-divisoria rounded-xl p-6">
                                 <div className="flex justify-between items-start mb-4">
                                     <div>
                                         <h3 className="font-bold text-tinta text-lg">{campaign.name}</h3>
@@ -546,6 +621,7 @@ export const CommunicationHub: React.FC = () => {
                   <Trash2 size={14} />
                 </button>
               </div>
+              <VerDetalhes chave="admin.comunicacao.campanha" origem={() => detalheDaCampanha(campaign)} rotulo={`campanha ${nomeDaCampanha(campaign)}`} className="mt-1 -ml-2" />
                             </div>
                         ))}
                         {campaigns.length === 0 && (
@@ -563,7 +639,7 @@ export const CommunicationHub: React.FC = () => {
                         </h3>
                         <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                             {coupons.map(coupon => (
-                                <div key={coupon.id} className={`bg-base-poco border rounded-lg overflow-hidden ${coupon.active ? 'border-green-500/30' : 'border-z-borda'}`}>
+                                <div key={coupon.id} {...corpo('admin.comunicacao.cupom', () => detalheDoCupom(coupon))} className={`bg-base-poco border rounded-lg overflow-hidden ${coupon.active ? 'border-green-500/30' : 'border-z-borda'}`}>
                                     {coupon.image_url && (
                                         <img src={coupon.image_url} className="w-full h-32 object-cover" alt={coupon.partner_name || 'Cupom'} />
                                     )}
@@ -574,7 +650,7 @@ export const CommunicationHub: React.FC = () => {
                                                 {coupon.active ? 'Ativo' : 'Inativo'}
                                             </span>
                                         </div>
-                                        <p className="text-tinta font-bold text-2xl">{coupon.discount_percent}% OFF</p>
+                                        <p className="text-tinta font-bold text-2xl">{coupon.discount_percent == null ? 'Indisponível' : `${coupon.discount_percent}% OFF`}</p>
                                         {coupon.partner_name && (
                                             <p className="text-sm text-z-tinta-300 mt-1 flex items-center gap-1">
                                                 <UserPlus size={12} className="text-acento-marca" /> {coupon.partner_name}
@@ -584,8 +660,9 @@ export const CommunicationHub: React.FC = () => {
                                             <p className="text-xs text-z-secundario mt-1 line-clamp-2">{coupon.description}</p>
                                         )}
                                         <p className="text-xs text-z-apagado mt-1">
-                                            Usado {coupon.times_used}/{coupon.usage_limit} vezes
+                                            {coupon.times_used == null || coupon.usage_limit == null ? 'Uso: Indisponível' : `Usado ${coupon.times_used}/${coupon.usage_limit} vezes`}
                                         </p>
+                                        <VerDetalhes chave="admin.comunicacao.cupom" origem={() => detalheDoCupom(coupon)} rotulo={`cupom ${coupon.code}`} className="-ml-2" />
                                         <div className="flex gap-2 mt-3">
                                             <button
                                                 onClick={() => { setEditingCoupon(coupon); setIsCouponModalOpen(true); }}
@@ -620,7 +697,7 @@ export const CommunicationHub: React.FC = () => {
 
                     <div data-tb-tour="admin.comunicacao.status" className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                         {scheduledStatus.map(status => (
-                            <div key={status.id} className="bg-z-cartao border border-z-divisoria rounded-xl overflow-hidden">
+                            <div key={status.id} {...corpo('admin.comunicacao.publicacao', () => detalheDoStatus(status))} className="bg-z-cartao border border-z-divisoria rounded-xl overflow-hidden">
                                 <div className="aspect-video bg-base-poco">
                                     <img src={status.image_url} alt="" className="w-full h-full object-cover" />
                                 </div>
@@ -628,7 +705,7 @@ export const CommunicationHub: React.FC = () => {
                                     <div className="flex justify-between items-center mb-2">
                                         {getStatusBadge(status.status)}
                                         <span className="text-xs text-z-apagado">
-                                            {new Date(status.scheduled_at).toLocaleString('pt-BR')}
+                                            {status.scheduled_at ? new Date(status.scheduled_at).toLocaleString('pt-BR') : 'Indisponível'}
                                         </span>
                                     </div>
                                     {status.caption && (
@@ -637,6 +714,7 @@ export const CommunicationHub: React.FC = () => {
                                     {status.error_message && (
                                         <p className="text-sinal-red-400 text-xs mt-2">{status.error_message}</p>
                                     )}
+                                    <VerDetalhes chave="admin.comunicacao.publicacao" origem={() => detalheDoStatus(status)} rotulo={status.caption || 'publicação sem legenda'} className="-ml-2" />
                                     <div className="flex gap-2 mt-3">
                                         {status.status === 'PENDING' && (
                                             <Button size="sm" variant="secondary" onClick={() => handlePostStatusNow(status.id)}>
@@ -665,19 +743,19 @@ export const CommunicationHub: React.FC = () => {
                 <div className="space-y-6">
                     {/* Stats */}
                     <div data-tb-tour="admin.comunicacao.indicacoes" className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                        <div className="bg-z-cartao border border-z-divisoria rounded-xl p-4">
+                        <div {...cartao('admin.comunicacao.indicacoes_total', () => detalheDasIndicacoes('Total de indicações', referrals, 'Todas as indicações registradas, em qualquer situação.'))} className="bg-z-cartao border border-z-divisoria rounded-xl p-4">
                             <p className="text-z-secundario text-sm">Total Indicações</p>
                             <p className="text-2xl font-bold text-tinta">{referrals.length}</p>
                         </div>
-                        <div className="bg-z-cartao border border-yellow-500/30 rounded-xl p-4">
+                        <div {...cartao('admin.comunicacao.indicacoes_pendentes', () => detalheDasIndicacoes('Indicações pendentes', referrals.filter(r => r.status === 'PENDING'), 'Indicações que esperam aprovação.'))} className="bg-z-cartao border border-yellow-500/30 rounded-xl p-4">
                             <p className="text-z-secundario text-sm">Pendentes</p>
                             <p className="text-2xl font-bold text-sinal-yellow-400">{referrals.filter(r => r.status === 'PENDING').length}</p>
                         </div>
-                        <div className="bg-z-cartao border border-green-500/30 rounded-xl p-4">
+                        <div {...cartao('admin.comunicacao.indicacoes_aprovadas', () => detalheDasIndicacoes('Indicações aprovadas', referrals.filter(r => r.status === 'APPROVED'), 'Indicações aprovadas com bônus ainda não pago.', ['Indicações com bônus já pago.']))} className="bg-z-cartao border border-green-500/30 rounded-xl p-4">
                             <p className="text-z-secundario text-sm">Aprovadas</p>
                             <p className="text-2xl font-bold text-sinal-green-400">{referrals.filter(r => r.status === 'APPROVED').length}</p>
                         </div>
-                        <div className="bg-z-cartao border border-acento-ouro/30 rounded-xl p-4">
+                        <div {...cartao('admin.comunicacao.indicacoes_bonus', detalheDoBonus)} className="bg-z-cartao border border-acento-ouro/30 rounded-xl p-4">
                             <p className="text-z-secundario text-sm">Bônus: R$ {bonusValue}</p>
                             <p className="text-2xl font-bold text-acento-ouro">
                                 R$ {(referrals.filter(r => r.status === 'PAID').length * bonusValue).toLocaleString()}
@@ -699,7 +777,7 @@ export const CommunicationHub: React.FC = () => {
                             </thead>
                             <tbody className="divide-y divide-z-divisoria">
                                 {referrals.map(referral => (
-                                    <tr key={referral.id} className="hover:bg-z-apoio/30">
+                                    <tr key={referral.id} {...corpo('admin.comunicacao.indicacao', () => detalheDaIndicacao(referral))} className="hover:bg-z-apoio/30">
                                         <td className="p-4">
                                             <p className="font-bold text-tinta">{referral.referrerName}</p>
                                             <p className="text-xs text-z-apagado">{referral.referrerPhone}</p>
@@ -709,13 +787,14 @@ export const CommunicationHub: React.FC = () => {
                                             <p className="text-xs text-z-apagado">{referral.referredPhone}</p>
                                         </td>
                                         <td className="p-4 text-z-secundario">
-                                            {new Date(referral.createdAt).toLocaleDateString('pt-BR')}
+                                            {referral.createdAt ? new Date(referral.createdAt).toLocaleDateString('pt-BR') : 'Indisponível'}
                                         </td>
                                         <td className="p-4">
                                             {getStatusBadge(referral.status)}
                                         </td>
                                         <td className="p-4 text-right">
-                                            <div className="flex justify-end gap-2">
+                                            <div className="flex flex-wrap items-center justify-end gap-2">
+                                                <VerDetalhes chave="admin.comunicacao.indicacao" origem={() => detalheDaIndicacao(referral)} rotulo={`indicação de ${indicado(referral)}`} />
                                                 {referral.status === 'PENDING' && (
                                                     <>
                                                         <Button size="sm" className="bg-sinal-green-600" onClick={() => handleApproveReferral(referral)}>

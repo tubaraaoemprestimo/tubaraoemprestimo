@@ -4,6 +4,8 @@ import { Button } from '../Button';
 import { apiService } from '../../services/apiService';
 import { useToast } from '../Toast';
 import type { LoanRequest } from '../../types';
+import { corpo, evento } from './investigacao/loja';
+import { VerDetalhes } from './investigacao/Investigacao';
 
 type Decision = 'APPROVED' | 'REJECTED';
 
@@ -17,12 +19,14 @@ export function SupplementalReview({ request, onReviewed }: {request: LoanReques
     if (!info) return null;
     if (info.reviewStatus === 'APPROVED' || info.reviewStatus === 'REJECTED') {
         const accepted = info.reviewStatus === 'APPROVED';
-        return <div className="mt-3 text-sm" role="status">
+        const origem = evento('pedidos', request.id, `Solicitação de ${request.clientName}`);
+        return <div {...corpo('admin.solicitacoes.documento_decisao', origem)} className="mt-3 text-sm" role="status">
             <p className={accepted ? 'font-semibold text-sinal-emerald-400' : 'font-semibold text-sinal-red-300'}>
                 {accepted ? 'Documentos aprovados' : 'Documentos reprovados — aguardando novo envio'}
                 {info.reviewedAt && ` · ${new Date(info.reviewedAt).toLocaleString('pt-BR')}`}
             </p>
             {info.reason && <p className="mt-1 whitespace-pre-wrap break-words text-z-tinta-200">{info.reason}</p>}
+            <VerDetalhes chave="admin.solicitacoes.documento_decisao" origem={origem} rotulo={`decisão dos documentos de ${request.clientName}`} className="-ml-2" />
         </div>;
     }
     if (request.status !== 'PENDING' || !info.docUrl || !info.uploadedAt) return null;

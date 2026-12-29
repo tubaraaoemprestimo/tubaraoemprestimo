@@ -4,7 +4,9 @@ import { ArrowLeft, ArrowRight, RefreshCw, Search, SlidersHorizontal } from 'luc
 import { api } from '../../../services/apiClient';
 import { aoMudarPromessa, diaBR, hojeSP, lerEquipe, lerErro, memoriaCentral, momento, Promessa, reais, somarDias, useCapacidades } from '../../../services/operacao360';
 import { Aviso, Botao, campo } from './Janela';
-import { JanelaPromessa, JanelasPromessa } from './Cliente360';
+import { JanelaPromessa, JanelasPromessa, origemPromessa } from './Cliente360';
+import { corpo, evento, type Alvo, type DaTela, type Origem, type Registro } from '../investigacao/loja';
+import { VerDetalhes } from '../investigacao/Investigacao';
 
 type Cartao = { id: string; titulo: string; unidade: string; referencia: 'ATUAL' | 'DIA'; criterio: string; origem: string; valor: string | null; temResponsavel: boolean; estado: 'OK' | 'ERRO' | 'INDISPONIVEL'; quantidade?: number; parcial?: boolean; valorCentavos?: number | null; motivo?: string };
 type Resumo = { data: string; hoje: string; momento: 'HOJE' | 'PASSADO' | 'FUTURO'; geradaEm: string; cartoes: Cartao[] };
@@ -24,6 +26,34 @@ const fimDoMes = (dia: string) => new Date(Date.UTC(+dia.slice(0, 4), +dia.slice
 const SINGULAR: Record<string, string> = { conversas: 'conversa', promessas: 'promessa', parcelas: 'parcela', contratos: 'contrato', comprovantes: 'comprovante', 'solicitações': 'solicitação', envios: 'envio', 'lançamentos': 'lançamento' };
 const unidade = (n: number | undefined, u: string) => (n === 1 && SINGULAR[u]) || u;
 const VALOR: Record<string, string> = { prometido: 'prometidos', previsto: 'previstos', recebido: 'recebidos' };
+
+/** O item só abre no servidor quando o id é mesmo de contrato, parcela, pedido, comprovante ou caixa. Celular, conversa e envio ficam com o que a fila trouxe. */
+const alvoDoItem = (fila: string, i: Item): Alvo | null => {
+  const familia = fila === 'comprovantes' ? 'comprovantes' : fila === 'recebido' ? 'movimentos' : fila === 'previsto' ? 'contratos' : fila === 'vencendo' && i.origem === 'Contratos' ? 'parcelas' : fila === 'atrasos' && i.origem === 'Contratos' ? 'contratos' : fila === 'solicitacoes' && i.origem === 'Solicitações' ? 'pedidos' : null;
+  return familia && { familia, id: i.id, titulo: i.cliente };
+};
+const quandoDoItem = (i: Item) => (i.data ? `${diaBR(i.data)}${i.hora ? ` às ${i.hora}` : ''}` : null);
+const camposDoItem = (i: Item): DaTela['campos'] => [['Contrato', i.contratoRef], ['Produto', i.produto], ['O que é', i.obrigacao], ['Data', quandoDoItem(i)], ['Valor', reais(i.valorCentavos)], ['Situação', i.situacao], ['Responsável', i.responsavel ? i.responsavel.nome || 'Não encontrado' : 'Sem responsável'], ['Próxima ação', i.proximaAcao]];
+const origemItem = (fila: string, i: Item): Origem => {
+  const a = alvoDoItem(fila, i);
+  if (a) return evento(a.familia, a.id, a.titulo);
+  if (i.promessa) return origemPromessa(i.promessa);
+  return { titulo: i.cliente, valor: reais(i.valorCentavos) ?? i.situacao, definicao: 'Item da fila da Central do dia.', fonte: `${i.origem} (POST /operacao/central/:fila)`, periodo: quandoDoItem(i) || 'Posição de agora', campos: camposDoItem(i), registros: i.clienteId ? [{ id: i.clienteId, titulo: i.cliente, detalhe: 'Cadastro do cliente', evento: { familia: 'clientes', id: i.clienteId } }] : undefined };
+};
+const registroDoItem = (fila: string, i: Item, conta: boolean): Registro => ({ id: i.id, titulo: i.cliente, detalhe: [i.contratoRef, i.produto, i.obrigacao, quandoDoItem(i)].filter(Boolean).join(', '), situacao: i.situacao, valor: reais(i.valorCentavos) || undefined, soma: conta ? 1 : undefined, evento: alvoDoItem(fila, i) || undefined, campos: camposDoItem(i) });
+/** Os itens só estão no navegador depois que a fila é aberta, e em páginas de 20. */
+const origemFila = (c: Cartao, dia: string, lista: Lista | null, filtrada: boolean, minha: boolean, comFiltro: boolean): DaTela => {
+  const ok = c.estado === 'OK', inteira = !!lista && lista.paginas === 1 && !filtrada && !c.parcial;
+  return {
+    titulo: c.titulo, valor: ok ? `${c.quantidade}${c.parcial ? '+' : ''} ${unidade(c.quantidade, c.unidade)}` : 'Indisponível', definicao: c.criterio, fonte: `${c.origem} (POST /operacao/central)`, periodo: c.referencia === 'ATUAL' ? 'Posição de agora' : `Dia ${diaBR(dia)}`,
+    aviso: [!ok && (c.motivo || 'A contagem falhou nesta leitura. Tente de novo.'), ok && c.parcial && 'Contagem parcial: a fila passou do limite de leitura do servidor.', ok && minha && !c.temResponsavel && 'Esta fila não guarda responsável: mostra a equipe toda.', ok && !lista && !!c.quantidade && 'Abra a fila no card para trazer os registros.', ok && lista && !inteira && `Aqui estão só os ${lista.itens.length} registros da página ${lista.pagina} de ${lista.paginas}${filtrada ? ', com o filtro de situação' : ''}.`].filter(Boolean).join(' ') || undefined,
+    inclui: ok && comFiltro ? ['Só o que passa nos filtros de busca, responsável e produto desta tela.'] : undefined,
+    campos: ok && c.valor ? [[`Valores ${VALOR[c.valor]}`, reais(c.valorCentavos)]] : undefined, total: inteira ? c.quantidade : undefined, registros: ok && lista ? lista.itens.map(i => registroDoItem(c.id, i, inteira)) : undefined,
+  };
+};
+const CONTA: Record<keyof Indicadores, string> = {
+  previstas: 'Promessas em aberto com prazo ainda por vir.', paraHoje: 'Promessas em aberto com prazo para hoje.', aConferir: 'Promessas em aberto com prazo já passado.', cumpridas: 'Promessas que a equipe confirmou como cumpridas.', naoCumpridas: 'Promessas que a equipe marcou como não cumpridas.', prometido: 'Todas as promessas do mês: em aberto, cumpridas e não cumpridas.',
+};
 
 /** Uma consulta cancelável: trocar o filtro ou sair descarta a resposta anterior. Filtros vão no corpo, nunca no endereço. */
 function useConsulta<T>(caminho: string | null, corpo: string) {
@@ -139,6 +169,7 @@ export function CentralDoDia({ onVoltar }: { onVoltar: () => void }) {
                       <span className="mt-1 block text-[11px] text-z-apagado">{c.referencia === 'ATUAL' ? 'agora' : diaBR(r!.data)}{minha && !c.temResponsavel && c.estado === 'OK' ? ' · fila da equipe' : ''}</span>
                     </button>
                     {c.estado === 'ERRO' && <button type="button" onClick={resumo.recarregar} className="min-h-[40px] border-t border-z-divisoria px-3 text-left text-xs font-semibold text-z-tinta-200">Tentar de novo</button>}
+                    <VerDetalhes chave="admin.central.fila" origem={() => origemFila(c, r!.data, fila === c.id ? l : null, !!p('situacao'), minha, filtrosAtivos > 0)} rotulo={c.titulo} className="self-start" />
                     <details className="border-t border-z-linha px-3 text-xs text-z-secundario"><summary className="flex min-h-[36px] cursor-pointer items-center">O que conta</summary><p className="pb-2">{c.motivo || c.criterio} <span className="block text-z-apagado">Origem: {c.origem}.</span></p></details>
                   </article>
                 )) : ids.slice(0, 4).map(i => <div key={i} aria-hidden="true" className="h-28 animate-pulse rounded-xl bg-z-cartao motion-reduce:animate-none" />)}
@@ -150,7 +181,7 @@ export function CentralDoDia({ onVoltar }: { onVoltar: () => void }) {
 
       {caps.promessas && <section aria-label="Promessas do mês" className="mt-5 rounded-xl border border-z-divisoria bg-z-poco-suave p-3">
         <h2 className="text-sm font-bold">Promessas do mês <span className="font-normal text-z-secundario">· de {diaBR(mes.de)} a {diaBR(mes.ate)}, pela data prometida</span></h2>
-        {ind.dados ? <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-2 text-sm sm:grid-cols-3 xl:grid-cols-6">{INDICADOR.map(([k, n]) => <div key={k}><dt className="text-xs text-z-secundario">{n}</dt><dd><strong>{ind.dados![k].quantidade}</strong> <span className="text-z-secundario">· {reais(ind.dados![k].valorCentavos)}</span></dd></div>)}</dl>
+        {ind.dados ? <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-2 text-sm sm:grid-cols-3 xl:grid-cols-6">{INDICADOR.map(([k, n]) => { const x = ind.dados![k], o = (): Origem => ({ titulo: `Promessas do mês: ${n.toLowerCase()}`, valor: `${x.quantidade} ${unidade(x.quantidade, 'promessas')}`, definicao: CONTA[k], fonte: 'Acompanhamento de promessas (POST /operacao/promessas/indicadores)', periodo: `De ${diaBR(mes.de)} a ${diaBR(mes.ate)}, pela data prometida`, exclui: ['Promessas canceladas.', 'Data antiga de promessa reagendada: conta só a nova.'], aviso: 'É combinado, não recebimento. O servidor devolve só a quantidade e o valor: para ver cada promessa, use as filas de promessas acima.', campos: [['Valor combinado', reais(x.valorCentavos)], ['De quem', minha ? 'Minha fila' : filtros.responsavel ? 'Responsável escolhido no filtro' : 'Equipe']] }); return <div key={k} {...corpo('admin.central.promessas_mes', o)}><dt className="text-xs text-z-secundario">{n}</dt><dd><strong>{x.quantidade}</strong> <span className="text-z-secundario">· {reais(x.valorCentavos)}</span><br /><VerDetalhes chave="admin.central.promessas_mes" origem={o} rotulo={`promessas do mês, ${n.toLowerCase()}`} className="-ml-2" /></dd></div>; })}</dl>
           : <p className="mt-2 text-sm text-z-secundario">{ind.erro ? <>Indisponível agora. <button type="button" onClick={ind.recarregar} className="min-h-[36px] font-semibold underline">Tentar de novo</button></> : 'Carregando…'}</p>}
         <p className="mt-2 text-xs text-z-apagado">Combinados com clientes, não recebimentos. Cada reagendamento conta uma vez, na data nova. Canceladas não entram.</p>
       </section>}
@@ -165,7 +196,7 @@ export function CentralDoDia({ onVoltar }: { onVoltar: () => void }) {
           : !l ? <p role="status" className="p-6 text-center text-sm text-z-secundario">Carregando a lista…</p>
           : !l.itens.length ? <p className="p-6 text-center text-sm text-z-secundario">Nada nesta fila com os filtros atuais.</p>
           : <ul className="divide-y divide-z-linha">{l.itens.map(i => (
-            <li key={i.id} className="flex flex-col gap-2 p-3 sm:flex-row sm:items-center">
+            <li key={i.id} {...corpo('admin.central.item', () => origemItem(l.fila.id, i))} className="flex flex-col gap-2 p-3 sm:flex-row sm:items-center">
               <div className="min-w-0 flex-1 text-sm">
                 <p className="break-words font-semibold">{i.cliente}{i.contratoRef && <span className="font-normal text-z-apagado"> {i.contratoRef}</span>}</p>
                 <p className="text-z-secundario">{[i.produto, i.obrigacao, i.data && `${diaBR(i.data)}${i.hora ? ` ${i.hora}` : ''}`].filter(Boolean).join(' · ')}</p>
@@ -175,6 +206,7 @@ export function CentralDoDia({ onVoltar }: { onVoltar: () => void }) {
               <div className="flex shrink-0 flex-wrap gap-2">
                 {caps.promessas && i.clienteId && (fila === 'vencendo' || fila === 'atrasos') && <Botao onClick={() => setJanela({ clienteId: i.clienteId!, j: { nova: { sugestao: fila === 'vencendo' ? { parcelaId: i.id } : { contratoId: i.id } } } })}>Registrar promessa</Botao>}
                 <Botao onClick={() => abrir(i)} disabled={i.destino.tipo === 'ficha' && !i.destino.id}>{i.proximaAcao} <ArrowRight size={14} aria-hidden="true" /></Botao>
+                <VerDetalhes chave="admin.central.item" origem={() => origemItem(l.fila.id, i)} rotulo={i.cliente} />
               </div>
             </li>))}</ul>}
         {l && l.paginas > 1 && <nav aria-label="Páginas" className="flex items-center justify-center gap-3 border-t border-z-divisoria p-3 text-sm"><Botao disabled={l.pagina <= 1} onClick={() => muda({ pagina: String(l.pagina - 1) })}>Anterior</Botao><span>{l.pagina} de {l.paginas}</span><Botao disabled={l.pagina >= l.paginas} onClick={() => muda({ pagina: String(l.pagina + 1) })}>Próxima</Botao></nav>}

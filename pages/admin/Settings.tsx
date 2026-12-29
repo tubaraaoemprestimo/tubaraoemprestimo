@@ -10,6 +10,20 @@ import { LoanPackage, SystemSettings, CollectionRule, CollectionRuleType, GoalsS
 import { useToast } from '../../components/Toast';
 import { PIXSettings } from './PIXSettings';
 import { WhatsAppButtonsConnect } from '../../components/admin/WhatsAppButtonsConnect';
+import { brl, cartao, corpo, type DaTela } from '../../components/admin/investigacao/loja';
+import { VerDetalhes } from '../../components/admin/investigacao/Investigacao';
+
+const nomeDaRegra = (r: CollectionRule) => (r.daysOffset < 0 ? `${Math.abs(r.daysOffset)} dias antes` : r.daysOffset > 0 ? `${r.daysOffset} dias depois` : 'No vencimento');
+const origemDoPacote = (p: LoanPackage): DaTela => ({
+  titulo: p.name, valor: `${p.interestRate || 0}% ao mês`, definicao: 'Faixa de valor e taxa cadastradas para este pacote de empréstimo.', fonte: 'Pacotes (GET /settings/packages)', periodo: 'Posição de agora',
+  aviso: 'Mudar o pacote não altera contratos que já existem.',
+  campos: [['Valor mínimo', brl(p.minValue || 0)], ['Valor máximo', brl(p.maxValue || 0)], ['Mínimo de recorrências', p.minInstallments], ['Máximo de recorrências', p.maxInstallments]],
+});
+const origemDaRegra = (r: CollectionRule): DaTela => ({
+  titulo: `Regra: ${nomeDaRegra(r)}`, valor: r.active ? 'Marcada como ativa' : 'Marcada como inativa', definicao: `Mensagem: ${r.messageTemplate}`, fonte: 'Regras desta tela (GET /settings/collection-rules)', periodo: 'Posição de agora',
+  aviso: 'A régua que envia mensagens usa a configuração da tela Réguas de Cobrança. Nenhuma rotina do servidor lê as regras cadastradas aqui.',
+  campos: [['Canal', r.type], ['Quando', nomeDaRegra(r)]], rota: { rotulo: 'Abrir réguas de cobrança', para: '/admin/collection-automation' },
+});
 
 const inputStyle = "w-full bg-base-campo border border-z-campo-700 rounded-lg p-3 text-tinta focus:border-acento-foco outline-none transition-colors";
 
@@ -408,7 +422,15 @@ export const Settings: React.FC = () => {
             </div>
 
             {/* Exemplo de cálculo */}
-            <div className="bg-base-rebaixo/50 p-4 rounded-xl border border-z-divisoria">
+            <div {...cartao('admin.ajustes.exemplo_atraso', () => {
+              const multa = settings.lateFixedFeeType === 'PERCENT' ? 500 * Number(settings.lateFixedFee || 0) / 100 : Number(settings.lateFixedFee || 0);
+              const juros = settings.lateInterestDailyType === 'FIXED' ? Number(settings.lateInterestDaily || 0) * 10 : 500 * (Number(settings.lateInterestDaily || 0) / 100) * 10;
+              return {
+                titulo: 'Exemplo de cálculo do atraso', valor: brl(500 + multa + juros), definicao: 'Simulação com uma recorrência de R$ 500,00 e 10 dias de atraso. Não é cobrança de nenhum cliente.', fonte: 'Taxas digitadas nesta tela (GET /settings)', periodo: 'Digitado agora, mesmo sem salvar',
+                exclui: ['Juros por mês e por ano, que a tela permite cadastrar logo acima.'], aviso: 'Se a consulta das taxas falhar, os campos aparecem vazios e o exemplo usa zero.',
+                campos: [['Recorrência do exemplo', brl(500)], ['Dias de atraso do exemplo', 10], ['Multa', brl(multa)], ['Juros de 10 dias', brl(juros)]],
+              };
+            })} className="bg-base-rebaixo/50 p-4 rounded-xl border border-z-divisoria">
               <p className="text-xs text-z-apagado mb-2">Exemplo de cálculo (recorrência de R$ 500, 10 dias de atraso):</p>
               <div className="text-sm text-z-tinta-300 space-y-1">
                 <p>• Multa: {settings.lateFixedFeeType === 'PERCENT' ? `${settings.lateFixedFee || 0}% = R$ ${(500 * Number(settings.lateFixedFee || 0) / 100).toFixed(2)}` : `R$ ${Number(settings.lateFixedFee || 0).toFixed(2)}`}</p>
@@ -482,7 +504,7 @@ export const Settings: React.FC = () => {
           </div>
           <div className="grid gap-4">
             {packages.map((pkg) => (
-              <div key={pkg.id} className="bg-base-poco border border-z-divisoria rounded-xl p-4 flex flex-col md:flex-row md:items-center justify-between gap-4 hover:border-acento-ouro/50 transition-colors">
+              <div key={pkg.id} {...corpo('admin.ajustes.pacote', () => origemDoPacote(pkg))} className="bg-base-poco border border-z-divisoria rounded-xl p-4 flex flex-col md:flex-row md:items-center justify-between gap-4 hover:border-acento-ouro/50 transition-colors">
                 <div>
                   <h3 className="font-bold text-lg text-tinta">{pkg.name}</h3>
                   <div className="text-sm text-z-secundario flex flex-wrap gap-4 mt-1">
@@ -490,7 +512,8 @@ export const Settings: React.FC = () => {
                     <span className="text-acento-ouro">{pkg.interestRate || 0}% a.m.</span>
                   </div>
                 </div>
-                <div className="flex gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <VerDetalhes chave="admin.ajustes.pacote" origem={() => origemDoPacote(pkg)} rotulo={`pacote ${pkg.name}`} />
                   <Button variant="secondary" onClick={() => { setCurrentPkg(pkg); setIsPkgModalOpen(true); }} className="px-3"><Edit2 size={16} /></Button>
                   <Button variant="danger" onClick={() => handleDeletePackage(pkg.id)} className="px-3"><Trash2 size={16} /></Button>
                 </div>
@@ -524,7 +547,7 @@ export const Settings: React.FC = () => {
           const color = isBefore ? 'text-sinal-blue-400' : isAfter ? 'text-sinal-red-400' : 'text-sinal-yellow-400';
 
           return (
-            <div key={rule.id} className="relative group bg-base-poco border border-z-divisoria rounded-xl p-6 flex flex-col md:flex-row gap-6 hover:border-acento-ouro/50 transition-colors">
+            <div key={rule.id} {...corpo('admin.ajustes.regra', () => origemDaRegra(rule))} className="relative group bg-base-poco border border-z-divisoria rounded-xl p-6 flex flex-col md:flex-row gap-6 hover:border-acento-ouro/50 transition-colors">
               <div className="flex items-start gap-4 flex-1">
                 <div className="bg-z-cartao p-3 rounded-lg border border-z-divisoria">
                   {rule.type === 'WHATSAPP' ? <MessageSquare size={24} className="text-sinal-green-500" /> : <Clock size={24} className="text-sinal-blue-500" />}
@@ -538,7 +561,8 @@ export const Settings: React.FC = () => {
                 </div>
               </div>
               <div className="flex items-center gap-4 border-l border-z-divisoria pl-6">
-                <div className="flex gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <VerDetalhes chave="admin.ajustes.regra" origem={() => origemDaRegra(rule)} rotulo={`regra ${nomeDaRegra(rule)}`} />
                   <Button variant="secondary" onClick={() => { setCurrentRule(rule); setIsRuleModalOpen(true); }} className="px-3"><Edit2 size={16} /></Button>
                   <Button variant="danger" onClick={() => handleDeleteRule(rule.id)} className="px-3"><Trash2 size={16} /></Button>
                 </div>
@@ -759,6 +783,22 @@ export const Settings: React.FC = () => {
       goalPeriod: goals.goalPeriod || new Date().toLocaleDateString('pt-BR', { month: '2-digit', year: 'numeric' }),
     };
 
+    /** Meta é campo digitado: o detalhe explica o que ela é e avisa que não é resultado. */
+    const origemDaMeta = (titulo: string, valor: string, definicao: string): (() => DaTela) => () => ({
+      titulo, valor, definicao, fonte: 'Metas (GET /settings/goals)', periodo: `Período informado: ${safeGoals.goalPeriod}`,
+      aviso: 'É uma meta digitada, não um resultado. O período é texto livre e não troca de mês sozinho. Se a consulta falhar, a tela mostra metas padrão sem avisar.',
+    });
+    const metaVolume = origemDaMeta('Meta Volume Emprestado', brl(safeGoals.monthlyLoanGoal), 'Quanto a empresa quer emprestar no mês.');
+    const metaClientes = origemDaMeta('Meta Novos Clientes', String(safeGoals.monthlyClientGoal), 'Quantos clientes novos a empresa quer no mês.');
+    const metaAprovacao = origemDaMeta('Meta Taxa de Aprovação', `${safeGoals.monthlyApprovalRateGoal}%`, 'Percentual de aprovação que a empresa quer alcançar.');
+    const metaCrescimento = origemDaMeta('Crescimento Esperado', `${safeGoals.expectedGrowthRate}% ao mês`, 'Crescimento mensal esperado pela empresa.');
+    const metaPeriodo = origemDaMeta('Período da Meta', safeGoals.goalPeriod, 'Mês e ano a que as metas se referem.');
+    const origemDoMes = (proj: { month: string; target: number }) => (): DaTela => ({
+      titulo: `Projeção de ${proj.month}`, valor: brl(proj.target), definicao: 'Receita projetada para o mês, digitada nesta tela.', fonte: 'Metas (GET /settings/goals)', periodo: 'O ano não é gravado na projeção',
+      aviso: 'É uma projeção digitada, não é receita real nem calculada. Se a consulta falhar, a tela mostra valores padrão sem avisar.',
+    });
+    const totalProjetado = safeGoals.projections.reduce((acc, p) => acc + p.target, 0);
+
     return (
       <div className="space-y-8 animate-in fade-in slide-in-from-bottom-2">
         {/* Monthly Goals */}
@@ -774,7 +814,7 @@ export const Settings: React.FC = () => {
           </div>
 
           <div className="grid md:grid-cols-3 gap-6">
-            <div className="bg-base-poco border border-z-divisoria rounded-xl p-6">
+            <div {...corpo('admin.ajustes.meta_volume', metaVolume)} className="bg-base-poco border border-z-divisoria rounded-xl p-6">
               <div className="flex items-center gap-3 mb-4">
                 <div className="p-2 bg-acento-marca-suave/20 rounded-lg">
                   <DollarSign size={20} className="text-acento-marca" />
@@ -792,9 +832,10 @@ export const Settings: React.FC = () => {
                 />
               </div>
               <p className="text-xs text-z-sutil mt-2">Valor total a emprestar no mês</p>
+              <VerDetalhes chave="admin.ajustes.meta_volume" origem={metaVolume} rotulo="meta de volume emprestado" className="-ml-2" />
             </div>
 
-            <div className="bg-base-poco border border-z-divisoria rounded-xl p-6">
+            <div {...corpo('admin.ajustes.meta_clientes', metaClientes)} className="bg-base-poco border border-z-divisoria rounded-xl p-6">
               <div className="flex items-center gap-3 mb-4">
                 <div className="p-2 bg-blue-500/20 rounded-lg">
                   <Users size={20} className="text-sinal-blue-400" />
@@ -808,9 +849,10 @@ export const Settings: React.FC = () => {
                 className={inputStyle}
               />
               <p className="text-xs text-z-sutil mt-2">Quantidade de novos clientes</p>
+              <VerDetalhes chave="admin.ajustes.meta_clientes" origem={metaClientes} rotulo="meta de novos clientes" className="-ml-2" />
             </div>
 
-            <div className="bg-base-poco border border-z-divisoria rounded-xl p-6">
+            <div {...corpo('admin.ajustes.meta_aprovacao', metaAprovacao)} className="bg-base-poco border border-z-divisoria rounded-xl p-6">
               <div className="flex items-center gap-3 mb-4">
                 <div className="p-2 bg-green-500/20 rounded-lg">
                   <Percent size={20} className="text-sinal-green-400" />
@@ -829,11 +871,12 @@ export const Settings: React.FC = () => {
                 <span className="text-z-apagado">%</span>
               </div>
               <p className="text-xs text-z-sutil mt-2">Percentual de aprovações</p>
+              <VerDetalhes chave="admin.ajustes.meta_aprovacao" origem={metaAprovacao} rotulo="meta de taxa de aprovação" className="-ml-2" />
             </div>
           </div>
 
           <div className="grid md:grid-cols-2 gap-6 mt-6">
-            <div className="bg-base-poco border border-z-divisoria rounded-xl p-6">
+            <div {...corpo('admin.ajustes.meta_crescimento', metaCrescimento)} className="bg-base-poco border border-z-divisoria rounded-xl p-6">
               <div className="flex items-center gap-3 mb-4">
                 <div className="p-2 bg-purple-500/20 rounded-lg">
                   <TrendingUp size={20} className="text-sinal-purple-400" />
@@ -850,9 +893,10 @@ export const Settings: React.FC = () => {
                 />
                 <span className="text-z-apagado">% ao mês</span>
               </div>
+              <VerDetalhes chave="admin.ajustes.meta_crescimento" origem={metaCrescimento} rotulo="crescimento esperado" className="-ml-2" />
             </div>
 
-            <div className="bg-base-poco border border-z-divisoria rounded-xl p-6">
+            <div {...corpo('admin.ajustes.meta_periodo', metaPeriodo)} className="bg-base-poco border border-z-divisoria rounded-xl p-6">
               <div className="flex items-center gap-3 mb-4">
                 <div className="p-2 bg-orange-500/20 rounded-lg">
                   <Target size={20} className="text-sinal-orange-400" />
@@ -867,6 +911,7 @@ export const Settings: React.FC = () => {
                 placeholder="12/2024"
               />
               <p className="text-xs text-z-sutil mt-2">Mês/Ano de referência</p>
+              <VerDetalhes chave="admin.ajustes.meta_periodo" origem={metaPeriodo} rotulo="período da meta" className="-ml-2" />
             </div>
           </div>
         </div>
@@ -885,7 +930,7 @@ export const Settings: React.FC = () => {
 
           <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4">
             {safeGoals.projections.map((proj, index) => (
-              <div key={proj.month} className="bg-base-poco border border-z-divisoria rounded-xl p-4">
+              <div key={proj.month} {...corpo('admin.ajustes.projecao_mes', origemDoMes(proj))} className="bg-base-poco border border-z-divisoria rounded-xl p-4">
                 <label className="block text-xs text-z-apagado mb-2 font-bold uppercase">{proj.month}</label>
                 <div className="flex items-center gap-1">
                   <span className="text-z-sutil text-xs">R$</span>
@@ -897,15 +942,20 @@ export const Settings: React.FC = () => {
                     step="5000"
                   />
                 </div>
+                <VerDetalhes chave="admin.ajustes.projecao_mes" origem={origemDoMes(proj)} rotulo={`projeção de ${proj.month}`} className="-ml-2" />
               </div>
             ))}
           </div>
 
-          <div className="mt-4 p-4 bg-base-rebaixo/50 rounded-xl border border-z-divisoria">
+          <div {...cartao('admin.ajustes.projecao_total', () => ({
+            titulo: 'Total Projeção Anual', valor: brl(totalProjetado), definicao: 'Soma dos 12 valores digitados acima.', fonte: 'Metas (GET /settings/goals)', periodo: 'O ano não é gravado na projeção',
+            aviso: 'É uma projeção digitada, não é receita real nem calculada. Inclui mudanças ainda não salvas. Se a consulta falhar, a tela mostra valores padrão sem avisar.',
+            total: totalProjetado, formatar: brl, registros: safeGoals.projections.map(p => ({ id: p.month, titulo: p.month, valor: brl(p.target), soma: p.target })),
+          }))} className="mt-4 p-4 bg-base-rebaixo/50 rounded-xl border border-z-divisoria">
             <div className="flex justify-between items-center">
               <span className="text-z-secundario text-sm">Total Projeção Anual:</span>
               <span className="text-acento-ouro font-bold text-lg">
-                R$ {safeGoals.projections.reduce((acc, p) => acc + p.target, 0).toLocaleString()}
+                R$ {totalProjetado.toLocaleString()}
               </span>
             </div>
           </div>

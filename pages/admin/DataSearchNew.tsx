@@ -5,6 +5,8 @@ import { useToast } from '../../components/Toast';
 import { api } from '../../services/apiClient';
 import jsPDF from 'jspdf';
 import html2canvas from 'html2canvas';
+import { brl, cartao, corpo, dataHora, dia, type DaTela, type Registro, type Texto } from '../../components/admin/investigacao/loja';
+import { VerDetalhes } from '../../components/admin/investigacao/Investigacao';
 
 type TabType = 'cpf' | 'cnpj' | 'contatos' | 'nome-endereco' | 'veiculo';
 
@@ -344,7 +346,7 @@ export const DataSearchNew: React.FC = () => {
                 backgroundColor: '#000000',
                 logging: false,
                 useCORS: true,
-                onclone: (copia: Document) => copia.documentElement.setAttribute('data-tubarao-theme', 'preto')
+                onclone: (copia: Document) => { copia.documentElement.setAttribute('data-tubarao-theme', 'preto'); copia.querySelectorAll('[data-ver-detalhes]').forEach(b => b.remove()); }
             });
 
             const imgData = canvas.toDataURL('image/png');
@@ -386,6 +388,35 @@ export const DataSearchNew: React.FC = () => {
         }
     };
 
+    // Origem dos detalhes. Não faz consulta nova nem copia documento, chassi ou endereço completo.
+    const FONTE_HIST = 'Consultas gravadas (GET /trackflow/history)';
+    const AVISO_HIST = 'Só entram as 100 consultas mais recentes feitas por você, e só do tipo da aba aberta. Não é o total da empresa.';
+    const dadoConsultado = (q: any) => Object.entries(q || {}).filter(([k]) => ['cpf', 'cnpj', 'telefone', 'value'].includes(k)).map(([k, v]) => `${String(k === 'value' ? q.tvalue || 'dado' : k).toUpperCase()} final ${String(v).slice(-4)}`).join(', ');
+    const registroDaConsulta = (h: any): Registro => ({
+        id: h.id, titulo: dadoConsultado(h.queryParams) || String(h.apiType).toUpperCase(), detalhe: h.success ? String(h.apiType).toUpperCase() : h.errorMsg || 'Erro sem descrição', quando: h.createdAt, situacao: h.success ? 'Sucesso' : 'Erro',
+        campos: [['Tipo', String(h.apiType).toUpperCase()], ['Dado consultado', dadoConsultado(h.queryParams) || 'Nome ou e-mail'], ['Data e hora', dataHora(h.createdAt)], ['Resultado', h.success ? 'Sucesso' : 'Erro'], ['Erro', h.success ? null : h.errorMsg]]
+    });
+    const deConsultas = (titulo: string, definicao: string, lista: any[], extra: Partial<DaTela> = {}) => (): DaTela => ({
+        titulo, valor: String(lista.length), definicao, fonte: FONTE_HIST, periodo: 'As 100 consultas mais recentes', aviso: AVISO_HIST, total: lista.length, registros: lista.map(h => ({ ...registroDaConsulta(h), soma: 1 })), ...extra
+    });
+    const daConsulta = (h: any) => (): DaTela => ({ titulo: `Consulta ${String(h.apiType).toUpperCase()}`, valor: h.success ? 'Sucesso' : 'Erro', definicao: 'Consulta feita ao fornecedor externo de dados.', fonte: FONTE_HIST, periodo: dataHora(h.createdAt), aviso: h.success ? 'Para rever o resultado, clique na consulta na lista. Isso não gera nova cobrança.' : 'Consulta com erro não tem resultado para abrir.', campos: registroDaConsulta(h).campos });
+    const doFornecedor = (titulo: string, valor: string, definicao: string, extra: Partial<DaTela> = {}) => (): DaTela => ({ titulo, valor, definicao, fonte: 'TrackFlow, fornecedor externo (POST /trackflow/query)', periodo: 'Resposta da consulta que está na tela', ...extra });
+    const doCadastro = (titulo: string, c: any) => doFornecedor(titulo, c.nome || 'Nome não informado', 'Dados cadastrais devolvidos pelo fornecedor para o documento consultado.', {
+        aviso: 'Renda e classe social são estimativas do fornecedor. Os números de documento ficam só no card.',
+        campos: [['Data de nascimento', c.dataNasc], ['Idade', c.idade ? `${c.idade} anos` : 'Indisponível'], ['Naturalidade', c.naturalidade], ['Escolaridade', c.escolaridade], ['Renda estimada', c.renda], ['Classe social', c.classeSocial]]
+    });
+    const deEnderecos = (titulo: string, lista: any[], visiveis: number) => doFornecedor(titulo, String(lista.length), 'Endereços que o fornecedor associa à pessoa.', {
+        aviso: `A tela mostra os ${visiveis} primeiros. Rua, número e CEP ficam só no card.`, total: lista.length,
+        registros: lista.map((e, i) => ({ id: String(i), titulo: [e.cidade, e.uf].filter(Boolean).join('/') || `Endereço ${i + 1}`, detalhe: [e.classificacao && `Classificação ${e.classificacao}`, e.dataInformacao && `informado em ${formatDate(e.dataInformacao)}`].filter(Boolean).join(', '), soma: 1 }))
+    });
+    const deTelefones = (titulo: string, lista: any[], visiveis: number) => doFornecedor(titulo, String(lista.length), 'Telefones que o fornecedor associa à pessoa.', {
+        aviso: `A tela mostra os ${visiveis} primeiros. Os demais aparecem aqui só com o final do número.`, total: lista.length,
+        registros: lista.map((t, i) => ({ id: String(i), titulo: i < visiveis ? formatPhone(t.telefone) : `Telefone final ${String(t.telefone || '').slice(-4)}`, detalhe: [t.tipo === 3 ? 'Celular' : t.tipo === 1 ? 'Fixo' : 'Outro', t.classificacao && `classificação ${t.classificacao}`].filter(Boolean).join(', '), soma: 1 }))
+    });
+    const dasFotos = (lista: string[]) => doFornecedor('Fotos do Veículo', String(lista.length), 'Fotos que o fornecedor enviou para este veículo.', { aviso: 'A tela mostra as 8 primeiras. Clique numa foto para abrir em tamanho maior.', campos: [['Fotos recebidas', lista.length], ['Fotos na tela', Math.min(8, lista.length)]] });
+    const deEmails =(lista: any[]) => doFornecedor('E-mails', String(lista.length), 'E-mails que o fornecedor associa à pessoa.', { total: lista.length, registros: lista.map((e, i) => ({ id: String(i), titulo: e.email || 'Não informado', soma: 1 })) });
+    const respostaBruta =(titulo: string, data: any) => doFornecedor(titulo, 'Resposta recebida', 'Resposta do fornecedor sem formatação.', { aviso: 'O conteúdo completo fica só no card, porque pode ter documentos e endereços.', campos: [['Grupos de dados recebidos', data && typeof data === 'object' ? Object.keys(data).length : 0]] });
+
     // Renderizar dados formatados baseado no tipo de consulta
     const renderFormattedData = (result: any) => {
         const data = result.data;
@@ -398,7 +429,7 @@ export const DataSearchNew: React.FC = () => {
             return (
                 <div className="space-y-6">
                     {/* Dados Cadastrais */}
-                    <div className="bg-z-cartao border border-z-divisoria rounded-2xl p-6">
+                    <div {...cartao('admin.investigacao.cadastro', doCadastro('Dados Cadastrais', cadastral))} className="bg-z-cartao border border-z-divisoria rounded-2xl p-6">
                         <h3 className="text-xl font-bold text-acento-ouro mb-4 flex items-center gap-2">
                             <User size={24} /> Dados Cadastrais
                         </h3>
@@ -406,7 +437,7 @@ export const DataSearchNew: React.FC = () => {
                             <InfoCard label="Nome" value={cadastral.nome} icon={<User size={16} />} />
                             <InfoCard label="CPF" value={formatCPF(cadastral.cpf)} icon={<CreditCard size={16} />} />
                             <InfoCard label="Data Nascimento" value={cadastral.dataNasc} icon={<Calendar size={16} />} />
-                            <InfoCard label="Idade" value={`${cadastral.idade} anos`} icon={<Calendar size={16} />} />
+                            <InfoCard label="Idade" value={cadastral.idade ? `${cadastral.idade} anos` : 'Indisponível'} icon={<Calendar size={16} />} />
                             <InfoCard label="Sexo" value={cadastral.sexo === 'M' ? 'Masculino' : 'Feminino'} icon={<User size={16} />} />
                             <InfoCard label="Naturalidade" value={cadastral.naturalidade} icon={<MapPin size={16} />} />
                             <InfoCard label="Mãe" value={cadastral.mae?.nome} icon={<Heart size={16} />} />
@@ -420,7 +451,7 @@ export const DataSearchNew: React.FC = () => {
 
                     {/* Endereços */}
                     {pessoa.enderecos && pessoa.enderecos.length > 0 && (
-                        <div className="bg-z-cartao border border-z-divisoria rounded-2xl p-6">
+                        <div {...cartao('admin.investigacao.enderecos', deEnderecos('Endereços', pessoa.enderecos, 6))} className="bg-z-cartao border border-z-divisoria rounded-2xl p-6">
                             <h3 className="text-xl font-bold text-acento-ouro mb-4 flex items-center gap-2">
                                 <Home size={24} /> Endereços ({pessoa.enderecos.length})
                             </h3>
@@ -457,9 +488,10 @@ export const DataSearchNew: React.FC = () => {
 
                     {/* Telefones */}
                     {pessoa.telefones && pessoa.telefones.length > 0 && (
-                        <div className="bg-z-cartao border border-z-divisoria rounded-2xl p-6">
+                        <div {...corpo('admin.investigacao.telefones', deTelefones('Telefones', pessoa.telefones, 12))} className="bg-z-cartao border border-z-divisoria rounded-2xl p-6">
                             <h3 className="text-xl font-bold text-acento-ouro mb-4 flex items-center gap-2">
                                 <Phone size={24} /> Telefones ({pessoa.telefones.length})
+                                <VerDetalhes chave="admin.investigacao.telefones" origem={deTelefones('Telefones', pessoa.telefones, 12)} rotulo="Telefones" className="ml-auto" />
                             </h3>
                             <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                                 {pessoa.telefones.slice(0, 12).map((tel: any, idx: number) => (
@@ -484,9 +516,10 @@ export const DataSearchNew: React.FC = () => {
 
                     {/* Emails */}
                     {pessoa.emails && pessoa.emails.length > 0 && (
-                        <div className="bg-z-cartao border border-z-divisoria rounded-2xl p-6">
+                        <div {...corpo('admin.investigacao.emails', deEmails(pessoa.emails))} className="bg-z-cartao border border-z-divisoria rounded-2xl p-6">
                             <h3 className="text-xl font-bold text-acento-ouro mb-4 flex items-center gap-2">
                                 <Mail size={24} /> E-mails ({pessoa.emails.length})
+                                <VerDetalhes chave="admin.investigacao.emails" origem={deEmails(pessoa.emails)} rotulo="E-mails" className="ml-auto" />
                             </h3>
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                                 {pessoa.emails.map((email: any, idx: number) => (
@@ -506,7 +539,10 @@ export const DataSearchNew: React.FC = () => {
 
                     {/* Empregos */}
                     {pessoa.empregos && pessoa.empregos.length > 0 && (
-                        <div className="bg-z-cartao border border-z-divisoria rounded-2xl p-6">
+                        <div {...cartao('admin.investigacao.empregos', doFornecedor('Vínculos Empregatícios', String(pessoa.empregos.length), 'Empregos atuais e anteriores que o fornecedor associa à pessoa.', {
+                            aviso: 'A tela mostra os 5 primeiros. Salário é o valor informado pelo fornecedor e pode estar desatualizado.', total: pessoa.empregos.length,
+                            registros: pessoa.empregos.map((e: any, i: number) => ({ id: String(i), titulo: e.razao_social || 'Empresa não informada', detalhe: [e.descricao_cbo, `admissão ${formatDate(e.data_admissao)}`, e.data_demissao && `saída ${formatDate(e.data_demissao)}`].filter(Boolean).join(', '), valor: e.salario ? String(e.salario) : undefined, soma: 1 }))
+                        }))} className="bg-z-cartao border border-z-divisoria rounded-2xl p-6">
                             <h3 className="text-xl font-bold text-acento-ouro mb-4 flex items-center gap-2">
                                 <Briefcase size={24} /> Vínculos Empregatícios ({pessoa.empregos.length})
                             </h3>
@@ -544,7 +580,9 @@ export const DataSearchNew: React.FC = () => {
 
                     {/* Veículos */}
                     {pessoa.placas && pessoa.placas.length > 0 && (
-                        <div className="bg-z-cartao border border-z-divisoria rounded-2xl p-6">
+                        <div {...cartao('admin.investigacao.veiculos', doFornecedor('Veículos', String(pessoa.placas.length), 'Veículos que o fornecedor associa à pessoa.', {
+                            aviso: 'Renavam e chassi ficam só no card.', total: pessoa.placas.length, registros: pessoa.placas.map((v: any, i: number) => ({ id: String(i), titulo: v.modelo || 'Modelo não informado', detalhe: [v.placa && `Placa ${v.placa}`, v.combustivel].filter(Boolean).join(', '), valor: [v.anoFab, v.anoModelo].filter(Boolean).join('/'), soma: 1 }))
+                        }))} className="bg-z-cartao border border-z-divisoria rounded-2xl p-6">
                             <h3 className="text-xl font-bold text-acento-ouro mb-4 flex items-center gap-2">
                                 <Car size={24} /> Veículos ({pessoa.placas.length})
                             </h3>
@@ -571,7 +609,10 @@ export const DataSearchNew: React.FC = () => {
 
                     {/* Dívida Ativa */}
                     {pessoa.dividaAtiva && pessoa.dividaAtiva.length > 0 && (
-                        <div className="bg-sinal-red-900/20 border border-red-500/50 rounded-2xl p-6">
+                        <div {...cartao('admin.investigacao.divida', doFornecedor('Dívida Ativa', String(pessoa.dividaAtiva.length), 'Inscrições em dívida ativa que o fornecedor associa à pessoa.', {
+                            aviso: 'O número conta inscrições e não soma os valores. Inscrição sem valor aparece como Indisponível.', total: pessoa.dividaAtiva.length,
+                            registros: pessoa.dividaAtiva.map((x: any, i: number) => ({ id: String(i), titulo: x.receita_principal || 'Dívida sem descrição', detalhe: [x.numero_inscricao && `Inscrição ${x.numero_inscricao}`, x.data_inscricao && formatDate(x.data_inscricao)].filter(Boolean).join(', '), situacao: x.situacao_inscricao, valor: brl(parseFloat(x.valor_consolidado)), soma: 1 }))
+                        }))} className="bg-sinal-red-900/20 border border-red-500/50 rounded-2xl p-6">
                             <h3 className="text-xl font-bold text-sinal-red-400 mb-4 flex items-center gap-2">
                                 <AlertTriangle size={24} /> Dívida Ativa ({pessoa.dividaAtiva.length})
                             </h3>
@@ -587,7 +628,7 @@ export const DataSearchNew: React.FC = () => {
                                                 </p>
                                             </div>
                                             <p className="text-sinal-red-400 font-bold text-lg">
-                                                R$ {parseFloat(divida.valor_consolidado).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+                                                {Number.isNaN(parseFloat(divida.valor_consolidado)) ? 'Indisponível' : `R$ ${parseFloat(divida.valor_consolidado).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`}
                                             </p>
                                         </div>
                                     </div>
@@ -602,9 +643,10 @@ export const DataSearchNew: React.FC = () => {
         // CNPJ
         if (result.api === 'cnpj') {
             return (
-                <div className="bg-z-cartao border border-z-divisoria rounded-2xl p-6">
+                <div {...corpo('admin.investigacao.empresa', respostaBruta('Dados da Empresa', data))} className="bg-z-cartao border border-z-divisoria rounded-2xl p-6">
                     <h3 className="text-xl font-bold text-acento-ouro mb-4 flex items-center gap-2">
                         <Building2 size={24} /> Dados da Empresa
+                        <VerDetalhes chave="admin.investigacao.empresa" origem={respostaBruta('Dados da Empresa', data)} rotulo="Dados da Empresa" className="ml-auto" />
                     </h3>
                     <pre className="bg-base-poco border border-z-divisoria rounded-xl p-4 text-xs text-z-tinta-300 overflow-auto max-h-[600px]">
                         {JSON.stringify(data, null, 2)}
@@ -639,7 +681,9 @@ export const DataSearchNew: React.FC = () => {
             return (
                 <div className="space-y-6">
                     {/* Dados do Veículo */}
-                    <div className="bg-z-cartao border border-z-divisoria rounded-2xl p-6">
+                    <div {...cartao('admin.investigacao.veiculo', doFornecedor('Dados do Veículo', consulta.placa || 'Placa não informada', 'Dados do veículo devolvidos pelo fornecedor.', {
+                        aviso: 'Chassi e Renavam ficam só no card.', campos: [['Modelo', consulta.modelo], ['Ano de fabricação', consulta.ano_fabricacao || 'Indisponível'], ['Ano do modelo', consulta.ano_modelo || 'Indisponível'], ['Combustível', consulta.combustivel], ['Tipo', consulta.tipo], ['Espécie', consulta.especie]] as [string, Texto][]
+                    }))} className="bg-z-cartao border border-z-divisoria rounded-2xl p-6">
                         <h3 className="text-xl font-bold text-acento-ouro mb-4 flex items-center gap-2">
                             <Car size={24} /> Dados do Veículo
                         </h3>
@@ -657,9 +701,10 @@ export const DataSearchNew: React.FC = () => {
 
                     {/* Fotos do Veículo */}
                     {consulta.fotosVeiculo && consulta.fotosVeiculo.length > 0 && (
-                        <div className="bg-z-cartao border border-z-divisoria rounded-2xl p-6">
+                        <div {...corpo('admin.investigacao.fotos', dasFotos(consulta.fotosVeiculo))} className="bg-z-cartao border border-z-divisoria rounded-2xl p-6">
                             <h3 className="text-xl font-bold text-acento-ouro mb-4">
                                 Fotos do Veículo ({consulta.fotosVeiculo.length})
+                                <VerDetalhes chave="admin.investigacao.fotos" origem={dasFotos(consulta.fotosVeiculo)} rotulo="Fotos do Veículo" className="ml-2" />
                             </h3>
                             <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                                 {consulta.fotosVeiculo.slice(0, 8).map((foto: string, idx: number) => (
@@ -668,7 +713,7 @@ export const DataSearchNew: React.FC = () => {
                                         src={foto}
                                         alt={`Veículo ${idx + 1}`}
                                         className="w-full h-32 object-cover rounded-xl border border-z-borda hover:border-acento-ouro transition-colors cursor-pointer"
-                                        onClick={() => window.open(foto, '_blank')}
+                                        onClick={e => { e.stopPropagation(); window.open(foto, '_blank'); }}
                                     />
                                 ))}
                             </div>
@@ -677,7 +722,7 @@ export const DataSearchNew: React.FC = () => {
 
                     {/* Dados do Proprietário */}
                     {pf.cadastral && (
-                        <div className="bg-z-cartao border border-z-divisoria rounded-2xl p-6">
+                        <div {...cartao('admin.investigacao.proprietario', doCadastro('Proprietário', pf.cadastral))} className="bg-z-cartao border border-z-divisoria rounded-2xl p-6">
                             <h3 className="text-xl font-bold text-acento-ouro mb-4 flex items-center gap-2">
                                 <User size={24} /> Proprietário
                             </h3>
@@ -685,7 +730,7 @@ export const DataSearchNew: React.FC = () => {
                                 <InfoCard label="Nome" value={pf.cadastral.nome} icon={<User size={16} />} />
                                 <InfoCard label="CPF" value={formatCPF(pf.cadastral.cpf)} icon={<CreditCard size={16} />} />
                                 <InfoCard label="Data Nascimento" value={pf.cadastral.dataNasc} icon={<Calendar size={16} />} />
-                                <InfoCard label="Idade" value={`${pf.cadastral.idade} anos`} icon={<Calendar size={16} />} />
+                                <InfoCard label="Idade" value={pf.cadastral.idade ? `${pf.cadastral.idade} anos` : 'Indisponível'} icon={<Calendar size={16} />} />
                                 <InfoCard label="Naturalidade" value={pf.cadastral.naturalidade} icon={<MapPin size={16} />} />
                                 <InfoCard label="Renda" value={pf.cadastral.renda} icon={<DollarSign size={16} />} />
                             </div>
@@ -694,7 +739,7 @@ export const DataSearchNew: React.FC = () => {
 
                     {/* Endereços do Proprietário */}
                     {pf.enderecos && pf.enderecos.length > 0 && (
-                        <div className="bg-z-cartao border border-z-divisoria rounded-2xl p-6">
+                        <div {...cartao('admin.investigacao.proprietario.enderecos', deEnderecos('Endereços do Proprietário', pf.enderecos, 4))} className="bg-z-cartao border border-z-divisoria rounded-2xl p-6">
                             <h3 className="text-xl font-bold text-acento-ouro mb-4 flex items-center gap-2">
                                 <Home size={24} /> Endereços do Proprietário ({pf.enderecos.length})
                             </h3>
@@ -719,7 +764,7 @@ export const DataSearchNew: React.FC = () => {
 
                     {/* Telefones do Proprietário */}
                     {pf.telefones && pf.telefones.length > 0 && (
-                        <div className="bg-z-cartao border border-z-divisoria rounded-2xl p-6">
+                        <div {...cartao('admin.investigacao.proprietario.telefones', deTelefones('Telefones do Proprietário', pf.telefones, 9))} className="bg-z-cartao border border-z-divisoria rounded-2xl p-6">
                             <h3 className="text-xl font-bold text-acento-ouro mb-4 flex items-center gap-2">
                                 <Phone size={24} /> Telefones do Proprietário ({pf.telefones.length})
                             </h3>
@@ -741,7 +786,8 @@ export const DataSearchNew: React.FC = () => {
 
         // Fallback: JSON bruto
         return (
-            <div className="bg-z-cartao border border-z-divisoria rounded-2xl p-6">
+            <div {...corpo('admin.investigacao.resposta', respostaBruta('Resultado da consulta', data))} className="bg-z-cartao border border-z-divisoria rounded-2xl p-6">
+                <VerDetalhes chave="admin.investigacao.resposta" origem={respostaBruta('Resultado da consulta', data)} rotulo="Resultado da consulta" className="mb-2" />
                 <pre className="bg-base-poco border border-z-divisoria rounded-xl p-4 text-xs text-z-tinta-300 overflow-auto max-h-[600px]">
                     {JSON.stringify(data, null, 2)}
                 </pre>
@@ -775,6 +821,8 @@ export const DataSearchNew: React.FC = () => {
                         5 APIs disponíveis: CPF, CNPJ, Contatos, Nome/Endereço e Histórico Veicular
                     </p>
                 </div>
+                <div className="flex flex-wrap items-center justify-end gap-2">
+                {history.length > 0 && <VerDetalhes chave="admin.investigacao.historico" origem={deConsultas('Consultas no histórico', 'Consultas feitas nesta tela, com ou sem resultado.', history)} rotulo="consultas no histórico" />}
                 <button data-tb-tour="admin.investigacao.alternar"
                     onClick={() => setShowHistory(!showHistory)}
                     className="px-4 py-2 bg-z-apoio hover:bg-z-trilho rounded-lg flex items-center gap-2 transition-colors"
@@ -787,6 +835,7 @@ export const DataSearchNew: React.FC = () => {
                         </span>
                     )}
                 </button>
+                </div>
             </div>
 
             {/* Histórico de Consultas */}
@@ -799,26 +848,31 @@ export const DataSearchNew: React.FC = () => {
                         <div className="mb-6 space-y-4">
                             {/* Cards de Estatísticas */}
                             <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                                <div className="bg-base-poco border border-z-divisoria rounded-xl p-4">
+                                <div {...cartao('admin.investigacao.total', deConsultas('Total de Consultas', 'Consultas feitas nesta tela, com ou sem resultado.', history))} className="bg-base-poco border border-z-divisoria rounded-xl p-4">
                                     <p className="text-xs text-z-secundario mb-1">Total de Consultas</p>
                                     <p className="text-2xl font-bold text-tinta">{getStatistics().total}</p>
                                 </div>
-                                <div className="bg-base-poco border border-sinal-green-900/30 rounded-xl p-4">
+                                <div {...cartao('admin.investigacao.sucesso', deConsultas('Sucesso', 'Consultas em que o fornecedor devolveu resultado.', history.filter(h => h.success)))} className="bg-base-poco border border-sinal-green-900/30 rounded-xl p-4">
                                     <p className="text-xs text-z-secundario mb-1">Sucesso</p>
                                     <p className="text-2xl font-bold text-sinal-green-400">{getStatistics().success}</p>
                                 </div>
-                                <div className="bg-base-poco border border-sinal-red-900/30 rounded-xl p-4">
+                                <div {...cartao('admin.investigacao.erros', deConsultas('Erros', 'Consultas que terminaram com erro ou sem resultado.', history.filter(h => !h.success)))} className="bg-base-poco border border-sinal-red-900/30 rounded-xl p-4">
                                     <p className="text-xs text-z-secundario mb-1">Erros</p>
                                     <p className="text-2xl font-bold text-sinal-red-400">{getStatistics().error}</p>
                                 </div>
-                                <div className="bg-base-poco border border-sinal-blue-900/30 rounded-xl p-4">
+                                <div {...cartao('admin.investigacao.taxa', () => ({
+                                    titulo: 'Taxa de Sucesso', valor: `${getStatistics().successRate}%`, definicao: 'Consultas com sucesso divididas pelo total de consultas.', fonte: FONTE_HIST, periodo: 'As 100 consultas mais recentes', aviso: AVISO_HIST,
+                                    campos: [['Com sucesso', getStatistics().success], ['Total', getStatistics().total]], registros: history.map(registroDaConsulta)
+                                }))} className="bg-base-poco border border-sinal-blue-900/30 rounded-xl p-4">
                                     <p className="text-xs text-z-secundario mb-1">Taxa de Sucesso</p>
                                     <p className="text-2xl font-bold text-sinal-blue-400">{getStatistics().successRate}%</p>
                                 </div>
                             </div>
 
                             {/* Gráfico de Consultas por Tipo */}
-                            <div className="bg-base-poco border border-z-divisoria rounded-xl p-4">
+                            <div {...cartao('admin.investigacao.por_tipo', deConsultas('Consultas por Tipo', 'Consultas separadas pelo tipo de busca.', history, {
+                                aviso: `${AVISO_HIST} Como a lista já vem de um tipo só, o gráfico mostra uma barra com 100%.`, campos: Object.entries(getStatistics().byType).map(([t, n]) => [t.toUpperCase(), Number(n)] as [string, Texto])
+                            }))} className="bg-base-poco border border-z-divisoria rounded-xl p-4">
                                 <h3 className="text-sm font-bold text-z-secundario mb-3">Consultas por Tipo</h3>
                                 <div className="space-y-2">
                                     {Object.entries(getStatistics().byType).map(([type, count]: [string, any]) => (
@@ -841,7 +895,12 @@ export const DataSearchNew: React.FC = () => {
                             </div>
 
                             {/* Gráfico de Consultas por Dia */}
-                            <div className="bg-base-poco border border-z-divisoria rounded-xl p-4">
+                            <div {...cartao('admin.investigacao.por_dia', () => {
+                                const porDia = getStatistics().byDay;
+                                return deConsultas('Consultas nos Últimos 7 Dias', 'Consultas feitas em cada um dos últimos 7 dias.', history.filter(h => porDia[new Date(h.createdAt).toISOString().split('T')[0]] !== undefined), {
+                                    periodo: 'Últimos 7 dias', aviso: `${AVISO_HIST} O dia segue o horário universal: consulta feita após 21h em Brasília conta no dia seguinte.`, campos: Object.entries(porDia).map(([d, n]) => [dia(d), Number(n)] as [string, Texto])
+                                })();
+                            })} className="bg-base-poco border border-z-divisoria rounded-xl p-4">
                                 <h3 className="text-sm font-bold text-z-secundario mb-3">Consultas nos Últimos 7 Dias</h3>
                                 <div className="flex items-end justify-between gap-2 h-32">
                                     {Object.entries(getStatistics().byDay).map(([day, count]: [string, any]) => {
@@ -867,7 +926,7 @@ export const DataSearchNew: React.FC = () => {
 
                             {/* Créditos Economizados */}
                             {getStatistics().cached > 0 && (
-                                <div className="bg-gradient-to-r from-sinal-green-900/20 to-sinal-emerald-900/20 border border-sinal-green-700/40 rounded-xl p-4">
+                                <div {...cartao('admin.investigacao.cache', deConsultas('Consultas reaproveitadas', 'Consultas respondidas com o resultado das últimas 24 horas, sem nova cobrança.', history.filter(h => h.response?.cached), { aviso: `${AVISO_HIST} A economia em reais está Indisponível porque o preço de cada consulta não é gravado.` }))} className="bg-gradient-to-r from-sinal-green-900/20 to-sinal-emerald-900/20 border border-sinal-green-700/40 rounded-xl p-4">
                                     <div className="flex items-center justify-between">
                                         <div>
                                             <p className="text-xs text-sinal-green-400 mb-1">💰 Créditos Economizados (Cache 24h)</p>
@@ -876,7 +935,7 @@ export const DataSearchNew: React.FC = () => {
                                         <div className="text-right">
                                             <p className="text-xs text-z-secundario">Economia estimada</p>
                                             <p className="text-lg font-bold text-sinal-green-400">
-                                                R$ {(getStatistics().cached * 0.50).toFixed(2)}
+                                                Indisponível
                                             </p>
                                         </div>
                                     </div>
@@ -939,7 +998,7 @@ export const DataSearchNew: React.FC = () => {
                         <>
                             {/* Contador de resultados filtrados */}
                             <div className="flex items-center justify-between mb-4">
-                                <p className="text-sm text-z-secundario">
+                                <p {...cartao('admin.investigacao.filtradas', () => deConsultas('Consultas no filtro', `Consultas que passam pelos filtros de período, status e busca, entre as ${history.length} carregadas.`, getFilteredHistory())())} className="text-sm text-z-secundario">
                                     {getFilteredHistory().length} de {history.length} consultas
                                 </p>
                                 {(filterPeriod !== 'all' || filterStatus !== 'all' || filterSearch) && (
@@ -989,6 +1048,7 @@ export const DataSearchNew: React.FC = () => {
                                                     {!item.success && item.errorMsg && (
                                                         <p className="text-xs text-sinal-red-400 mt-1">{item.errorMsg}</p>
                                                     )}
+                                                    <VerDetalhes chave="admin.investigacao.consulta" origem={daConsulta(item)} rotulo={`consulta de ${dataHora(item.createdAt)}`} />
                                                 </div>
                                             </div>
                                         </div>

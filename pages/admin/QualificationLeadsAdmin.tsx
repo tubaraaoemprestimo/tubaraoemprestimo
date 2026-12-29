@@ -6,6 +6,8 @@ import {
 } from 'lucide-react';
 import { apiService } from '../../services/apiService';
 import { api } from '../../services/apiClient';
+import { cartao, corpo, dataHora, type DaTela, type Registro, type Texto } from '../../components/admin/investigacao/loja';
+import { VerDetalhes } from '../../components/admin/investigacao/Investigacao';
 
 interface Lead {
   id: string;
@@ -250,6 +252,26 @@ export const QualificationLeadsAdmin: React.FC = () => {
     return true;
   });
 
+  // Origem dos detalhes. O formulário atual não grava experiência, valor do capital, parceria e disponibilidade: sem esses campos não há score.
+  const FONTE = 'Leads de qualificação (GET /qualification-leads)';
+  const temPerfil = (l: Lead) => !!(l.hasExperience || l.capitalAmount || l.wantsPartnership || l.hasTime || l.wantsToLearn);
+  const comPerfil = leads.filter(temPerfil);
+  const avisoPerfil = comPerfil.length
+    ? `Só ${comPerfil.length} de ${leads.length} leads têm as respostas usadas nesta conta. O formulário atual não grava esses campos.`
+    : 'O formulário atual não grava as respostas usadas nesta conta (experiência, valor do capital, parceria e disponibilidade). Por isso o número não pode ser calculado.';
+  const avisoStatus = 'A troca de status por esta tela não está sendo gravada. Os leads continuam como Novo, então este número pode não mostrar o trabalho já feito.';
+  const avisoCarga = 'Se a consulta falhar, a tela mostra zero.';
+  const camposDoLead = (l: Lead): [string, Texto][] => {
+    const r = l as Lead & { city?: string; state?: string; mainInterest?: string; creditExperience?: string; intention?: string; investmentCapacity?: string; interests?: string[]; weeklyTime?: string };
+    return [['E-mail', l.email], ['Telefone', l.phone], ['Cidade', [r.city, r.state].filter(Boolean).join(', ')], ['Status', getStatusLabel(l.status)], ['Recebido em', dataHora(l.createdAt)], ['Score', temPerfil(l) ? `${calculateLeadScore(l)}/100` : 'Indisponível'], ['Interesse principal', r.mainInterest], ['Experiência com crédito', r.creditExperience], ['Intenção', r.intention], ['Capacidade de investimento', r.investmentCapacity], ['Interesses', r.interests?.join(', ')], ['Tempo por semana', r.weeklyTime], ['Tags', l.tags.map(t => t.replace('TAG_', '')).join(', ')]];
+  };
+  const registroDoLead = (l: Lead): Registro => ({ id: l.id, titulo: l.name, detalhe: l.email, quando: l.createdAt, situacao: getStatusLabel(l.status), campos: camposDoLead(l) });
+  const deLeads = (titulo: string, definicao: string, lista: Lead[], aviso = avisoCarga) => (): DaTela => ({ titulo, valor: String(lista.length), definicao, fonte: FONTE, periodo: 'Todo o histórico', aviso, total: lista.length, registros: lista.map(l => ({ ...registroDoLead(l), soma: 1 })) });
+  const doPerfil = (titulo: string, definicao: string, entra: (l: Lead) => boolean) => (): DaTela => comPerfil.length ? deLeads(titulo, definicao, leads.filter(entra), avisoPerfil)() : { titulo, valor: 'Indisponível', definicao, fonte: FONTE, periodo: 'Todo o histórico', aviso: avisoPerfil, campos: [['Leads carregados', leads.length], ['Leads com as respostas necessárias', 0]] };
+  const quente = (l: Lead) => calculateLeadScore(l) >= 80, capitalAlto = (l: Lead) => l.capitalAmount === 'acima_100k' || l.capitalAmount === '50k_100k';
+  const doLead = (l: Lead) => (): DaTela => ({ titulo: l.name, valor: getStatusLabel(l.status), definicao: 'Pessoa que respondeu ao formulário de qualificação.', fonte: FONTE, periodo: `Recebido em ${dataHora(l.createdAt)}`, aviso: temPerfil(l) ? undefined : 'Este lead não tem as respostas usadas no score, por isso a nota aparece como Indisponível.', campos: camposDoLead(l) });
+  const seGravado = (texto: string) => (selectedLead && temPerfil(selectedLead) ? texto : 'Indisponível');
+
   return (
     <div data-ui="module" className="p-6 space-y-6">
       {/* Header */}
@@ -259,7 +281,7 @@ export const QualificationLeadsAdmin: React.FC = () => {
             <Users className="text-acento-marca" />
             Leads de Qualificação
           </h1>
-          <p className="text-z-secundario mt-1">
+          <p {...cartao('admin.qualificacao.encontrados', deLeads('Leads encontrados', 'Leads que passam pela busca por nome, e-mail ou telefone.', filteredLeads, statusFilter || tagFilter ? 'Os filtros de status e de tag não estão sendo aplicados pela consulta. O número considera só a busca por texto.' : avisoCarga))} className="text-z-secundario mt-1">
             {filteredLeads.length} lead{filteredLeads.length !== 1 ? 's' : ''} encontrado{filteredLeads.length !== 1 ? 's' : ''}
           </p>
         </div>
@@ -285,37 +307,42 @@ export const QualificationLeadsAdmin: React.FC = () => {
       {/* Dashboard de Métricas */}
       <div data-tb-tour="admin.qualificacao.totais" className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
         {/* Total de Leads */}
-        <div className="bg-gradient-to-br from-sinal-blue-900/30 to-sinal-blue-800/20 border border-sinal-blue-700/50 rounded-lg p-4">
+        <div {...cartao('admin.qualificacao.total', () => ({
+          ...deLeads('Total de Leads', 'Pessoas que responderam ao formulário de qualificação.', leads, `${avisoCarga} ${avisoPerfil}`)(), campos: [['Score médio', comPerfil.length ? `${metrics.avgScore}/100` : 'Indisponível']]
+        }))} className="bg-gradient-to-br from-sinal-blue-900/30 to-sinal-blue-800/20 border border-sinal-blue-700/50 rounded-lg p-4">
           <div className="flex items-center justify-between mb-2">
             <Users className="text-sinal-blue-400" size={24} />
             <span className="text-2xl font-bold text-tinta">{metrics.total}</span>
           </div>
           <p className="text-sm text-z-tinta-300">Total de Leads</p>
-          <p className="text-xs text-z-apagado mt-1">Score médio: {metrics.avgScore}/100</p>
+          <p className="text-xs text-z-apagado mt-1">Score médio: {comPerfil.length ? `${metrics.avgScore}/100` : 'Indisponível'}</p>
         </div>
 
         {/* Leads HOT */}
-        <div className="bg-gradient-to-br from-sinal-red-900/30 to-sinal-red-800/20 border border-sinal-red-700/50 rounded-lg p-4">
+        <div {...cartao('admin.qualificacao.hot', doPerfil('Leads HOT', 'Leads com score de 80 pontos ou mais.', quente))} className="bg-gradient-to-br from-sinal-red-900/30 to-sinal-red-800/20 border border-sinal-red-700/50 rounded-lg p-4">
           <div className="flex items-center justify-between mb-2">
             <Zap className="text-sinal-red-400" size={24} />
-            <span className="text-2xl font-bold text-tinta">{metrics.hotLeads}</span>
+            <span className="text-2xl font-bold text-tinta">{comPerfil.length ? metrics.hotLeads : 'Indisponível'}</span>
           </div>
           <p className="text-sm text-z-tinta-300">Leads HOT 🔥</p>
           <p className="text-xs text-z-apagado mt-1">Score ≥ 80 pontos</p>
         </div>
 
         {/* Com Capital Alto */}
-        <div className="bg-gradient-to-br from-sinal-green-900/30 to-sinal-green-800/20 border border-sinal-green-700/50 rounded-lg p-4">
+        <div {...cartao('admin.qualificacao.capital', doPerfil('Capital Alto', 'Leads que declararam R$ 50 mil ou mais disponíveis.', capitalAlto))} className="bg-gradient-to-br from-sinal-green-900/30 to-sinal-green-800/20 border border-sinal-green-700/50 rounded-lg p-4">
           <div className="flex items-center justify-between mb-2">
             <DollarSign className="text-sinal-green-400" size={24} />
-            <span className="text-2xl font-bold text-tinta">{metrics.highCapital}</span>
+            <span className="text-2xl font-bold text-tinta">{comPerfil.length ? metrics.highCapital : 'Indisponível'}</span>
           </div>
           <p className="text-sm text-z-tinta-300">Capital Alto</p>
           <p className="text-xs text-z-apagado mt-1">≥ R$ 50k disponível</p>
         </div>
 
         {/* Taxa de Conversão */}
-        <div className="bg-gradient-to-br from-acento-ouro/30 to-acento-ouro-b5952f/20 border border-acento-ouro/50 rounded-lg p-4">
+        <div {...cartao('admin.qualificacao.conversao', () => ({
+          titulo: 'Taxa de Conversão', valor: `${metrics.conversionRate}%`, definicao: 'Leads com status Qualificado divididos pelo total de leads.', fonte: FONTE, periodo: 'Todo o histórico', aviso: avisoStatus,
+          campos: [['Qualificados', metrics.qualified], ['Total de leads', metrics.total]], registros: leads.filter(l => l.status === 'QUALIFIED').map(registroDoLead)
+        }))} className="bg-gradient-to-br from-acento-ouro/30 to-acento-ouro-b5952f/20 border border-acento-ouro/50 rounded-lg p-4">
           <div className="flex items-center justify-between mb-2">
             <Target className="text-acento-marca" size={24} />
             <span className="text-2xl font-bold text-tinta">{metrics.conversionRate}%</span>
@@ -334,7 +361,7 @@ export const QualificationLeadsAdmin: React.FC = () => {
             Distribuição por Status
           </h3>
           <div className="space-y-3">
-            <div>
+            <div {...cartao('admin.qualificacao.novos', deLeads('Novos', 'Leads com status Novo.', leads.filter(l => l.status === 'NEW'), avisoStatus))}>
               <div className="flex items-center justify-between mb-1">
                 <span className="text-sm text-z-secundario">Novos</span>
                 <span className="text-sm font-medium text-tinta">{metrics.newLeads}</span>
@@ -346,7 +373,7 @@ export const QualificationLeadsAdmin: React.FC = () => {
                 />
               </div>
             </div>
-            <div>
+            <div {...cartao('admin.qualificacao.contatados', deLeads('Contatados', 'Leads com status Contatado.', leads.filter(l => l.status === 'CONTACTED'), avisoStatus))}>
               <div className="flex items-center justify-between mb-1">
                 <span className="text-sm text-z-secundario">Contatados</span>
                 <span className="text-sm font-medium text-tinta">{metrics.contacted}</span>
@@ -358,7 +385,7 @@ export const QualificationLeadsAdmin: React.FC = () => {
                 />
               </div>
             </div>
-            <div>
+            <div {...cartao('admin.qualificacao.qualificados', deLeads('Qualificados', 'Leads com status Qualificado.', leads.filter(l => l.status === 'QUALIFIED'), avisoStatus))}>
               <div className="flex items-center justify-between mb-1">
                 <span className="text-sm text-z-secundario">Qualificados</span>
                 <span className="text-sm font-medium text-tinta">{metrics.qualified}</span>
@@ -370,7 +397,7 @@ export const QualificationLeadsAdmin: React.FC = () => {
                 />
               </div>
             </div>
-            <div>
+            <div {...cartao('admin.qualificacao.rejeitados', deLeads('Rejeitados', 'Leads com status Rejeitado.', leads.filter(l => l.status === 'REJECTED'), avisoStatus))}>
               <div className="flex items-center justify-between mb-1">
                 <span className="text-sm text-z-secundario">Rejeitados</span>
                 <span className="text-sm font-medium text-tinta">{metrics.rejected}</span>
@@ -393,7 +420,7 @@ export const QualificationLeadsAdmin: React.FC = () => {
           </h3>
           <div className="space-y-3">
             {topTags.map(([tag, count]) => (
-              <div key={tag}>
+              <div key={tag} {...cartao('admin.qualificacao.tag', deLeads(`Tag ${tag.replace('TAG_', '')}`, 'Leads que receberam esta tag nas respostas do formulário.', leads.filter(l => l.tags.includes(tag)), 'O card mostra só as 5 tags mais comuns. Um lead pode ter várias tags, então a soma das tags passa do total de leads.'))}>
                 <div className="flex items-center justify-between mb-1">
                   <span className="text-sm text-z-secundario">{tag.replace('TAG_', '')}</span>
                   <span className="text-sm font-medium text-tinta">{count}</span>
@@ -417,19 +444,19 @@ export const QualificationLeadsAdmin: React.FC = () => {
           Insights e Recomendações
         </h3>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div className="bg-z-cartao/50 rounded-lg p-4">
+          <div {...cartao('admin.qualificacao.prioridade', doPerfil('Prioridade Alta', 'Leads com score de 80 pontos ou mais.', quente))} className="bg-z-cartao/50 rounded-lg p-4">
             <p className="text-sm text-z-secundario mb-2">🎯 Prioridade Alta</p>
-            <p className="text-tinta font-medium">{metrics.hotLeads} leads HOT</p>
+            <p className="text-tinta font-medium">{comPerfil.length ? `${metrics.hotLeads} leads HOT` : 'Indisponível'}</p>
             <p className="text-xs text-z-apagado mt-1">Contatar imediatamente</p>
           </div>
-          <div className="bg-z-cartao/50 rounded-lg p-4">
+          <div {...cartao('admin.qualificacao.investidor', doPerfil('Potencial Investidor', 'Leads que declararam R$ 50 mil ou mais disponíveis.', capitalAlto))} className="bg-z-cartao/50 rounded-lg p-4">
             <p className="text-sm text-z-secundario mb-2">💰 Potencial Investidor</p>
-            <p className="text-tinta font-medium">{metrics.highCapital} leads</p>
+            <p className="text-tinta font-medium">{comPerfil.length ? `${metrics.highCapital} leads` : 'Indisponível'}</p>
             <p className="text-xs text-z-apagado mt-1">Capital ≥ R$ 50k</p>
           </div>
-          <div className="bg-z-cartao/50 rounded-lg p-4">
+          <div {...cartao('admin.qualificacao.parceria', doPerfil('Quer Parceria', 'Leads que declararam interesse em parceria.', l => l.wantsPartnership))} className="bg-z-cartao/50 rounded-lg p-4">
             <p className="text-sm text-z-secundario mb-2">🤝 Quer Parceria</p>
-            <p className="text-tinta font-medium">{metrics.wantPartnership} leads</p>
+            <p className="text-tinta font-medium">{comPerfil.length ? `${metrics.wantPartnership} leads` : 'Indisponível'}</p>
             <p className="text-xs text-z-apagado mt-1">Interessados em parceria</p>
           </div>
         </div>
@@ -523,7 +550,7 @@ export const QualificationLeadsAdmin: React.FC = () => {
                   const ScoreIcon = scoreCategory.icon;
 
                   return (
-                  <tr key={lead.id} className="hover:bg-z-apoio/50 transition-colors">
+                  <tr key={lead.id} {...corpo('admin.qualificacao.lead', doLead(lead))} className="hover:bg-z-apoio/50 transition-colors">
                     <td className="px-6 py-4">
                       <div className="flex items-center gap-3">
                         <div className={`flex items-center justify-center w-12 h-12 rounded-full ${score >= 80 ? 'bg-sinal-red-900/30' : score >= 60 ? 'bg-sinal-orange-900/30' : score >= 40 ? 'bg-sinal-yellow-900/30' : 'bg-sinal-blue-900/30'}`}>
@@ -533,9 +560,9 @@ export const QualificationLeadsAdmin: React.FC = () => {
                           <div className="font-medium text-tinta">{lead.name}</div>
                           <div className="flex items-center gap-2 mt-1">
                             <span className={`text-xs font-bold ${scoreCategory.color}`}>
-                              {scoreCategory.label}
+                              {temPerfil(lead) ? scoreCategory.label : 'Sem classificação'}
                             </span>
-                            <span className="text-xs text-z-apagado">Score: {score}/100</span>
+                            <span className="text-xs text-z-apagado">Score: {temPerfil(lead) ? `${score}/100` : 'Indisponível'}</span>
                           </div>
                         </div>
                       </div>
@@ -580,6 +607,7 @@ export const QualificationLeadsAdmin: React.FC = () => {
                     </td>
                     <td className="px-6 py-4">
                       <div className="flex items-center justify-end gap-2">
+                        <VerDetalhes chave="admin.qualificacao.lead" origem={doLead(lead)} rotulo={lead.name} className="whitespace-nowrap" />
                         <button
                           onClick={() => setSelectedLead(lead)}
                           className="p-2 hover:bg-z-trilho rounded-lg transition-colors"
@@ -627,7 +655,7 @@ export const QualificationLeadsAdmin: React.FC = () => {
 
             <div className="p-6 space-y-6">
               {/* Informações Básicas */}
-              <div>
+              <div {...cartao('admin.qualificacao.lead.basico', doLead(selectedLead))}>
                 <h3 className="text-lg font-semibold text-tinta mb-3">Informações Básicas</h3>
                 <div className="space-y-2 text-sm">
                   <div className="flex justify-between">
@@ -646,44 +674,47 @@ export const QualificationLeadsAdmin: React.FC = () => {
               </div>
 
               {/* Perfil */}
-              <div>
+              <div {...cartao('admin.qualificacao.lead.perfil', () => ({ ...doLead(selectedLead)(), titulo: `Perfil: ${selectedLead.name}`, valor: temPerfil(selectedLead) ? `${calculateLeadScore(selectedLead)}/100` : 'Indisponível', definicao: 'Respostas do formulário usadas para classificar o lead.' }))}>
                 <h3 className="text-lg font-semibold text-tinta mb-3">Perfil</h3>
                 <div className="space-y-2 text-sm">
                   <div className="flex justify-between">
                     <span className="text-z-secundario">Experiência:</span>
                     <span className="text-tinta">
-                      {selectedLead.hasExperience ? `Sim (${selectedLead.experienceLevel})` : 'Não'}
+                      {seGravado(selectedLead.hasExperience ? `Sim (${selectedLead.experienceLevel})` : 'Não')}
                     </span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-z-secundario">Capital:</span>
                     <span className="text-tinta">
-                      {selectedLead.hasCapital ? `Sim (${selectedLead.capitalAmount})` : 'Não'}
+                      {seGravado(selectedLead.hasCapital ? `Sim (${selectedLead.capitalAmount})` : 'Não')}
                     </span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-z-secundario">Quer aprender:</span>
                     <span className="text-tinta">
-                      {selectedLead.wantsToLearn ? `Sim (${selectedLead.learningInterest})` : 'Não'}
+                      {seGravado(selectedLead.wantsToLearn ? `Sim (${selectedLead.learningInterest})` : 'Não')}
                     </span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-z-secundario">Disponibilidade:</span>
                     <span className="text-tinta">
-                      {selectedLead.hasTime ? selectedLead.timeAvailability : 'Limitada'}
+                      {seGravado(selectedLead.hasTime ? selectedLead.timeAvailability || 'Sim' : 'Limitada')}
                     </span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-z-secundario">Parceria:</span>
                     <span className="text-tinta">
-                      {selectedLead.wantsPartnership ? `Sim (${selectedLead.partnershipType})` : 'Não'}
+                      {seGravado(selectedLead.wantsPartnership ? `Sim (${selectedLead.partnershipType})` : 'Não')}
                     </span>
                   </div>
                 </div>
               </div>
 
               {/* Tags */}
-              <div>
+              <div {...cartao('admin.qualificacao.lead.tags', () => ({
+                titulo: `Tags: ${selectedLead.name}`, valor: String(selectedLead.tags.length), definicao: 'Marcas criadas pelas respostas do formulário.', fonte: FONTE, periodo: `Recebido em ${dataHora(selectedLead.createdAt)}`, total: selectedLead.tags.length,
+                registros: selectedLead.tags.map(t => ({ id: t, titulo: t.replace('TAG_', ''), detalhe: `${leads.filter(l => l.tags.includes(t)).length} lead(s) com esta tag`, soma: 1 }))
+              }))}>
                 <h3 className="text-lg font-semibold text-tinta mb-3">Tags</h3>
                 <div className="flex flex-wrap gap-2">
                   {selectedLead.tags.map(tag => (

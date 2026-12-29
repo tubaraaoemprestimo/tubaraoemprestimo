@@ -1,0 +1,4 @@
+{
+  "components/admin/operacao/PromessaForm.tsx#{reais(centavos)}": "Janela operacional de promessa: o valor é o que a pessoa está digitando, não um indicador.",
+  "components/admin/operacao/PromessaForm.tsx#{reais(p.valorCentavos)}": "Janela operacional de promessa: repete o acordo que está sendo encerrado, com os botões da operação."
+}

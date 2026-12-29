@@ -5,6 +5,7 @@ import { Calendar, ChevronLeft, ChevronRight, DollarSign, AlertTriangle, CheckCi
 import { apiService } from '../../services/apiService';
 import { calendarService } from '../../services/adminService';
 import { CalendarEvent, Customer, Loan } from '../../types';
+import { cartao, corpo, evento, brl, dia, type DaTela } from '../../components/admin/investigacao/loja';
 
 export const AgendaPage: React.FC = () => {
     const [currentDate, setCurrentDate] = useState(new Date());
@@ -61,6 +62,29 @@ export const AgendaPage: React.FC = () => {
     const totalOverdue = events.filter(e => e.status === 'OVERDUE').reduce((a, e) => a + (e.amount || 0), 0);
     const totalPaid = events.filter(e => e.status === 'PAID').reduce((a, e) => a + (e.amount || 0), 0);
 
+    // Detalhe dos cards: a mesma lista e o mesmo valor que a tela soma.
+    const SITUACAO: Record<string, string> = { PENDING: 'A vencer', OVERDUE: 'Em atraso', PAID: 'Paga' };
+    const FONTE = 'Contratos e recorrências (GET /loans)';
+    const LIMITES = 'Contratos cancelados também entram, e a recorrência que vence no último dia do mês pode ficar de fora. Se a consulta falhar, a tela mostra zero.';
+    const nomeDe = (e: CalendarEvent): string => e.customerName || (loans.find(l => l.id === e.loanId) as any)?.customer?.name || 'Cliente não identificado';
+    const registro = (e: CalendarEvent, soma: number) => ({ id: e.id, titulo: nomeDe(e), detalhe: `Vence em ${dia(e.date)}`, situacao: SITUACAO[e.status] || e.status, valor: brl(e.amount), soma, evento: { familia: 'parcelas' as const, id: e.id } });
+    const detalheDoTotal = (titulo: string, status: CalendarEvent['status'], total: number, definicao: string, aviso = ''): DaTela => {
+        const lista = events.filter(e => e.status === status);
+        return {
+            titulo, valor: brl(total), definicao, fonte: FONTE,
+            periodo: `${currentDate.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' })}, pela data de vencimento`,
+            inclui: ['Valor nominal de cada recorrência do mês exibido.'], exclui: ['Multa e juros de atraso.', 'Recorrência que vence em outro mês.'],
+            aviso: `${aviso}${LIMITES}`, campos: [['Quantidade', recurrenceCount(lista.length)]],
+            total, formatar: brl, registros: lista.map(e => registro(e, e.amount || 0))
+        };
+    };
+    const detalheDoDia = (day: number, lista: CalendarEvent[]): DaTela => ({
+        titulo: `Dia ${day} de ${currentDate.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' })}`, valor: recurrenceCount(lista.length),
+        definicao: 'Todas as recorrências que vencem neste dia. O calendário mostra no máximo três.', fonte: FONTE, periodo: 'Dia escolhido, pela data de vencimento',
+        aviso: `O calendário não segue o filtro A Vencer, Atrasados e Pagos. ${LIMITES}`,
+        campos: [['Soma do dia', brl(lista.reduce((a, e) => a + (e.amount || 0), 0))]], total: lista.length, registros: lista.map(e => registro(e, 1))
+    });
+
     return (
         <div data-tb-ctx={`admin.agenda.${viewMode}`} data-ui="module" className="p-4 md:p-8 bg-base-fundo min-h-screen text-tinta pb-32">
             <div data-ui="page-heading" className="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4">
@@ -83,7 +107,7 @@ export const AgendaPage: React.FC = () => {
 
             {/* Summary Cards */}
             <div data-tb-tour="admin.agenda.totais" data-ui="totals" className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
-                <div className="bg-z-cartao border border-z-divisoria rounded-xl p-6">
+                <div {...cartao('admin.agenda.a_vencer', () => detalheDoTotal('A vencer', 'PENDING', totalPending, 'Soma das recorrências do mês exibido que ainda não venceram e não foram pagas.'))} className="bg-z-cartao border border-z-divisoria rounded-xl p-6">
                     <div className="flex items-center gap-3 mb-2">
                         <Clock className="text-sinal-yellow-400" size={24} />
                         <span className="text-z-secundario">A Vencer</span>
@@ -91,7 +115,7 @@ export const AgendaPage: React.FC = () => {
                     <p className="text-2xl font-bold text-tinta">R$ {totalPending.toLocaleString()}</p>
                     <p className="text-sm text-z-apagado">{recurrenceCount(events.filter(e => e.status === 'PENDING').length)}</p>
                 </div>
-                <div className="bg-z-cartao border border-z-divisoria rounded-xl p-6">
+                <div {...cartao('admin.agenda.em_atraso', () => detalheDoTotal('Em atraso', 'OVERDUE', totalOverdue, 'Soma das recorrências vencidas e não pagas do mês exibido.', 'Não é todo o valor em atraso: só entra o que venceu no mês exibido. O que vence hoje já conta como atrasado. '))} className="bg-z-cartao border border-z-divisoria rounded-xl p-6">
                     <div className="flex items-center gap-3 mb-2">
                         <AlertTriangle className="text-sinal-red-400" size={24} />
                         <span className="text-z-secundario">Em Atraso</span>
@@ -99,7 +123,7 @@ export const AgendaPage: React.FC = () => {
                     <p className="text-2xl font-bold text-sinal-red-400">R$ {totalOverdue.toLocaleString()}</p>
                     <p className="text-sm text-z-apagado">{recurrenceCount(events.filter(e => e.status === 'OVERDUE').length)}</p>
                 </div>
-                <div className="bg-z-cartao border border-z-divisoria rounded-xl p-6">
+                <div {...cartao('admin.agenda.recebido', () => detalheDoTotal('Recebido', 'PAID', totalPaid, 'Soma das recorrências que vencem no mês exibido e já estão pagas.', 'Não é o dinheiro que entrou no mês: conta pela data de vencimento, não pela data do pagamento. Algumas baixas zeram o valor da recorrência. '))} className="bg-z-cartao border border-z-divisoria rounded-xl p-6">
                     <div className="flex items-center gap-3 mb-2">
                         <CheckCircle className="text-sinal-green-400" size={24} />
                         <span className="text-z-secundario">Recebido</span>
@@ -167,16 +191,18 @@ export const AgendaPage: React.FC = () => {
                                 return (
                                     <div
                                         key={day}
+                                        {...(dayEvents.length > 0 ? corpo('admin.agenda.dia', () => detalheDoDia(day, dayEvents)) : {})}
                                         className={`min-h-[100px] border-t border-r border-z-divisoria p-1 ${isToday ? 'bg-acento-ouro/10' : ''
                                             }`}
                                     >
-                                        <div className={`text-sm font-bold mb-1 ${isToday ? 'text-acento-ouro' : 'text-z-secundario'}`}>
+                                        <div {...(dayEvents.length > 0 ? { ...cartao('admin.agenda.dia', () => detalheDoDia(day, dayEvents)), 'aria-label': `Ver detalhes: dia ${day}, ${recurrenceCount(dayEvents.length)}` } : {})} className={`text-sm font-bold mb-1 ${isToday ? 'text-acento-ouro' : 'text-z-secundario'}`}>
                                             {day}
                                         </div>
                                         <div className="space-y-1">
                                             {dayEvents.slice(0, 3).map(event => (
                                                 <div
                                                     key={event.id}
+                                                    {...cartao('admin.agenda.recorrencia', evento('parcelas', event.id, nomeDe(event)))}
                                                     className={`text-[10px] p-1 rounded truncate ${event.status === 'PAID' ? 'bg-sinal-green-900/50 text-sinal-green-400' :
                                                             event.status === 'OVERDUE' ? 'bg-sinal-red-900/50 text-sinal-red-400' :
                                                                 'bg-sinal-yellow-900/50 text-sinal-yellow-400'
@@ -205,7 +231,7 @@ export const AgendaPage: React.FC = () => {
                             <div className="p-8 text-center text-z-apagado">Nenhum evento encontrado</div>
                         ) : (
                             filteredEvents.map(event => (
-                                <div key={event.id} className="p-4 hover:bg-z-apoio/50 flex items-center justify-between">
+                                <div key={event.id} {...cartao('admin.agenda.recorrencia', evento('parcelas', event.id, nomeDe(event)))} className="p-4 hover:bg-z-apoio/50 flex items-center justify-between">
                                     <div className="flex items-center gap-4">
                                         <div className={`p-2 rounded-lg ${event.status === 'PAID' ? 'bg-sinal-green-900/50' :
                                                 event.status === 'OVERDUE' ? 'bg-sinal-red-900/50' :

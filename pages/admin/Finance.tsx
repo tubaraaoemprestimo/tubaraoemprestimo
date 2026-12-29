@@ -1,36 +1,32 @@
-﻿// 💰 Financial Dashboard - Fluxo de Caixa, DRE, Ranking
-import React, { useState, useEffect } from 'react';
-import { DollarSign, TrendingUp, TrendingDown, BarChart2, PieChart, Users, Calendar, ArrowUpRight, ArrowDownRight, Download, Zap, Loader2 } from 'lucide-react';
-import { AreaChart, Area, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart as RePieChart, Pie, Cell } from 'recharts';
-import { apiService } from '../../services/apiService';
-import { financialService, scoreService } from '../../services/adminService';
-import { FinancialSummary, Customer, Loan, ClientScore } from '../../types';
+﻿// Dashboard Financeiro: movimento de caixa registrado, sem estimativa. Card, gráfico, tabela e detalhe usam a mesma seleção do servidor.
+import React, { useState } from 'react';
+import { ArrowDownRight, ArrowUpRight, BarChart2, DollarSign, Loader2, TrendingDown, TrendingUp, Zap } from 'lucide-react';
+import { AreaChart, Area, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell } from 'recharts';
 import { Button } from '../../components/Button';
+import { Meses } from '../../components/AdvancedKPIs';
+import { AtualizadoEm } from '../../components/admin/investigacao/AtualizadoEm';
+import { cartao, dia, evento, mostrar, reais } from '../../components/admin/investigacao/loja';
+import { useIndicadores, useVivo } from '../../components/admin/investigacao/useIndicadores';
 import { autoNotificationService } from '../../services/autoNotificationService';
 import { useToast } from '../../components/Toast';
 
+const IDS = ['recebido_bruto', 'despesas', 'resultado', 'capital_liberado', 'capital_recuperado', 'juros_recebidos', 'encargos_recebidos', 'sem_composicao', 'devolucoes', 'repasses', 'a_classificar', 'saldo_movimento', 'sem_prova'];
+const DICA = { contentStyle: { backgroundColor: 'rgb(var(--t-grafico-painel))', border: '1px solid rgb(var(--t-grafico-grade))', borderRadius: '8px' } };
+const eixo = (v: number) => (Math.abs(v) >= 100000 ? `${Math.round(v / 100000)}k` : String(Math.round(v / 100)));
+const civil = (menos: number) => new Date(Date.now() - menos * 864e5).toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
+interface Pagador { clienteId: string; cliente: string; pagamentos: number; emDia: number; valor: number; pontos: number }
+interface Risco { clienteId: string; cliente: string; parcelas: number; contratos: number; vencido: number; dias: number }
+
 export const FinancePage: React.FC = () => {
     const [period, setPeriod] = useState<'month' | 'year'>('month');
-    const [summary, setSummary] = useState<FinancialSummary | null>(null);
-    const [customers, setCustomers] = useState<Customer[]>([]);
-    const [loans, setLoans] = useState<Loan[]>([]);
     const [viewMode, setViewMode] = useState<'overview' | 'cashflow' | 'ranking'>('overview');
     const [runningCollections, setRunningCollections] = useState(false);
     const { addToast } = useToast();
-
-    useEffect(() => {
-        loadData();
-    }, [period]);
-
-    const loadData = async () => {
-        const [customersData, loansData] = await Promise.all([
-            apiService.getCustomers(),
-            apiService.getClientLoans()
-        ]);
-        setCustomers(customersData);
-        setLoans(loansData);
-        setSummary(financialService.getSummary(loansData, period));
-    };
+    const q = useIndicadores(IDS, { periodo: period === 'month' ? 'mes' : 'ano', comparar: '1' }), posicao = useIndicadores(['contratos_ativos', 'vencido']);
+    const de = civil(6), ate = civil(0);
+    const semana = useVivo<{ corte: string; pontos: any[] }>(viewMode === 'cashflow' ? `/indicadores/serie?ids=entradas,saidas,saldo_movimento&passo=dia&de=${de}&ate=${ate}` : null);
+    const pagadores = useVivo<{ criterio: string; itens: Pagador[] }>(viewMode === 'ranking' ? '/indicadores/ranking?tipo=pagadores' : null), risco = useVivo<{ criterio: string; itens: Risco[] }>(viewMode === 'ranking' ? '/indicadores/ranking?tipo=risco' : null);
+    const atualizar = () => { for (const x of [q, posicao, semana, pagadores, risco]) void x.atualizar(); };
 
     const handleRunCollections = async () => {
         if (!confirm('Disparar cobranças automáticas para todas as recorrências vencidas e a vencer (regras configuradas)?\nIsso enviará WhatsApp, Email e Push.')) return;
@@ -51,26 +47,11 @@ export const FinancePage: React.FC = () => {
         }
     };
 
-    const bestClients = financialService.getRanking(customers, 'best', 5);
-    const worstClients = financialService.getRanking(customers, 'worst', 5);
-
-    const formatCurrency = (value: number) => {
-        if (value >= 1000000) return `R$ ${(value / 1000000).toFixed(1)}M`;
-        if (value >= 1000) return `R$ ${(value / 1000).toFixed(0)}K`;
-        return `R$ ${value.toLocaleString()}`;
-    };
-
-    const dreData = summary ? [
-        { name: 'Receita', value: summary.revenue, color: 'rgb(var(--t-grafico-verde))' },
-        { name: 'Despesas', value: summary.expenses, color: 'rgb(var(--t-grafico-vermelho))' },
-        { name: 'Lucro', value: summary.profit, color: 'rgb(var(--t-grafico-ouro))' }
-    ] : [];
-
-    const flowData = summary ? [
-        { name: 'Emprestado', value: summary.loansDisbursed, color: 'rgb(var(--t-grafico-azul))' },
-        { name: 'Recebido', value: summary.paymentsReceived, color: 'rgb(var(--t-grafico-verde))' },
-        { name: 'Inadimplente', value: summary.defaultedAmount, color: 'rgb(var(--t-grafico-vermelho))' }
-    ] : [];
+    const v = (id: string) => { const i = q.i(id); return i ? mostrar(i.valor, i.unidade) : '...'; };
+    const contra = (id: string) => { const c = q.i(id)?.comparacao; return !c ? '' : c.variacao == null ? 'Sem base para comparar' : `${c.variacao > 0 ? '+' : ''}${c.variacao.toLocaleString('pt-BR')}% contra ${c.periodo}`; };
+    const Seta = ({ id }: { id: string }) => { const x = q.i(id)?.comparacao?.variacao; return x == null || x === 0 ? null : x > 0 ? <ArrowUpRight size={12} className="inline" aria-hidden="true" /> : <ArrowDownRight size={12} className="inline" aria-hidden="true" />; };
+    const partes = [['capital_recuperado', 'Capital', 'rgb(var(--t-grafico-azul))'], ['juros_recebidos', 'Juros', 'rgb(var(--t-grafico-verde))'], ['encargos_recebidos', 'Multa e mora', 'rgb(var(--t-grafico-ouro))'], ['sem_composicao', 'Sem divisão', 'rgb(var(--t-grafico-roxo))']].map(([id, name, color]) => ({ id, name, color, value: q.i(id)?.valor || 0 }));
+    const fluxo: [string, string, 1 | -1][] = [['recebido_bruto', 'Recebido de clientes', 1], ['devolucoes', 'Devolvido a clientes', -1], ['capital_liberado', 'Empréstimos liberados', -1], ['repasses', 'Repasses a investidores', -1], ['despesas', 'Despesas registradas', -1]];
 
     return (
         <div data-tb-ctx={`admin.fluxo.${viewMode}`} data-ui="module" className="p-4 md:p-8 bg-base-fundo min-h-screen text-tinta pb-32">
@@ -108,7 +89,7 @@ export const FinancePage: React.FC = () => {
                         Este Ano
                     </button>
                 </div>
-
+                <AtualizadoEm corte={q.dados?.corte} erro={q.erro} carregando={q.carregando} onAtualizar={atualizar} className="md:ml-auto" />
                 <div data-tb-tour="admin.fluxo.cobrancas" className="flex gap-2">
                     <Button
                         onClick={handleRunCollections}
@@ -121,240 +102,134 @@ export const FinancePage: React.FC = () => {
                 </div>
             </div>
 
-            {
-                viewMode === 'overview' && summary && (
-                    <>
-                        {/* Main KPIs */}
-                        <div data-tb-tour="admin.fluxo.totais" data-ui="totals" className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
-                            <div className="bg-gradient-to-br from-green-500/20 to-sinal-green-900/10 border border-green-500/30 rounded-2xl p-6">
-                                <div className="flex items-center gap-2 mb-2">
-                                    <TrendingUp className="text-sinal-green-400" size={20} />
-                                    <span className="text-z-secundario text-sm">Receita</span>
-                                </div>
-                                <p className="text-2xl font-bold text-tinta">{formatCurrency(summary.revenue)}</p>
-                                <p className="text-xs text-sinal-green-400 mt-1 flex items-center gap-1">
-                                    <ArrowUpRight size={12} /> +15% vs período anterior
-                                </p>
-                            </div>
-                            <div className="bg-gradient-to-br from-red-500/20 to-sinal-red-900/10 border border-red-500/30 rounded-2xl p-6">
-                                <div className="flex items-center gap-2 mb-2">
-                                    <TrendingDown className="text-sinal-red-400" size={20} />
-                                    <span className="text-z-secundario text-sm">Despesas</span>
-                                </div>
-                                <p className="text-2xl font-bold text-tinta">{formatCurrency(summary.expenses)}</p>
-                                <p className="text-xs text-sinal-red-400 mt-1 flex items-center gap-1">
-                                    <ArrowDownRight size={12} /> -5% vs período anterior
-                                </p>
-                            </div>
-                            <div className="bg-gradient-to-br from-acento-ouro/20 to-sinal-yellow-900/10 border border-acento-ouro/30 rounded-2xl p-6">
-                                <div className="flex items-center gap-2 mb-2">
-                                    <DollarSign className="text-acento-marca" size={20} />
-                                    <span className="text-z-secundario text-sm">Lucro</span>
-                                </div>
-                                <p className="text-2xl font-bold text-tinta">{formatCurrency(summary.profit)}</p>
-                                <p className="text-xs text-acento-ouro mt-1">
-                                    Margem: {summary.revenue > 0 ? ((summary.profit / summary.revenue) * 100).toFixed(1) : 0}%
-                                </p>
-                            </div>
-                            <div className="bg-gradient-to-br from-blue-500/20 to-sinal-blue-900/10 border border-blue-500/30 rounded-2xl p-6">
-                                <div className="flex items-center gap-2 mb-2">
-                                    <BarChart2 className="text-sinal-blue-400" size={20} />
-                                    <span className="text-z-secundario text-sm">Emprestado</span>
-                                </div>
-                                <p className="text-2xl font-bold text-tinta">{formatCurrency(summary.loansDisbursed)}</p>
-                                <p className="text-xs text-sinal-blue-400 mt-1">{loans.length} empréstimos ativos</p>
-                            </div>
+            {!q.dados && <p role={q.erro ? 'alert' : 'status'} className="py-10 text-center text-z-secundario">{q.erro || 'Carregando os números...'}</p>}
+
+            {viewMode === 'overview' && q.dados && (
+                <>
+                    <div data-tb-tour="admin.fluxo.totais" data-ui="totals" className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+                        <div {...cartao('admin.fluxo.recebido', q.origem('recebido_bruto'))} className="bg-gradient-to-br from-green-500/20 to-sinal-green-900/10 border border-green-500/30 rounded-2xl p-6">
+                            <div className="flex items-center gap-2 mb-2"><TrendingUp className="text-sinal-green-400" size={20} /><span className="text-z-secundario text-sm">Recebido de clientes</span></div>
+                            <p className="text-2xl font-bold text-tinta break-words tabular-nums">{v('recebido_bruto')}</p>
+                            <p className="text-xs text-z-secundario mt-1"><Seta id="recebido_bruto" /> {contra('recebido_bruto')}</p>
                         </div>
-
-                        {/* Charts */}
-                        <div data-tb-tour="admin.fluxo.dre" className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
-                            {/* DRE Chart */}
-                            <div className="bg-z-cartao border border-z-divisoria rounded-2xl p-6">
-                                <h3 className="text-lg font-bold text-tinta mb-6">DRE Simplificado</h3>
-                                <div className="h-[250px]">
-                                    <ResponsiveContainer width="100%" height="100%">
-                                        <BarChart data={dreData} layout="vertical">
-                                            <CartesianGrid strokeDasharray="3 3" stroke="rgb(var(--t-grafico-grade))" />
-                                            <XAxis type="number" stroke="rgb(var(--t-grafico-eixo))" tickFormatter={(v) => formatCurrency(v)} />
-                                            <YAxis type="category" dataKey="name" stroke="rgb(var(--t-grafico-eixo))" />
-                                            <Tooltip
-                                                contentStyle={{ backgroundColor: 'rgb(var(--t-grafico-painel))', border: '1px solid rgb(var(--t-grafico-grade))', borderRadius: '8px' }}
-                                                formatter={(value: number) => [formatCurrency(value), '']}
-                                            />
-                                            <Bar dataKey="value" radius={[0, 4, 4, 0]}>
-                                                {dreData.map((entry, index) => (
-                                                    <Cell key={index} fill={entry.color} />
-                                                ))}
-                                            </Bar>
-                                        </BarChart>
-                                    </ResponsiveContainer>
-                                </div>
-                            </div>
-
-                            {/* Flow Distribution */}
-                            <div className="bg-z-cartao border border-z-divisoria rounded-2xl p-6">
-                                <h3 className="text-lg font-bold text-tinta mb-6">Distribuição do Fluxo</h3>
-                                <div className="h-[250px]">
-                                    <ResponsiveContainer width="100%" height="100%">
-                                        <RePieChart>
-                                            <Pie
-                                                data={flowData}
-                                                cx="50%"
-                                                cy="50%"
-                                                innerRadius={50}
-                                                outerRadius={80}
-                                                paddingAngle={3}
-                                                dataKey="value"
-                                                label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
-                                            >
-                                                {flowData.map((entry, index) => (
-                                                    <Cell key={index} fill={entry.color} />
-                                                ))}
-                                            </Pie>
-                                            <Tooltip
-                                                contentStyle={{ backgroundColor: 'rgb(var(--t-grafico-painel))', border: '1px solid rgb(var(--t-grafico-grade))', borderRadius: '8px' }}
-                                                formatter={(value: number) => [formatCurrency(value), '']}
-                                            />
-                                        </RePieChart>
-                                    </ResponsiveContainer>
-                                </div>
-                                <div className="flex justify-center gap-4 mt-4">
-                                    {flowData.map((item) => (
-                                        <div key={item.name} className="flex items-center gap-2">
-                                            <div className="w-3 h-3 rounded-full" style={{ backgroundColor: item.color }} />
-                                            <span className="text-xs text-z-secundario">{item.name}</span>
-                                        </div>
-                                    ))}
-                                </div>
-                            </div>
+                        <div {...cartao('admin.fluxo.despesas', q.origem('despesas'))} className="bg-gradient-to-br from-red-500/20 to-sinal-red-900/10 border border-red-500/30 rounded-2xl p-6">
+                            <div className="flex items-center gap-2 mb-2"><TrendingDown className="text-sinal-red-400" size={20} /><span className="text-z-secundario text-sm">Despesas registradas</span></div>
+                            <p className="text-2xl font-bold text-tinta break-words tabular-nums">{v('despesas')}</p>
+                            <p className="text-xs text-z-secundario mt-1">{q.i('despesas')?.quantidade ? contra('despesas') : 'Nenhuma despesa lançada no período'}</p>
                         </div>
-                    </>
-                )
-            }
-
-            {
-                viewMode === 'cashflow' && summary && (
-                    <div className="bg-z-cartao border border-z-divisoria rounded-2xl p-6">
-                        <h3 className="text-lg font-bold text-tinta mb-6">Fluxo de Caixa - Últimos 7 Dias</h3>
-                        <div data-tb-tour="admin.fluxo.grafico" className="h-[400px]">
-                            <ResponsiveContainer width="100%" height="100%">
-                                <AreaChart data={summary.cashFlow}>
-                                    <defs>
-                                        <linearGradient id="colorInflow" x1="0" y1="0" x2="0" y2="1">
-                                            <stop offset="5%" stopColor="rgb(var(--t-grafico-verde))" stopOpacity={0.3} />
-                                            <stop offset="95%" stopColor="rgb(var(--t-grafico-verde))" stopOpacity={0} />
-                                        </linearGradient>
-                                        <linearGradient id="colorOutflow" x1="0" y1="0" x2="0" y2="1">
-                                            <stop offset="5%" stopColor="rgb(var(--t-grafico-vermelho))" stopOpacity={0.3} />
-                                            <stop offset="95%" stopColor="rgb(var(--t-grafico-vermelho))" stopOpacity={0} />
-                                        </linearGradient>
-                                    </defs>
-                                    <CartesianGrid strokeDasharray="3 3" stroke="rgb(var(--t-grafico-grade))" />
-                                    <XAxis
-                                        dataKey="date"
-                                        stroke="rgb(var(--t-grafico-eixo))"
-                                        tickFormatter={(v) => new Date(v).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}
-                                    />
-                                    <YAxis stroke="rgb(var(--t-grafico-eixo))" tickFormatter={(v) => formatCurrency(v)} />
-                                    <Tooltip
-                                        contentStyle={{ backgroundColor: 'rgb(var(--t-grafico-painel))', border: '1px solid rgb(var(--t-grafico-grade))', borderRadius: '8px' }}
-                                        formatter={(value: number) => [formatCurrency(value), '']}
-                                        labelFormatter={(label) => new Date(label).toLocaleDateString('pt-BR')}
-                                    />
-                                    <Area type="monotone" dataKey="inflow" stroke="rgb(var(--t-grafico-verde))" strokeWidth={2} fillOpacity={1} fill="url(#colorInflow)" name="Entrada" />
-                                    <Area type="monotone" dataKey="outflow" stroke="rgb(var(--t-grafico-vermelho))" strokeWidth={2} fillOpacity={1} fill="url(#colorOutflow)" name="Saída" />
-                                </AreaChart>
-                            </ResponsiveContainer>
+                        <div {...cartao('admin.fluxo.resultado', q.origem('resultado'))} className="bg-gradient-to-br from-acento-ouro/20 to-sinal-yellow-900/10 border border-acento-ouro/30 rounded-2xl p-6">
+                            <div className="flex items-center gap-2 mb-2"><DollarSign className="text-acento-marca" size={20} /><span className="text-z-secundario text-sm">Resultado</span></div>
+                            <p className="text-2xl font-bold text-tinta break-words tabular-nums">{v('resultado')}</p>
+                            <p className="text-xs text-z-secundario mt-1">{q.i('resultado')?.disponibilidade === 'completa' ? 'Juros e encargos menos despesas' : `Parcial: ${v('sem_composicao')} sem divisão de juros`}</p>
                         </div>
-
-                        {/* Cash Flow Table */}
-                        <div data-tb-tour="admin.fluxo.tabela" data-ui="table" aria-label="Tabela com rolagem horizontal" className="mt-6 overflow-x-auto">
-                            <table className="w-full text-sm">
-                                <thead>
-                                    <tr className="border-b border-z-divisoria">
-                                        <th className="text-left py-3 text-z-secundario font-medium">Data</th>
-                                        <th className="text-right py-3 text-z-secundario font-medium">Entradas</th>
-                                        <th className="text-right py-3 text-z-secundario font-medium">Saídas</th>
-                                        <th className="text-right py-3 text-z-secundario font-medium">Saldo</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {summary.cashFlow.map((day) => (
-                                        <tr key={day.date} className="border-b border-z-divisoria/50">
-                                            <td className="py-3 text-tinta">{new Date(day.date).toLocaleDateString('pt-BR')}</td>
-                                            <td className="py-3 text-right text-sinal-green-400">{formatCurrency(day.inflow)}</td>
-                                            <td className="py-3 text-right text-sinal-red-400">{formatCurrency(day.outflow)}</td>
-                                            <td className={`py-3 text-right font-bold ${day.balance >= 0 ? 'text-sinal-green-400' : 'text-sinal-red-400'}`}>
-                                                {formatCurrency(day.balance)}
-                                            </td>
-                                        </tr>
-                                    ))}
-                                </tbody>
-                            </table>
+                        <div {...cartao('admin.fluxo.liberado', q.origem('capital_liberado'))} className="bg-gradient-to-br from-blue-500/20 to-sinal-blue-900/10 border border-blue-500/30 rounded-2xl p-6">
+                            <div className="flex items-center gap-2 mb-2"><BarChart2 className="text-sinal-blue-400" size={20} /><span className="text-z-secundario text-sm">Empréstimos liberados</span></div>
+                            <p className="text-2xl font-bold text-tinta break-words tabular-nums">{v('capital_liberado')}</p>
+                            <p className="text-xs text-z-secundario mt-1">{q.i('capital_liberado')?.quantidade} liberação(ões) no período</p>
                         </div>
                     </div>
-                )
-            }
 
-            {
-                viewMode === 'ranking' && (
-                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                        {/* Best Clients */}
-                        <div data-tb-tour="admin.fluxo.pagadores" className="bg-z-cartao border border-z-divisoria rounded-2xl p-6">
-                            <h3 className="text-lg font-bold text-tinta mb-6 flex items-center gap-2">
-                                <TrendingUp className="text-sinal-green-400" size={20} />
-                                Top Pagadores
-                            </h3>
-                            <div className="space-y-4">
-                                {bestClients.map((client, index) => (
-                                    <div key={client.id} className="flex items-center gap-4 p-3 bg-base-poco rounded-xl">
-                                        <div className={`w-8 h-8 rounded-full flex items-center justify-center font-bold ${index === 0 ? 'bg-acento text-base-sobre-destaque' :
-                                            index === 1 ? 'bg-zinc-400 text-black' :
-                                                index === 2 ? 'bg-amber-700 text-white' :
-                                                    'bg-z-apoio text-z-secundario'
-                                            }`}>
-                                            {index + 1}
-                                        </div>
-                                        <div className="flex-1">
-                                            <p className="font-bold text-tinta">{client.name}</p>
-                                            <p className="text-sm text-z-secundario">{client.activeLoansCount} empréstimo(s) ativo(s)</p>
-                                        </div>
-                                        <div className="text-right">
-                                            <p className="font-bold text-sinal-green-400">{client.internalScore || 500}</p>
-                                            <p className="text-xs text-z-apagado">score</p>
-                                        </div>
-                                    </div>
-                                ))}
+                    <div data-tb-tour="admin.fluxo.dre" className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+                        <div className="bg-z-cartao border border-z-divisoria rounded-2xl p-6">
+                            <h3 className="text-lg font-bold text-tinta mb-1">Do que é feito o recebido</h3>
+                            <p className="mb-4 text-sm text-z-secundario">Depois de devoluções. As partes somam {reais(partes.reduce((s, p) => s + p.value, 0))}.</p>
+                            <div className="h-[200px]">
+                                <ResponsiveContainer width="100%" height="100%">
+                                    <BarChart data={partes} layout="vertical">
+                                        <CartesianGrid strokeDasharray="3 3" stroke="rgb(var(--t-grafico-grade))" />
+                                        <XAxis type="number" stroke="rgb(var(--t-grafico-eixo))" tickFormatter={eixo} />
+                                        <YAxis type="category" dataKey="name" width={92} stroke="rgb(var(--t-grafico-eixo))" />
+                                        <Tooltip {...DICA} formatter={(value: number) => [reais(value), '']} />
+                                        <Bar dataKey="value" radius={[0, 4, 4, 0]}>{partes.map(p => <Cell key={p.id} fill={p.color} />)}</Bar>
+                                    </BarChart>
+                                </ResponsiveContainer>
                             </div>
+                            <div className="mt-4 divide-y divide-z-linha text-sm">{partes.map(p => <div key={p.id} {...cartao(`admin.fluxo.parte.${p.id}`, q.origem(p.id))} className="flex min-h-[44px] items-center justify-between gap-3 rounded-lg"><span className="flex items-center gap-2"><span aria-hidden="true" className="h-3 w-3 rounded-full" style={{ backgroundColor: p.color }} />{p.name}</span><b className="tabular-nums">{reais(p.value)}</b></div>)}</div>
                         </div>
 
-                        {/* Worst Clients */}
-                        <div data-tb-tour="admin.fluxo.risco" className="bg-z-cartao border border-z-divisoria rounded-2xl p-6">
-                            <h3 className="text-lg font-bold text-tinta mb-6 flex items-center gap-2">
-                                <TrendingDown className="text-sinal-red-400" size={20} />
-                                Clientes em Risco
-                            </h3>
-                            <div className="space-y-4">
-                                {worstClients.map((client, index) => (
-                                    <div key={client.id} className="flex items-center gap-4 p-3 bg-base-poco rounded-xl border border-sinal-red-900/30">
-                                        <div className="w-8 h-8 rounded-full bg-sinal-red-900/50 flex items-center justify-center font-bold text-sinal-red-400">
-                                            {index + 1}
-                                        </div>
-                                        <div className="flex-1">
-                                            <p className="font-bold text-tinta">{client.name}</p>
-                                            <p className="text-sm text-sinal-red-400">Dívida: R$ {client.totalDebt.toLocaleString()}</p>
-                                        </div>
-                                        <div className="text-right">
-                                            <p className="font-bold text-sinal-red-400">{client.internalScore || 500}</p>
-                                            <p className="text-xs text-z-apagado">score</p>
-                                        </div>
-                                    </div>
-                                ))}
+                        <div className="bg-z-cartao border border-z-divisoria rounded-2xl p-6">
+                            <h3 className="text-lg font-bold text-tinta mb-1">Entradas e saídas do período</h3>
+                            <p className="mb-4 text-sm text-z-secundario">Movimento de caixa registrado. Não é saldo do banco.</p>
+                            <div className="divide-y divide-z-linha text-sm">
+                                {fluxo.map(([id, nome, sinal]) => <div key={id} {...cartao(`admin.fluxo.movimento.${id}`, q.origem(id))} className="flex min-h-[44px] items-center justify-between gap-3 rounded-lg"><span>{nome}</span><b className={`tabular-nums ${sinal < 0 && q.i(id)?.valor ? 'text-sinal-red-400' : 'text-tinta'}`}>{reais((q.i(id)?.valor || 0) * sinal || 0)}</b></div>)}
+                                <div {...cartao('admin.fluxo.saldo', q.origem('saldo_movimento'))} className="flex min-h-[44px] items-center justify-between gap-3 rounded-lg font-bold"><span>Entradas menos saídas</span><span className="tabular-nums">{v('saldo_movimento')}</span></div>
+                                {!!q.i('a_classificar')?.quantidade && <div {...cartao('admin.fluxo.a_classificar', q.origem('a_classificar'))} className="flex min-h-[44px] items-center justify-between gap-3 rounded-lg text-sinal-yellow-400"><span>A classificar, fora do total</span><b className="tabular-nums">{q.i('a_classificar')!.quantidade} lançamento(s)</b></div>}
+                            </div>
+                            <h4 className="mt-6 font-semibold">Posição de agora</h4>
+                            <div className="divide-y divide-z-linha text-sm">
+                                <div {...cartao('admin.fluxo.contratos_ativos', posicao.origem('contratos_ativos'))} className="flex min-h-[44px] items-center justify-between rounded-lg"><span>Contratos ativos</span><b className="tabular-nums">{mostrar(posicao.i('contratos_ativos')?.valor, 'quantidade')}</b></div>
+                                <div {...cartao('admin.fluxo.vencido', posicao.origem('vencido'))} className="flex min-h-[44px] items-center justify-between rounded-lg"><span>Vencido e não pago, sem multa</span><b className="tabular-nums">{reais(posicao.i('vencido')?.valor)}</b></div>
                             </div>
                         </div>
                     </div>
-                )
-            }
-        </div >
+                </>
+            )}
+
+            {viewMode === 'cashflow' && (
+                <div className="bg-z-cartao border border-z-divisoria rounded-2xl p-6">
+                    <h3 className="text-lg font-bold text-tinta mb-1">Fluxo de Caixa - Últimos 7 Dias</h3>
+                    <p className="mb-6 text-sm text-z-secundario">{dia(de)} a {dia(ate)}, dia de Brasília. {semana.erro}</p>
+                    <div data-tb-tour="admin.fluxo.grafico" className="h-[400px]">
+                        <ResponsiveContainer width="100%" height="100%">
+                            <AreaChart data={semana.dados?.pontos || []}>
+                                <defs>
+                                    <linearGradient id="colorInflow" x1="0" y1="0" x2="0" y2="1">
+                                        <stop offset="5%" stopColor="rgb(var(--t-grafico-verde))" stopOpacity={0.3} />
+                                        <stop offset="95%" stopColor="rgb(var(--t-grafico-verde))" stopOpacity={0} />
+                                    </linearGradient>
+                                    <linearGradient id="colorOutflow" x1="0" y1="0" x2="0" y2="1">
+                                        <stop offset="5%" stopColor="rgb(var(--t-grafico-vermelho))" stopOpacity={0.3} />
+                                        <stop offset="95%" stopColor="rgb(var(--t-grafico-vermelho))" stopOpacity={0} />
+                                    </linearGradient>
+                                </defs>
+                                <CartesianGrid strokeDasharray="3 3" stroke="rgb(var(--t-grafico-grade))" />
+                                <XAxis dataKey="dia" stroke="rgb(var(--t-grafico-eixo))" tickFormatter={d => dia(d).slice(0, 5)} />
+                                <YAxis stroke="rgb(var(--t-grafico-eixo))" tickFormatter={eixo} />
+                                <Tooltip {...DICA} formatter={(value: number, n: string) => [reais(value), n]} labelFormatter={d => dia(String(d))} />
+                                <Area type="monotone" dataKey="entradas" stroke="rgb(var(--t-grafico-verde))" strokeWidth={2} fillOpacity={1} fill="url(#colorInflow)" name="Entrada" />
+                                <Area type="monotone" dataKey="saidas" stroke="rgb(var(--t-grafico-vermelho))" strokeWidth={2} fillOpacity={1} fill="url(#colorOutflow)" name="Saída" />
+                            </AreaChart>
+                        </ResponsiveContainer>
+                    </div>
+                    <div data-tb-tour="admin.fluxo.tabela" data-ui="table" aria-label="Tabela com rolagem horizontal" className="mt-6 overflow-x-auto">
+                        <Meses aberta pontos={semana.dados?.pontos || []} rotulo={dia} colunas={[['entradas', 'Entradas'], ['saidas', 'Saídas'], ['saldo_movimento', 'Entradas menos saídas']]} abrir={(c, d) => [`admin.fluxo.dia.${c}`, { indicador: c, filtro: { de: d, ate: d } }]} />
+                    </div>
+                </div>
+            )}
+
+            {viewMode === 'ranking' && (
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <div data-tb-tour="admin.fluxo.pagadores" className="bg-z-cartao border border-z-divisoria rounded-2xl p-6">
+                        <h3 className="text-lg font-bold text-tinta mb-1 flex items-center gap-2"><TrendingUp className="text-sinal-green-400" size={20} /> Top Pagadores</h3>
+                        <p className="mb-6 text-sm text-z-secundario">{pagadores.dados?.criterio || pagadores.erro || 'Carregando...'}</p>
+                        <div className="space-y-4">
+                            {(pagadores.dados?.itens || []).slice(0, 5).map((c, index) => (
+                                <div key={c.clienteId} {...cartao('admin.fluxo.pagador', evento('clientes', c.clienteId, c.cliente))} className="flex items-center gap-4 p-3 bg-base-poco rounded-xl">
+                                    <div className={`w-8 h-8 shrink-0 rounded-full flex items-center justify-center font-bold ${index === 0 ? 'bg-acento text-base-sobre-destaque' : index === 1 ? 'bg-zinc-400 text-black' : index === 2 ? 'bg-amber-700 text-white' : 'bg-z-apoio text-z-secundario'}`}>{index + 1}</div>
+                                    <div className="min-w-0 flex-1"><p className="font-bold text-tinta break-words">{c.cliente}</p><p className="text-sm text-z-secundario">{c.pagamentos} pagamento(s), {c.emDia} em dia, {reais(c.valor)}</p></div>
+                                    <div className="text-right"><p className="font-bold text-sinal-green-400 tabular-nums">{c.pontos}</p><p className="text-xs text-z-secundario">pontos</p></div>
+                                </div>
+                            ))}
+                            {pagadores.dados && !pagadores.dados.itens.length && <p className="py-6 text-center text-sm text-z-secundario">Nenhum comprovante aprovado ainda.</p>}
+                        </div>
+                    </div>
+
+                    <div data-tb-tour="admin.fluxo.risco" className="bg-z-cartao border border-z-divisoria rounded-2xl p-6">
+                        <h3 className="text-lg font-bold text-tinta mb-1 flex items-center gap-2"><TrendingDown className="text-sinal-red-400" size={20} /> Maiores valores vencidos</h3>
+                        <p className="mb-6 text-sm text-z-secundario">{risco.dados?.criterio || risco.erro || 'Carregando...'}</p>
+                        <div className="space-y-4">
+                            {(risco.dados?.itens || []).slice(0, 5).map((c, index) => (
+                                <div key={c.clienteId} {...cartao('admin.fluxo.vencido_cliente', evento('clientes', c.clienteId, c.cliente))} className="flex items-center gap-4 p-3 bg-base-poco rounded-xl border border-sinal-red-900/30">
+                                    <div className="w-8 h-8 shrink-0 rounded-full bg-sinal-red-900/50 flex items-center justify-center font-bold text-sinal-red-400">{index + 1}</div>
+                                    <div className="min-w-0 flex-1"><p className="font-bold text-tinta break-words">{c.cliente}</p><p className="text-sm text-z-secundario">{c.parcelas} parcela(s), até {c.dias} dia(s) de atraso</p></div>
+                                    <p className="shrink-0 text-right font-bold text-sinal-red-400 tabular-nums">{reais(c.vencido)}</p>
+                                </div>
+                            ))}
+                            {risco.dados && !risco.dados.itens.length && <p className="py-6 text-center text-sm text-z-secundario">Nenhuma parcela vencida.</p>}
+                        </div>
+                    </div>
+                </div>
+            )}
+        </div>
     );
 };

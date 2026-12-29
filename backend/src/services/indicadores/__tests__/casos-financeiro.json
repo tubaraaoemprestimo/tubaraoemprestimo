@@ -1,0 +1,379 @@
+{
+  "descricao": "Paridade de três painéis financeiros e respectivos detalhes por cliente e contrato. Massa inteiramente fictícia, local e isolada. Nenhum resultado representa produção.",
+  "moeda": "BRL",
+  "unidade_monetaria": "centavos inteiros",
+  "fuso": "America/Sao_Paulo",
+  "premissas": [
+    "Comparar os três painéis e seus detalhes com o mesmo período, escopo e conceito financeiro. Os valores esperados são independentes dos números exibidos pelo produto. Mapear os nomes das métricas, sem somar os painéis entre si.",
+    "As datas de referência são as das movimentações efetivas, com início inclusivo e fim exclusivo no fuso informado. Os dois recebimentos de novembro ocorrem em dezembro no relógio UTC.",
+    "Os valores e a composição de capital e juros são dados fixos deste exemplo. Não deduzir taxa, prazo, desconto, regra de quitação ou tratamento da dívida a partir da massa.",
+    "Cada recebimento confirmado tem um evento próprio. Um comprovante é evidência documental do recebimento referenciado, não um segundo ingresso. O pedido pendente não produz movimento de caixa.",
+    "A devolução aparece separada no período da saída, associada ao recebimento original. O exemplo não define reabertura de contrato, cálculo de multa ou alterações em cobranças.",
+    "A despesa geral pertence somente ao total da operação. Não ratear entre clientes ou contratos. O fluxo após despesas é uma medida de caixa, não uma apuração de lucro.",
+    "Os valores de entrada e de saída são magnitudes positivas. O líquido subtrai devoluções e o fluxo subtrai também despesas. Os campos de contagem são números de eventos, sem unidade monetária.",
+    "Nos detalhes, chaves ausentes equivalem a nenhuma movimentação e totais zerados. Preservar os eventos de contratos com líquido zero. Se um indicador existente tiver outra definição, apontar a diferença e comparar indicadores equivalentes, sem modificar regras."
+  ],
+  "entrada": {
+    "contratos": [
+      {
+        "contrato_id": "CT01",
+        "cliente_id": "C01"
+      },
+      {
+        "contrato_id": "CT02",
+        "cliente_id": "C02"
+      },
+      {
+        "contrato_id": "CT03",
+        "cliente_id": "C02"
+      }
+    ],
+    "registros": [
+      {
+        "id": "R01",
+        "tipo": "recebimento_confirmado",
+        "finalidade": "parcela",
+        "contrato_id": "CT02",
+        "instante_utc": "2026-12-01T02:59:59Z",
+        "valor": 48500,
+        "capital": 40000,
+        "juros": 8500
+      },
+      {
+        "id": "R02",
+        "tipo": "recebimento_confirmado",
+        "finalidade": "parcela",
+        "contrato_id": "CT03",
+        "instante_utc": "2026-12-01T02:59:59Z",
+        "valor": 48500,
+        "capital": 40000,
+        "juros": 8500
+      },
+      {
+        "id": "R03",
+        "tipo": "recebimento_confirmado",
+        "finalidade": "quitacao",
+        "contrato_id": "CT01",
+        "instante_utc": "2026-12-01T03:00:00Z",
+        "valor": 130000,
+        "capital": 100000,
+        "juros": 30000
+      },
+      {
+        "id": "DOC01",
+        "tipo": "comprovante_vinculado",
+        "referencia_id": "R03",
+        "contrato_id": "CT01",
+        "instante_utc": "2026-12-01T03:01:00Z",
+        "valor": 130000
+      },
+      {
+        "id": "D01",
+        "tipo": "devolucao_confirmada",
+        "referencia_id": "R01",
+        "contrato_id": "CT02",
+        "instante_utc": "2026-12-02T15:00:00Z",
+        "valor": 48500,
+        "capital": 40000,
+        "juros": 8500
+      },
+      {
+        "id": "P01",
+        "tipo": "pagamento_pendente",
+        "contrato_id": "CT03",
+        "instante_utc": "2026-12-03T12:00:00Z",
+        "valor": 25000
+      },
+      {
+        "id": "G01",
+        "tipo": "despesa_geral_paga",
+        "contrato_id": null,
+        "instante_utc": "2026-12-04T17:00:00Z",
+        "valor": 10000
+      }
+    ]
+  },
+  "esperado": [
+    {
+      "periodo": "novembro_2026",
+      "inicio_inclusivo": "2026-11-01T00:00:00-03:00",
+      "fim_exclusivo": "2026-12-01T00:00:00-03:00",
+      "inicio_utc": "2026-11-01T03:00:00Z",
+      "fim_utc": "2026-12-01T03:00:00Z",
+      "eventos_financeiros": [
+        "R01",
+        "R02"
+      ],
+      "total": {
+        "recebimentos_confirmados": 2,
+        "recebido_bruto": 97000,
+        "capital_recebido": 80000,
+        "juros_recebidos": 17000,
+        "devolucoes_confirmadas": 0,
+        "devolvido": 0,
+        "capital_devolvido_em_estorno": 0,
+        "juros_devolvidos_em_estorno": 0,
+        "capital_liquido": 80000,
+        "juros_liquidos": 17000,
+        "recebido_apos_devolucoes": 97000,
+        "despesas": 0,
+        "fluxo_apos_despesas": 97000
+      },
+      "por_cliente": {
+        "C02": {
+          "recebimentos_confirmados": 2,
+          "recebido_bruto": 97000,
+          "capital_recebido": 80000,
+          "juros_recebidos": 17000,
+          "devolucoes_confirmadas": 0,
+          "devolvido": 0,
+          "capital_devolvido_em_estorno": 0,
+          "juros_devolvidos_em_estorno": 0,
+          "capital_liquido": 80000,
+          "juros_liquidos": 17000,
+          "recebido_apos_devolucoes": 97000,
+          "despesas": 0,
+          "fluxo_apos_despesas": 97000
+        }
+      },
+      "por_contrato": {
+        "CT02": {
+          "recebimentos_confirmados": 1,
+          "recebido_bruto": 48500,
+          "capital_recebido": 40000,
+          "juros_recebidos": 8500,
+          "devolucoes_confirmadas": 0,
+          "devolvido": 0,
+          "capital_devolvido_em_estorno": 0,
+          "juros_devolvidos_em_estorno": 0,
+          "capital_liquido": 40000,
+          "juros_liquidos": 8500,
+          "recebido_apos_devolucoes": 48500,
+          "despesas": 0,
+          "fluxo_apos_despesas": 48500
+        },
+        "CT03": {
+          "recebimentos_confirmados": 1,
+          "recebido_bruto": 48500,
+          "capital_recebido": 40000,
+          "juros_recebidos": 8500,
+          "devolucoes_confirmadas": 0,
+          "devolvido": 0,
+          "capital_devolvido_em_estorno": 0,
+          "juros_devolvidos_em_estorno": 0,
+          "capital_liquido": 40000,
+          "juros_liquidos": 8500,
+          "recebido_apos_devolucoes": 48500,
+          "despesas": 0,
+          "fluxo_apos_despesas": 48500
+        }
+      }
+    },
+    {
+      "periodo": "dezembro_2026",
+      "inicio_inclusivo": "2026-12-01T00:00:00-03:00",
+      "fim_exclusivo": "2027-01-01T00:00:00-03:00",
+      "inicio_utc": "2026-12-01T03:00:00Z",
+      "fim_utc": "2027-01-01T03:00:00Z",
+      "eventos_financeiros": [
+        "R03",
+        "D01",
+        "G01"
+      ],
+      "total": {
+        "recebimentos_confirmados": 1,
+        "recebido_bruto": 130000,
+        "capital_recebido": 100000,
+        "juros_recebidos": 30000,
+        "devolucoes_confirmadas": 1,
+        "devolvido": 48500,
+        "capital_devolvido_em_estorno": 40000,
+        "juros_devolvidos_em_estorno": 8500,
+        "capital_liquido": 60000,
+        "juros_liquidos": 21500,
+        "recebido_apos_devolucoes": 81500,
+        "despesas": 10000,
+        "fluxo_apos_despesas": 71500
+      },
+      "por_cliente": {
+        "C01": {
+          "recebimentos_confirmados": 1,
+          "recebido_bruto": 130000,
+          "capital_recebido": 100000,
+          "juros_recebidos": 30000,
+          "devolucoes_confirmadas": 0,
+          "devolvido": 0,
+          "capital_devolvido_em_estorno": 0,
+          "juros_devolvidos_em_estorno": 0,
+          "capital_liquido": 100000,
+          "juros_liquidos": 30000,
+          "recebido_apos_devolucoes": 130000,
+          "despesas": 0,
+          "fluxo_apos_despesas": 130000
+        },
+        "C02": {
+          "recebimentos_confirmados": 0,
+          "recebido_bruto": 0,
+          "capital_recebido": 0,
+          "juros_recebidos": 0,
+          "devolucoes_confirmadas": 1,
+          "devolvido": 48500,
+          "capital_devolvido_em_estorno": 40000,
+          "juros_devolvidos_em_estorno": 8500,
+          "capital_liquido": -40000,
+          "juros_liquidos": -8500,
+          "recebido_apos_devolucoes": -48500,
+          "despesas": 0,
+          "fluxo_apos_despesas": -48500
+        }
+      },
+      "por_contrato": {
+        "CT01": {
+          "recebimentos_confirmados": 1,
+          "recebido_bruto": 130000,
+          "capital_recebido": 100000,
+          "juros_recebidos": 30000,
+          "devolucoes_confirmadas": 0,
+          "devolvido": 0,
+          "capital_devolvido_em_estorno": 0,
+          "juros_devolvidos_em_estorno": 0,
+          "capital_liquido": 100000,
+          "juros_liquidos": 30000,
+          "recebido_apos_devolucoes": 130000,
+          "despesas": 0,
+          "fluxo_apos_despesas": 130000
+        },
+        "CT02": {
+          "recebimentos_confirmados": 0,
+          "recebido_bruto": 0,
+          "capital_recebido": 0,
+          "juros_recebidos": 0,
+          "devolucoes_confirmadas": 1,
+          "devolvido": 48500,
+          "capital_devolvido_em_estorno": 40000,
+          "juros_devolvidos_em_estorno": 8500,
+          "capital_liquido": -40000,
+          "juros_liquidos": -8500,
+          "recebido_apos_devolucoes": -48500,
+          "despesas": 0,
+          "fluxo_apos_despesas": -48500
+        }
+      }
+    },
+    {
+      "periodo": "consolidado_novembro_dezembro_2026",
+      "inicio_inclusivo": "2026-11-01T00:00:00-03:00",
+      "fim_exclusivo": "2027-01-01T00:00:00-03:00",
+      "inicio_utc": "2026-11-01T03:00:00Z",
+      "fim_utc": "2027-01-01T03:00:00Z",
+      "eventos_financeiros": [
+        "R01",
+        "R02",
+        "R03",
+        "D01",
+        "G01"
+      ],
+      "total": {
+        "recebimentos_confirmados": 3,
+        "recebido_bruto": 227000,
+        "capital_recebido": 180000,
+        "juros_recebidos": 47000,
+        "devolucoes_confirmadas": 1,
+        "devolvido": 48500,
+        "capital_devolvido_em_estorno": 40000,
+        "juros_devolvidos_em_estorno": 8500,
+        "capital_liquido": 140000,
+        "juros_liquidos": 38500,
+        "recebido_apos_devolucoes": 178500,
+        "despesas": 10000,
+        "fluxo_apos_despesas": 168500
+      },
+      "por_cliente": {
+        "C01": {
+          "recebimentos_confirmados": 1,
+          "recebido_bruto": 130000,
+          "capital_recebido": 100000,
+          "juros_recebidos": 30000,
+          "devolucoes_confirmadas": 0,
+          "devolvido": 0,
+          "capital_devolvido_em_estorno": 0,
+          "juros_devolvidos_em_estorno": 0,
+          "capital_liquido": 100000,
+          "juros_liquidos": 30000,
+          "recebido_apos_devolucoes": 130000,
+          "despesas": 0,
+          "fluxo_apos_despesas": 130000
+        },
+        "C02": {
+          "recebimentos_confirmados": 2,
+          "recebido_bruto": 97000,
+          "capital_recebido": 80000,
+          "juros_recebidos": 17000,
+          "devolucoes_confirmadas": 1,
+          "devolvido": 48500,
+          "capital_devolvido_em_estorno": 40000,
+          "juros_devolvidos_em_estorno": 8500,
+          "capital_liquido": 40000,
+          "juros_liquidos": 8500,
+          "recebido_apos_devolucoes": 48500,
+          "despesas": 0,
+          "fluxo_apos_despesas": 48500
+        }
+      },
+      "por_contrato": {
+        "CT01": {
+          "recebimentos_confirmados": 1,
+          "recebido_bruto": 130000,
+          "capital_recebido": 100000,
+          "juros_recebidos": 30000,
+          "devolucoes_confirmadas": 0,
+          "devolvido": 0,
+          "capital_devolvido_em_estorno": 0,
+          "juros_devolvidos_em_estorno": 0,
+          "capital_liquido": 100000,
+          "juros_liquidos": 30000,
+          "recebido_apos_devolucoes": 130000,
+          "despesas": 0,
+          "fluxo_apos_despesas": 130000
+        },
+        "CT02": {
+          "recebimentos_confirmados": 1,
+          "recebido_bruto": 48500,
+          "capital_recebido": 40000,
+          "juros_recebidos": 8500,
+          "devolucoes_confirmadas": 1,
+          "devolvido": 48500,
+          "capital_devolvido_em_estorno": 40000,
+          "juros_devolvidos_em_estorno": 8500,
+          "capital_liquido": 0,
+          "juros_liquidos": 0,
+          "recebido_apos_devolucoes": 0,
+          "despesas": 0,
+          "fluxo_apos_despesas": 0
+        },
+        "CT03": {
+          "recebimentos_confirmados": 1,
+          "recebido_bruto": 48500,
+          "capital_recebido": 40000,
+          "juros_recebidos": 8500,
+          "devolucoes_confirmadas": 0,
+          "devolvido": 0,
+          "capital_devolvido_em_estorno": 0,
+          "juros_devolvidos_em_estorno": 0,
+          "capital_liquido": 40000,
+          "juros_liquidos": 8500,
+          "recebido_apos_devolucoes": 48500,
+          "despesas": 0,
+          "fluxo_apos_despesas": 48500
+        }
+      }
+    }
+  ],
+  "controles": [
+    "No dia 30/11 local, R01 e R02 são recebimentos distintos do mesmo cliente, com valores e horários idênticos. O detalhe de C02 deve separar CT02 e CT03.",
+    "No dia 01/12 local, R03 e DOC01 produzem exatamente um ingresso de 130000, composto de 100000 de capital e 30000 de juros.",
+    "D01 devolve R01 em dezembro. No consolidado CT02 tem um recebimento e uma devolução, com líquido zero. CT03 conserva seus 48500.",
+    "P01 é uma pendência de 25000 sem efeito financeiro. DOC01 não adiciona 130000 ao total. G01 deduz 10000 apenas do fluxo de caixa geral.",
+    "Em cada período comparar total, cliente e contrato para toda métrica equivalente exposta nos três painéis. Uma lacuna de cobertura deve ser relatada separadamente de um valor divergente."
+  ]
+}

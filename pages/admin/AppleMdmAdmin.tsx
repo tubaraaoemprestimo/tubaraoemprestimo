@@ -8,6 +8,8 @@ import {
     phoneFinancingService as svc, formatDate, formatDateTime, SENSITIVE_MDM_COMMANDS,
     type MdmStatus, type MdmDevice, type MdmCapability, type MdmCommand, type MdmCommandStatus,
 } from '../../services/phoneFinancingService';
+import { cartao, corpo, dataHora, type DaTela } from '../../components/admin/investigacao/loja';
+import { VerDetalhes } from '../../components/admin/investigacao/Investigacao';
 
 const COMMAND_STATUS: Record<MdmCommandStatus, string> = {
     requested: 'Solicitado', authorized: 'Autorizado', queued: 'Na fila', dispatched: 'Enviado',
@@ -21,29 +23,55 @@ const COLLECTION_WORDS = /inadimpl|cobran|d[ée]bito|atras|d[íi]vida|pagamento|
 
 const daysUntil = (iso: string) => Math.ceil((new Date(iso).getTime() - Date.now()) / 86400000);
 
+const FONTE_STATUS = 'Situação do MDM (GET /admin/mdm/status)';
+const nomeDoAparelho = (d: MdmDevice) => d.deviceName || d.model || 'iPhone';
+const simNao = (v?: boolean | null) => (v == null ? 'Sem informação' : v ? 'Sim' : 'Não');
+const origemDoAparelho = (d: MdmDevice): DaTela => ({
+    titulo: nomeDoAparelho(d), valor: d.unenrolledAt ? 'Perfil removido' : d.lostMode ? 'Modo Perdido' : 'Registrado', definicao: 'Aparelho registrado na gestão da Apple. Os dados são os do último contato, não os de agora.', fonte: 'Aparelhos do MDM (GET /admin/mdm/devices)', periodo: `Último contato: ${dataHora(d.lastSeenAt)}`,
+    campos: [['Propriedade', d.corporate ? 'Corporativo (funcionário)' : OWNERSHIP[d.ownership] || d.ownership], ['Responsável', d.assignedTo], ['Modelo', d.model || 'Sem informação'], ['iOS', d.osVersion || 'Sem informação'], ['Supervisionado', simNao(d.supervised)], ['Bateria no último inventário', d.inventory?.BatteryLevel == null ? 'Sem informação' : `${Math.round(Number(d.inventory.BatteryLevel) * 100)}%`], ['Perfil removido em', d.unenrolledAt ? dataHora(d.unenrolledAt) : null]],
+});
+const origemDoComando = (c: MdmCommand, d: MdmDevice): DaTela => ({
+    titulo: c.requestType || 'Comando', valor: COMMAND_STATUS[c.status] || c.status, definicao: c.purpose || 'Comando enviado sem propósito registrado.', fonte: 'Comandos do aparelho (GET /admin/mdm/devices/:id/commands)', periodo: 'Posição de agora',
+    aviso: 'A lista traz no máximo os 100 comandos mais recentes deste aparelho.',
+    campos: [['Aparelho', nomeDoAparelho(d)], ['Pedido em', dataHora(c.createdAt)], ['Exige segundo administrador', SENSITIVE_MDM_COMMANDS.includes(c.requestType || '') ? 'Comando sensível' : 'Não'], ['Aprovação de segundo administrador', c.approvedBy ? 'Registrada' : 'Não registrada'], ['Erro', c.error]],
+});
+
 const StatusPanel: React.FC<{ status: MdmStatus }> = ({ status: s }) => {
     const certDays = s.pushCert ? daysUntil(s.pushCert.notAfter) : null;
     return (
         <section data-tb-tour="admin.mdm.situacao" className={`${cardCls} grid sm:grid-cols-2 lg:grid-cols-4 gap-4`} aria-label="Status do MDM">
-            <div>
+            <div {...cartao('admin.mdm.adaptador', () => ({
+                titulo: 'Adaptador', valor: s.adapter === 'mock' ? 'Simulado' : 'NanoHUB (real)', definicao: 'Serviço que fala com os aparelhos. No modo simulado, nenhum aparelho real é afetado.', fonte: FONTE_STATUS, periodo: 'Posição da última carga',
+                campos: [['MDM ligado', simNao(s.enabled)], ['Comandos reais', s.realCommandsEnabled ? 'Habilitados' : 'Desabilitados'], ['Modo laboratório', simNao(s.labMode)]],
+            }))}>
                 <p className="text-xs text-z-secundario mb-1">Adaptador</p>
                 {s.adapter === 'mock'
                     ? <Badge status="pending">Simulado (mock) — nenhum aparelho real é afetado</Badge>
                     : <Badge status="active">NanoHUB (real)</Badge>}
                 {!s.enabled && <p className="text-xs text-sinal-red-300 mt-1">MDM desligado (APPLE_MDM_ENABLED).</p>}
             </div>
-            <div>
+            <div {...cartao('admin.mdm.comandos_reais', () => ({
+                titulo: 'Comandos reais', valor: s.realCommandsEnabled ? 'Habilitados' : 'Desabilitados', definicao: 'Diz se um comando enviado aqui chega a um aparelho de verdade.', fonte: FONTE_STATUS, periodo: 'Posição da última carga',
+                aviso: 'Esta opção é definida na configuração do servidor. Não há botão para mudar aqui.',
+                campos: [['Adaptador', s.adapter === 'mock' ? 'Simulado' : 'NanoHUB (real)'], ['Modo laboratório', simNao(s.labMode)]],
+            }))}>
                 <p className="text-xs text-z-secundario mb-1">Comandos reais</p>
                 <Badge status={s.realCommandsEnabled ? 'failed' : 'zinc'}>{s.realCommandsEnabled ? 'Habilitados' : 'Desabilitados'}</Badge>
                 {s.labMode && <p className="flex items-center gap-1 text-xs text-sinal-yellow-300 mt-1"><FlaskConical size={12} aria-hidden="true" /> Modo laboratório</p>}
             </div>
-            <div>
+            <div {...cartao('admin.mdm.servidor', () => ({
+                titulo: 'Servidor', valor: s.server.reachable ? 'Acessível' : 'Inacessível', definicao: 'Resposta do servidor de gestão da Apple quando a tela foi carregada.', fonte: FONTE_STATUS, periodo: 'Posição da última carga',
+                campos: [['Versão', s.server.version || 'Sem informação'], ['Erro', s.server.error]],
+            }))}>
                 <p className="flex items-center gap-1 text-xs text-z-secundario mb-1"><Server size={12} aria-hidden="true" /> Servidor</p>
                 <Badge status={s.server.reachable ? 'active' : 'failed'}>{s.server.reachable ? 'Acessível' : 'Inacessível'}</Badge>
                 {s.server.version && <p className="text-xs text-z-apagado mt-1">Versão {s.server.version}</p>}
                 {s.server.error && <p className="text-xs text-sinal-red-300 mt-1">{s.server.error}</p>}
             </div>
-            <div>
+            <div {...cartao('admin.mdm.certificado', () => ({
+                titulo: 'Certificado push (APNs)', valor: certDays == null ? 'Não configurado' : certDays <= 0 ? 'Expirado' : `${certDays} dia(s) restantes`, definicao: 'Certificado da Apple que permite falar com os aparelhos. Vencido, os comandos deixam de chegar.', fonte: FONTE_STATUS, periodo: 'Posição da última carga',
+                campos: [['Válido até', s.pushCert ? dataHora(s.pushCert.notAfter) : 'Sem certificado'], ['Aviso de renovação', 'A partir de 30 dias do vencimento']],
+            }))}>
                 <p className="flex items-center gap-1 text-xs text-z-secundario mb-1"><KeyRound size={12} aria-hidden="true" /> Certificado push (APNs)</p>
                 {s.pushCert ? (
                     <>
@@ -147,11 +175,13 @@ const DeviceDetail: React.FC<{ id: string; status: MdmStatus; onClose: () => voi
 
     return (
         <section className={`${cardCls} space-y-5`} aria-label="Detalhe do dispositivo">
+            <div {...corpo('admin.mdm.aparelho_aberto', () => origemDoAparelho(device))} className="space-y-5">
             <div className="flex justify-between items-start">
                 <div>
                     <p className="text-tinta font-semibold">{device.deviceName || device.model || 'iPhone'}</p>
                     <p className="font-mono text-sm text-z-tinta-300">{device.serialMasked}</p>
                     <p className="text-xs text-z-apagado">Registro {device.enrollmentId || '—'}</p>
+                    <VerDetalhes chave="admin.mdm.aparelho_aberto" origem={() => origemDoAparelho(device)} rotulo={nomeDoAparelho(device)} className="-ml-2" />
                 </div>
                 <button type="button" onClick={onClose} aria-label="Fechar detalhe" className="text-z-secundario hover:text-tinta"><X size={20} /></button>
             </div>
@@ -171,6 +201,7 @@ const DeviceDetail: React.FC<{ id: string; status: MdmStatus; onClose: () => voi
                 {device.inventory?.IMEI && <Row label="IMEI" value={String(device.inventory.IMEI)} />}
                 {device.inventory?.IsActivationLockEnabled != null && <Row label="Bloqueio de Ativação" value={device.inventory.IsActivationLockEnabled ? 'Ativo' : 'DESLIGADO'} />}
                 {!device.corporate && <Row label="Apple Business Manager" value={device.abmAssigned ? 'Atribuído' : 'Não atribuído'} />}
+            </div>
             </div>
             {device.corporate && (
                 <form className="flex gap-2 items-end" onSubmit={e => { e.preventDefault(); run('assign', () => svc.mdm.assignDevice(id, assignee), 'Responsável salvo.'); }}>
@@ -237,7 +268,7 @@ const DeviceDetail: React.FC<{ id: string; status: MdmStatus; onClose: () => voi
                 <h3 className="text-sm font-semibold text-z-tinta-300 mb-2">Histórico de comandos</h3>
                 {!history.length ? <p className="text-sm text-z-apagado">Nenhum comando.</p> : (
                     <ul className="space-y-2">{history.map(c => (
-                        <li key={c.id} className="bg-z-cartao rounded-xl p-3 text-sm space-y-1">
+                        <li key={c.id} {...corpo('admin.mdm.comando', () => origemDoComando(c, device))} className="bg-z-cartao rounded-xl p-3 text-sm space-y-1">
                             <div className="flex flex-wrap items-center gap-2">
                                 <span className="font-semibold text-tinta">{c.requestType || '—'}</span>
                                 <Badge status={c.status}>{COMMAND_STATUS[c.status] || c.status}</Badge>
@@ -250,6 +281,7 @@ const DeviceDetail: React.FC<{ id: string; status: MdmStatus; onClose: () => voi
                                 {c.commandUuid && <span className="font-mono">{c.commandUuid}</span>}
                             </p>
                             {c.error && <p className="text-xs text-sinal-red-300">{c.error}</p>}
+                            <VerDetalhes chave="admin.mdm.comando" origem={() => origemDoComando(c, device)} rotulo={`comando ${c.requestType || ''}`} className="-ml-2" />
                             {c.status === 'requested' && SENSITIVE_MDM_COMMANDS.includes(c.requestType || '') && !c.approvedBy && (
                                 <Button size="sm" variant="outline" isLoading={busy === `ap-${c.id}`}
                                     onClick={() => run(`ap-${c.id}`, () => svc.mdm.approveCommand(c.id), 'Comando aprovado.')}>
@@ -318,6 +350,7 @@ export const AppleMdmAdmin: React.FC = () => {
                                             {d.assignedTo && <p className="text-xs text-z-tinta-300">{d.assignedTo}</p>}
                                             <p className="text-xs text-z-secundario">iOS {d.osVersion || '—'} · {d.supervised ? 'supervisionado' : 'não supervisionado'} · visto {formatDateTime(d.lastSeenAt)}</p>
                                         </button>
+                                        <VerDetalhes chave="admin.mdm.aparelho" origem={() => origemDoAparelho(d)} rotulo={nomeDoAparelho(d)} />
                                     </li>
                                 ))}</ul>
                             )}

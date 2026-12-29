@@ -10,6 +10,65 @@ import {
     type AdminApplication, type AdminSale, type ApplicationStatus, type CollectionPolicy, type ImportResult, type InventoryUnit,
     type PhoneDashboard, type PhoneFinancingSettings, type PhoneProduct,
 } from '../../services/phoneFinancingService';
+import { cartao, corpo, dataHora, reais, type DaTela, type Origem, type Registro } from '../../components/admin/investigacao/loja';
+import { VerDetalhes } from '../../components/admin/investigacao/Investigacao';
+
+// ---------- investigação ----------
+
+const SITUACAO_VENDA: Record<string, string> = { pending_contract: 'Contrato pendente', active: 'Ativa', in_collection: 'Em cobrança', paid_off: 'Quitada', cancelled: 'Cancelada' };
+const SITUACAO_RECORRENCIA: Record<string, string> = { open: 'Em aberto', partial: 'Paga em parte', paid: 'Paga', cancelled: 'Cancelada' };
+const SITUACAO_PAGAMENTO: Record<string, string> = { paid: 'Confirmado', pending: 'Pendente', failed: 'Falhou', expired: 'Expirado', cancelled: 'Cancelado', awaiting_second_approval: 'Aguardando segunda aprovação' };
+const SITUACAO_ETAPA: Record<string, string> = { pending: 'Pendente', done: 'Concluída', blocked: 'Bloqueada', failed: 'Falhou', not_applicable: 'Não se aplica' };
+const nomear = (mapa: Record<string, string>, s?: string | null) => (s ? mapa[s.toLowerCase()] || s : 'Indisponível');
+const FONTE_VENDA = 'Vendas de celular (GET /admin/phone-financing/sales)';
+
+const registroCliente = (c?: { id: string; name: string } | null): Registro[] => (c?.id ? [{ id: `cliente-${c.id}`, titulo: c.name || 'Cliente', detalhe: 'Cadastro do cliente', evento: { familia: 'clientes', id: c.id, titulo: c.name } }] : []);
+type Recorrencia = NonNullable<AdminSale['installments']>[number];
+const nomeRecorrencia = (i: Recorrencia) => (i.kind === 'DOWN_PAYMENT' ? 'Entrada' : `${i.number}ª recorrência`);
+const camposRecorrencia = (i: Recorrencia): DaTela['campos'] => [['Vencimento', formatDate(i.dueDate)], ['Valor', reais(i.amountCents)], ['Pago', reais(i.paidCents)], ['Falta pagar', reais(i.amountCents - i.paidCents)], ['Situação', nomear(SITUACAO_RECORRENCIA, i.status)], ['Cobrança', i.collectionPaused ? 'Pausada' : 'Normal']];
+
+const origemDaProposta = (a: AdminApplication): DaTela => ({
+    titulo: `Proposta ${a.protocol}`, valor: statusLabel(a.status), definicao: 'Pedido de financiamento de celular. Não é solicitação de empréstimo.', fonte: 'Propostas de celular (GET /admin/phone-financing/applications)', periodo: 'Posição de agora',
+    campos: [['Cliente', a.customer.name], ['Aparelho', applicationSku(a)], ['Entrada pretendida', a.requestedDownPaymentCents == null ? 'Não informada' : reais(a.requestedDownPaymentCents)], ['Recorrências pretendidas', a.requestedInstallments || 'Não informadas'], ['Documentos enviados', a.documents?.length || 0], ['Enviada em', dataHora(a.createdAt)]],
+    registros: registroCliente(a.customer),
+});
+const origemDaVenda = (s: AdminSale): DaTela => ({
+    titulo: `Venda de celular${s.customer?.name ? ` para ${s.customer.name}` : ''}`, valor: reais(s.balanceCents), definicao: 'Saldo da venda: recorrências não canceladas, com a entrada, menos o que já foi pago.', fonte: FONTE_VENDA, periodo: 'Posição de agora', exclui: ['Multa e juros de atraso.'],
+    aviso: s.installments ? undefined : 'A lista não traz as recorrências. Abra a venda para conferir uma a uma.',
+    campos: [['Situação', nomear(SITUACAO_VENDA, s.status)], ['Aparelho', s.device?.model], ['Preço usado na venda', reais(s.cashPriceCents)], ['Entrada', reais(s.downPaymentCents)], ['Financiado', reais(s.financedCents)], ['Total', reais(s.totalCents)], ['Criada em', dataHora(s.createdAt)]],
+    ...(s.installments && s.balanceCents != null ? { total: s.balanceCents, formatar: reais } : {}),
+    registros: [
+        ...registroCliente(s.customer),
+        ...(s.installments ?? []).filter(i => i.status.toLowerCase() !== 'cancelled').map((i): Registro => ({ id: i.id, titulo: nomeRecorrencia(i), detalhe: `Vence em ${formatDate(i.dueDate)}. Pago ${reais(i.paidCents)} de ${reais(i.amountCents)}`, situacao: nomear(SITUACAO_RECORRENCIA, i.status), valor: reais(i.amountCents - i.paidCents), soma: i.amountCents - i.paidCents, campos: camposRecorrencia(i) })),
+    ],
+});
+const origemDaRecorrencia = (i: Recorrencia, s?: AdminSale | null): DaTela => ({
+    titulo: `${nomeRecorrencia(i)}${s?.customer?.name ? ` de ${s.customer.name}` : ''}`, valor: reais(i.amountCents - i.paidCents), definicao: 'Quanto falta pagar nesta recorrência, sem multa e juros.', fonte: 'Venda de celular (GET /admin/phone-financing/sales/:id)', periodo: 'Posição de agora',
+    campos: camposRecorrencia(i), registros: registroCliente(s?.customer),
+});
+const origemDoPagamento = (p: NonNullable<AdminSale['payments']>[number], s: AdminSale): DaTela => {
+    const doServidor = p as typeof p & { provider?: string; paidAt?: string | null; errorMessage?: string | null }, i = s.installments?.find(x => x.id === p.installmentId);
+    return {
+        titulo: 'Pagamento da venda de celular', valor: reais(p.amountCents), definicao: 'Pagamento registrado nesta venda. Só conta como recebido quando está confirmado.', fonte: 'Venda de celular (GET /admin/phone-financing/sales/:id)', periodo: 'Posição de agora',
+        aviso: 'O servidor não envia o método nem a data de criação que a linha tenta mostrar. Aqui aparecem a origem e a data de pagamento que ele envia.',
+        campos: [['Situação', nomear(SITUACAO_PAGAMENTO, p.status)], ['Origem', doServidor.provider || 'Indisponível'], ['Pago em', doServidor.paidAt ? dataHora(doServidor.paidAt) : 'Sem data'], ['Recorrência', i ? nomeRecorrencia(i) : 'Indisponível'], ['Comprovante', p.receiptUrl ? 'Anexado' : 'Não anexado'], ['Segunda aprovação', p.needsSecondApproval ? 'Pendente' : 'Não pendente'], ['Erro', doServidor.errorMessage]],
+        registros: registroCliente(s.customer),
+    };
+};
+const origemDaEtapa = (e: NonNullable<NonNullable<AdminSale['releaseCase']>['steps']>[number], s: AdminSale): DaTela => ({
+    titulo: e.label || e.step, valor: nomear(SITUACAO_ETAPA, e.status), definicao: 'Etapa gravada na liberação do aparelho para o cliente. Alteração ainda não salva não entra aqui.', fonte: 'Venda de celular (GET /admin/phone-financing/sales/:id)', periodo: 'Posição de agora',
+    campos: [['Evidência', e.evidence ? 'Registrada' : 'Não registrada'], ['Aparelho', s.device?.model]], registros: registroCliente(s.customer),
+});
+const origemDoProduto = (p: PhoneProduct): DaTela => ({
+    titulo: `${p.brand} ${p.model}`, valor: `${p.skus.length} SKU(s)`, definicao: 'Versões cadastradas deste aparelho, com o preço à vista de cada uma.', fonte: 'Produtos (GET /admin/phone-financing/products)', periodo: 'Posição de agora',
+    aviso: 'O servidor não envia aqui quantas unidades estão livres. Ele envia o total cadastrado, que inclui reservadas, vendidas e devolvidas.',
+    campos: [['Situação', p.active === false ? 'Inativo' : 'Ativo'], ['Linha', p.line]],
+    registros: p.skus.map((s): Registro => ({ id: s.id, titulo: s.sku, detalhe: `${[s.storage, s.color].filter(Boolean).join(', ') || 'Sem detalhes'}. Unidades cadastradas: ${(s as typeof s & { unitsCount?: number }).unitsCount ?? 'Indisponível'}`, valor: reais(s.cashPriceCents) })),
+});
+const origemDaUnidade = (u: InventoryUnit): DaTela => ({
+    titulo: unitTitle(u) || 'Aparelho', valor: INVENTORY_LABELS[u.commercialStatus.toLowerCase()] || u.commercialStatus, definicao: 'Situação comercial desta unidade no estoque.', fonte: 'Estoque (GET /admin/phone-financing/inventory)', periodo: 'Posição de agora',
+    campos: [['Gestão do aparelho (MDM)', u.mdmStatus || 'Sem informação'], ['Origem da informação', u.mdmStatusSource], ['Patrimônio', u.assetTag], ['Local de guarda', u.storageLocation]],
+});
 
 // ---------- util ----------
 
@@ -47,32 +106,53 @@ const H2: React.FC<{ children: React.ReactNode }> = ({ children }) => <h2 classN
 
 // ---------- Painel ----------
 
-const Stat: React.FC<{ label: string; value: React.ReactNode }> = ({ label, value }) => (
-    <div className="bg-z-cartao rounded-xl p-3"><p className="text-xs text-z-secundario">{label}</p><p className="text-xl font-bold text-tinta">{value}</p></div>
+const Stat: React.FC<{ label: string; value: React.ReactNode; detalhe?: { chave: string; origem: Origem | (() => Origem) } }> = ({ label, value, detalhe }) => (
+    <div {...(detalhe ? cartao(detalhe.chave, detalhe.origem) : {})} className="bg-z-cartao rounded-xl p-3"><p className="text-xs text-z-secundario">{label}</p><p className="text-xl font-bold text-tinta">{value}</p></div>
 );
 
 const DashboardTab: React.FC = () => {
     const { data, error, loading, reload } = useLoad<PhoneDashboard>(svc.admin.getDashboard, []);
     if (loading) return <Loading />;
     if (error || !data) return <ErrorBox message={error} onRetry={reload} />;
+    /** O painel recebe só totais: o detalhe explica a conta e diz onde conferir os registros. */
+    const detalhe = (nome: string, titulo: string, valor: number | string, definicao: string, resto: Partial<DaTela> = {}) => ({
+        chave: `admin.celulares.${nome}`,
+        origem: (): Origem => ({ titulo, valor: String(valor), definicao, fonte: 'Painel de celulares (GET /admin/phone-financing/dashboard)', periodo: 'Posição de agora', ...resto }),
+    });
+    const NAS_PROPOSTAS = 'O painel recebe só o total. Para conferir uma a uma, abra a aba Propostas e escolha a situação.';
+    const NO_ESTOQUE = 'O painel recebe só o total. Para conferir uma a uma, abra a aba Estoque com o filtro em Todas: hoje o filtro por situação não encontra registros.';
+    const NAS_VENDAS = 'O painel recebe só o total. Para conferir uma a uma, abra a aba Vendas e escolha a situação.';
+    const SEM_LISTA = 'O painel recebe só o total. Os registros ficam dentro de cada venda, na aba Vendas.';
+    const outras = ['Propostas em outras situações, como documentação pendente, contrato pendente e cancelada, não aparecem em nenhum card.'];
+    const doMdm = ['Aparelhos da empresa inscritos sem passar pelo estoque.', 'Outras situações, como inscrição pendente, que não aparecem em nenhum card.'];
     return (
         <div className="space-y-4">
             <p className="text-xs text-z-apagado">Indicadores exclusivos do financiamento de celulares — não somados aos empréstimos.</p>
             <section data-tb-tour="admin.celulares.propostas" className={cardCls}><H2>Propostas</H2><div className="grid grid-cols-2 md:grid-cols-4 gap-2">
-                <Stat label="Recebidas" value={data.applications.submitted} /><Stat label="Em análise" value={data.applications.under_review} />
-                <Stat label="Aprovadas" value={data.applications.approved} /><Stat label="Recusadas" value={data.applications.rejected} />
+                <Stat label="Recebidas" value={data.applications.submitted} detalhe={detalhe('propostas_recebidas', 'Propostas recebidas', data.applications.submitted, 'Propostas enviadas que ninguém começou a analisar.', { aviso: NAS_PROPOSTAS, exclui: outras })} />
+                <Stat label="Em análise" value={data.applications.under_review} detalhe={detalhe('propostas_em_analise', 'Propostas em análise', data.applications.under_review, 'Propostas com situação em análise agora.', { aviso: NAS_PROPOSTAS, exclui: outras })} />
+                <Stat label="Aprovadas" value={data.applications.approved} detalhe={detalhe('propostas_aprovadas', 'Propostas aprovadas', data.applications.approved, 'Propostas aprovadas que ainda não viraram venda.', { aviso: NAS_PROPOSTAS, exclui: ['Proposta aprovada que já avançou para venda.', ...outras] })} />
+                <Stat label="Recusadas" value={data.applications.rejected} detalhe={detalhe('propostas_recusadas', 'Propostas recusadas', data.applications.rejected, 'Propostas com situação recusada.', { aviso: NAS_PROPOSTAS, exclui: outras })} />
             </div></section>
             <section data-tb-tour="admin.celulares.estoque" className={cardCls}><H2>Estoque</H2><div className="grid grid-cols-2 md:grid-cols-5 gap-2">
-                <Stat label="Disponíveis" value={data.inventory.available} /><Stat label="Reservadas" value={data.inventory.reserved} />
-                <Stat label="Vendidas" value={data.inventory.sold} /><Stat label="Entregues" value={data.inventory.delivered} /><Stat label="Devolvidas" value={data.inventory.returned} />
+                <Stat label="Disponíveis" value={data.inventory.available} detalhe={detalhe('estoque_disponiveis', 'Unidades disponíveis', data.inventory.available, 'Aparelhos no estoque livres para reserva ou venda.', { aviso: NO_ESTOQUE })} />
+                <Stat label="Reservadas" value={data.inventory.reserved} detalhe={detalhe('estoque_reservadas', 'Unidades reservadas', data.inventory.reserved, 'Aparelhos separados para uma proposta.', { aviso: `${NO_ESTOQUE} Reserva vencida só volta para disponível quando alguém tenta fazer outra reserva.` })} />
+                <Stat label="Vendidas" value={data.inventory.sold} detalhe={detalhe('estoque_vendidas', 'Unidades vendidas', data.inventory.sold, 'Aparelhos vendidos e ainda não entregues.', { aviso: NO_ESTOQUE, exclui: ['Aparelhos já entregues, que têm card próprio.'] })} />
+                <Stat label="Entregues" value={data.inventory.delivered} detalhe={detalhe('estoque_entregues', 'Unidades entregues', data.inventory.delivered, 'Aparelhos com entrega registrada.', { aviso: NO_ESTOQUE })} />
+                <Stat label="Devolvidas" value={data.inventory.returned} detalhe={detalhe('estoque_devolvidas', 'Unidades devolvidas', data.inventory.returned, 'Aparelhos com situação devolvida.', { aviso: NO_ESTOQUE })} />
             </div></section>
             <section data-tb-tour="admin.celulares.carteira" className={cardCls}><H2>Vendas e carteira</H2><div className="grid grid-cols-2 md:grid-cols-3 gap-2">
-                <Stat label="Ativas" value={data.sales.active} /><Stat label="Quitadas" value={data.sales.paid_off} /><Stat label="Em cobrança" value={data.sales.in_collection} />
-                <Stat label="A receber" value={formatCents(data.receivableCents)} /><Stat label="Recebido" value={formatCents(data.receivedCents)} />
-                <Stat label="Em atraso" value={<span className="text-sinal-red-400">{formatCents(data.overdueCents)}</span>} />
+                <Stat label="Ativas" value={data.sales.active} detalhe={detalhe('vendas_ativas', 'Vendas ativas', data.sales.active, 'Vendas de celular com situação ativa.', { aviso: NAS_VENDAS, exclui: ['Vendas com contrato pendente, que não têm card e entram em A receber.', 'Vendas em cobrança, que têm card próprio.'] })} />
+                <Stat label="Quitadas" value={data.sales.paid_off} detalhe={detalhe('vendas_quitadas', 'Vendas quitadas', data.sales.paid_off, 'Vendas de celular com situação quitada.', { aviso: NAS_VENDAS })} />
+                <Stat label="Em cobrança" value={data.sales.in_collection} detalhe={detalhe('vendas_em_cobranca', 'Vendas em cobrança', data.sales.in_collection, 'Vendas de celular com situação em cobrança.', { aviso: NAS_VENDAS })} />
+                <Stat label="A receber" value={formatCents(data.receivableCents)} detalhe={detalhe('a_receber', 'A receber', formatCents(data.receivableCents), 'Recorrências e entradas das vendas abertas, menos o que já foi pago nelas.', { aviso: SEM_LISTA, inclui: ['Vendas ativas, em cobrança e com contrato pendente.', 'Recorrências vencidas e a vencer.'], exclui: ['Recorrências canceladas.', 'Multa e juros de atraso.', 'Empréstimos.'] })} />
+                <Stat label="Recebido" value={formatCents(data.receivedCents)} detalhe={detalhe('recebido', 'Recebido', formatCents(data.receivedCents), 'Soma dos pagamentos confirmados das vendas de celular.', { periodo: 'Todo o histórico', aviso: SEM_LISTA, inclui: ['Pagamentos com situação confirmada.'], exclui: ['Pagamento que espera segunda aprovação.', 'Recebimentos de empréstimos.'] })} />
+                <Stat label="Em atraso" value={<span className="text-sinal-red-400">{formatCents(data.overdueCents)}</span>} detalhe={detalhe('em_atraso', 'Em atraso', formatCents(data.overdueCents), 'O que falta pagar nas recorrências vencidas antes de hoje.', { aviso: SEM_LISTA, inclui: ['Recorrências em aberto ou pagas em parte de vendas abertas.'], exclui: ['Multa e juros de atraso.'] })} />
             </div></section>
             <section className={cardCls}><H2>Apple MDM</H2><div className="grid grid-cols-3 gap-2">
-                <Stat label="Gerenciados" value={data.mdm.managed} /><Stat label="Não gerenciados" value={data.mdm.unmanaged} /><Stat label="Liberação pendente" value={data.mdm.releasePending} />
+                <Stat label="Gerenciados" value={data.mdm.managed} detalhe={detalhe('mdm_gerenciados', 'Aparelhos gerenciados', data.mdm.managed, 'Unidades do estoque com inscrição ativa na gestão da Apple.', { aviso: NO_ESTOQUE, inclui: ['Aparelhos supervisionados e não supervisionados.'], exclui: doMdm })} />
+                <Stat label="Não gerenciados" value={data.mdm.unmanaged} detalhe={detalhe('mdm_nao_gerenciados', 'Aparelhos não gerenciados', data.mdm.unmanaged, 'Unidades do estoque sem inscrição ativa na gestão da Apple.', { aviso: NO_ESTOQUE, exclui: doMdm })} />
+                <Stat label="Liberação pendente" value={data.mdm.releasePending} detalhe={detalhe('mdm_liberacao_pendente', 'Liberação pendente', data.mdm.releasePending, 'Aparelhos que já são do cliente e esperam a retirada da gestão.', { aviso: NO_ESTOQUE, exclui: doMdm })} />
             </div></section>
         </div>
     );
@@ -137,6 +217,7 @@ const ApplicationsTab: React.FC = () => {
                                     <p className="text-sm text-tinta">{a.customer.name} <span className="text-z-apagado">· {a.customer.cpfMasked}</span></p>
                                     <p className="text-xs text-z-secundario">{applicationSku(a)} · {formatDate(a.createdAt)}</p>
                                 </button>
+                                <VerDetalhes chave="admin.celulares.proposta" origem={() => origemDaProposta(a)} rotulo={`proposta ${a.protocol}`} />
                             </li>
                         ))}
                     </ul>
@@ -145,8 +226,9 @@ const ApplicationsTab: React.FC = () => {
 
             {sel && (
                 <section data-tb-tour="admin.celulares.detalhe" className={`${cardCls} space-y-4 lg:sticky lg:top-4 self-start`} aria-label="Detalhe da proposta">
+                    <div {...corpo('admin.celulares.proposta_aberta', () => origemDaProposta(sel))} className="space-y-4">
                     <div className="flex justify-between items-start">
-                        <div><p className="font-mono text-acento-ouro">{sel.protocol}</p><p className="font-bold text-tinta">{sel.customer.name}</p></div>
+                        <div><p className="font-mono text-acento-ouro">{sel.protocol}</p><p className="font-bold text-tinta">{sel.customer.name}</p><VerDetalhes chave="admin.celulares.proposta_aberta" origem={() => origemDaProposta(sel)} rotulo={`proposta ${sel.protocol} e cadastro do cliente`} className="-ml-2" /></div>
                         <button type="button" onClick={() => setSel(null)} aria-label="Fechar detalhe" className="text-z-secundario hover:text-tinta"><X size={20} /></button>
                     </div>
                     <div>
@@ -159,6 +241,7 @@ const ApplicationsTab: React.FC = () => {
                         {sel.monthlyIncomeCents != null && <Row label="Renda mensal" value={formatCents(sel.monthlyIncomeCents)} />}
                         {sel.occupation && <Row label="Ocupação" value={sel.occupation} />}
                         {sel.notes && <p className="text-sm text-z-tinta-300 mt-2 whitespace-pre-line">{sel.notes}</p>}
+                    </div>
                     </div>
                     <div>
                         <h3 className="text-sm font-semibold text-z-tinta-300 mb-2">Documentos</h3>
@@ -294,6 +377,13 @@ const UnitForm: React.FC<{ products: PhoneProduct[]; onDone: () => void }> = ({ 
     );
 };
 
+const origemDaPrevia = (r: ImportResult): DaTela => ({
+    titulo: 'Simulação da importação', valor: `${r.valid} linha(s) válida(s)`, definicao: 'Linhas do arquivo que passaram na conferência do servidor. Nada foi gravado.', fonte: 'Simulação (POST /admin/phone-financing/inventory/import)', periodo: 'Arquivo carregado agora',
+    aviso: r.errors.length ? 'A lista abaixo traz as linhas com erro. O servidor não devolve quais são as linhas válidas.' : 'O servidor não devolve quais são as linhas válidas.',
+    campos: [['Linhas válidas', r.valid], ['Linhas com erro', r.errors.length]],
+    registros: r.errors.map((e, i): Registro => ({ id: `${e.line}-${i}`, titulo: `Linha ${e.line}`, detalhe: e.message })),
+});
+
 const CsvImport: React.FC<{ onDone: () => void }> = ({ onDone }) => {
     const [csv, setCsv] = useState('');
     const [preview, setPreview] = useState<ImportResult | null>(null);
@@ -321,8 +411,8 @@ const CsvImport: React.FC<{ onDone: () => void }> = ({ onDone }) => {
             </Field>
             <ErrorBox message={error} />
             {preview && (
-                <div className="text-sm space-y-1" aria-live="polite">
-                    <p className="text-sinal-green-400">{preview.valid} linha(s) válida(s).</p>
+                <div {...corpo('admin.celulares.importacao', () => origemDaPrevia(preview))} className="text-sm space-y-1" aria-live="polite">
+                    <p className="text-sinal-green-400">{preview.valid} linha(s) válida(s). <VerDetalhes chave="admin.celulares.importacao" origem={() => origemDaPrevia(preview)} rotulo="simulação da importação" /></p>
                     {preview.errors.length > 0 && (
                         <ul role="alert" className="text-sinal-red-300 text-xs max-h-40 overflow-auto space-y-0.5">
                             {preview.errors.map((er, i) => <li key={i}>Linha {er.line}: {er.message}</li>)}
@@ -352,10 +442,10 @@ const InventoryTab: React.FC = () => {
                 <H2>Produtos e SKUs</H2>
                 {products.loading ? <Loading /> : products.error ? <ErrorBox message={products.error} onRetry={products.reload} /> : !list.length ? <p className="text-sm text-z-apagado">Nenhum produto.</p> : (
                     <ul className="space-y-3">{list.map(p => (
-                        <li key={p.id}>
-                            <p className="font-semibold text-tinta">{p.brand} {p.model} {p.active === false && <Badge status="cancelled">Inativo</Badge>}</p>
+                        <li key={p.id} {...corpo('admin.celulares.produto', () => origemDoProduto(p))}>
+                            <p className="font-semibold text-tinta">{p.brand} {p.model} {p.active === false && <Badge status="cancelled">Inativo</Badge>} <VerDetalhes chave="admin.celulares.produto" origem={() => origemDoProduto(p)} rotulo={`${p.brand} ${p.model}`} /></p>
                             <ul className="text-sm text-z-secundario pl-3">{p.skus.map(s => (
-                                <li key={s.id}>{s.sku} · {[s.storage, s.color, s.condition].filter(Boolean).join(' · ')} · {formatCents(s.cashPriceCents)} · {s.availableUnits} disp.</li>
+                                <li key={s.id}>{s.sku} · {[s.storage, s.color, s.condition].filter(Boolean).join(' · ')} · {formatCents(s.cashPriceCents)} · {s.availableUnits == null ? 'Unidades livres: Indisponível' : `${s.availableUnits} disp.`}</li>
                             ))}</ul>
                         </li>
                     ))}</ul>
@@ -380,8 +470,8 @@ const InventoryTab: React.FC = () => {
                         <table className="w-full text-sm">
                             <thead className="text-left text-z-secundario"><tr><th className="py-2 pr-3">Aparelho</th><th className="pr-3">Série</th><th className="pr-3">IMEI</th><th className="pr-3">Comercial</th><th>MDM</th></tr></thead>
                             <tbody>{(inventory.data ?? []).map(u => (
-                                <tr key={u.id} className="border-t border-z-divisoria">
-                                    <td className="py-2 pr-3 text-tinta">{u.sku?.model || u.skuId}</td>
+                                <tr key={u.id} {...corpo('admin.celulares.unidade', () => origemDaUnidade(u))} className="border-t border-z-divisoria">
+                                    <td className="py-2 pr-3 text-tinta">{u.sku?.model || u.skuId} <VerDetalhes chave="admin.celulares.unidade" origem={() => origemDaUnidade(u)} rotulo={unitTitle(u) || 'aparelho'} className="whitespace-nowrap" /></td>
                                     <td className="pr-3 font-mono">{u.serialMasked}</td>
                                     <td className="pr-3 font-mono">{u.imeiMasked || '—'}</td>
                                     <td className="pr-3"><Badge status={u.commercialStatus}>{INVENTORY_LABELS[u.commercialStatus] || u.commercialStatus}</Badge></td>
@@ -467,8 +557,9 @@ const SaleDetail: React.FC<{ id: string; onClose: () => void }> = ({ id, onClose
 
     return (
         <section className={`${cardCls} space-y-5`} aria-label="Detalhe da venda">
+            <div {...corpo('admin.celulares.venda_aberta', () => origemDaVenda(sale))} className="space-y-5">
             <div className="flex justify-between items-start">
-                <div><p className="font-bold text-tinta">{sale.customer?.name || 'Venda'} · {sale.device?.model}</p><p className="text-xs text-z-apagado">{sale.device?.serialMasked} · {sale.device?.imeiMasked}</p></div>
+                <div><p className="font-bold text-tinta">{sale.customer?.name || 'Venda'} · {sale.device?.model}</p><p className="text-xs text-z-apagado">{sale.device?.serialMasked} · {sale.device?.imeiMasked}</p><VerDetalhes chave="admin.celulares.venda_aberta" origem={() => origemDaVenda(sale)} rotulo={`venda para ${sale.customer?.name || 'cliente'}`} className="-ml-2" /></div>
                 <button type="button" onClick={onClose} aria-label="Fechar detalhe" className="text-z-secundario hover:text-tinta"><X size={20} /></button>
             </div>
             <div className="grid sm:grid-cols-2 gap-x-6">
@@ -479,14 +570,15 @@ const SaleDetail: React.FC<{ id: string; onClose: () => void }> = ({ id, onClose
                 <Row label="Total" value={formatCents(sale.totalCents)} />
                 <Row label="Saldo" value={formatCents(sale.balanceCents)} strong />
             </div>
+            </div>
 
             <div>
                 <h3 className="text-sm font-semibold text-z-tinta-300 mb-2">Recorrências</h3>
                 <div data-ui="table" aria-label="Tabela com rolagem horizontal" className="overflow-x-auto"><table className="w-full text-sm">
                     <thead className="text-left text-z-secundario"><tr><th className="py-1 pr-3">Nº</th><th className="pr-3">Vencimento</th><th className="pr-3">Valor</th><th className="pr-3">Pago</th><th>Status</th></tr></thead>
                     <tbody>{(sale.installments ?? []).map(i => (
-                        <tr key={i.id} className="border-t border-z-divisoria">
-                            <td className="py-1.5 pr-3">{i.number}</td><td className="pr-3">{formatDate(i.dueDate)}</td><td className="pr-3">{formatCents(i.amountCents)}</td>
+                        <tr key={i.id} {...corpo('admin.celulares.recorrencia', () => origemDaRecorrencia(i, sale))} className="border-t border-z-divisoria">
+                            <td className="py-1.5 pr-3 whitespace-nowrap">{i.number} <VerDetalhes chave="admin.celulares.recorrencia" origem={() => origemDaRecorrencia(i, sale)} rotulo={nomeRecorrencia(i)} /></td><td className="pr-3">{formatDate(i.dueDate)}</td><td className="pr-3">{formatCents(i.amountCents)}</td>
                             <td className="pr-3">{formatCents(i.paidCents)}</td><td><Badge status={i.status.toLowerCase()}>{i.status}</Badge></td>
                         </tr>
                     ))}</tbody>
@@ -497,9 +589,10 @@ const SaleDetail: React.FC<{ id: string; onClose: () => void }> = ({ id, onClose
                 <h3 className="text-sm font-semibold text-z-tinta-300 mb-2">Pagamentos</h3>
                 {!sale.payments?.length ? <p className="text-sm text-z-apagado">Nenhum pagamento.</p> : (
                     <ul className="space-y-2">{sale.payments.map(p => (
-                        <li key={p.id} className="flex flex-wrap items-center gap-2 text-sm bg-z-cartao rounded-xl p-2.5">
+                        <li key={p.id} {...corpo('admin.celulares.pagamento', () => origemDoPagamento(p, sale))} className="flex flex-wrap items-center gap-2 text-sm bg-z-cartao rounded-xl p-2.5">
                             <span className="text-tinta">{formatCents(p.amountCents)}</span>
-                            <span className="text-z-apagado">{p.method} · {formatDateTime(p.createdAt)}</span>
+                            <span className="text-z-apagado">{p.method || 'Método: Indisponível'} · {p.createdAt ? formatDateTime(p.createdAt) : 'Data: Indisponível'}</span>
+                            <VerDetalhes chave="admin.celulares.pagamento" origem={() => origemDoPagamento(p, sale)} rotulo={`pagamento de ${formatCents(p.amountCents)}`} />
                             <Badge status={p.status}>{p.status}</Badge>
                             {p.receiptUrl && <a href={p.receiptUrl} target="_blank" rel="noopener noreferrer" className="text-acento-ouro hover:underline">Comprovante</a>}
                         </li>
@@ -580,8 +673,8 @@ const SaleDetail: React.FC<{ id: string; onClose: () => void }> = ({ id, onClose
                         {(sale.releaseCase.steps ?? []).map(s => {
                             const ed = stepEdits[s.step] ?? { status: s.status, evidence: s.evidence || '' };
                             return (
-                                <div key={s.step} className="bg-z-cartao rounded-xl p-2.5 grid sm:grid-cols-[1fr_auto_2fr_auto] gap-2 items-end">
-                                    <span className="text-sm text-tinta">{s.label || s.step}</span>
+                                <div key={s.step} {...corpo('admin.celulares.etapa_liberacao', () => origemDaEtapa(s, sale))} className="bg-z-cartao rounded-xl p-2.5 grid sm:grid-cols-[1fr_auto_2fr_auto] gap-2 items-end">
+                                    <div><span className="block text-sm text-tinta">{s.label || s.step}</span><VerDetalhes chave="admin.celulares.etapa_liberacao" origem={() => origemDaEtapa(s, sale)} rotulo={s.label || s.step} className="-ml-2" /></div>
                                     <label className="sr-only" htmlFor={`rs-${s.step}`}>Status de {s.label || s.step}</label>
                                     <select id={`rs-${s.step}`} className={inputCls} value={ed.status} onChange={e => setStepEdits({ ...stepEdits, [s.step]: { ...ed, status: e.target.value } })}>
                                         {RELEASE_STEP_STATUS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
@@ -624,6 +717,7 @@ const SalesTab: React.FC = () => {
                                     <div className="flex justify-between gap-2"><span className="text-sm text-tinta">{s.customer?.name || s.id}</span><Badge status={s.status}>{s.status}</Badge></div>
                                     <p className="text-xs text-z-secundario">{s.device?.model} · saldo {formatCents(s.balanceCents)}</p>
                                 </button>
+                                <VerDetalhes chave="admin.celulares.venda" origem={() => origemDaVenda(s)} rotulo={`venda para ${s.customer?.name || 'cliente'}`} />
                             </li>
                         ))}</ul>
                     )}
@@ -686,8 +780,9 @@ const CollectionTab: React.FC = () => {
                 </Field>
                 {saleId && (sale.loading ? <Loading /> : sale.error ? <ErrorBox message={sale.error} onRetry={sale.reload} /> : (
                     <ul className="space-y-2">{(sale.data?.installments ?? []).filter(i => i.status.toLowerCase() !== 'paid').map(i => (
-                        <li key={i.id} className="flex items-center gap-3 bg-z-cartao rounded-xl p-2.5 text-sm">
+                        <li key={i.id} {...corpo('admin.celulares.recorrencia_cobranca', () => origemDaRecorrencia(i, sale.data))} className="flex flex-wrap items-center gap-3 bg-z-cartao rounded-xl p-2.5 text-sm">
                             <span className="flex-1 text-tinta">{i.number}ª · {formatDate(i.dueDate)} · {formatCents(i.amountCents - i.paidCents)}</span>
+                            <VerDetalhes chave="admin.celulares.recorrencia_cobranca" origem={() => origemDaRecorrencia(i, sale.data)} rotulo={nomeRecorrencia(i)} />
                             {i.collectionPaused && <Badge status="pending">Pausada</Badge>}
                             <Button size="sm" variant="secondary" isLoading={busy === `cp-${i.id}`}
                                 onClick={async () => { if (await exec(`cp-${i.id}`, () => svc.admin.pauseInstallmentCollection(i.id, !i.collectionPaused), i.collectionPaused ? 'Cobrança retomada.' : 'Cobrança pausada.')) sale.reload(); }}>
@@ -719,6 +814,11 @@ const SettingsTab: React.FC = () => {
     if (error || !data) return <ErrorBox message={error} onRetry={reload} />;
 
     const legalPending = data.legalTemplateStatus !== 'approved';
+    const origemDoJuridico = (): Origem => ({
+        titulo: 'Modelo jurídico', valor: legalPending ? 'Pendente' : 'Aprovado', definicao: 'Situação do contrato de venda de celular. Sem aprovação, a oferta fica desligada e nenhum contrato é gerado.', fonte: 'Configurações de celulares (GET /admin/phone-financing/settings)', periodo: 'Posição de agora',
+        aviso: 'Esta tela não tem botão para aprovar o modelo jurídico.',
+        campos: [['Oferta para clientes', data.offerEnabled ? 'Ligada' : 'Desligada'], ['Juros ao mês', formatBps(data.monthlyInterestBps)], ['Recorrências máximas', data.maxInstallments ?? 'Não definidas'], ['Entrada mínima', formatBps(data.minDownPaymentBps)]],
+    });
     const toBps = (v: string) => { const c = parseReaisToCents(v); return v.trim() === '' ? null : c; }; // "2,5" → 250 (mesma escala de centavos)
 
     const save = async (e: React.FormEvent) => {
@@ -739,11 +839,12 @@ const SettingsTab: React.FC = () => {
     return (
         <form onSubmit={save} className="space-y-4">
             {legalPending && (
-                <div data-tb-tour="admin.celulares.juridico" role="alert" className="flex gap-3 p-4 rounded-2xl border-2 border-yellow-500/60 bg-yellow-500/10">
+                <div {...corpo('admin.celulares.juridico', origemDoJuridico)} data-tb-tour="admin.celulares.juridico" role="alert" className="flex gap-3 p-4 rounded-2xl border-2 border-yellow-500/60 bg-yellow-500/10">
                     <AlertTriangle className="text-sinal-yellow-400 shrink-0" aria-hidden="true" />
                     <div className="text-sm">
                         <p className="font-bold text-sinal-yellow-200">Modelo jurídico pendente ({data.legalTemplateStatus || 'legal_template_pending'})</p>
                         <p className="text-sinal-yellow-100/80">Enquanto o contrato não for aprovado pelo jurídico, a oferta não pode ser ligada para clientes e nenhum contrato é gerado.</p>
+                        <VerDetalhes chave="admin.celulares.juridico" origem={origemDoJuridico} rotulo="modelo jurídico pendente" className="-ml-2" />
                     </div>
                 </div>
             )}

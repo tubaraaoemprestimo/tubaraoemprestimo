@@ -2,6 +2,11 @@ import { Router, Request, Response } from 'express';
 import { prisma } from '../services/prisma';
 import { authenticate, negar, podeUsar, requireAdmin } from '../middleware/auth';
 import { getLoanPayoffBalance } from '../services/loanPayoffService';
+import { resumos } from '../services/indicadores/consulta';
+import { diaCivil, periodo } from '../services/indicadores/periodo';
+
+/** Vencimento como dia civil: meia-noite UTC é data sem hora; o resto vira o dia de Brasília. */
+const diaDoVencimento = (d: Date) => (d.toISOString().slice(11, 16) === '00:00' ? d.toISOString().slice(0, 10) : diaCivil(d));
 
 export const financeRouter = Router();
 financeRouter.use(authenticate);
@@ -341,14 +346,14 @@ financeRouter.get('/requests-map', requireAdmin, async (_req: Request, res: Resp
 financeRouter.get('/today-summary', requireAdmin, async (_req: Request, res: Response) => {
     try {
         const today = new Date();
-        const startOfDay = new Date(today.getFullYear(), today.getMonth(), today.getDate(), 0, 0, 0);
-        const endOfDay = new Date(today.getFullYear(), today.getMonth(), today.getDate(), 23, 59, 59);
+        // O dia é o de Brasília, não o do relógio do servidor: às 21h o servidor já está no dia seguinte.
+        const dia = periodo({ periodo: 'hoje' }, today), hoje = diaCivil(today);
 
         const transactionsToday = await prisma.transaction.findMany({
             where: {
                 type: 'IN',
                 category: 'PAYMENT',
-                date: { gte: startOfDay, lte: endOfDay }
+                date: { gte: dia.de!, lt: dia.ate }
             }
         });
 
@@ -389,11 +394,9 @@ financeRouter.get('/today-summary', requireAdmin, async (_req: Request, res: Res
             // A parcela pendente mais antiga (installments[0]) é a referência real de vencimento
             const oldestPending = loan.installments[0] || null;
             const oldestDue = oldestPending?.dueDate ? new Date(oldestPending.dueDate) : null;
-            if (oldestDue) oldestDue.setHours(0, 0, 0, 0);
 
             // nextDue é o vencimento efetivo: se a parcela mais antiga já venceu, ela determina o atraso
             const nextDue = oldestDue || (loan.nextPaymentDate ? new Date(loan.nextPaymentDate) : null);
-            if (nextDue) nextDue.setHours(0, 0, 0, 0);
 
             const dailyChargeBalance = Number(loan.installments[0]?.amount || loan.dailyInstallmentAmount || 0) + Number(loan.installments[0]?.lateFeeAmount || 0);
             const currentCycleChargeBalance = isDaily ? dailyChargeBalance : balance.cycleChargeBalance;
@@ -415,8 +418,7 @@ financeRouter.get('/today-summary', requireAdmin, async (_req: Request, res: Res
             };
 
             if (nextDue) {
-                const diffTime = startOfDay.getTime() - nextDue.getTime();
-                const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
+                const diffDays = Math.round((Date.parse(hoje) - Date.parse(diaDoVencimento(nextDue))) / 864e5);
 
                 // Se o vencimento for no futuro (diffDays < 0), não vence hoje e não está em atraso
                 if (diffDays < 0) {
@@ -445,7 +447,8 @@ financeRouter.get('/today-summary', requireAdmin, async (_req: Request, res: Res
             }
         }
 
-        const paymentsReceivedToday = transactionsToday.reduce((sum, t) => sum + Number(t.amount || 0), 0);
+        // Mesma seleção do card, do detalhe e das outras telas: dia de Brasília, até o instante da consulta.
+        const recebido = (await resumos('recebido_bruto', { periodo: 'hoje' })).indicadores.recebido_bruto;
         const totalDueToday = collectionsDueToday.reduce((sum, i) => sum + Number(i.cycleChargeBalance || 0), 0);
 
         res.json({
@@ -454,8 +457,8 @@ financeRouter.get('/today-summary', requireAdmin, async (_req: Request, res: Res
             installmentsDueToday: collectionsDueToday,
             loansInDefaultCount: overdueCollections.length,
             loansInDefault: overdueCollections,
-            paymentsReceivedToday,
-            paymentsReceivedCount: transactionsToday.length
+            paymentsReceivedToday: recebido.valor / 100,
+            paymentsReceivedCount: recebido.quantidade
         });
     } catch (err) {
         console.error('[Finance] today-summary error:', err);

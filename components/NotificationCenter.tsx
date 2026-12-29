@@ -6,6 +6,8 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Bell, X, Check, CheckCheck, Trash2, Settings, ExternalLink } from 'lucide-react';
 import { notificationService, Notification } from '../services/notificationService';
 import { useNavigate } from 'react-router-dom';
+import { cartao, dataHora, type DaTela } from './admin/investigacao/loja';
+import { VerDetalhes } from './admin/investigacao/Investigacao';
 
 export const NotificationCenter: React.FC = () => {
     const [notifications, setNotifications] = useState<Notification[]>([]);
@@ -107,6 +109,21 @@ export const NotificationCenter: React.FC = () => {
         return date.toLocaleDateString('pt-BR');
     };
 
+    // Detalhe dos números: usado só no layout do admin, que é onde a janela de investigação mora.
+    const FONTE = 'Notificações do administrador (GET /notifications)';
+    const TIPO: Record<string, string> = { success: 'Sucesso', warning: 'Atenção', error: 'Erro', info: 'Informação' };
+    const camposDoAviso = (n: Notification): [string, string][] => [['Mensagem', n.message], ['Tipo', TIPO[n.type] || 'Informação'], ['Leitura', n.read ? 'Lida' : 'Não lida'], ['Recebida em', dataHora(n.timestamp)]];
+    const detalheDaLista = (titulo: string, valor: number, lista: Notification[], definicao: string, aviso: string): DaTela => ({
+        titulo, valor: String(valor), definicao, fonte: FONTE, periodo: 'Posição de agora', aviso, total: valor,
+        registros: lista.map(n => ({ id: n.id, titulo: n.title, detalhe: n.message, quando: n.timestamp, situacao: n.read ? 'Lida' : 'Não lida', soma: 1, campos: camposDoAviso(n) }))
+    });
+    const detalheNaoLidas = () => detalheDaLista('Notificações não lidas', unreadCount, notifications.filter(n => !n.read), 'Notificações ainda não marcadas como lidas.', 'O número vem do servidor e pode passar da lista, que traz só as 50 mais recentes. Se a consulta falhar, o sino fica sem número.');
+    const detalheCarregadas = () => detalheDaLista('Notificações na lista', notifications.length, notifications, 'Notificações carregadas nesta lista, lidas e não lidas.', 'A lista traz no máximo 50. Pode haver mais no servidor.');
+    const detalheDoAviso = (n: Notification): DaTela => ({
+        titulo: n.title, valor: n.read ? 'Lida' : 'Não lida', definicao: 'Aviso gerado pelo sistema para a equipe.', fonte: FONTE, periodo: `Recebida em ${dataHora(n.timestamp)}`, campos: camposDoAviso(n),
+        aviso: resolveActionUrl(n) === '/admin/chatbot' ? 'O atalho Abrir desta notificação leva a uma tela que não existe mais.' : undefined
+    });
+
     return (
         <div data-ui="bell" className="relative" ref={dropdownRef}>
             {/* Bell Button */}
@@ -135,6 +152,7 @@ export const NotificationCenter: React.FC = () => {
                             Notificações
                         </h3>
                         <div className="flex items-center gap-2">
+                            {unreadCount > 0 && <VerDetalhes chave="admin.notificacoes.nao_lidas" origem={detalheNaoLidas} rotulo={`${unreadCount} notificações não lidas`} />}
                             {unreadCount > 0 && (
                                 <button
                                     onClick={async () => {
@@ -181,6 +199,7 @@ export const NotificationCenter: React.FC = () => {
                                             <p className="text-sm text-z-secundario leading-relaxed">{notification.message}</p>
                                             <div className="flex items-center justify-between mt-3">
                                                 <span className="text-[10px] text-z-sutil uppercase">{formatTime(notification.timestamp)}</span>
+                                                <VerDetalhes chave="admin.notificacoes.aviso" origem={() => detalheDoAviso(notification)} rotulo={notification.title} />
                                                 {resolveActionUrl(notification) && (
                                                     <span className="text-xs text-acento-ouro flex items-center gap-1 font-medium">
                                                         Abrir <ExternalLink size={12} />
@@ -223,7 +242,7 @@ export const NotificationCenter: React.FC = () => {
                                 <Trash2 size={12} />
                                 Limpar todas
                             </button>
-                            <span className="text-xs text-z-sutil">
+                            <span {...cartao('admin.notificacoes.lista', detalheCarregadas)} className="text-xs text-z-sutil">
                                 {notifications.length} notificação(ões)
                             </span>
                         </div>

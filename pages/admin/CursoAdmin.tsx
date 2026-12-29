@@ -18,6 +18,8 @@ import {
 import { cursoService, Module, Lesson, AdminUser } from '../../services/cursoService';
 import { useToast } from '../../components/Toast';
 import { RichTextEditor } from '../../components/RichTextEditor';
+import { cartao, corpo, dia, type DaTela } from '../../components/admin/investigacao/loja';
+import { VerDetalhes } from '../../components/admin/investigacao/Investigacao';
 
 // ─── Tipos locais ─────────────────────────────────────────────────────────────
 
@@ -471,6 +473,17 @@ function UsersTab() {
     u.email.toLowerCase().includes(search.toLowerCase())
   );
 
+  const comAcesso = users.filter(u => u.hasCourseAccess);
+  const detalheDoAcesso = (): DaTela => ({
+    titulo: 'Usuários com acesso ao curso', valor: String(comAcesso.length), definicao: 'Contas com o acesso ao curso ligado, entre todas as contas do sistema.', fonte: 'Contas de usuário (GET /curso/admin/users)', periodo: 'Posição de agora',
+    aviso: loading ? 'A lista ainda está carregando. O número pode mudar.' : 'Conta todos os usuários, mesmo com uma busca digitada.', campos: [['Contas no sistema', users.length]], total: comAcesso.length,
+    registros: comAcesso.map(u => ({ id: u.id, titulo: u.name, detalhe: u.email, soma: 1 })),
+  });
+  const detalheDoUsuario = (u: AdminUser): DaTela => ({
+    titulo: u.name, valor: u.hasCourseAccess ? 'Com acesso' : 'Sem acesso', definicao: 'Situação do acesso desta conta ao curso.', fonte: 'Contas de usuário (GET /curso/admin/users)', periodo: 'Posição de agora',
+    aviso: 'O sistema não mostra aqui quem ligou o acesso nem o andamento do aluno.', campos: [['E-mail', u.email], ['Conta criada em', dia(u.createdAt)]],
+  });
+
   return (
     <div>
       <div data-tb-tour="admin.curso.busca" className="flex items-center gap-3 mb-4">
@@ -481,7 +494,7 @@ function UsersTab() {
           placeholder="Buscar usuário por nome ou email…"
           className="flex-1 bg-z-apoio border border-z-campo-700 rounded-xl px-4 py-2.5 text-sm text-tinta placeholder-z-sutil focus:outline-none focus:border-acento-foco"
         />
-        <div className="text-xs text-z-apagado">
+        <div {...cartao('admin.curso.com_acesso', detalheDoAcesso)} className="text-xs text-z-apagado">
           {users.filter(u => u.hasCourseAccess).length} com acesso
         </div>
       </div>
@@ -491,7 +504,7 @@ function UsersTab() {
       ) : (
         <div className="space-y-2">
           {filtered.map(user => (
-            <div key={user.id} className="flex items-center gap-4 bg-z-cartao border border-z-divisoria rounded-xl px-4 py-3">
+            <div key={user.id} {...corpo('admin.curso.usuario', () => detalheDoUsuario(user))} className="flex items-center gap-4 bg-z-cartao border border-z-divisoria rounded-xl px-4 py-3">
               <div className="w-9 h-9 rounded-full bg-z-apoio border border-z-borda flex items-center justify-center shrink-0">
                 <span className="text-sm font-bold text-acento-ouro">
                   {user.name.charAt(0).toUpperCase()}
@@ -500,6 +513,7 @@ function UsersTab() {
               <div className="flex-1 min-w-0">
                 <p className="text-sm font-bold text-tinta truncate">{user.name}</p>
                 <p className="text-xs text-z-apagado truncate">{user.email}</p>
+                <VerDetalhes chave="admin.curso.usuario" origem={() => detalheDoUsuario(user)} rotulo={user.name} className="-ml-2" />
               </div>
               <button
                 onClick={() => toggle(user)}
@@ -580,6 +594,26 @@ export const CursoAdmin: React.FC = () => {
 
   const totalLessons = modules.reduce((acc, m) => acc + m.lessons.length, 0);
 
+  // Detalhe dos números: os mesmos módulos e aulas que a tela mostra.
+  const FONTE = 'Módulos e aulas do curso (GET /curso/admin/course)';
+  const camposDaAula = (l: Lesson): [string, string | number | undefined][] => [
+    ['Vídeo', l.videoUrl ? 'Carregado' : 'Sem vídeo'], ['Materiais', l.attachments?.length ?? 0], ['Posição no módulo', l.order], ['Descrição', l.description || undefined],
+  ];
+  const detalheDoCurso = (): DaTela => ({
+    titulo: 'Conteúdo do curso', valor: `${modules.length} módulos · ${totalLessons} aulas`, definicao: 'Módulos do curso publicado e as aulas de cada um.', fonte: FONTE, periodo: 'Posição de agora',
+    aviso: loading ? 'O curso ainda está carregando. O número pode mudar.' : 'Só entra o primeiro curso publicado. Se a consulta falhar, a tela mostra zero.',
+    campos: [['Módulos', modules.length], ['Aulas', totalLessons]], total: totalLessons,
+    registros: modules.map(m => ({ id: m.id, titulo: m.title, detalhe: m.lessons.map(l => l.title).join(', ') || 'Nenhuma aula', valor: `${m.lessons.length} aulas`, soma: m.lessons.length })),
+  });
+  const detalheDoModulo = (m: Module): DaTela => ({
+    titulo: m.title, valor: `${m.lessons.length} aulas`, definicao: m.description || 'Módulo do curso, sem descrição.', fonte: FONTE, periodo: 'Posição de agora',
+    campos: [['Aulas com vídeo', m.lessons.filter(l => l.videoUrl).length]], total: m.lessons.length,
+    registros: m.lessons.map(l => ({ id: l.id, titulo: l.title, detalhe: l.videoUrl ? 'Vídeo carregado' : 'Sem vídeo', soma: 1, campos: camposDaAula(l) })),
+  });
+  const detalheDaAula = (l: Lesson, m: Module): DaTela => ({
+    titulo: l.title, valor: l.videoUrl ? 'Vídeo carregado' : 'Sem vídeo', definicao: `Aula do módulo ${m.title}.`, fonte: FONTE, periodo: 'Posição de agora', campos: camposDaAula(l),
+  });
+
   return (
     <div data-tb-ctx={`admin.curso.${tab}`} data-ui="module" className="p-4 md:p-6 max-w-5xl mx-auto">
       {/* Header */}
@@ -589,7 +623,7 @@ export const CursoAdmin: React.FC = () => {
             <BookOpen size={24} className="text-acento-marca" />
             Método Tubarão — Curso
           </h1>
-          <p className="text-z-apagado text-sm mt-0.5">
+          <p {...cartao('admin.curso.conteudo', detalheDoCurso)} className="text-z-apagado text-sm mt-0.5">
             {modules.length} módulos · {totalLessons} aulas
           </p>
         </div>
@@ -640,7 +674,7 @@ export const CursoAdmin: React.FC = () => {
               {modules.map(module => (
                 <div key={module.id} className="bg-z-cartao border border-z-divisoria rounded-2xl overflow-hidden">
                   {/* Header do Módulo */}
-                  <div className="flex items-center gap-3 px-4 py-3.5 hover:bg-z-apoio/40 transition-all">
+                  <div {...corpo('admin.curso.modulo', () => detalheDoModulo(module))} className="flex flex-wrap items-center gap-x-3 px-4 py-3.5 hover:bg-z-apoio/40 transition-all">
                     <button onClick={() => toggleExpand(module.id)} className="flex-1 flex items-center gap-3 text-left">
                       {expandedIds.has(module.id)
                         ? <ChevronDown size={16} className="text-z-apagado shrink-0" />
@@ -674,6 +708,7 @@ export const CursoAdmin: React.FC = () => {
                         <Trash2 size={15} className="text-z-apagado group-hover:text-sinal-red-400" />
                       </button>
                     </div>
+                    <div className="basis-full pl-5"><VerDetalhes chave="admin.curso.modulo" origem={() => detalheDoModulo(module)} rotulo={`módulo ${module.title}`} /></div>
                   </div>
 
                   {/* Lista de Aulas */}
@@ -693,6 +728,7 @@ export const CursoAdmin: React.FC = () => {
                         module.lessons.map(lesson => (
                           <div
                             key={lesson.id}
+                            {...corpo('admin.curso.aula', () => detalheDaAula(lesson, module))}
                             className="flex items-center gap-3 px-6 py-3 border-b border-z-divisoria/60 last:border-0 hover:bg-z-apoio/30 transition-all"
                           >
                             <GripVertical size={14} className="text-z-minimo shrink-0" />
@@ -704,6 +740,7 @@ export const CursoAdmin: React.FC = () => {
                                   Vídeo carregado
                                 </p>
                               )}
+                              <VerDetalhes chave="admin.curso.aula" origem={() => detalheDaAula(lesson, module)} rotulo={`aula ${lesson.title}`} className="-ml-2" />
                             </div>
                             <div className="flex gap-1">
                               <button

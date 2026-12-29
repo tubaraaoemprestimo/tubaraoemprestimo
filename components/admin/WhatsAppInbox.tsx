@@ -9,6 +9,8 @@ import { getApiBaseUrl } from '../../services/runtimeConfig';
 import { Contratos360, envioIncerto, estadoInbox, promessaMudou, rascunho, usaContratosOriginais, useCapacidades, useEnvioIncerto } from '../../services/operacao360';
 import type { JanelaPromessa } from './operacao/Cliente360';
 import { ParteIndisponivel, Protegido } from './operacao/Protegido';
+import { cartao, corpo, dataHora, evento, type DaTela } from './investigacao/loja';
+import { VerDetalhes } from './investigacao/Investigacao';
 
 // Operação 360: carregada só quando o servidor libera. Desligada, nem o arquivo é baixado.
 const parte = <K extends 'Cliente360' | 'FaixaPromessas' | 'IdentificarCliente' | 'JanelasPromessa'>(k: K) => React.lazy(() => import('./operacao/Cliente360').then(m => ({ default: m[k] as React.ComponentType<any> })));
@@ -44,6 +46,18 @@ const me = () => { if (import.meta.env.VITE_DEMO_MODE === 'true') return 'admin-
 const SITUACAO: Record<string, string> = { READ: 'Lida', DELIVERED: 'Entregue', SENT: 'Aceita', PENDING: 'Enviando', FAILED: 'Não enviada', UNKNOWN: 'A confirmar' };
 /** Passou do tempo máximo de resposta e ninguém confirmou (servidor reiniciado no meio, por exemplo): não está mais "enviando". */
 const situacaoDe = (m: Msg) => (m.origin === 'HUMANO' && m.status === 'PENDING' && m.externalId.startsWith('local:') && Date.now() - +new Date(m.timestamp) > 90000 ? 'UNKNOWN' : m.status);
+// Detalhes da investigação. O texto das mensagens nunca entra aqui.
+const TIPO: Record<string, string> = { text: 'Texto', image: 'Foto', video: 'Vídeo', audio: 'Áudio', document: 'Documento', sticker: 'Figurinha', view_once: 'Visualização única' };
+const ACAO: Record<string, string> = { WA_ASSUME: 'assumiu', WA_RETURN_TO_AI: 'devolveu para IA', WA_TRANSFER: 'transferiu', WA_RELEASE: 'liberou para a fila', WA_CLOSE: 'finalizou', WA_REOPEN: 'reabriu', WA_HUMAN_REQUESTED: 'cliente pediu humano', WA_LINK_CUSTOMER: 'vinculou cliente', WA_UNLINK_CUSTOMER: 'desvinculou', WA_MESSAGE_SENT: 'enviou mensagem' };
+const daMensagem = (m: Msg) => (): DaTela => ({
+  titulo: m.fromMe ? `Mensagem enviada: ${ORIGIN[m.origin] || m.origin}` : 'Mensagem recebida', valor: m.fromMe ? SITUACAO[situacaoDe(m)] || 'A confirmar' : 'Recebida',
+  definicao: m.fromMe ? 'Aceita quer dizer que o WhatsApp recebeu o envio. Entregue e Lida dependem da confirmação do aparelho do cliente.' : 'Mensagem que chegou ao número da empresa.', fonte: 'Mensagens da conversa (GET /inbox/conversations/:id/messages)', periodo: dataHora(m.timestamp), aviso: 'O texto fica só na conversa e não é copiado para este detalhe.',
+  campos: [['Tipo', TIPO[m.type] || 'Outro'], ['Data e hora', dataHora(m.timestamp)], ['Origem', ORIGIN[m.origin] || m.origin], ['Atendente', m.fromMe ? m.senderName : null], ['Importada do histórico', m.imported ? 'Sim' : 'Não'], ['Responde a outra mensagem', m.quotedExternalId ? 'Sim' : 'Não']],
+});
+const daConversa = (c: Conv) => (): DaTela => ({
+  titulo: `Conversa: ${c.customer?.name || c.name || fmtPhone(c.phone) || 'Contato'}`, valor: modeOf(c)?.label || c.mode, definicao: 'Situação do atendimento desta conversa na Central.', fonte: 'Conversas (GET /inbox/conversations)', periodo: 'Posição de agora', aviso: 'O texto das mensagens não é copiado para este detalhe.',
+  campos: [['Número', c.line === 'buttons' ? 'Botões' : 'Principal'], ['Responsável', c.operatorName || 'Sem responsável'], ['Não lidas', c.unreadCount], ['Última mensagem', dataHora(c.lastMessageAt)], ['Quem falou por último', c.lastMessageFromMe == null ? null : c.lastMessageFromMe ? 'Empresa' : 'Cliente'], ['Etiquetas', (c.tags || []).map(t => t.name).join(', ')], ['Cliente vinculado', c.customer ? (c.customer.confirmed ? 'Sim' : 'A conferir') : 'Não'], ['Arquivada', c.archived ? 'Sim' : 'Não']],
+});
 function StatusIcon({ s }: { s: string }) {
   if (s === 'READ') return <CheckCheck size={14} className="text-sinal-sky-400" aria-label="Lida" />;
   if (s === 'DELIVERED') return <CheckCheck size={14} className="text-z-secundario" aria-label="Entregue" />;
@@ -183,9 +197,16 @@ export function WhatsAppInbox() {
     <div data-tb-ctx={`admin.ia.conversations.${sel ? (com360 ? 'atendimento-360' : 'atendimento') : 'lista'}`} className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-z-divisoria bg-z-poco-suave text-tinta">
       {/* Barra de estado */}
       <div className="flex flex-wrap items-center gap-2 border-b border-z-divisoria px-3 py-2 text-xs">
-        <span className={`inline-flex items-center gap-1 rounded-full px-2 py-1 ${instOk ? 'bg-sinal-green-900/50 text-sinal-green-200' : 'bg-sinal-red-900/60 text-sinal-red-200'}`}>{instOk ? <Wifi size={12} /> : <WifiOff size={12} />} WhatsApp {health?.state === 'open' ? 'conectado' : health?.state === 'unreachable' ? 'sem resposta' : health ? (health.state === 'connecting' ? 'reconectando' : 'desconectado') : '…'}</span>
+        <span {...cartao('admin.central.conexao', () => ({
+          titulo: 'Conexão do WhatsApp da empresa', valor: health?.state === 'open' ? 'Conectado' : health?.state === 'unreachable' ? 'Sem resposta' : health?.state === 'connecting' ? 'Reconectando' : health ? 'Desconectado' : 'Ainda não consultado', definicao: 'Estado do número da empresa no serviço de WhatsApp. Desconectado, mensagens novas não chegam e envios falham.', fonte: 'Saúde da Central (GET /inbox/health)', periodo: 'Consultado a cada 60 segundos',
+          campos: [['Última recebida', dataHora(health?.lastInboundAt)], ['Última enviada', dataHora(health?.lastOutboundAt)], ['Último aviso do WhatsApp', health?.lastWebhookAt ? dataHora(health.lastWebhookAt) : 'Nenhum desde o último reinício'], ['Painéis conectados', health?.realtimeClients]],
+        }))} className={`inline-flex items-center gap-1 rounded-full px-2 py-1 ${instOk ? 'bg-sinal-green-900/50 text-sinal-green-200' : 'bg-sinal-red-900/60 text-sinal-red-200'}`}>{instOk ? <Wifi size={12} /> : <WifiOff size={12} />} WhatsApp {health?.state === 'open' ? 'conectado' : health?.state === 'unreachable' ? 'sem resposta' : health ? (health.state === 'connecting' ? 'reconectando' : 'desconectado') : '…'}</span>
         <span className={`rounded-full px-2 py-1 ${rt === 'online' ? 'bg-z-apoio text-sinal-green-300' : 'bg-z-apoio text-sinal-amber-300'}`}>{rt === 'online' ? 'Tempo real ativo' : rt === 'polling' ? 'Atualizando a cada 45 s' : 'Reconectando…'}</span>
-        {dash && <span className="text-z-secundario hidden sm:inline">Hoje: {dash.receivedToday} recebidas · {dash.sentToday} enviadas · {dash.waiting} aguardando · {dash.human} com humano{dash.failed ? ` · ${dash.failed} falhas` : ''}</span>}
+        {dash && <span {...cartao('admin.central.hoje', () => ({
+          titulo: 'Movimento da Central', valor: `${dash.receivedToday} recebidas, ${dash.sentToday} enviadas`, definicao: 'Mensagens de hoje e situação atual das conversas, somando todos os números da empresa.', fonte: 'Painel da Central (GET /inbox/dashboard)', periodo: 'Mensagens: hoje. Conversas: posição de agora', exclui: ['Mensagens importadas do histórico, nas recebidas e enviadas'],
+          aviso: 'O filtro de número e de etiqueta não muda estes totais. Hoje começa à meia-noite do relógio do servidor. A lista não vem junto: use os filtros Aguardando, Humano e Não lidas para ver as conversas.',
+          campos: [['Recebidas hoje', dash.receivedToday], ['Enviadas hoje', dash.sentToday], ['Falhas hoje', dash.failed], ['Conversas aguardando atendente', dash.waiting], ['Conversas com humano', dash.human], ['Conversas não lidas', dash.unread]],
+        }))} className="text-z-secundario hidden sm:inline">Hoje: {dash.receivedToday} recebidas · {dash.sentToday} enviadas · {dash.waiting} aguardando · {dash.human} com humano{dash.failed ? ` · ${dash.failed} falhas` : ''}</span>}
         <label className="ml-auto inline-flex items-center gap-1 text-z-secundario"><input type="checkbox" checked={sound} onChange={e => { setSound(e.target.checked); try { localStorage.setItem('inbox_sound', e.target.checked ? 'on' : 'off'); } catch { /* ok */ } }} /> Som</label>
       </div>
       {!instOk && <div role="alert" className="bg-sinal-red-900/40 px-3 py-2 text-sm text-sinal-red-200">O WhatsApp da empresa está desconectado: mensagens novas não chegam e envios vão falhar. Verifique a conexão em Configurações do WhatsApp.</div>}
@@ -406,10 +427,10 @@ function Chat({ conv, allTags, onTagsChanged, msgs, hasMore, onOlder, myId, act,
             <React.Fragment key={m.id}>
               {sep}
               <div className={`group flex ${m.fromMe ? 'justify-end' : 'justify-start'}`}>
-                <div className={`relative max-w-[85%] md:max-w-[70%] rounded-2xl px-3 py-2 shadow ${m.fromMe ? (m.origin === 'HUMANO' ? 'bg-balao-ouro border border-acento-ouro/40' : 'bg-z-apoio') + ' rounded-br-sm' : 'bg-z-cartao border border-z-divisoria rounded-bl-sm'}`}>
+                <div {...corpo('admin.central.mensagem', daMensagem(m))} className={`relative max-w-[85%] md:max-w-[70%] rounded-2xl px-3 py-2 shadow ${m.fromMe ? (m.origin === 'HUMANO' ? 'bg-balao-ouro border border-acento-ouro/40' : 'bg-z-apoio') + ' rounded-br-sm' : 'bg-z-cartao border border-z-divisoria rounded-bl-sm'}`}>
                   {m.fromMe && <p className="mb-0.5 text-[11px] font-semibold text-acento-ouro">{m.origin === 'HUMANO' && m.senderName ? m.senderName : ORIGIN[m.origin] || m.origin}</p>}
                   {(m.quotedExternalId) && <p className="mb-1 border-l-2 border-acento-ouro pl-2 text-xs text-z-secundario line-clamp-2">{q ? (q.text || `[${q.type}]`) : 'Mensagem citada'}</p>}
-                  <MediaView m={m} />
+                  <div onClick={e => e.stopPropagation()}><MediaView m={m} /></div>
                   {m.text && <p className="whitespace-pre-wrap break-words text-[15px] leading-snug">{m.text}</p>}
                   <div className="mt-0.5 flex items-center justify-end gap-1 text-[11px] text-z-apagado">
                     {m.imported && <span title="Importada do histórico">hist.</span>}
@@ -419,6 +440,7 @@ function Chat({ conv, allTags, onTagsChanged, msgs, hasMore, onOlder, myId, act,
                   </div>
                   {m.status === 'FAILED' && <p className="text-xs text-sinal-red-300">{m.error || 'Falha no envio'}</p>}
                   {(whatsapp ? situacaoDe(m) === 'UNKNOWN' && m.fromMe : m.status === 'UNKNOWN' && m.error) && <p className="text-xs text-sinal-amber-300">{whatsapp && <strong>Envio a confirmar. </strong>}{m.error || 'O WhatsApp não confirmou esta mensagem. Ela pode ter saído.'}{whatsapp && igual(m) && <> <strong>Há uma mensagem igual às {hora(igual(m)!.timestamp)}: {SITUACAO[igual(m)!.status]?.toLowerCase()}.</strong> Confira antes de escrever de novo.</>}{whatsapp && <button onClick={consultar} className="ml-1 min-h-[44px] font-semibold underline">Consultar estado</button>}</p>}
+                  <VerDetalhes chave="admin.central.mensagem" origem={daMensagem(m)} rotulo={`mensagem de ${dataHora(m.timestamp)}`} className="pointer-events-none absolute -top-9 right-8 bg-z-trilho opacity-0 focus:opacity-100 group-hover:pointer-events-auto group-hover:opacity-100" />
                   <button onClick={() => setQuote(m)} aria-label="Responder citando" className="absolute -top-2 right-1 hidden rounded-full bg-z-trilho p-1 group-hover:block"><Reply size={12} /></button>
                 </div>
               </div>
@@ -513,15 +535,27 @@ function ContactPanel({ conv, onBack, onLinked, onJanela }: { conv: Conv; onBack
     onLinked(data.conversation); setFound([]); load();
   };
   const c = d?.customer; const brl = (v: number) => (v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+  const FICHA = 'Ficha do contato (GET /inbox/conversations/:id/contact)';
+  const semVinculo = (): DaTela => ({
+    titulo: 'Sem cliente vinculado', valor: 'Sem vínculo', definicao: 'Esta conversa ainda não foi ligada, por uma pessoa, a um cadastro de cliente.', fonte: FICHA, periodo: 'Posição de agora', aviso: d ? undefined : 'A ficha ainda não carregou ou a consulta falhou. O vínculo pode existir.',
+    campos: [['Telefone', fmtPhone(conv.phone) || 'Oculto pelo WhatsApp'], ['Cadastro com o mesmo telefone', conv.customer && !conv.customer.confirmed ? conv.customer.name : 'Nenhum indicado'], ['Resultados da busca nesta tela', found.length]],
+  });
+  const dosComprovantes = (): DaTela => ({
+    titulo: 'Comprovantes pendentes', valor: String(d.pendingReceipts), definicao: 'Comprovantes deste cliente que ainda esperam conferência.', fonte: FICHA, periodo: 'Posição de agora', aviso: 'Só a quantidade chega a esta tela. Para conferir cada um, abra Comprovantes e procure pelo cliente.', rota: { rotulo: 'Abrir comprovantes', para: '/admin/finance-hub?tab=receipts' },
+  });
+  const dasContestacoes = (): DaTela => ({
+    titulo: 'Contestações abertas', valor: String(c.disputes.length), definicao: 'Contestações deste cliente em aberto, em análise ou aguardando documento.', fonte: FICHA, periodo: 'Posição de agora', aviso: 'O motivo escrito na contestação não é copiado para cá. Veja em Clientes antigos, na parte de contestações.', total: c.disputes.length,
+    registros: c.disputes.map((x: any) => ({ id: x.id, titulo: `Contestação final ${String(x.id).slice(-4)}`, situacao: x.status === 'IN_REVIEW' ? 'Em análise' : x.status, soma: 1 })), rota: { rotulo: 'Abrir Clientes antigos', para: '/admin/legacy-clients' },
+  });
   return (
     <div className="min-h-0 flex-1 overflow-y-auto p-3 text-sm space-y-3" style={{ paddingBottom: 'max(1rem, env(safe-area-inset-bottom))' }}>
       <button onClick={onBack} className={`${onJanela ? 'min-[1360px]:hidden' : 'lg:hidden'} inline-flex min-h-[44px] items-center gap-1 rounded-lg bg-z-cartao px-3`}><ChevronLeft size={18} /> Voltar à conversa</button>
-      <div className="flex items-center gap-3"><Avatar c={conv} /><div><p className="font-semibold">{conv.name || 'Contato'}</p><p className="text-z-secundario">{fmtPhone(conv.phone) || 'Número oculto pelo WhatsApp (LID)'}</p></div></div>
+      <div className="flex items-center gap-3"><Avatar c={conv} /><div><p className="font-semibold">{conv.name || 'Contato'}</p><p className="text-z-secundario">{fmtPhone(conv.phone) || 'Número oculto pelo WhatsApp (LID)'}</p><VerDetalhes chave="admin.central.conversa" origem={daConversa(conv)} rotulo="situação da conversa" className="-ml-2" /></div></div>
       <FichaAtendimento conversaId={conv.id} versao={conv.version} marca={conv.lastMessageAt} />
       {ficha}
       {!c ? (
-        <div className="space-y-2 rounded-xl border border-z-divisoria p-3">
-          <p className="font-semibold">Sem cliente vinculado</p>
+        <div {...corpo('admin.central.sem_vinculo', semVinculo)} className="space-y-2 rounded-xl border border-z-divisoria p-3">
+          <p className="flex flex-wrap items-center justify-between gap-x-2 font-semibold">Sem cliente vinculado <VerDetalhes chave="admin.central.sem_vinculo" origem={semVinculo} rotulo="Sem cliente vinculado" /></p>
           {conv.customer && !conv.customer.confirmed && <p className="text-xs text-sinal-amber-300">Há um cadastro com o mesmo telefone ({conv.customer.name}), mas o vínculo só vale depois de você conferir.</p>}
           <div className="flex gap-2"><input value={search} onChange={e => setSearch(e.target.value)} placeholder="Telefone ou CPF" className="min-h-[44px] flex-1 rounded-lg border border-z-campo-700 bg-base-campo px-3 text-base" /><Btn onClick={find}><Search size={16} /></Btn></div>
           {found.map(f => <div key={f.id} className="flex items-center justify-between gap-2 border-t border-z-divisoria pt-2"><span>{f.name}{f.cpfMasked ? ` · ${f.cpfMasked}` : ''}</span><Btn onClick={() => link(f.id)} cls="bg-acento text-base-sobre-destaque"><Link2 size={14} /> Vincular</Btn></div>)}
@@ -529,29 +563,36 @@ function ContactPanel({ conv, onBack, onLinked, onJanela }: { conv: Conv; onBack
           {err && <p className="text-sinal-red-300">{err}</p>}
         </div>
       ) : (<>
-        <div className="space-y-1 rounded-xl border border-z-divisoria p-3">
+        <div {...corpo('admin.central.cliente', evento('clientes', c.id, c.name))} className="space-y-1 rounded-xl border border-z-divisoria p-3">
           <p className="font-semibold text-acento-ouro">{c.name}</p>
           <p className="text-z-secundario">{c.isLegacy ? 'Cliente antigo' : 'Cliente'} · {c.userId ? 'com conta no app' : 'sem conta no app'} · cadastro {c.status === 'ACTIVE' ? 'ativo' : c.status}</p>
           <div className="flex flex-wrap gap-2 pt-1">
             <a href={`#/admin/customers?open=${c.id}`} className="rounded bg-z-apoio px-2 py-1">Ficha completa</a>
             <a href={`#/admin/legacy-clients`} className="rounded bg-z-apoio px-2 py-1">Clientes antigos</a>
             <button onClick={() => link(null)} className="rounded bg-z-cartao px-2 py-1 text-z-secundario">Desvincular</button>
+            <VerDetalhes chave="admin.central.cliente" origem={evento('clientes', c.id, c.name)} rotulo={c.name} />
           </div>
         </div>
         {originais && <div className="rounded-xl border border-z-divisoria p-3"><p className="mb-1 font-semibold">Contratos</p>
-          {c.loans.length ? c.loans.map((l: any) => <a key={l.id} href={`#/admin/contracts?loan=${l.id}`} className="block border-t border-z-linha py-1.5 first:border-0">{l.loanRequest?.profileType || 'Contrato'}{l.isLegacy ? ' (antigo)' : ''} · {l.status === 'ACTIVE' ? `saldo ${brl(l.remainingAmount)}` : l.status === 'COMPLETED' ? 'quitado' : l.status}{l.installments[0] ? <span className="block text-xs text-z-secundario">Próximo: {new Date(l.installments[0].dueDate).toLocaleDateString('pt-BR')} · {brl(l.installments[0].amount)}{l.installments[0].status === 'AWAITING_CONFIRMATION' ? ' · em conferência' : ''}</span> : null}</a>) : <p className="text-z-apagado">Nenhum contrato.</p>}
+          {c.loans.length ? c.loans.map((l: any) => <React.Fragment key={l.id}><a href={`#/admin/contracts?loan=${l.id}`} className="block border-t border-z-linha py-1.5 first:border-0">{l.loanRequest?.profileType || 'Contrato'}{l.isLegacy ? ' (antigo)' : ''} · {l.status === 'ACTIVE' ? `saldo ${brl(l.remainingAmount)}` : l.status === 'COMPLETED' ? 'quitado' : l.status}{l.installments[0] ? <span className="block text-xs text-z-secundario">Próximo: {new Date(l.installments[0].dueDate).toLocaleDateString('pt-BR')} · {brl(l.installments[0].amount)}{l.installments[0].status === 'AWAITING_CONFIRMATION' ? ' · em conferência' : ''}</span> : null}</a><VerDetalhes chave="admin.central.contrato" origem={evento('contratos', l.id, `Contrato final ${l.id.slice(-4)}`)} rotulo={`contrato final ${l.id.slice(-4)}`} className="-ml-2" /></React.Fragment>) : <p className="text-z-apagado">Nenhum contrato.</p>}
         </div>}
         <div className="grid grid-cols-2 gap-2">
-          <a href="#/admin/finance?tab=receipts" className="rounded-xl border border-z-divisoria p-3"><b className="block text-lg">{d.pendingReceipts}</b><span className="text-xs text-z-secundario">comprovantes pendentes</span></a>
-          <a href="#/admin/legacy-clients" className="rounded-xl border border-z-divisoria p-3"><b className="block text-lg">{c.disputes.length}</b><span className="text-xs text-z-secundario">contestações abertas</span></a>
+          <div><a href="#/admin/finance?tab=receipts" className="block rounded-xl border border-z-divisoria p-3"><b className="block text-lg">{d.pendingReceipts}</b><span className="text-xs text-z-secundario">comprovantes pendentes</span></a><VerDetalhes chave="admin.central.comprovantes" origem={dosComprovantes} rotulo="comprovantes pendentes" /></div>
+          <div><a href="#/admin/legacy-clients" className="block rounded-xl border border-z-divisoria p-3"><b className="block text-lg">{c.disputes.length}</b><span className="text-xs text-z-secundario">contestações abertas</span></a><VerDetalhes chave="admin.central.contestacoes" origem={dasContestacoes} rotulo="contestações abertas" /></div>
         </div>
-        <div className="rounded-xl border border-z-divisoria p-3 text-xs"><p className="mb-1 text-sm font-semibold">Comunicação</p>
+        <div {...cartao('admin.central.comunicacao', () => ({
+          titulo: 'Comunicação', valor: c.whatsappOptOut ? 'Não quer receber' : 'Permitida', definicao: 'Preferências do cliente para receber mensagens da empresa.', fonte: FICHA, periodo: 'Posição de agora', rota: { rotulo: 'Abrir ficha do cliente', para: `/admin/customers?open=${c.id}` },
+          campos: [['WhatsApp', c.whatsappOptOut ? 'Não quer receber' : 'Permitido'], ['Promoções', c.promoOptOut ? 'Não' : 'Sim'], ['Convites', c.inviteOptOut ? 'Não' : 'Sim'], ['Telefone', c.phoneConfirmed ? 'Confirmado' : 'Não confirmado'], ['Suspensa até', c.commSuspendedUntil ? dataHora(c.commSuspendedUntil) : null], ['Motivo da suspensão', c.commSuspendedReason]],
+        }))} className="rounded-xl border border-z-divisoria p-3 text-xs"><p className="mb-1 text-sm font-semibold">Comunicação</p>
           <p>WhatsApp: {c.whatsappOptOut ? <b className="text-sinal-red-300">não quer receber</b> : 'permitido'} · Promoções: {c.promoOptOut ? 'não' : 'sim'} · Telefone {c.phoneConfirmed ? 'confirmado' : 'não confirmado'}</p>
           {c.commSuspendedReason && <p className="text-sinal-amber-300">Suspensa: {c.commSuspendedReason}</p>}
           <p className="pt-1 text-z-apagado">Alterar em Ficha completa → Preferências de comunicação.</p>
         </div>
       </>)}
-      {d?.history?.length > 0 && <div className="rounded-xl border border-z-divisoria p-3 text-xs"><p className="mb-1 text-sm font-semibold">Histórico do atendimento</p>{d.history.map((h: any, i: number) => <p key={i} className="text-z-secundario">{new Date(h.timestamp).toLocaleString('pt-BR')} · {h.userName}: {({ WA_ASSUME: 'assumiu', WA_RETURN_TO_AI: 'devolveu para IA', WA_TRANSFER: 'transferiu', WA_RELEASE: 'liberou para a fila', WA_CLOSE: 'finalizou', WA_REOPEN: 'reabriu', WA_HUMAN_REQUESTED: 'cliente pediu humano', WA_LINK_CUSTOMER: 'vinculou cliente', WA_UNLINK_CUSTOMER: 'desvinculou', WA_MESSAGE_SENT: 'enviou mensagem' } as any)[h.action] || h.action}</p>)}</div>}
+      {d?.history?.length > 0 && <div {...cartao('admin.central.historico_atendimento', () => ({
+        titulo: 'Histórico do atendimento', valor: `${d.history.length} registro(s)`, definicao: 'Ações feitas nesta conversa: assumir, transferir, finalizar e enviar.', fonte: FICHA, periodo: 'Os 15 registros mais recentes', aviso: 'A consulta traz no máximo 15 registros. Ações mais antigas não aparecem aqui.',
+        registros: d.history.map((h: any, i: number) => ({ id: String(i), titulo: ACAO[h.action] || h.action, detalhe: h.userName, quando: h.timestamp })),
+      }))} className="rounded-xl border border-z-divisoria p-3 text-xs"><p className="mb-1 text-sm font-semibold">Histórico do atendimento</p>{d.history.map((h: any, i: number) => <p key={i} className="text-z-secundario">{new Date(h.timestamp).toLocaleString('pt-BR')} · {h.userName}: {ACAO[h.action] || h.action}</p>)}</div>}
       <p className="text-xs text-z-apagado">Pagamentos, quitações e ajustes são feitos só pelas telas de Contratos e Financeiro, com as confirmações de sempre.</p>
     </div>
   );
@@ -567,14 +608,20 @@ export function InboxSettingsPanel() {
   const save = async (patch: any) => { const { error } = await api.put<any>('/inbox/settings', patch); setMsg(error ? errMsg(error) : 'Salvo.'); load(); };
   const add = async (e: React.FormEvent) => { e.preventDefault(); const { error } = await api.post<any>('/inbox/quick-replies', form); setMsg(error ? errMsg(error) : 'Resposta rápida criada.'); if (!error) setForm({ title: '', body: '' }); load(); };
   const imp = health?.import;
+  const daSincronia = (): DaTela => ({
+    titulo: 'Sincronizar histórico', valor: imp ? `${imp.imported} novas` : 'Nenhuma sincronização registrada', definicao: 'Resultado da última importação de conversas guardadas no serviço de WhatsApp.', fonte: 'Saúde da Central (GET /inbox/health)', periodo: imp?.finishedAt ? `Concluída em ${dataHora(imp.finishedAt)}` : 'Última sincronização', aviso: 'Só os totais chegam a esta tela. As mensagens importadas aparecem nas próprias conversas.',
+    campos: [['Situação', !imp ? null : imp.status === 'RUNNING' ? 'Em andamento' : imp.status === 'DONE' ? 'Concluída' : 'Erro'], ['Mensagens lidas', imp?.scanned], ['Mensagens novas', imp?.imported], ['Já existentes ou ignoradas', imp?.skipped], ['Último aviso do WhatsApp', health?.lastWebhookAt ? dataHora(health.lastWebhookAt) : 'Nenhum desde o último reinício'], ['Última recebida', dataHora(health?.lastInboundAt)], ['Última enviada', dataHora(health?.lastOutboundAt)], ['Painéis conectados', health?.realtimeClients ?? 0]],
+  });
+  const daResposta = (r: any) => (): DaTela => ({ titulo: r.title, valor: r.active ? 'Ativa' : 'Desativada', definicao: 'Texto pronto que o atendente pode usar na conversa.', fonte: 'Respostas rápidas (GET /inbox/quick-replies)', periodo: 'Posição de agora', campos: [['Texto pronto', r.body], ['Criada em', r.createdAt ? dataHora(r.createdAt) : null]] });
   return (
     <div className="space-y-4 text-sm">
       <IndicadoresAtendimento />
-      <section data-tb-tour="admin.central.historico" className="space-y-2 rounded-xl border border-z-divisoria bg-z-cartao p-4">
+      <section data-tb-tour="admin.central.historico" {...corpo('admin.central.sincronia', daSincronia)} className="space-y-2 rounded-xl border border-z-divisoria bg-z-cartao p-4">
         <h3 className="font-bold">Sincronizar histórico</h3>
         <p className="text-z-secundario">Importa conversas guardadas pela Evolution (só leitura). Mensagens importadas não acionam a IA, não geram cobrança e não contam como não lidas. Mensagens anteriores à conexão do WhatsApp na Evolution não existem lá e não podem ser recuperadas.</p>
         <div className="flex flex-wrap items-center gap-2"><label>Últimos <select value={days} onChange={e => setDays(Number(e.target.value))} className="min-h-[40px] rounded bg-base-campo px-2">{[7, 30, 90, 180, 365].map(d => <option key={d} value={d}>{d} dias</option>)}</select></label>
-          <Btn disabled={imp?.status === 'RUNNING'} onClick={async () => { const { error } = await api.post<any>('/inbox/import', { days }); setMsg(error ? errMsg(error) : 'Sincronização iniciada.'); load(); }} cls="bg-acento text-base-sobre-destaque"><RefreshCw size={16} /> Sincronizar conversas</Btn></div>
+          <Btn disabled={imp?.status === 'RUNNING'} onClick={async () => { const { error } = await api.post<any>('/inbox/import', { days }); setMsg(error ? errMsg(error) : 'Sincronização iniciada.'); load(); }} cls="bg-acento text-base-sobre-destaque"><RefreshCw size={16} /> Sincronizar conversas</Btn>
+          <VerDetalhes chave="admin.central.sincronia" origem={daSincronia} rotulo="Sincronizar histórico" /></div>
         {imp && <p className={imp.status === 'ERROR' ? 'text-sinal-red-300' : 'text-z-tinta-300'}>{imp.status === 'RUNNING' ? '⏳ Em andamento' : imp.status === 'DONE' ? '✅ Concluída' : `⚠️ Erro: ${imp.error}`} · {imp.scanned} lidas · {imp.imported} novas · {imp.skipped} já existentes/ignoradas{imp.finishedAt ? ` · ${new Date(imp.finishedAt).toLocaleString('pt-BR')}` : ''}</p>}
         <p className="text-xs text-z-apagado">Último webhook: {health?.lastWebhookAt ? new Date(health.lastWebhookAt).toLocaleString('pt-BR') : 'desde o último reinício, nenhum'} · Última recebida: {health?.lastInboundAt ? new Date(health.lastInboundAt).toLocaleString('pt-BR') : '—'} · Última enviada: {health?.lastOutboundAt ? new Date(health.lastOutboundAt).toLocaleString('pt-BR') : '—'} · Painéis conectados: {health?.realtimeClients ?? 0}</p>
       </section>
@@ -589,7 +636,7 @@ export function InboxSettingsPanel() {
       <section data-tb-tour="admin.central.respostas" className="space-y-2 rounded-xl border border-z-divisoria bg-z-cartao p-4">
         <h3 className="font-bold">Respostas rápidas</h3>
         <form onSubmit={add} className="grid gap-2 sm:grid-cols-[180px_1fr_auto]"><input required placeholder="Título" value={form.title} onChange={e => setForm({ ...form, title: e.target.value })} className="min-h-[44px] rounded bg-base-campo px-2" /><input required placeholder="Texto (pode usar {nome}, {primeiro_nome}, {app})" value={form.body} onChange={e => setForm({ ...form, body: e.target.value })} className="min-h-[44px] rounded bg-base-campo px-2" /><Btn onClick={() => {}} cls="bg-acento text-base-sobre-destaque">Adicionar</Btn></form>
-        {items.map(r => <div key={r.id} className="flex items-center justify-between gap-2 border-t border-z-divisoria pt-2"><span className={r.active ? '' : 'text-z-apagado line-through'}><b>{r.title}</b> — {r.body}</span><button onClick={async () => { await api.put<any>(`/inbox/quick-replies/${r.id}`, { active: !r.active }); load(); }} className="text-xs underline">{r.active ? 'Desativar' : 'Ativar'}</button></div>)}
+        {items.map(r => <div key={r.id} {...corpo('admin.central.resposta', daResposta(r))} className="flex items-center justify-between gap-2 border-t border-z-divisoria pt-2"><span className={r.active ? '' : 'text-z-apagado line-through'}><b>{r.title}</b> — {r.body}</span><VerDetalhes chave="admin.central.resposta" origem={daResposta(r)} rotulo={r.title} className="ml-auto shrink-0" /><button onClick={async () => { await api.put<any>(`/inbox/quick-replies/${r.id}`, { active: !r.active }); load(); }} className="text-xs underline">{r.active ? 'Desativar' : 'Ativar'}</button></div>)}
         <p className="text-xs text-z-apagado">Não coloque valores, saldo ou CPF em respostas rápidas: o número pode não ser do titular.</p>
       </section>
       {msg && <p role="status" className="text-sinal-green-300">{msg}</p>}
