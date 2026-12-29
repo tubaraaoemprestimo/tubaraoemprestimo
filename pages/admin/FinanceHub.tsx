@@ -434,7 +434,7 @@ export const FinanceHub: React.FC = () => {
                                         </div>
                                         <div className="text-right">
                                             <p className="font-bold text-sinal-green-400">
-                                                R$ {p.amount.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+                                                {p.amount != null ? `R$ ${p.amount.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}` : 'Valor a confirmar'}
                                             </p>
                                             {p.confirmed ? (
                                                 <span className="text-xs text-sinal-green-400 flex items-center gap-1 justify-end">
