@@ -13,7 +13,7 @@ async function throttle() {
     const now = Date.now();
     const elapsed = now - lastEmailTime;
     if (elapsed < 600) {
-        await new Promise(r => setTimeout(r, 600 - elapsed));
+        await new Promise(r => setTimeout(r, Math.min(600, 600 - elapsed)));
     }
     lastEmailTime = Date.now();
 }
