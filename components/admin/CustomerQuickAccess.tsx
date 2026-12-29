@@ -1,4 +1,6 @@
 import React from 'react';
+import { corpo, evento } from './investigacao/loja';
+import { VerDetalhes } from './investigacao/Investigacao';
 
 /**
  * Bloco "Acesso rápido" da ficha do cliente: contato direto com o TITULAR e
@@ -65,11 +67,12 @@ export function collectQuickAccess(customer: any) {
 export const CustomerQuickAccess: React.FC<{ customer: any; renderDoc: (url: string, label: string) => React.ReactNode }> = ({ customer, renderDoc }) => {
   const q = collectQuickAccess(customer);
   const wa = waLink(customer?.phone);
+  const origem = customer?.id ? evento('clientes', customer.id, customer.name) : null;
   return (
-    <section aria-label="Acesso rápido" className="bg-z-poco-suave border border-acento-ouro/40 rounded-xl p-4 space-y-4">
+    <section {...(origem ? corpo('admin.clientes.acesso_rapido', origem) : {})} aria-label="Acesso rápido" className="bg-z-poco-suave border border-acento-ouro/40 rounded-xl p-4 space-y-4">
       <h4 className="text-acento-ouro font-bold text-sm">Acesso rápido</h4>
 
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         {wa && (
           <a href={wa} target="_blank" rel="noopener noreferrer" className="min-h-[44px] inline-flex items-center gap-2 rounded-lg bg-sinal-green-600 px-4 text-sm font-bold text-white hover:bg-sinal-green-700">
             WhatsApp {customer.phone}
@@ -81,6 +84,7 @@ export const CustomerQuickAccess: React.FC<{ customer: any; renderDoc: (url: str
           </a>
         )}
         {!wa && !q.instagram && <p className="text-z-sutil text-sm">Nenhum contato do titular no cadastro.</p>}
+        {origem && <VerDetalhes chave="admin.clientes.acesso_rapido" origem={origem} rotulo={customer.name} />}
       </div>
 
       <div>

@@ -4,6 +4,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { MapPin, Navigation, ExternalLink, RefreshCw, ChevronDown, ChevronUp, Copy, Globe, Clock } from 'lucide-react';
 import { api } from '../services/apiClient';
+import { cartao, dataHora, type DaTela } from './admin/investigacao/loja';
 
 interface Cluster {
     id: string;
@@ -118,6 +119,8 @@ export const CustomerLocationIntel: React.FC<{ customerId: string }> = ({ custom
     if (!data) return null;
     const { summary, clusters, declared, timeline } = data;
     const stale = daysSince(summary.lastAccess);
+    const fonte = 'Acessos do cliente com localização (GET /customers/:id/location-intel)', locais = (l: Cluster[]) => l.map(c => ({ id: c.id, titulo: c.label || 'Local', detalhe: `${c.logins} login(s), confiança ${c.confidence || 'não informada'}`, quando: c.lastSeen }));
+    const detalhe = (titulo: string, valor: string, definicao: string, x: Partial<DaTela> = {}) => ({ titulo, valor, definicao, fonte, periodo: 'Todo o histórico registrado', ...x });
 
     return (
         <div className="bg-z-poco-suave border border-z-divisoria rounded-xl p-4 space-y-4">
@@ -132,19 +135,19 @@ export const CustomerLocationIntel: React.FC<{ customerId: string }> = ({ custom
 
             {/* Resumo */}
             <div className="grid grid-cols-2 md:grid-cols-4 gap-2 text-sm">
-                <div className="bg-base-poco rounded-lg p-3">
+                <div {...cartao('admin.clientes.localizacao_logins', () => (detalhe('Logins registrados', String(summary.logins), 'Entradas deste cliente no aplicativo.', { campos: [['Eventos registrados', summary.totalEvents], ['Com localização', summary.eventsWithGps], ['Último acesso', summary.lastAccess ? dataHora(summary.lastAccess) : null]] })))} className="bg-base-poco rounded-lg p-3">
                     <p className="text-tinta font-bold text-lg">{summary.logins}</p>
                     <p className="text-z-apagado text-xs">logins registrados</p>
                 </div>
-                <div className="bg-base-poco rounded-lg p-3">
+                <div {...cartao('admin.clientes.localizacao_locais', () => (detalhe('Locais recorrentes', String(clusters.filter(c => c.points > 1).length), 'Lugares de onde o cliente acessou mais de uma vez.', { registros: locais(clusters.filter(c => c.points > 1)) })))} className="bg-base-poco rounded-lg p-3">
                     <p className="text-tinta font-bold text-lg">{clusters.filter(c => c.points > 1).length}</p>
                     <p className="text-z-apagado text-xs">locais recorrentes</p>
                 </div>
-                <div className="bg-base-poco rounded-lg p-3">
+                <div {...cartao('admin.clientes.localizacao_redes', () => (detalhe('Redes distintas', String(summary.distinctIps), 'Endereços de rede diferentes usados nos acessos.', { aviso: 'A lista de endereços não aparece aqui por ser dado técnico do aparelho.', registros: locais(clusters) })))} className="bg-base-poco rounded-lg p-3">
                     <p className="text-tinta font-bold text-lg">{summary.distinctIps}</p>
                     <p className="text-z-apagado text-xs">IPs distintos</p>
                 </div>
-                <div className="bg-base-poco rounded-lg p-3">
+                <div {...cartao('admin.clientes.localizacao_ultimo', () => (detalhe('Último acesso', fmtDate(summary.lastAccess), 'Data do acesso mais recente registrado.', { campos: [['Data e hora', summary.lastAccess ? dataHora(summary.lastAccess) : 'Sem registro'], ['Dias desde então', stale]] })))} className="bg-base-poco rounded-lg p-3">
                     <p className={`font-bold text-lg ${stale != null && stale > 30 ? 'text-sinal-orange-400' : 'text-tinta'}`}>{fmtDate(summary.lastAccess)}</p>
                     <p className="text-z-apagado text-xs">último acesso{stale != null ? ` (há ${stale} dias)` : ''}</p>
                 </div>

@@ -9,8 +9,12 @@ import { notificationService } from '../../services/notificationService';
 import { LoanRequest, LoanStatus } from '../../types';
 import { useToast } from '../../components/Toast';
 import { ImageViewer } from '../../components/ImageViewer';
-import { AdvancedKPIs } from '../../components/AdvancedKPIs';
+import { AdvancedKPIs, Meses } from '../../components/AdvancedKPIs';
 import { TodayFinancialDashboard } from '../../components/TodayFinancialDashboard';
+import { cartao, corpo, evento, mostrar, reais, type Origem, type Registro } from '../../components/admin/investigacao/loja';
+import { useIndicadores, useVivo } from '../../components/admin/investigacao/useIndicadores';
+import { VerDetalhes } from '../../components/admin/investigacao/Investigacao';
+import { AtualizadoEm } from '../../components/admin/investigacao/AtualizadoEm';
 import { useSearchParams } from 'react-router-dom';
 import { CalendarDays } from 'lucide-react';
 import { ParteIndisponivel, Protegido } from '../../components/admin/operacao/Protegido';
@@ -19,6 +23,7 @@ import { useCapacidades } from '../../services/operacao360';
 const CentralDoDia = React.lazy(() => import('../../components/admin/operacao/CentralDoDia').then(m => ({ default: m.CentralDoDia })));
 
 const MONTH_NAMES = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
+const PADRAO = ['credito_aprovado', 'contratos_ativos', 'contratos_atrasados', 'vencido', 'pedidos_pendentes', 'contrapropostas', 'contrapropostas_aceitas', 'contrapropostas_taxa', 'contrapropostas_aguardando', 'contrapropostas_valor', 'contrapropostas_pedido'];
 
 /** Central do dia (Operação 360) no lugar do painel, só quando liberada pelo servidor. O painel original não monta por baixo. */
 export const Dashboard: React.FC = () => {
@@ -35,9 +40,11 @@ const Painel: React.FC<{ onCentral?: () => void }> = ({ onCentral }) => {
   const [processing, setProcessing] = useState<string | null>(null);
   const [viewingImage, setViewingImage] = useState<{ urls: string[]; title: string } | null>(null);
   const [viewMode, setViewMode] = useState<'standard' | 'advanced'>('advanced');
-  const [settings, setSettings] = useState<{ monthlyInterestRate: number }>({ monthlyInterestRate: 5 });
   const [counterOfferStats, setCounterOfferStats] = useState<any>(null);
-  const [activeLoansCount, setActiveLoansCount] = useState<number>(0);
+  const [recentOffers, setRecentOffers] = useState<any[]>([]);
+  const padrao = viewMode === 'standard';
+  const q = useIndicadores(PADRAO), mes = useIndicadores(['a_receber'], { periodo: 'mes' });
+  const serie = useVivo<{ corte: string; pontos: any[] }>(padrao ? '/indicadores/serie?ids=capital_liberado,clientes_cadastrados&passo=mes&periodo=ano' : null);
 
   useEffect(() => {
     loadData();
@@ -48,23 +55,12 @@ const Painel: React.FC<{ onCentral?: () => void }> = ({ onCentral }) => {
   }, []);
 
   const loadData = async () => {
-    const [reqs, sett] = await Promise.all([
-      apiService.getRequests(),
-      apiService.getSettings(),
-    ]);
-    setAllRequests(reqs);
-    setSettings(sett);
-
-    // Active loans count
-    try {
-      const loans = await apiService.getAdminLoans({ status: 'ACTIVE' });
-      setActiveLoansCount(Array.isArray(loans) ? loans.length : loans.total);
-    } catch {}
+    setAllRequests(await apiService.getRequests());
 
     // Load counteroffer analytics
     try {
       const analytics = await apiService.getCounterOfferAnalytics();
-      if (analytics?.success) setCounterOfferStats(analytics.analytics);
+      if (analytics?.success) { setCounterOfferStats(analytics.analytics); setRecentOffers(analytics.recentOffers || []); }
     } catch {}
   };
 
@@ -74,73 +70,10 @@ const Painel: React.FC<{ onCentral?: () => void }> = ({ onCentral }) => {
     [allRequests]
   );
 
-  const approvedRequests = useMemo(() =>
-    allRequests.filter(r => r.status === LoanStatus.APPROVED || r.status === LoanStatus.PAID),
-    [allRequests]
-  );
-
-  const defaultedRequests = useMemo(() =>
-    allRequests.filter(r => r.status === LoanStatus.DEFAULTED),
-    [allRequests]
-  );
-
-  // KPIs
-  const totalLent = useMemo(() =>
-    approvedRequests.reduce((sum, r) => sum + r.amount, 0),
-    [approvedRequests]
-  );
-
-  const activeClients = useMemo(() => {
-    const cpfs = new Set(approvedRequests.map(r => r.cpf));
-    return cpfs.size;
-  }, [approvedRequests]);
-
-  const defaultRate = useMemo(() => {
-    const totalFinalized = approvedRequests.length + defaultedRequests.length;
-    if (totalFinalized === 0) return 0;
-    return Math.round((defaultedRequests.length / totalFinalized) * 100);
-  }, [approvedRequests, defaultedRequests]);
-
-  const projectedRevenue = useMemo(() => {
-    return Math.round(totalLent * (settings.monthlyInterestRate / 100));
-  }, [totalLent, settings.monthlyInterestRate]);
-
-  // Chart data - group by month
-  const loanVolumeData = useMemo(() => {
-    const now = new Date();
-    const months: { name: string; amt: number }[] = [];
-    for (let i = 5; i >= 0; i--) {
-      const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
-      const monthKey = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
-      const total = approvedRequests
-        .filter(r => {
-          const rd = new Date(r.date);
-          return `${rd.getFullYear()}-${String(rd.getMonth() + 1).padStart(2, '0')}` === monthKey;
-        })
-        .reduce((sum, r) => sum + r.amount, 0);
-      months.push({ name: MONTH_NAMES[d.getMonth()], amt: total });
-    }
-    return months;
-  }, [approvedRequests]);
-
-  const newClientsData = useMemo(() => {
-    const now = new Date();
-    const months: { name: string; amt: number }[] = [];
-    for (let i = 5; i >= 0; i--) {
-      const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
-      const monthKey = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
-      const cpfs = new Set(
-        allRequests
-          .filter(r => {
-            const rd = new Date(r.date);
-            return `${rd.getFullYear()}-${String(rd.getMonth() + 1).padStart(2, '0')}` === monthKey;
-          })
-          .map(r => r.cpf)
-      );
-      months.push({ name: MONTH_NAMES[d.getMonth()], amt: cpfs.size });
-    }
-    return months;
-  }, [allRequests]);
+  const pontos = (serie.dados?.pontos || []).map(p => ({ ...p, name: MONTH_NAMES[+p.dia.slice(5, 7) - 1] }));
+  const v = (id: string) => { const i = q.i(id); return i ? mostrar(i.valor, i.unidade) : '...'; };
+  const doMes = (indicador: string, d: string): Origem => ({ indicador, filtro: { de: d, ate: `${d.slice(0, 8)}${new Date(Date.UTC(+d.slice(0, 4), +d.slice(5, 7), 0)).getUTCDate()}` } });
+  const aceitas: Registro[] = recentOffers.filter(o => o.counterOfferAccepted && o.approvedAt && o.counterOfferAcceptedAt).map(o => ({ id: o.id, titulo: o.clientName || 'Sem nome', detalhe: `aceite em ${Math.round((+new Date(o.counterOfferAcceptedAt) - +new Date(o.approvedAt)) / 36e5 * 10) / 10} h`, quando: o.counterOfferAcceptedAt, situacao: o.status, evento: { familia: 'pedidos', id: o.id } }));
 
   // Activity feed - last 10 requests of any status
   const recentActivity = useMemo(() => {
@@ -214,33 +147,6 @@ const Painel: React.FC<{ onCentral?: () => void }> = ({ onCentral }) => {
     return [src];
   };
 
-  // Trend calculation helpers
-  const getCurrentMonthTotal = (reqs: LoanRequest[]) => {
-    const now = new Date();
-    return reqs.filter(r => {
-      const d = new Date(r.date);
-      return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
-    }).reduce((s, r) => s + r.amount, 0);
-  };
-
-  const getLastMonthTotal = (reqs: LoanRequest[]) => {
-    const now = new Date();
-    const lastMonth = now.getMonth() === 0 ? 11 : now.getMonth() - 1;
-    const lastYear = now.getMonth() === 0 ? now.getFullYear() - 1 : now.getFullYear();
-    return reqs.filter(r => {
-      const d = new Date(r.date);
-      return d.getMonth() === lastMonth && d.getFullYear() === lastYear;
-    }).reduce((s, r) => s + r.amount, 0);
-  };
-
-  const trendPercent = (current: number, previous: number): string => {
-    if (previous === 0) return current > 0 ? '+100%' : '0%';
-    const pct = Math.round(((current - previous) / previous) * 100);
-    return pct >= 0 ? `+${pct}%` : `${pct}%`;
-  };
-
-  const lentTrend = trendPercent(getCurrentMonthTotal(approvedRequests), getLastMonthTotal(approvedRequests));
-
   return (
     <div data-tb-ctx={`admin.painel.${viewMode}`} data-ui="dashboard" className="p-4 md:p-8 bg-base-fundo min-h-screen text-tinta">
       <div data-ui="page-heading" className="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4">
@@ -286,11 +192,12 @@ const Painel: React.FC<{ onCentral?: () => void }> = ({ onCentral }) => {
             <div className="lg:col-span-3 space-y-8">
               {/* KPI Cards - Dados reais */}
               <div data-tb-tour="admin.painel.totais" data-ui="totals" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6">
-                <KPICard title="Total Emprestado" value={totalLent} prefix="R$" icon={DollarSign} trend={lentTrend} />
-                <KPICard title="Contratos Ativos" value={activeLoansCount} icon={Users} trend={`${pendingRequests.length} pendentes`} />
-                <KPICard title="Inadimplência" value={defaultRate} suffix="%" icon={AlertTriangle} trend={`${defaultedRequests.length} casos`} isBad={defaultRate > 10} />
-                <KPICard title="Receita Projetada" value={projectedRevenue} prefix="R$" icon={TrendingUp} trend={`${settings.monthlyInterestRate}% a.m.`} />
+                <KPICard title="Aprovado e não ativado" value={v('credito_aprovado')} icon={DollarSign} trend={`${q.i('credito_aprovado')?.quantidade ?? 0} pedido(s)`} detalhe={['admin.painel.credito_aprovado', q.origem('credito_aprovado')]} />
+                <KPICard title="Contratos ativos" value={v('contratos_ativos')} icon={Users} trend={`${q.i('contratos_ativos')?.clientes ?? 0} cliente(s)`} detalhe={['admin.painel.contratos_ativos', q.origem('contratos_ativos')]} />
+                <KPICard title="Contratos com parcela vencida" value={v('contratos_atrasados')} icon={AlertTriangle} trend={`${v('vencido')}, sem multa`} isBad={!!q.i('contratos_atrasados')?.valor} detalhe={['admin.painel.contratos_atrasados', q.origem('contratos_atrasados')]} />
+                <KPICard title="A receber neste mês" value={mes.i('a_receber') ? mostrar(mes.i('a_receber')!.valor, 'dinheiro') : '...'} icon={TrendingUp} trend={`${mes.i('a_receber')?.quantidade ?? 0} parcela(s) em aberto`} detalhe={['admin.painel.a_receber', mes.origem('a_receber')]} />
               </div>
+              <AtualizadoEm corte={q.dados?.corte} erro={q.erro || mes.erro || serie.erro} carregando={q.carregando} onAtualizar={() => { void q.atualizar(); void mes.atualizar(); void serie.atualizar(); void loadData(); }} className="-mt-4" />
 
               {/* Counteroffer Analytics Card */}
               {counterOfferStats && counterOfferStats.totalCounterOffers > 0 && (
@@ -299,22 +206,22 @@ const Painel: React.FC<{ onCentral?: () => void }> = ({ onCentral }) => {
                     <Target size={20} /> Analytics de Contrapropostas
                   </h3>
                   <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                    <div className="bg-base-poco border border-z-divisoria rounded-xl p-4">
-                      <p className="text-xs text-z-apagado mb-1">Total Enviadas</p>
-                      <p className="text-2xl font-bold text-tinta">{counterOfferStats.totalCounterOffers}</p>
+                    <div {...cartao('admin.painel.proposta.enviadas', q.origem('contrapropostas'))} className="bg-base-poco border border-z-divisoria rounded-xl p-4">
+                      <p className="text-xs text-z-apagado mb-1">Enviadas</p>
+                      <p className="text-2xl font-bold text-tinta">{v('contrapropostas')}</p>
                     </div>
-                    <div className="bg-base-poco border border-z-divisoria rounded-xl p-4">
+                    <div {...cartao('admin.painel.proposta.taxa', q.origem('contrapropostas_taxa'))} className="bg-base-poco border border-z-divisoria rounded-xl p-4">
                       <p className="text-xs text-z-apagado mb-1">Taxa de Aceite</p>
-                      <p className="text-2xl font-bold text-sinal-green-400">{counterOfferStats.acceptanceRate}%</p>
-                      <p className="text-[10px] text-z-apagado">{counterOfferStats.totalAccepted} aceitas</p>
+                      <p className="text-2xl font-bold text-sinal-green-400">{v('contrapropostas_taxa')}</p>
+                      <p className="text-[10px] text-z-apagado">{v('contrapropostas_aceitas')} aceitas</p>
                     </div>
-                    <div className="bg-base-poco border border-z-divisoria rounded-xl p-4">
+                    <div {...cartao('admin.painel.proposta.aguardando', q.origem('contrapropostas_aguardando'))} className="bg-base-poco border border-z-divisoria rounded-xl p-4">
                       <p className="text-xs text-z-apagado mb-1">Aguardando Aceite</p>
-                      <p className="text-2xl font-bold text-sinal-orange-400">{counterOfferStats.pendingAcceptance}</p>
+                      <p className="text-2xl font-bold text-sinal-orange-400">{v('contrapropostas_aguardando')}</p>
                     </div>
-                    <div className="bg-base-poco border border-z-divisoria rounded-xl p-4">
-                      <p className="text-xs text-z-apagado mb-1">Tempo Médio Aceite</p>
-                      <p className="text-2xl font-bold text-tinta">{counterOfferStats.avgAcceptanceTimeHours}h</p>
+                    <div {...cartao('admin.painel.proposta.tempo', () => ({ titulo: 'Tempo médio até o aceite', valor: aceitas.length ? `${counterOfferStats.avgAcceptanceTimeHours} h` : 'Indisponível', definicao: 'Média entre a aprovação da proposta e o aceite do cliente.', fonte: 'Solicitações (GET /admin/counteroffer-analytics)', periodo: 'As 50 propostas mais recentes', aviso: aceitas.length ? undefined : 'Nenhum aceite com as duas datas registradas.', registros: aceitas }))} className="bg-base-poco border border-z-divisoria rounded-xl p-4">
+                      <p className="text-xs text-z-apagado mb-1">Tempo médio até o aceite</p>
+                      <p className="text-2xl font-bold text-tinta">{aceitas.length ? `${counterOfferStats.avgAcceptanceTimeHours} h` : 'Indisponível'}</p>
                       {counterOfferStats.fastAcceptCount > 0 && (
                         <p className="text-[10px] text-sinal-yellow-400 flex items-center gap-1">
                           <Zap size={10} /> {counterOfferStats.fastAcceptCount} aceites rápidos (&lt;1h)
@@ -324,18 +231,15 @@ const Painel: React.FC<{ onCentral?: () => void }> = ({ onCentral }) => {
                   </div>
                   <div className="grid grid-cols-2 gap-4 mt-4">
                     <div className="bg-base-poco border border-z-divisoria rounded-xl p-4">
-                      <p className="text-xs text-z-apagado mb-1">Total Solicitado vs Aprovado</p>
-                      <div className="flex items-center gap-3">
-                        <span className="text-z-secundario text-sm line-through">R$ {counterOfferStats.totalRequested?.toLocaleString('pt-BR')}</span>
-                        <span className="text-sinal-green-400 font-bold">R$ {counterOfferStats.totalApproved?.toLocaleString('pt-BR')}</span>
-                      </div>
-                      <p className="text-[10px] text-z-apagado mt-1">Desconto médio: {counterOfferStats.avgDiscountRate}%</p>
+                      <p className="text-xs text-z-apagado mb-1">Pedido e aprovado</p>
+                      <div {...cartao('admin.painel.proposta.pedido', q.origem('contrapropostas_pedido'))} className="flex min-h-[44px] flex-wrap items-center justify-between gap-x-3 text-sm"><span className="text-z-secundario">Pedido</span><b className="tabular-nums">{v('contrapropostas_pedido')}</b></div>
+                      <div {...cartao('admin.painel.proposta.aprovado', q.origem('contrapropostas_valor'))} className="flex min-h-[44px] flex-wrap items-center justify-between gap-x-3 text-sm"><span className="text-z-secundario">Aprovado</span><b className="text-sinal-green-400 tabular-nums">{v('contrapropostas_valor')}</b></div>
                     </div>
                     <div className="bg-base-poco border border-z-divisoria rounded-xl p-4">
-                      <p className="text-xs text-z-apagado mb-2">Por Perfil</p>
+                      <p className="text-xs text-z-apagado mb-2">Aceite por modalidade, 50 mais recentes</p>
                       <div className="flex flex-wrap gap-2">
                         {Object.entries(counterOfferStats.byProfile || {}).map(([profile, data]: [string, any]) => (
-                          <span key={profile} className="text-[10px] bg-z-cartao border border-z-borda rounded-full px-2 py-1">
+                          <span key={profile} {...cartao('admin.painel.proposta.modalidade', { indicador: 'contrapropostas', selecao: { modalidade: profile === 'N/A' ? 'Não informada' : profile } })} className="inline-flex min-h-[44px] items-center text-xs bg-z-cartao border border-z-borda rounded-full px-3">
                             {profile}: {data.rate}% ({data.accepted}/{data.total})
                           </span>
                         ))}
@@ -372,7 +276,7 @@ const Painel: React.FC<{ onCentral?: () => void }> = ({ onCentral }) => {
                         </tr>
                       ) : (
                         pendingRequests.map((req) => (
-                          <tr key={req.id} className="hover:bg-z-apoio/50 transition-colors">
+                          <tr key={req.id} {...corpo('admin.painel.solicitacao', evento('pedidos', req.id, req.clientName))} className="hover:bg-z-apoio/50 transition-colors">
                             <td className="p-4 font-medium">
                               <div className="text-tinta">{req.clientName}</div>
                               <div className="text-xs text-z-apagado">{req.cpf}</div>
@@ -390,7 +294,8 @@ const Painel: React.FC<{ onCentral?: () => void }> = ({ onCentral }) => {
                               </span>
                             </td>
                             <td className="p-4 text-z-secundario">{new Date(req.date).toLocaleDateString('pt-BR')}</td>
-                            <td className="p-4 text-right">
+                            <td className="p-4 text-right whitespace-nowrap">
+                              <VerDetalhes chave="admin.painel.solicitacao" origem={evento('pedidos', req.id, req.clientName)} rotulo={`solicitação de ${req.clientName}`} className="mr-2" />
                               <Button size="sm" onClick={() => setSelectedRequest(req)}>
                                 Revisar
                               </Button>
@@ -406,28 +311,29 @@ const Painel: React.FC<{ onCentral?: () => void }> = ({ onCentral }) => {
               {/* Charts */}
               <div data-tb-tour="admin.painel.graficos" data-ui="charts" className="grid grid-cols-1 md:grid-cols-2 gap-8">
                 <div className="bg-z-cartao border border-z-divisoria p-6 rounded-2xl">
-                  <h3 className="text-lg font-semibold mb-6">Volume de Empréstimos</h3>
+                  <h3 className="text-lg font-semibold mb-6">Empréstimos liberados neste ano</h3>
                   <div className="h-[250px] w-full">
                     <ResponsiveContainer width="100%" height="100%">
-                      <BarChart data={loanVolumeData}>
+                      <BarChart data={pontos}>
                         <CartesianGrid strokeDasharray="3 3" stroke="rgb(var(--t-grafico-grade))" vertical={false} />
                         <XAxis dataKey="name" stroke="rgb(var(--t-grafico-eixo))" axisLine={false} tickLine={false} />
-                        <YAxis stroke="rgb(var(--t-grafico-eixo))" axisLine={false} tickLine={false} tickFormatter={(v) => v >= 1000 ? `${(v/1000).toFixed(0)}k` : v} />
+                        <YAxis stroke="rgb(var(--t-grafico-eixo))" axisLine={false} tickLine={false} tickFormatter={(x) => x >= 100000 ? `${Math.round(x / 100000)}k` : String(x / 100)} />
                         <Tooltip
                           contentStyle={{ backgroundColor: 'rgb(var(--t-grafico-fundo))', borderColor: 'rgb(var(--t-grafico-grade))', borderRadius: '8px' }}
-                          formatter={(value: number) => [`R$ ${value.toLocaleString('pt-BR')}`, 'Volume']}
+                          formatter={(value: number) => [reais(value), 'Liberado']}
                         />
-                        <Bar dataKey="amt" fill="rgb(var(--t-grafico-ouro))" radius={[4, 4, 0, 0]} />
+                        <Bar dataKey="capital_liberado" fill="rgb(var(--t-grafico-ouro))" radius={[4, 4, 0, 0]} />
                       </BarChart>
                     </ResponsiveContainer>
                   </div>
+                  <Meses pontos={pontos} colunas={[['capital_liberado', 'Liberado']]} abrir={(c, d) => ['admin.painel.liberado_mes', doMes(c, d)]} />
                 </div>
 
                 <div className="bg-z-cartao border border-z-divisoria p-6 rounded-2xl">
-                  <h3 className="text-lg font-semibold mb-6">Novos Clientes</h3>
+                  <h3 className="text-lg font-semibold mb-6">Novos cadastros neste ano</h3>
                   <div className="h-[250px] w-full">
                     <ResponsiveContainer width="100%" height="100%">
-                      <LineChart data={newClientsData}>
+                      <LineChart data={pontos}>
                         <CartesianGrid strokeDasharray="3 3" stroke="rgb(var(--t-grafico-grade))" vertical={false} />
                         <XAxis dataKey="name" stroke="rgb(var(--t-grafico-eixo))" axisLine={false} tickLine={false} />
                         <YAxis stroke="rgb(var(--t-grafico-eixo))" axisLine={false} tickLine={false} allowDecimals={false} />
@@ -435,10 +341,11 @@ const Painel: React.FC<{ onCentral?: () => void }> = ({ onCentral }) => {
                           contentStyle={{ backgroundColor: 'rgb(var(--t-grafico-fundo))', borderColor: 'rgb(var(--t-grafico-grade))', borderRadius: '8px' }}
                           formatter={(value: number) => [value, 'Clientes']}
                         />
-                        <Line type="monotone" dataKey="amt" stroke="rgb(var(--t-grafico-ouro))" strokeWidth={2} dot={{ fill: 'rgb(var(--t-grafico-ouro))' }} />
+                        <Line type="monotone" dataKey="clientes_cadastrados" stroke="rgb(var(--t-grafico-ouro))" strokeWidth={2} dot={{ fill: 'rgb(var(--t-grafico-ouro))' }} />
                       </LineChart>
                     </ResponsiveContainer>
                   </div>
+                  <Meses pontos={pontos} dinheiro={false} colunas={[['clientes_cadastrados', 'Cadastros']]} abrir={(c, d) => ['admin.painel.cadastros_mes', doMes(c, d)]} />
                 </div>
               </div>
             </div>
@@ -460,7 +367,7 @@ const Painel: React.FC<{ onCentral?: () => void }> = ({ onCentral }) => {
                     </div>
                   ) : (
                     recentActivity.map((act) => (
-                      <ActivityItem key={act.id} title={act.title} desc={act.desc} time={act.time} type={act.type} />
+                      <ActivityItem key={act.id} id={act.id} title={act.title} desc={act.desc} time={act.time} type={act.type} />
                     ))
                   )}
                 </div>
@@ -487,10 +394,10 @@ const Painel: React.FC<{ onCentral?: () => void }> = ({ onCentral }) => {
 
                 <div className="flex-1 overflow-y-auto p-6 space-y-8">
                   <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                    <InfoBox label="Cliente" value={selectedRequest.clientName} />
-                    <InfoBox label="CPF" value={selectedRequest.cpf} />
-                    <InfoBox label="Valor Solicitado" value={`R$ ${selectedRequest.amount.toLocaleString()}`} highlight />
-                    <InfoBox label="Tipo" value={selectedRequest.profileType || 'CLT'} />
+                    <InfoBox id={selectedRequest.id} label="Cliente" value={selectedRequest.clientName} />
+                    <InfoBox id={selectedRequest.id} label="CPF" value={selectedRequest.cpf} />
+                    <InfoBox id={selectedRequest.id} label="Valor Solicitado" value={`R$ ${selectedRequest.amount.toLocaleString()}`} highlight />
+                    <InfoBox id={selectedRequest.id} label="Tipo" value={selectedRequest.profileType || 'CLT'} />
                   </div>
 
                   <div className="space-y-4">
@@ -562,50 +469,21 @@ const Painel: React.FC<{ onCentral?: () => void }> = ({ onCentral }) => {
 
 // --- Local Components ---
 
-const KPICard = ({ title, value, prefix = "", suffix = "", icon: Icon, trend, isBad }: any) => {
-  const [displayValue, setDisplayValue] = useState(0);
-
-  useEffect(() => {
-    if (value === 0) { setDisplayValue(0); return; }
-    let start = 0;
-    const duration = 2000;
-    const increment = value / (duration / 16);
-    const timer = setInterval(() => {
-      start += increment;
-      if (start >= value) {
-        setDisplayValue(value);
-        clearInterval(timer);
-      } else {
-        setDisplayValue(Math.floor(start));
-      }
-    }, 16);
-    return () => clearInterval(timer);
-  }, [value]);
-
-  return (
-    <div className="bg-z-cartao border border-z-divisoria p-6 rounded-2xl hover:border-acento-ouro/30 transition-all hover:scale-105 duration-300">
-      <div className="flex justify-between items-start mb-4">
-        <div className="p-3 bg-base-poco rounded-lg border border-z-divisoria text-acento-ouro">
-          <Icon size={24} />
-        </div>
-        <span className={`text-xs font-bold px-2 py-1 rounded-full ${
-          isBad ? 'bg-sinal-red-900/30 text-sinal-red-400' : 'bg-sinal-green-900/30 text-sinal-green-400'
-        }`}>
-          {trend}
-        </span>
-      </div>
-      <div className="text-z-secundario text-sm mb-1">{title}</div>
-      <div className="text-2xl font-bold text-tinta">
-        {prefix} {displayValue.toLocaleString('pt-BR')} {suffix}
-      </div>
+const KPICard = ({ title, value, icon: Icon, trend, isBad, detalhe }: { title: string; value: string; icon: React.ElementType; trend: string; isBad?: boolean; detalhe: [string, Origem | (() => Origem)] }) => (
+  <div {...cartao(...detalhe)} className="bg-z-cartao border border-z-divisoria p-6 rounded-2xl hover:border-acento-ouro/30">
+    <div className="flex justify-between items-start gap-2 mb-4">
+      <div className="p-3 bg-base-poco rounded-lg border border-z-divisoria text-acento-ouro"><Icon size={24} /></div>
+      <span className={`text-right text-xs font-bold ${isBad ? 'text-sinal-red-400' : 'text-z-secundario'}`}>{trend}</span>
     </div>
-  );
-};
+    <div className="text-z-secundario text-sm mb-1">{title}</div>
+    <div className="text-2xl font-bold text-tinta break-words tabular-nums">{value}</div>
+  </div>
+);
 
-const ActivityItem = ({ title, desc, time, type }: any) => {
+const ActivityItem = ({ id, title, desc, time, type }: any) => {
   const color = type === 'success' ? 'bg-sinal-green-500' : type === 'warning' ? 'bg-sinal-red-500' : 'bg-acento';
   return (
-    <div className="relative pl-8">
+    <div {...cartao('admin.painel.atividade', evento('pedidos', id))} className="relative rounded-lg pl-8">
       <div className={`absolute left-0 top-1.5 w-6 h-6 rounded-full border-4 border-z-linha ${color}`}></div>
       <div>
         <h4 className="text-tinta text-sm font-bold">{title}</h4>
@@ -618,8 +496,8 @@ const ActivityItem = ({ title, desc, time, type }: any) => {
   );
 };
 
-const InfoBox = ({ label, value, highlight }: any) => (
-  <div className={`p-4 rounded-xl border ${highlight ? 'bg-z-apoio border-acento-ouro/50' : 'bg-base-poco border-z-divisoria'}`}>
+const InfoBox = ({ label, value, highlight, id }: any) => (
+  <div {...cartao('admin.painel.analise', evento('pedidos', id))} className={`p-4 rounded-xl border ${highlight ? 'bg-z-apoio border-acento-ouro/50' : 'bg-base-poco border-z-divisoria'}`}>
     <p className="text-xs text-z-apagado mb-1 uppercase tracking-wide">{label}</p>
     <p className={`font-bold truncate ${highlight ? 'text-acento-ouro text-lg' : 'text-tinta'}`}>{value}</p>
   </div>

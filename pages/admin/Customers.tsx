@@ -17,6 +17,8 @@ import { CustomerOverview } from '../../components/admin/CustomerOverview';
 import { ParteIndisponivel, Protegido } from '../../components/admin/operacao/Protegido';
 import { useCapacidades } from '../../services/operacao360';
 import { CustomerQuickAccess } from '../../components/admin/CustomerQuickAccess';
+import { brl, cartao, corpo, evento, type Origem, type Registro } from '../../components/admin/investigacao/loja';
+import { VerDetalhes } from '../../components/admin/investigacao/Investigacao';
 import { CommunicationPreferences } from './LegacyClients';
 import {
   getProfileType,
@@ -712,6 +714,23 @@ export const Customers: React.FC = () => {
     return phone;
   };
 
+  // ── Investigação: a lista inteira já está no navegador ──
+  const FONTE_CLIENTES = 'Cadastro de clientes (GET /customers)';
+  const semCarga = customers.length ? undefined : 'Nenhum cliente carregado. Se a consulta falhar, a tela também mostra zero.';
+  const registroCliente = (c: Customer): Registro => ({ id: c.id, titulo: c.name || 'Sem nome', quando: c.joinedAt, situacao: c.status === 'ACTIVE' ? 'Cadastro ativo' : 'Bloqueado', soma: 1, evento: { familia: 'clientes', id: c.id } });
+  const origemClientes = (): Origem => ({ titulo: 'Clientes visíveis', valor: `${filteredCustomers.length} de ${customers.length}`, definicao: 'Clientes que passam na busca e nos filtros desta tela, sobre todos os cadastrados.', fonte: FONTE_CLIENTES, periodo: 'Posição de quando a tela carregou', aviso: semCarga, campos: [['Todos os cadastrados', customers.length], ['Visíveis com os filtros', filteredCustomers.length], ['Importados do WhatsApp', totalImported]], total: filteredCustomers.length, registros: filteredCustomers.map(registroCliente) });
+  const origemSelecionados = (): Origem => ({ titulo: 'Clientes selecionados', valor: String(selectedIds.length), definicao: 'Clientes marcados nesta tela. A seleção continua ao mudar os filtros.', fonte: FONTE_CLIENTES, periodo: 'Agora', total: selectedIds.length, registros: customers.filter(c => selectedIds.includes(c.id)).map(registroCliente) });
+  const CONTADOR = 'O contador de contratos do cadastro só aumenta: quem quitou ou cancelou continua contando como ativo.';
+  const TIPOS: Record<typeof clientTypeFilter, { titulo: string; definicao: string; aviso?: string; entra: (c: Customer) => boolean }> = {
+    ALL: { titulo: 'Todos os clientes', definicao: 'Todos os cadastros de cliente.', entra: () => true },
+    NEVER_REQUESTED: { titulo: 'Só Cadastrado', definicao: 'Clientes que nunca enviaram uma solicitação.', entra: c => (c.loanRequestsCount || 0) === 0 },
+    ACTIVE_CLIENTS: { titulo: 'Clientes Ativos', definicao: 'Clientes com o contador de contratos acima de zero.', aviso: `${CONTADOR} O número pode ser maior que o real.`, entra: c => (c.activeLoansCount || 0) > 0 },
+    INACTIVE_CLIENTS: { titulo: 'Histórico', definicao: 'Clientes que já enviaram solicitação e têm o contador de contratos em zero.', aviso: `${CONTADOR} O número pode ser menor que o real.`, entra: c => (c.loanRequestsCount || 0) > 0 && (c.activeLoansCount || 0) === 0 },
+    WHATSAPP: { titulo: 'WhatsApp', definicao: 'Clientes cadastrados pelas perguntas automáticas do WhatsApp.', entra: c => c.source === 'WHATSAPP_ONBOARDING' },
+  };
+  const origemTipo = (): Origem => { const t = TIPOS[clientTypeFilter] || TIPOS.ALL, lista = customers.filter(t.entra); return { titulo: t.titulo, valor: String(lista.length), definicao: t.definicao, fonte: FONTE_CLIENTES, periodo: 'Posição de quando a tela carregou', aviso: [t.aviso, semCarga].filter(Boolean).join(' ') || undefined, exclui: ['A busca e os outros filtros não mudam este número.'], total: lista.length, registros: lista.map(registroCliente) }; };
+  const origemRisco = (c: Customer): Origem => ({ titulo: 'Risco Total', valor: brl(c.totalDebt ?? 0), definicao: 'Soma dos valores aprovados para este cliente ao longo do tempo.', fonte: FONTE_CLIENTES, periodo: 'Todo o histórico', aviso: 'Não é a dívida de hoje: o sistema soma cada empréstimo aprovado e nunca abate pagamento. O saldo real está nos contratos do cliente.', registros: [{ id: c.id, titulo: c.name, detalhe: 'Contratos e solicitações deste cliente', evento: { familia: 'clientes', id: c.id } }] });
+
   return (
     <div data-ui="customers" className="p-4 md:p-8 bg-base-fundo min-h-screen text-tinta">
       <div data-ui="customer-head" className="flex flex-col xl:flex-row justify-between items-start xl:items-center mb-8 gap-4">
@@ -722,15 +741,16 @@ export const Customers: React.FC = () => {
               <UserPlus size={18} /> Cadastrar cliente antigo
             </a>
           </div>
-          <p className="text-z-apagado text-sm mt-1">
+          <p {...cartao('admin.clientes.total', origemClientes)} className="text-z-apagado text-sm mt-1">
             {customers.length} total • {filteredCustomers.length} visíveis • {totalImported} importados
           </p>
           {selectedIds.length > 0 && (
-            <div className="mt-2 text-tinta bg-z-apoio px-3 py-1 rounded-full text-sm inline-flex items-center gap-2 animate-in fade-in">
+            <div {...corpo('admin.clientes.selecionados', origemSelecionados)} className="mt-2 text-tinta bg-z-apoio px-3 py-1 rounded-full text-sm inline-flex items-center gap-2 animate-in fade-in">
               <span className="font-bold text-acento-ouro">{selectedIds.length}</span> selecionados
               <button onClick={handleBulkDelete} className="text-sinal-red-400 hover:text-sinal-red-300 ml-2 font-bold underline flex items-center">
                 <Trash2 size={12} className="mr-1" /> Excluir
               </button>
+              <VerDetalhes chave="admin.clientes.selecionados" origem={origemSelecionados} rotulo="clientes selecionados" className="-my-2" />
             </div>
           )}
         </div>
@@ -754,6 +774,7 @@ export const Customers: React.FC = () => {
                 📱 WhatsApp <span className="text-xs opacity-70">({whatsappOnboardingCount})</span>
               </button>
             </div>
+            <VerDetalhes chave="admin.clientes.tipo" origem={origemTipo} rotulo={`número da aba ${(TIPOS[clientTypeFilter] || TIPOS.ALL).titulo}`} className="shrink-0 whitespace-nowrap" />
             <div className="flex bg-z-cartao rounded-lg p-1 border border-z-divisoria">
               <button onClick={() => setStatusFilter('ALL')} className={`px-3 py-1 rounded-md text-sm transition-colors ${statusFilter === 'ALL' ? 'bg-acento text-base-sobre-destaque font-bold' : 'text-z-secundario hover:text-tinta'}`}>Todos</button>
               <button onClick={() => setStatusFilter('ACTIVE')} className={`px-3 py-1 rounded-md text-sm transition-colors ${statusFilter === 'ACTIVE' ? 'bg-sinal-green-600 text-white font-bold' : 'text-z-secundario hover:text-tinta'}`}>Ativos</button>
@@ -812,7 +833,7 @@ export const Customers: React.FC = () => {
               Selecionar todos ({filteredCustomers.length})
             </label>
             {visibleCustomers.map(cust => (
-              <article key={cust.id} className={`bg-z-cartao border rounded-2xl p-4 space-y-3 ${selectedIds.includes(cust.id) ? 'border-acento-ouro/60' : 'border-z-divisoria'}`}>
+              <article key={cust.id} {...corpo('admin.clientes.cliente', evento('clientes', cust.id, cust.name))} className={`bg-z-cartao border rounded-2xl p-4 space-y-3 ${selectedIds.includes(cust.id) ? 'border-acento-ouro/60' : 'border-z-divisoria'}`}>
                 <div className="flex items-start gap-3">
                   <label className="alvo-toque mt-1 h-5 w-5 shrink-0">
                     <input type="checkbox" checked={selectedIds.includes(cust.id)} onChange={() => toggleSelectOne(cust.id)}
@@ -826,10 +847,11 @@ export const Customers: React.FC = () => {
                     {cust.status === 'ACTIVE' ? 'Ativo' : 'Bloqueado'}
                   </span>
                 </div>
-                <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-z-secundario">
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-z-secundario">
                   {(cust.activeLoansCount || 0) > 0 && <span className="text-sinal-green-400">{cust.activeLoansCount} contrato(s) ativo(s)</span>}
                   {(cust.loanRequestsCount || 0) > 0 && <span>{cust.loanRequestsCount} solicitação(ões)</span>}
                   {cust.joinedAt && !Number.isNaN(new Date(cust.joinedAt).getTime()) && <span>Desde {new Date(cust.joinedAt).toLocaleDateString('pt-BR')}</span>}
+                  <VerDetalhes chave="admin.clientes.cliente" origem={evento('clientes', cust.id, cust.name)} rotulo={cust.name} className="-ml-2" />
                 </div>
                 <div className="grid grid-cols-2 gap-2">
                   <button type="button" onClick={() => openHistoryModal(cust)}
@@ -909,7 +931,7 @@ export const Customers: React.FC = () => {
                 </tr>
               ) : (
                 visibleCustomers.map((cust) => (
-                  <tr key={cust.id} className={`hover:bg-z-apoio/50 transition-colors group ${selectedIds.includes(cust.id) ? 'bg-z-apoio/30' : ''}`}>
+                  <tr key={cust.id} {...corpo('admin.clientes.cliente', evento('clientes', cust.id, cust.name))} className={`hover:bg-z-apoio/50 transition-colors group ${selectedIds.includes(cust.id) ? 'bg-z-apoio/30' : ''}`}>
                     <td className="p-4">
                       <label className="alvo-toque inline-block align-middle">
                         <input
@@ -929,6 +951,7 @@ export const Customers: React.FC = () => {
                         {cust.name}
                       </div>
                       <div className="text-xs text-z-apagado pl-10">{cust.cpf} • {formatPhone(cust.phone)}</div>
+                      <VerDetalhes chave="admin.clientes.cliente" origem={evento('clientes', cust.id, cust.name)} rotulo={cust.name} className="ml-8 -mb-3" />
                     </td>
                     <td className="p-4">
                       <span className={`px-2 py-1 rounded-full text-xs font-bold flex w-fit items-center gap-1 ${cust.status === 'ACTIVE' ? 'bg-sinal-green-900/30 text-sinal-green-400' : 'bg-sinal-red-900/30 text-sinal-red-400'
@@ -938,7 +961,8 @@ export const Customers: React.FC = () => {
                       </span>
                     </td>
                     <td className="p-4">
-                      <div className="flex items-center gap-2">
+                      {/* O servidor não calcula este score: zero é o valor padrão do cadastro, não uma nota. */}
+                      {!cust.internalScore ? <span className="text-z-sutil text-xs">Indisponível</span> : <div className="flex items-center gap-2">
                         <div className="flex-1 w-24 h-2 bg-z-apoio rounded-full overflow-hidden">
                           <div
                             className={`h-full rounded-full ${cust.internalScore > 700 ? 'bg-sinal-green-500' : cust.internalScore > 500 ? 'bg-yellow-500' : 'bg-sinal-red-500'
@@ -947,10 +971,10 @@ export const Customers: React.FC = () => {
                           ></div>
                         </div>
                         <span className="text-sm font-mono">{cust.internalScore}</span>
-                      </div>
+                      </div>}
                     </td>
                     <td className="p-4">
-                      <div className="font-bold text-tinta">R$ {(cust.totalDebt ?? 0).toLocaleString()}</div>
+                      <div {...cartao('admin.clientes.risco', () => origemRisco(cust))} className="font-bold text-tinta">R$ {(cust.totalDebt ?? 0).toLocaleString()}</div>
                     </td>
                     <td className="p-4">
                       {cust.preApprovedOffer ? (
@@ -958,7 +982,7 @@ export const Customers: React.FC = () => {
                           <Sparkles size={12} /> R$ {cust.preApprovedOffer.amount.toLocaleString()}
                         </div>
                       ) : (
-                        <span className="text-z-sutil text-xs">-</span>
+                        <span className="text-z-sutil text-xs" title="A lista não recebe a oferta neste formato. O valor pré-aprovado aparece na ficha do cliente.">Indisponível</span>
                       )}
                     </td>
                     <td className="p-4 text-z-apagado text-sm">
@@ -1301,7 +1325,7 @@ export const Customers: React.FC = () => {
               </div>
 
               {/* Resumo do Cálculo */}
-              <div className="bg-sinal-emerald-900/20 border border-sinal-emerald-700/50 rounded-xl p-3">
+              <div {...cartao('admin.clientes.oferta_resumo', (): Origem => ({ titulo: 'Resumo da oferta', valor: brl(installmentOffer.totalAmount), definicao: 'Simulação com os valores digitados nesta janela. Nada foi enviado ainda.', fonte: 'Conta feita nesta tela', periodo: 'Agora', aviso: 'A taxa é aplicada uma única vez sobre o valor, em qualquer prazo, mesmo que a tela mostre "ao mês".', campos: [['Valor', brl(installmentOffer.amount)], ['Taxa aplicada', `${installmentOffer.interestRate}%`], ['Total', brl(installmentOffer.totalAmount)], ['Recorrências', installmentOffer.installments], ['Valor de cada uma', brl(installmentOffer.installmentValue)]] }))} className="bg-sinal-emerald-900/20 border border-sinal-emerald-700/50 rounded-xl p-3">
                 <h4 className="text-sinal-emerald-400 font-bold text-xs uppercase flex items-center gap-2 mb-2">
                   <Calculator size={14} /> Resumo
                 </h4>
@@ -1589,6 +1613,8 @@ const DocViewer: React.FC<{ url: string; label: string }> = ({ url, label }) => 
   };
 
   const handleClose = () => setOpen(false);
+  // A janela é um portal: sem parar aqui, o clique no fundo também abriria o detalhe do card que contém o documento.
+  const fecharFundo = (e: React.MouseEvent) => { e.stopPropagation(); handleClose(); };
 
   React.useEffect(() => {
     if (!open) return;
@@ -1600,7 +1626,7 @@ const DocViewer: React.FC<{ url: string; label: string }> = ({ url, label }) => 
   const overlay = open ? ReactDOM.createPortal(
     <div
       style={{ position: 'fixed', inset: 0, zIndex: 99999, background: 'rgba(0,0,0,0.96)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '16px' }}
-      onClick={handleClose}
+      onClick={fecharFundo}
     >
       <div
         style={{ width: '100%', maxWidth: '900px', maxHeight: '95vh', display: 'flex', flexDirection: 'column' }}
@@ -1676,9 +1702,9 @@ const Field: React.FC<{ label: string; value?: string | number | null }> = ({ la
   );
 };
 
-const SectionCard: React.FC<{ title: string; children: React.ReactNode }> = ({ title, children }) => (
-  <div className="bg-z-poco-suave border border-z-divisoria rounded-xl p-4">
-    <h4 className="text-tinta font-bold mb-3 text-sm">{title}</h4>
+const SectionCard: React.FC<{ title: string; children: React.ReactNode; detalhe?: { chave: string; origem: Origem | (() => Origem); rotulo?: string } }> = ({ title, children, detalhe }) => (
+  <div {...(detalhe ? corpo(detalhe.chave, detalhe.origem) : {})} className="bg-z-poco-suave border border-z-divisoria rounded-xl p-4">
+    <div className="flex items-start justify-between gap-2"><h4 className="text-tinta font-bold mb-3 text-sm">{title}</h4>{detalhe && <VerDetalhes {...detalhe} className="-my-3" />}</div>
     {children}
   </div>
 );
@@ -1705,7 +1731,7 @@ const MapPortal: React.FC<{ lat: number; lng: number; label?: string }> = ({ lat
         📍 Ver no Mapa
       </button>
       {open && ReactDOM.createPortal(
-        <div style={{ position: 'fixed', inset: 0, zIndex: 99999, background: 'rgba(0,0,0,0.96)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '16px' }} onClick={() => setOpen(false)}>
+        <div style={{ position: 'fixed', inset: 0, zIndex: 99999, background: 'rgba(0,0,0,0.96)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '16px' }} onClick={e => { e.stopPropagation(); setOpen(false); }}>
           <div style={{ width: '100%', maxWidth: '800px', display: 'flex', flexDirection: 'column' }} onClick={e => e.stopPropagation()}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
               <p style={{ color: '#D4AF37', fontWeight: 700 }}>📍 {label || `${lat.toFixed(6)}, ${lng.toFixed(6)}`}</p>
@@ -1793,6 +1819,29 @@ const CapivaraPanel: React.FC<{ cpf: string }> = ({ cpf }) => {
       </div>
     ) : null;
 
+    // Dados do fornecedor externo. O detalhe não repete CPF, RG, filiação nem endereço completo.
+    // `noCard`: quantos o card lista. Contato e pessoa ficam só com os que o card já mostra.
+    const externo = (nome: string, titulo: string, lista: any[], noCard: number, soOsDoCard: boolean, linha: (x: any, i: number) => Omit<Registro, 'id'>) => ({
+      chave: `admin.clientes.capivara_${nome}`, rotulo: `${titulo} na consulta externa`,
+      origem: (): Origem => {
+        const corta = lista.length > noCard, so = corta && soOsDoCard;
+        return { titulo, valor: String(lista.length), definicao: 'Registros que o fornecedor externo devolveu para este CPF.', fonte: 'TrackFlow (POST /trackflow/query)', periodo: 'Momento desta consulta', aviso: so ? `Aqui estão os ${noCard} primeiros de ${lista.length}, os mesmos do card.` : corta ? `O card mostra só os ${noCard} primeiros. Aqui estão todos.` : undefined, total: so ? undefined : lista.length, registros: (so ? lista.slice(0, noCard) : lista).map((x, i) => ({ id: String(i), soma: so ? undefined : 1, ...linha(x, i) })) };
+      },
+    });
+    const reaisDe = (v: any) => (v && !Number.isNaN(Number(v)) ? brl(Number(v)) : undefined);
+    const ext = {
+      fotos: externo('fotos', 'Fotos', fotos, 10, true, (_, i) => ({ titulo: `Foto ${i + 1}`, detalhe: 'Abra a imagem pelo card' })),
+      enderecos: externo('enderecos', 'Endereços', enderecos, 5, false, e => ({ titulo: [e.cidade, e.uf].filter(Boolean).join('/') || 'Cidade não informada', detalhe: [e.bairro, e.classificacao && `classificação ${e.classificacao}`].filter(Boolean).join(', ') })),
+      telefones: externo('telefones', 'Telefones', telefones, 10, true, t => ({ titulo: fmtPhone(t.telefone || t.ddd + t.numero), detalhe: t.tipo === 3 ? 'Celular' : t.tipo === 1 ? 'Fixo' : 'Outro' })),
+      emails: externo('emails', 'E-mails', emails, 6, true, e => ({ titulo: String(e.email || e) })),
+      empregos: externo('empregos', 'Empregos', empregos, 5, false, e => ({ titulo: e.razaoSocial || e.empresa || e.nome || 'Empresa não informada', detalhe: e.cargo ? `Cargo: ${e.cargo}` : undefined, valor: reaisDe(e.salario) })),
+      dividas: externo('dividas', 'Restrições e dívidas', dividas, 5, false, d => ({ titulo: d.credor || d.empresa || d.nome || 'Restrição', detalhe: d.dataOcorrencia ? `Ocorrência em ${d.dataOcorrencia}` : undefined, valor: reaisDe(d.valor) })),
+      vinculos: externo('vinculos', 'Vínculos', vinculos, 5, true, v => ({ titulo: v.nome || v.razaoSocial || 'Sem nome', detalhe: v.tipo ? String(v.tipo) : undefined })),
+      protestos: externo('protestos', 'Protestos', protestos, 3, false, p => ({ titulo: p.cartorio || p.nome || 'Protesto', valor: reaisDe(p.valor) })),
+      processos: externo('processos', 'Processos', processos, 3, false, p => ({ titulo: String(p.numero || p.processo || 'Processo'), detalhe: p.vara })),
+    };
+    const origemCadastral = (): Origem => ({ titulo: 'Dados Cadastrais', valor: 'Consulta externa', definicao: 'Cadastro que o fornecedor externo tem para este CPF. Não vem do cadastro da Tubarão.', fonte: 'TrackFlow (POST /trackflow/query)', periodo: 'Momento desta consulta', aviso: 'A renda é estimativa do fornecedor, não renda comprovada.', campos: [['Idade', cad.idade ? `${cad.idade} anos` : null], ['Renda estimada', cad.renda ? String(cad.renda) : null], ['Escolaridade', cad.escolaridade], ['Classe social', cad.classeSocial]] });
+
     return (
       <div className="space-y-4 mt-2">
         <div className="flex items-center justify-between">
@@ -1802,8 +1851,8 @@ const CapivaraPanel: React.FC<{ cpf: string }> = ({ cpf }) => {
 
         {/* Fotos */}
         {fotos.length > 0 && (
-          <div className="bg-base-poco border border-z-divisoria rounded-xl p-4">
-            <p className="text-z-secundario text-xs font-bold uppercase mb-2">📸 Fotos ({fotos.length})</p>
+          <div {...corpo(ext.fotos.chave, ext.fotos.origem)} className="bg-base-poco border border-z-divisoria rounded-xl p-4">
+            <div className="flex items-start justify-between gap-2"><p className="text-z-secundario text-xs font-bold uppercase mb-2">📸 Fotos ({fotos.length})</p><VerDetalhes {...ext.fotos} className="-my-3" /></div>
             <div className="grid grid-cols-3 md:grid-cols-5 gap-2">
               {fotos.slice(0, 10).map((f: any, i: number) => (
                 <DocViewer key={i} url={f.url || f.foto || f} label={`Foto ${i + 1}`} />
@@ -1813,7 +1862,7 @@ const CapivaraPanel: React.FC<{ cpf: string }> = ({ cpf }) => {
         )}
 
         {/* Cadastral */}
-        <div className="bg-base-poco border border-z-divisoria rounded-xl p-4">
+        <div {...cartao('admin.clientes.capivara_cadastro', origemCadastral)} className="bg-base-poco border border-z-divisoria rounded-xl p-4">
           <p className="text-z-secundario text-xs font-bold uppercase mb-2">📋 Dados Cadastrais</p>
           <div className="space-y-0.5">
             {sRow('Nome', cad.nome)}
@@ -1833,7 +1882,7 @@ const CapivaraPanel: React.FC<{ cpf: string }> = ({ cpf }) => {
 
         {/* Endereços */}
         {enderecos.length > 0 && (
-          <div className="bg-base-poco border border-z-divisoria rounded-xl p-4">
+          <div {...cartao(ext.enderecos.chave, ext.enderecos.origem)} className="bg-base-poco border border-z-divisoria rounded-xl p-4">
             <p className="text-z-secundario text-xs font-bold uppercase mb-2">🏠 Endereços ({enderecos.length})</p>
             <div className="space-y-2">
               {enderecos.slice(0, 5).map((e: any, i: number) => (
@@ -1849,8 +1898,8 @@ const CapivaraPanel: React.FC<{ cpf: string }> = ({ cpf }) => {
 
         {/* Telefones */}
         {telefones.length > 0 && (
-          <div className="bg-base-poco border border-z-divisoria rounded-xl p-4">
-            <p className="text-z-secundario text-xs font-bold uppercase mb-2">📞 Telefones ({telefones.length})</p>
+          <div {...corpo(ext.telefones.chave, ext.telefones.origem)} className="bg-base-poco border border-z-divisoria rounded-xl p-4">
+            <div className="flex items-start justify-between gap-2"><p className="text-z-secundario text-xs font-bold uppercase mb-2">📞 Telefones ({telefones.length})</p><VerDetalhes {...ext.telefones} className="-my-3" /></div>
             <div className="grid grid-cols-2 gap-2">
               {telefones.slice(0, 10).map((t: any, i: number) => (
                 <div key={i} className="bg-z-cartao rounded-lg p-2 text-sm flex items-center gap-2">
@@ -1870,7 +1919,7 @@ const CapivaraPanel: React.FC<{ cpf: string }> = ({ cpf }) => {
 
         {/* E-mails */}
         {emails.length > 0 && (
-          <div className="bg-base-poco border border-z-divisoria rounded-xl p-4">
+          <div {...cartao(ext.emails.chave, ext.emails.origem)} className="bg-base-poco border border-z-divisoria rounded-xl p-4">
             <p className="text-z-secundario text-xs font-bold uppercase mb-2">✉️ E-mails ({emails.length})</p>
             <div className="space-y-1">
               {emails.slice(0, 6).map((e: any, i: number) => (
@@ -1882,7 +1931,7 @@ const CapivaraPanel: React.FC<{ cpf: string }> = ({ cpf }) => {
 
         {/* Empregos */}
         {empregos.length > 0 && (
-          <div className="bg-base-poco border border-z-divisoria rounded-xl p-4">
+          <div {...cartao(ext.empregos.chave, ext.empregos.origem)} className="bg-base-poco border border-z-divisoria rounded-xl p-4">
             <p className="text-z-secundario text-xs font-bold uppercase mb-2">💼 Empregos ({empregos.length})</p>
             <div className="space-y-2">
               {empregos.slice(0, 5).map((e: any, i: number) => (
@@ -1899,7 +1948,7 @@ const CapivaraPanel: React.FC<{ cpf: string }> = ({ cpf }) => {
 
         {/* Dívidas / Restrições */}
         {dividas.length > 0 && (
-          <div className="bg-sinal-red-950/30 border border-sinal-red-800/40 rounded-xl p-4">
+          <div {...cartao(ext.dividas.chave, ext.dividas.origem)} className="bg-sinal-red-950/30 border border-sinal-red-800/40 rounded-xl p-4">
             <p className="text-sinal-red-400 text-xs font-bold uppercase mb-2">⚠️ Restrições / Dívidas ({dividas.length})</p>
             <div className="space-y-1">
               {dividas.slice(0, 5).map((d: any, i: number) => (
@@ -1915,7 +1964,7 @@ const CapivaraPanel: React.FC<{ cpf: string }> = ({ cpf }) => {
 
         {/* Vínculos */}
         {vinculos.length > 0 && (
-          <div className="bg-base-poco border border-z-divisoria rounded-xl p-4">
+          <div {...cartao(ext.vinculos.chave, ext.vinculos.origem)} className="bg-base-poco border border-z-divisoria rounded-xl p-4">
             <p className="text-z-secundario text-xs font-bold uppercase mb-2">🔗 Vínculos ({vinculos.length})</p>
             <div className="space-y-1">
               {vinculos.slice(0, 5).map((v: any, i: number) => (
@@ -1930,7 +1979,7 @@ const CapivaraPanel: React.FC<{ cpf: string }> = ({ cpf }) => {
         )}
 
         {protestos.length > 0 && (
-          <div className="bg-sinal-red-950/20 border border-sinal-red-800/40 rounded-xl p-4">
+          <div {...cartao(ext.protestos.chave, ext.protestos.origem)} className="bg-sinal-red-950/20 border border-sinal-red-800/40 rounded-xl p-4">
             <p className="text-sinal-red-400 text-xs font-bold uppercase mb-2">🚨 Protestos ({protestos.length})</p>
             {protestos.slice(0, 3).map((p: any, i: number) => (
               <div key={i} className="bg-base-poco rounded-lg p-2 text-sm mb-1">
@@ -1942,7 +1991,7 @@ const CapivaraPanel: React.FC<{ cpf: string }> = ({ cpf }) => {
         )}
 
         {processos.length > 0 && (
-          <div className="bg-sinal-orange-950/20 border border-sinal-orange-800/40 rounded-xl p-4">
+          <div {...cartao(ext.processos.chave, ext.processos.origem)} className="bg-sinal-orange-950/20 border border-sinal-orange-800/40 rounded-xl p-4">
             <p className="text-sinal-orange-400 text-xs font-bold uppercase mb-2">⚖️ Processos ({processos.length})</p>
             {processos.slice(0, 3).map((p: any, i: number) => (
               <div key={i} className="bg-base-poco rounded-lg p-2 text-sm mb-1">
@@ -2000,6 +2049,11 @@ const HistoryModal: React.FC<{ customer: any; loading: boolean; onClose: () => v
   const overdue = openInstallments.filter((i: any) => new Date(i.dueDate) < today);
   const nextDue = openInstallments.map((i: any) => i.dueDate).filter((d: string) => new Date(d) >= today).sort()[0];
 
+  // ── Investigação ──
+  const doCliente = (): Origem => evento('clientes', customer.id, customer.name);
+  const registroParcela = (i: any, soma?: number): Registro => ({ id: i.id, titulo: `Parcela de ${fmtDate(i.dueDate)}`, situacao: i.status, valor: fmt(i.amount), soma, evento: { familia: 'parcelas', id: i.id } });
+  const daFicha = (chave: string, o: { titulo: string; valor: string; definicao: string; inclui?: string[]; exclui?: string[]; total?: number; registros: Registro[] }) => cartao(chave, (): Origem => ({ fonte: 'Ficha do cliente (GET /customers/:id)', periodo: 'Posição de agora', ...o }));
+
   return (
     <div role="dialog" aria-modal="true" aria-label="Ficha completa do cliente"
       className="fixed inset-0 bg-black/90 backdrop-blur-md flex items-start justify-center z-50 md:p-4 overflow-y-auto overscroll-contain">
@@ -2027,10 +2081,10 @@ const HistoryModal: React.FC<{ customer: any; loading: boolean; onClose: () => v
             <>
               {/* ── Resumo (só contagens de dados registrados; valores devidos ficam no contrato) ── */}
               <div className="grid grid-cols-2 md:grid-cols-4 gap-2 text-sm">
-                <div className="bg-z-poco-suave rounded-xl p-3"><p className="text-z-apagado text-xs">Cadastro</p><p className={`font-bold ${customer.status === 'ACTIVE' ? 'text-sinal-green-400' : 'text-sinal-red-400'}`}>{customer.status === 'ACTIVE' ? 'Ativo' : 'Bloqueado'}</p></div>
-                <div className="bg-z-poco-suave rounded-xl p-3"><p className="text-z-apagado text-xs">Contratos</p><p className="font-bold text-tinta">{loans.length}</p></div>
-                <div className="bg-z-poco-suave rounded-xl p-3"><p className="text-z-apagado text-xs">Cobranças vencidas</p><p className={`font-bold ${overdue.length ? 'text-sinal-red-400' : 'text-tinta'}`}>{overdue.length}</p></div>
-                <div className="bg-z-poco-suave rounded-xl p-3"><p className="text-z-apagado text-xs">Próximo vencimento</p><p className="font-bold text-tinta">{nextDue ? fmtDate(nextDue) : '—'}</p></div>
+                <div {...cartao('admin.clientes.cadastro', doCliente)} className="bg-z-poco-suave rounded-xl p-3"><p className="text-z-apagado text-xs">Cadastro</p><p className={`font-bold ${customer.status === 'ACTIVE' ? 'text-sinal-green-400' : 'text-sinal-red-400'}`}>{customer.status === 'ACTIVE' ? 'Ativo' : 'Bloqueado'}</p></div>
+                <div {...daFicha('admin.clientes.contratos', { titulo: 'Contratos', valor: String(loans.length), definicao: 'Todos os contratos deste cliente.', inclui: ['Contratos ativos, quitados e cancelados.'], total: loans.length, registros: loans.map(l => ({ id: l.id, titulo: `Contrato final ${String(l.id).slice(-4)}`, quando: l.startDate || l.createdAt, situacao: l.status, valor: fmt(l.amount), soma: 1, evento: { familia: 'contratos', id: l.id } })) })} className="bg-z-poco-suave rounded-xl p-3"><p className="text-z-apagado text-xs">Contratos</p><p className="font-bold text-tinta">{loans.length}</p></div>
+                <div {...daFicha('admin.clientes.cobrancas_vencidas', { titulo: 'Cobranças vencidas', valor: String(overdue.length), definicao: 'Recorrências em aberto com vencimento anterior a hoje.', inclui: ['Recorrências de contrato cancelado que continuam em aberto.'], total: overdue.length, registros: overdue.map((i: any) => registroParcela(i, 1)) })} className="bg-z-poco-suave rounded-xl p-3"><p className="text-z-apagado text-xs">Cobranças vencidas</p><p className={`font-bold ${overdue.length ? 'text-sinal-red-400' : 'text-tinta'}`}>{overdue.length}</p></div>
+                <div {...daFicha('admin.clientes.proximo_vencimento', { titulo: 'Próximo vencimento', valor: nextDue ? fmtDate(nextDue) : 'Nenhum em aberto', definicao: 'Vencimento mais próximo entre as recorrências em aberto, de hoje em diante.', exclui: ['Recorrências já vencidas.'], registros: openInstallments.filter((i: any) => i.dueDate === nextDue).map((i: any) => registroParcela(i)) })} className="bg-z-poco-suave rounded-xl p-3"><p className="text-z-apagado text-xs">Próximo vencimento</p><p className="font-bold text-tinta">{nextDue ? fmtDate(nextDue) : '—'}</p></div>
               </div>
 
               <CustomerQuickAccess customer={customer} renderDoc={(url, label) => <DocViewer url={url} label={label} />} />
@@ -2038,7 +2092,7 @@ const HistoryModal: React.FC<{ customer: any; loading: boolean; onClose: () => v
               {(caps360.cliente || caps360.promessas) && <Protegido falha={<ParteIndisponivel />}><Cliente360NoCadastro clienteId={customer.id} /></Protegido>}
 
               {/* ── Resumo financeiro, pagamentos, conversas e linha do tempo ── */}
-              <CustomerOverview customerId={customer.id} renderDoc={(url, label) => <DocViewer url={url} label={label} />} />
+              <CustomerOverview customerId={customer.id} customer={customer} renderDoc={(url, label) => <DocViewer url={url} label={label} />} />
 
               {/* ── Preferências de comunicação (respeitadas por todo envio automático) ── */}
               <SectionCard title="📵 Preferências de comunicação">
@@ -2048,7 +2102,7 @@ const HistoryModal: React.FC<{ customer: any; loading: boolean; onClose: () => v
               {customer.cpf && <div className="md:hidden"><CapivaraPanel cpf={customer.cpf} /></div>}
 
               {/* ── Dados Pessoais ── */}
-              <SectionCard title="👤 Dados Pessoais">
+              <SectionCard title="👤 Dados Pessoais" detalhe={{ chave: 'admin.clientes.dados_pessoais', origem: doCliente, rotulo: `cadastro de ${customer.name}` }}>
                 <div className="grid grid-cols-2 md:grid-cols-3 gap-3 text-sm">
                   <Field label="Nome" value={customer.name} />
                   {otherNames.length > 0 && <Field label="Nome nas solicitações" value={otherNames.join(' · ')} />}
@@ -2070,7 +2124,7 @@ const HistoryModal: React.FC<{ customer: any; loading: boolean; onClose: () => v
                     </div>
                   )}
                   <Field label="Renda Mensal" value={pick('monthlyIncome') ? fmt(pick('monthlyIncome')) : null} />
-                  <Field label="Score Interno" value={customer.internalScore} />
+                  <Field label="Score Interno" value={customer.internalScore || 'Indisponível'} />
                   <Field label="Status" value={customer.status === 'ACTIVE' ? 'Ativo' : customer.status === 'BLOCKED' ? 'Bloqueado' : customer.status} />
                   <Field label="Cliente desde" value={customer.joinedAt ? fmtDate(customer.joinedAt) : null} />
                   <Field label="Origem do cadastro" value={customer.source} />
@@ -2082,7 +2136,7 @@ const HistoryModal: React.FC<{ customer: any; loading: boolean; onClose: () => v
 
               {/* ── Endereço ── */}
               {(pick('address') || pick('city')) && (
-                <SectionCard title="🏠 Endereço">
+                <SectionCard title="🏠 Endereço" detalhe={{ chave: 'admin.clientes.endereco', origem: doCliente, rotulo: `cadastro de ${customer.name}` }}>
                   <div className="grid grid-cols-2 md:grid-cols-3 gap-3 text-sm">
                     <Field label="Endereço" value={pick('address')} />
                     <Field label="Bairro" value={pick('neighborhood')} />
@@ -2102,14 +2156,15 @@ const HistoryModal: React.FC<{ customer: any; loading: boolean; onClose: () => v
                   <h4 className="text-tinta font-bold mb-3">📋 Contratos ({customer.loans.length})</h4>
                   <div className="space-y-3">
                     {customer.loans.map((loan: any) => (
-                      <div key={loan.id} className="bg-z-poco-suave border border-z-divisoria rounded-xl p-4">
-                        <div className="flex items-center justify-between gap-2 mb-3">
+                      <div key={loan.id} {...corpo('admin.clientes.contrato', evento('contratos', loan.id, `Contrato de ${customer.name}`))} className="bg-z-poco-suave border border-z-divisoria rounded-xl p-4">
+                        <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
                           <span className={`px-2 py-1 rounded-full text-xs font-bold ${statusColor(loan.status)}`}>{loan.status}</span>
                           <span className="text-z-apagado text-xs flex-1">{fmtDate(loan.startDate || loan.createdAt)}</span>
                           {/* Abre o contrato direto (saldo atualizado, comprovantes, pagamentos e edição). */}
                           <a href={`#/admin/contracts?loan=${loan.id}`} className="min-h-[40px] inline-flex items-center rounded-lg bg-acento px-3 text-xs font-bold text-base-sobre-destaque">
                             Abrir contrato
                           </a>
+                          <VerDetalhes chave="admin.clientes.contrato" origem={evento('contratos', loan.id, `Contrato de ${customer.name}`)} rotulo={`contrato final ${String(loan.id).slice(-4)}`} />
                         </div>
                         <div className="grid grid-cols-2 md:grid-cols-4 gap-2 text-sm mb-3">
                           <Field label="Valor" value={fmt(loan.amount)} />
@@ -2134,7 +2189,7 @@ const HistoryModal: React.FC<{ customer: any; loading: boolean; onClose: () => v
                             <p className="text-z-apagado text-xs mb-2">Recorrências</p>
                             <div className="space-y-1 max-h-48 overflow-y-auto">
                               {loan.installments.map((inst: any, idx: number) => (
-                                <div key={idx} className="flex items-center justify-between bg-base-poco rounded-lg p-2 text-xs">
+                                <div key={idx} {...cartao('admin.clientes.recorrencia', evento('parcelas', inst.id))} className="flex items-center justify-between bg-base-poco rounded-lg p-2 text-xs">
                                   <span className="text-z-secundario">Recorrência {inst.installmentNumber || idx + 1} — {fmtDate(inst.dueDate)}</span>
                                   <span className="text-tinta">{fmt(inst.amount)}</span>
                                   <span className={`px-2 py-0.5 rounded font-bold ${inst.status === 'PAID' ? 'bg-sinal-green-900/50 text-sinal-green-400' : inst.status === 'CANCELLED' ? 'bg-z-trilho text-z-secundario' : 'bg-sinal-yellow-900/50 text-sinal-yellow-400'}`}>{inst.status}</span>
@@ -2155,11 +2210,12 @@ const HistoryModal: React.FC<{ customer: any; loading: boolean; onClose: () => v
                   <h4 className="text-tinta font-bold mb-3">📝 Solicitações ({customer.loanRequests.length})</h4>
                   <div className="space-y-4">
                     {customer.loanRequests.map((req: any) => (
-                      <div key={req.id} className="bg-z-poco-suave border border-z-divisoria rounded-xl p-4 space-y-4">
+                      <div key={req.id} {...corpo('admin.clientes.solicitacao', evento('pedidos', req.id, `Solicitação de ${customer.name}`))} className="bg-z-poco-suave border border-z-divisoria rounded-xl p-4 space-y-4">
                         {/* Header */}
-                        <div className="flex items-center justify-between">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
                           <span className={`px-2 py-1 rounded-full text-xs font-bold ${statusColor(req.status)}`}>{req.status}</span>
                           <span className="text-z-apagado text-xs">{fmtDate(req.createdAt)}</span>
+                          <VerDetalhes chave="admin.clientes.solicitacao" origem={evento('pedidos', req.id, `Solicitação de ${customer.name}`)} rotulo={`solicitação de ${fmtDate(req.createdAt)}`} className="-my-2" />
                         </div>
 
                         {/* Dados da Solicitação */}

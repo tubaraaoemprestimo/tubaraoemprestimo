@@ -14,6 +14,8 @@ import { blacklistService } from '../../services/adminService';
 import { useToast } from '../../components/Toast';
 import { BlacklistEntry, UserAccess, UserRole } from '../../types';
 import { AntiFraudMonitor } from './AntiFraudMonitor';
+import { cartao, corpo, dia, type DaTela } from '../../components/admin/investigacao/loja';
+import { VerDetalhes } from '../../components/admin/investigacao/Investigacao';
 
 type TabType = 'antifraud' | 'blacklist' | 'users';
 
@@ -283,6 +285,28 @@ export const SecurityHub: React.FC = () => {
         adminCount: users.filter(u => u.role === 'ADMIN').length
     };
 
+    // Origem dos detalhes. A nota de risco chega zerada: a rota lê um campo que o registro não grava.
+    const comNota = riskLogs.some(l => l.risk_score > 0);
+    const funcao = (role: string) => (role === 'ADMIN' ? 'Administrador' : role === 'CLIENT' ? 'Cliente' : role);
+    const deRisco = (titulo: string, faixa: string, valor: number, entra: (l: RiskLog) => boolean) => (): DaTela => ({
+        titulo, valor: comNota ? String(valor) : 'Indisponível', definicao: `Eventos de segurança com nota de risco ${faixa}.`, fonte: 'Eventos de risco (GET /finance/risk-logs)', periodo: 'Os 100 eventos mais recentes',
+        aviso: comNota ? 'Só entram os 100 eventos mais recentes. O Monitor Antifraude, abaixo, usa outro corte de risco e outro período.' : 'A consulta deste card não recebe a nota de risco dos eventos, por isso o número não pode ser calculado. Use o Monitor Antifraude, na aba Antifraude desta tela, que recebe a nota.',
+        campos: [['Eventos consultados', riskLogs.length], ['Nota considerada', faixa]],
+        ...(comNota && { total: valor, registros: riskLogs.filter(entra).map(l => ({ id: l.id, titulo: l.action, detalhe: `IP ${l.ip || 'não informado'}`, quando: l.created_at, valor: `Nota ${l.risk_score}`, soma: 1 })) })
+    });
+    const cpfOculto = (cpf: string) => `***.${cpf.slice(3, 6)}.${cpf.slice(6, 9)}-**`;
+    const avisoCopia = 'Se a consulta ao servidor falhar, a tela usa a cópia guardada neste navegador, que pode estar vazia ou antiga.';
+    const daListaDeCpf = (b: BlacklistEntry) => (): DaTela => ({
+        titulo: `CPF ${cpfOculto(b.cpf)}`, valor: b.active ? 'Bloqueado' : 'Inativo', definicao: 'CPF registrado na lista de bloqueio.', fonte: 'Lista de bloqueio (GET /admin/blacklist)', periodo: 'Posição de agora',
+        aviso: b.addedAt ? avisoCopia : 'A data de inclusão não chega a esta tela, por isso aparece como Indisponível.', campos: [['Motivo', b.reason], ['Situação', b.active ? 'Bloqueado' : 'Inativo'], ['Incluído em', b.addedAt ? dia(b.addedAt) : 'Indisponível']]
+    });
+    const contaDoEmail = (u: UserAccess) => (u.email || '').toLowerCase();
+    const biometriaDe = (u: UserAccess) => (!biometricCountByUser ? 'Não consultado' : (biometricCountByUser[u.id] || 0) > 0 ? `${biometricCountByUser[u.id]} ativa` : 'Sem cadastro');
+    const daConta = (u: UserAccess) => (): DaTela => ({
+        titulo: u.name, valor: funcao(u.role), definicao: 'Conta de acesso ao sistema.', fonte: 'Usuários (GET /users)', periodo: 'Posição de agora', aviso: 'Cadastro de cliente e solicitações são ligados pelo e-mail da conta. Se o cliente usou outro e-mail, o vínculo não aparece.',
+        campos: [['E-mail', u.email], ['Função', funcao(u.role)], ['Conta criada em', u.createdAt ? dia(u.createdAt) : null], ['Cadastro de cliente', customerByEmail[contaDoEmail(u)] ? 'Vinculado' : 'Sem cadastro'], ['Solicitações', requestCountByEmail[contaDoEmail(u)] || 0], ['Biometria', biometriaDe(u)]]
+    });
+
     const filteredLogs = riskLogs.filter(log => {
         if (riskFilter === 'high' && log.risk_score < 70) return false;
         if (riskFilter === 'medium' && (log.risk_score < 40 || log.risk_score >= 70)) return false;
@@ -322,28 +346,34 @@ export const SecurityHub: React.FC = () => {
 
             {/* KPIs */}
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
-                <div className="bg-gradient-to-br from-red-500/20 to-sinal-red-900/10 border border-red-500/30 rounded-xl p-4">
+                <div {...cartao('admin.seguranca.risco_alto', deRisco('Risco Alto', '70 ou mais', stats.highRiskCount, l => l.risk_score >= 70))} className="bg-gradient-to-br from-red-500/20 to-sinal-red-900/10 border border-red-500/30 rounded-xl p-4">
                     <div className="flex items-center gap-2 mb-1">
                         <AlertTriangle size={16} className="text-sinal-red-400" />
                         <span className="text-z-secundario text-sm">Risco Alto</span>
                     </div>
-                    <p className="text-2xl font-bold text-sinal-red-400">{stats.highRiskCount}</p>
+                    <p className="text-2xl font-bold text-sinal-red-400">{comNota ? stats.highRiskCount : 'Indisponível'}</p>
                 </div>
-                <div className="bg-gradient-to-br from-yellow-500/20 to-sinal-yellow-900/10 border border-yellow-500/30 rounded-xl p-4">
+                <div {...cartao('admin.seguranca.risco_medio', deRisco('Risco Médio', 'de 40 a 69', stats.mediumRiskCount, l => l.risk_score >= 40 && l.risk_score < 70))} className="bg-gradient-to-br from-yellow-500/20 to-sinal-yellow-900/10 border border-yellow-500/30 rounded-xl p-4">
                     <div className="flex items-center gap-2 mb-1">
                         <AlertTriangle size={16} className="text-sinal-yellow-400" />
                         <span className="text-z-secundario text-sm">Risco Médio</span>
                     </div>
-                    <p className="text-2xl font-bold text-sinal-yellow-400">{stats.mediumRiskCount}</p>
+                    <p className="text-2xl font-bold text-sinal-yellow-400">{comNota ? stats.mediumRiskCount : 'Indisponível'}</p>
                 </div>
-                <div className="bg-gradient-to-br from-purple-500/20 to-sinal-purple-900/10 border border-purple-500/30 rounded-xl p-4">
+                <div {...cartao('admin.seguranca.cpfs_bloqueados', () => ({
+                    titulo: 'CPFs Bloqueados', valor: String(stats.blacklistActive), definicao: 'CPFs com bloqueio ativo na lista de bloqueio.', fonte: 'Lista de bloqueio (GET /admin/blacklist)', periodo: 'Posição de agora', exclui: ['CPFs marcados como inativos'], aviso: avisoCopia,
+                    total: stats.blacklistActive, registros: blacklist.filter(b => b.active).map(b => ({ id: b.id, titulo: `CPF ${cpfOculto(b.cpf)}`, detalhe: b.reason, quando: b.addedAt, situacao: 'Bloqueado', soma: 1 }))
+                }))} className="bg-gradient-to-br from-purple-500/20 to-sinal-purple-900/10 border border-purple-500/30 rounded-xl p-4">
                     <div className="flex items-center gap-2 mb-1">
                         <Ban size={16} className="text-sinal-purple-400" />
                         <span className="text-z-secundario text-sm">CPFs Bloqueados</span>
                     </div>
                     <p className="text-2xl font-bold text-sinal-purple-400">{stats.blacklistActive}</p>
                 </div>
-                <div className="bg-gradient-to-br from-blue-500/20 to-sinal-blue-900/10 border border-blue-500/30 rounded-xl p-4">
+                <div {...cartao('admin.seguranca.usuarios', () => ({
+                    titulo: 'Usuários', valor: String(stats.totalUsers), definicao: 'Contas de acesso cadastradas no sistema.', fonte: 'Usuários (GET /users)', periodo: 'Posição de agora', inclui: ['Administradores e clientes'], aviso: 'Se a consulta de usuários falhar, este card mostra zero.',
+                    total: stats.totalUsers, registros: users.map(u => ({ id: u.id, titulo: u.name, detalhe: u.email, quando: u.createdAt, situacao: funcao(u.role), soma: 1 }))
+                }))} className="bg-gradient-to-br from-blue-500/20 to-sinal-blue-900/10 border border-blue-500/30 rounded-xl p-4">
                     <div className="flex items-center gap-2 mb-1">
                         <UserCog size={16} className="text-sinal-blue-400" />
                         <span className="text-z-secundario text-sm">Usuários</span>
@@ -411,13 +441,13 @@ export const SecurityHub: React.FC = () => {
                             </thead>
                             <tbody className="divide-y divide-z-divisoria">
                                 {blacklist.filter(b => b.cpf.includes(searchTerm.replace(/\D/g, ''))).map(entry => (
-                                    <tr key={entry.id} className="hover:bg-z-apoio/30">
+                                    <tr key={entry.id} {...corpo('admin.seguranca.cpf', daListaDeCpf(entry))} className="hover:bg-z-apoio/30">
                                         <td className="p-4">
                                             <span className="font-mono font-bold text-tinta">{formatCPF(entry.cpf)}</span>
                                         </td>
                                         <td className="p-4 text-z-secundario">{entry.reason}</td>
                                         <td className="p-4 text-z-apagado text-sm">
-                                            {new Date(entry.addedAt).toLocaleDateString('pt-BR')}
+                                            {entry.addedAt ? new Date(entry.addedAt).toLocaleDateString('pt-BR') : 'Indisponível'}
                                         </td>
                                         <td className="p-4">
                                             <span className={`px-2 py-1 rounded text-xs font-bold ${entry.active
@@ -429,6 +459,7 @@ export const SecurityHub: React.FC = () => {
                                         </td>
                                         <td className="p-4 text-right">
                                             <div className="flex justify-end gap-2">
+                                                <VerDetalhes chave="admin.seguranca.cpf" origem={daListaDeCpf(entry)} rotulo={`CPF ${cpfOculto(entry.cpf)}`} />
                                                 <button
                                                     onClick={() => handleToggleBlacklist(entry.id)}
                                                     className="p-2 bg-z-apoio rounded hover:bg-z-trilho"
@@ -482,7 +513,7 @@ export const SecurityHub: React.FC = () => {
 
                     <div data-tb-tour="admin.seguranca.usuarios" className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                         {filteredUsers.map(user => (
-                            <div key={user.id} className="bg-z-cartao border border-z-divisoria rounded-xl p-6 hover:border-acento-ouro/50 transition-colors">
+                            <div key={user.id} {...corpo('admin.seguranca.usuario', daConta(user))} className="bg-z-cartao border border-z-divisoria rounded-xl p-6 hover:border-acento-ouro/50 transition-colors">
                                 <div className="flex items-center gap-4 mb-4">
                                     <div className="w-12 h-12 bg-gradient-to-br from-acento to-acento-yellow-600 rounded-full flex items-center justify-center text-base-sobre-destaque font-bold text-lg">
                                         {user.name.charAt(0).toUpperCase()}
@@ -521,19 +552,28 @@ export const SecurityHub: React.FC = () => {
                                 </div>
 
                                 <div className="mt-3 grid grid-cols-3 gap-2 text-center">
-                                    <div className="bg-base-rebaixo/60 border border-z-divisoria rounded-lg p-2">
+                                    <div {...cartao('admin.seguranca.usuario.cliente', () => ({
+                                        titulo: `Cadastro de cliente: ${user.name}`, valor: customerByEmail[contaDoEmail(user)] ? 'Vinculado' : 'Sem cadastro', definicao: 'Diz se existe cliente cadastrado com o mesmo e-mail desta conta.', fonte: 'E-mails de clientes (GET /finance/customers-map)', periodo: 'Posição de agora',
+                                        aviso: 'A comparação é só pelo e-mail. Cliente com outro e-mail, ou falha na consulta, aparece como Sem cadastro.', campos: [['E-mail comparado', user.email]], rota: { rotulo: 'Abrir clientes', para: '/admin/customers' }
+                                    }))} className="bg-base-rebaixo/60 border border-z-divisoria rounded-lg p-2">
                                         <p className="text-[10px] text-z-apagado">Cliente</p>
                                         <p className={`text-xs font-bold ${customerByEmail[(user.email || '').toLowerCase()] ? 'text-sinal-green-400' : 'text-z-apagado'}`}>
                                             {customerByEmail[(user.email || '').toLowerCase()] ? 'Vinculado' : 'Sem cadastro'}
                                         </p>
                                     </div>
-                                    <div className="bg-base-rebaixo/60 border border-z-divisoria rounded-lg p-2">
+                                    <div {...cartao('admin.seguranca.usuario.solicitacoes', () => ({
+                                        titulo: `Solicitações: ${user.name}`, valor: String(requestCountByEmail[contaDoEmail(user)] || 0), definicao: 'Solicitações de empréstimo enviadas com o mesmo e-mail desta conta.', fonte: 'Solicitações por e-mail (GET /finance/requests-map)', periodo: 'Todo o histórico',
+                                        aviso: 'Só a quantidade chega a esta tela. Para conferir uma por uma, abra Solicitações e procure pelo nome. Pedido feito com outro e-mail não entra, e falha na consulta aparece como zero.', campos: [['E-mail comparado', user.email]], rota: { rotulo: 'Abrir solicitações', para: '/admin/requests' }
+                                    }))} className="bg-base-rebaixo/60 border border-z-divisoria rounded-lg p-2">
                                         <p className="text-[10px] text-z-apagado">Solicitacoes</p>
                                         <p className="text-xs font-bold text-acento-ouro">
                                             {requestCountByEmail[(user.email || '').toLowerCase()] || 0}
                                         </p>
                                     </div>
-                                    <div className="bg-base-rebaixo/60 border border-z-divisoria rounded-lg p-2">
+                                    <div {...cartao('admin.seguranca.usuario.biometria', () => ({
+                                        titulo: `Biometria: ${user.name}`, valor: biometriaDe(user), definicao: 'Quantidade de aparelhos com entrada por biometria cadastrada nesta conta.', fonte: 'Biometrias por usuário (GET /finance/biometrics)', periodo: 'Posição de agora',
+                                        aviso: 'Só a quantidade chega a esta tela. Os aparelhos não são listados.', campos: [['Biometrias cadastradas', biometricCountByUser ? biometricCountByUser[user.id] || 0 : 'Não consultado']]
+                                    }))} className="bg-base-rebaixo/60 border border-z-divisoria rounded-lg p-2">
                                         <p className="text-[10px] text-z-apagado">Biometria</p>
                                         <p className={`text-xs font-bold ${(biometricCountByUser?.[user.id] || 0) > 0 ? 'text-sinal-green-400' : 'text-z-apagado'}`}>
                                             {!biometricCountByUser ? 'Não consultado' : (biometricCountByUser[user.id] || 0) > 0 ? `${biometricCountByUser[user.id]} ativa` : 'Sem cadastro'}
@@ -561,6 +601,7 @@ export const SecurityHub: React.FC = () => {
                                         <Phone size={12} /> {user.phone}
                                     </p>
                                 )}
+                                <VerDetalhes chave="admin.seguranca.usuario" origem={daConta(user)} rotulo={user.name} className="mt-2" />
                             </div>
                         ))}
                         {filteredUsers.length === 0 && (

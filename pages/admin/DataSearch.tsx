@@ -4,6 +4,8 @@ import { Search, User, Phone, MapPin, Database, Copy, Check, AlertTriangle, Buil
 import { Button } from '../../components/Button';
 import { dataEnrichmentService, EnrichedCnpjData, EnrichedCpfData } from '../../services/dataEnrichmentService';
 import { useToast } from '../../components/Toast';
+import { cartao, corpo, type DaTela } from '../../components/admin/investigacao/loja';
+import { VerDetalhes } from '../../components/admin/investigacao/Investigacao';
 
 export const DataSearch: React.FC = () => {
     const { addToast } = useToast();
@@ -76,6 +78,27 @@ export const DataSearch: React.FC = () => {
         }
         return phoneStr;
     };
+
+    // Origem dos detalhes: só o que a consulta já devolveu. Documento e endereço completo ficam no card.
+    const doCpf = (titulo: string, valor: string, definicao: string, extra: Partial<DaTela> = {}) => (): DaTela => ({ titulo, valor, definicao, fonte: 'Consulta de CPF em fornecedor externo', periodo: 'Resposta da consulta que está na tela', ...extra });
+    const doCnpj = (titulo: string, valor: string, definicao: string, extra: Partial<DaTela> = {}) => (): DaTela => ({ titulo, valor, definicao, fonte: 'Receita Federal, pela BrasilAPI', periodo: 'Resposta da consulta que está na tela', ...extra });
+    const nota = cpfResult?.score && typeof cpfResult.score === 'object' ? (cpfResult.score as any).scoreCSB || (cpfResult.score as any).score || 'Indisponível' : cpfResult?.score;
+    const daPessoa = doCpf(cpfResult?.name || 'Nome não informado', cpfResult?.status || 'Situação não informada', 'Pessoa encontrada para o CPF consultado, com a situação cadastral.', {
+        aviso: 'O número do CPF fica só no card.', campos: [['Situação cadastral', cpfResult?.status], ['Óbito informado', cpfResult?.isDead ? 'Sim' : 'Não'], ['Sexo', cpfResult?.gender], ['Nascimento', cpfResult?.birthDate], ['Score', nota ? String(nota) : null]]
+    });
+    const telefones: any[] = cpfResult?.phones || [], emails: string[] = cpfResult?.emails || [], enderecos: any[] = cpfResult?.addresses || [], parentes = cpfResult?.relatives || [];
+    const dosTelefones = doCpf('Telefones', String(telefones.length), 'Telefones que o fornecedor associa à pessoa.', {
+        total: telefones.length, registros: telefones.map((t, i) => ({ id: String(i), titulo: formatPhone(t && typeof t === 'object' ? t.numero : t) || 'Não informado', detalhe: t && typeof t === 'object' ? [t.tipo, t.whatsapp && 'WhatsApp'].filter(Boolean).join(', ') : undefined, soma: 1 }))
+    });
+    const dosEmails = doCpf('E-mails', String(emails.length), 'E-mails que o fornecedor associa à pessoa.', { total: emails.length, registros: emails.map((e, i) => ({ id: String(i), titulo: e, soma: 1 })) });
+    const dosEnderecos = doCpf('Endereços', String(enderecos.length), 'Endereços que o fornecedor associa à pessoa.', {
+        aviso: 'Rua, número e CEP ficam só no card.', total: enderecos.length, registros: enderecos.map((e, i) => ({ id: String(i), titulo: `Endereço ${i + 1}`, detalhe: e && typeof e === 'object' ? [e.cidade, e.uf].filter(Boolean).join('/') : undefined, soma: 1 }))
+    });
+    const dosParentes = doCpf('Parentes', String(parentes.length), 'Pessoas que o fornecedor indica como parentes.', { aviso: 'O CPF de cada parente fica só no card.', total: parentes.length, registros: parentes.map((p, i) => ({ id: String(i), titulo: p.name || 'Nome não informado', detalhe: p.relationship, soma: 1 })) });
+    const daEmpresa = doCnpj(cnpjResult?.razaoSocial || 'Empresa', cnpjResult?.situacao || 'Situação não informada', 'Empresa encontrada para o CNPJ consultado, com a situação na Receita Federal.', { campos: [['Nome fantasia', cnpjResult?.nomeFantasia], ['CNPJ', cnpjResult?.cnpj], ['Porte', cnpjResult?.porte], ['Abertura', cnpjResult?.dataAbertura]] });
+    const doLocal = doCnpj('Localização', cnpjResult?.endereco ? `${cnpjResult.endereco.cidade}/${cnpjResult.endereco.uf}` : 'Não informada', 'Cidade do endereço cadastrado na Receita Federal.', { aviso: 'Rua, número e CEP ficam só no card.' });
+    const contatos = [['Telefone 1', cnpjResult?.telefone && formatPhone(cnpjResult.telefone)], ['Telefone 2', cnpjResult?.telefone2 && formatPhone(cnpjResult.telefone2)], ['E-mail', cnpjResult?.email]].filter(c => c[1]) as [string, string][];
+    const dosContatos = doCnpj('Contatos', String(contatos.length), 'Telefones e e-mail que a empresa informou à Receita Federal.', { total: contatos.length, registros: contatos.map(([k, v]) => ({ id: k, titulo: v, detalhe: k, soma: 1 })) });
 
     return (
         <div data-tb-ctx={`admin.dados.${activeTab}`} data-ui="module" className="p-8 bg-base-fundo min-h-screen text-tinta">
@@ -162,7 +185,7 @@ export const DataSearch: React.FC = () => {
             {cpfResult && (
                 <div className="animate-in fade-in slide-in-from-bottom-4 duration-500 space-y-6">
                     {/* Header com Status */}
-                    <div className="bg-gradient-to-r from-z-cartao to-z-cartao/50 border border-z-divisoria rounded-2xl p-6">
+                    <div {...corpo('admin.dados.pessoa', daPessoa)} className="bg-gradient-to-r from-z-cartao to-z-cartao/50 border border-z-divisoria rounded-2xl p-6">
                         <div className="flex items-start gap-6">
                             <div className="w-20 h-20 bg-acento-ouro/20 rounded-2xl flex items-center justify-center text-3xl font-bold text-acento-ouro">
                                 {cpfResult.name?.[0] || '?'}
@@ -191,14 +214,13 @@ export const DataSearch: React.FC = () => {
                                     <span>{cpfResult.gender}</span>
                                     <span>•</span>
                                     <span>Nasc: {cpfResult.birthDate}</span>
+                                    <VerDetalhes chave="admin.dados.pessoa" origem={daPessoa} rotulo={cpfResult.name} />
                                 </div>
                             </div>
                             {cpfResult.score && (
-                                <div className="text-center p-4 bg-z-apoio rounded-xl">
+                                <div {...cartao('admin.dados.score', doCpf('Score', String(nota), 'Pontuação de crédito calculada pelo fornecedor externo.', { aviso: 'O fornecedor não informa como a pontuação é calculada. Não é a análise da Tubarão.' }))} className="text-center p-4 bg-z-apoio rounded-xl">
                                     <div className="text-3xl font-bold text-acento-ouro">
-                                        {typeof cpfResult.score === 'object'
-                                            ? (cpfResult.score as any).scoreCSB || (cpfResult.score as any).score || JSON.stringify(cpfResult.score)
-                                            : cpfResult.score}
+                                        {nota}
                                     </div>
                                     <div className="text-xs text-z-apagado">Score</div>
                                 </div>
@@ -208,7 +230,7 @@ export const DataSearch: React.FC = () => {
 
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                         {/* Filiação */}
-                        <div className="bg-z-cartao border border-z-divisoria rounded-2xl p-6">
+                        <div {...cartao('admin.dados.filiacao', doCpf('Filiação', cpfResult.motherName || cpfResult.fatherName ? 'Informada' : 'Não informada', 'Nomes dos pais devolvidos pelo fornecedor.', { campos: [['Mãe', cpfResult.motherName || 'Não informado'], ['Pai', cpfResult.fatherName || 'Não informado']] }))} className="bg-z-cartao border border-z-divisoria rounded-2xl p-6">
                             <h3 className="text-z-secundario text-sm uppercase font-bold mb-4 flex items-center gap-2">
                                 <Heart size={16} /> Filiação
                             </h3>
@@ -225,7 +247,7 @@ export const DataSearch: React.FC = () => {
                         </div>
 
                         {/* Informações Financeiras */}
-                        <div className="bg-z-cartao border border-z-divisoria rounded-2xl p-6">
+                        <div {...cartao('admin.dados.renda', doCpf('Renda Estimada', cpfResult.income ? `R$ ${cpfResult.income}` : 'Não informada', 'Renda mensal estimada pelo fornecedor externo.', { aviso: 'É estimativa. Não comprova renda.', campos: [['Poder aquisitivo', cpfResult.purchasingPowerRange || 'Não informado']] }))} className="bg-z-cartao border border-z-divisoria rounded-2xl p-6">
                             <h3 className="text-z-secundario text-sm uppercase font-bold mb-4 flex items-center gap-2">
                                 <DollarSign size={16} /> Informações Financeiras
                             </h3>
@@ -242,7 +264,7 @@ export const DataSearch: React.FC = () => {
                         </div>
 
                         {/* Escolaridade e Documentos */}
-                        <div className="bg-z-cartao border border-z-divisoria rounded-2xl p-6">
+                        <div {...cartao('admin.dados.outros', doCpf('Outros Dados', cpfResult.education || 'Escolaridade não informada', 'Escolaridade e título de eleitor devolvidos pelo fornecedor.', { aviso: 'O número do título fica só no card.', campos: [['Escolaridade', cpfResult.education || 'Não informada'], ['Título de eleitor', cpfResult.voterRegistration ? 'Informado' : 'Não informado']] }))} className="bg-z-cartao border border-z-divisoria rounded-2xl p-6">
                             <h3 className="text-z-secundario text-sm uppercase font-bold mb-4 flex items-center gap-2">
                                 <GraduationCap size={16} /> Outros Dados
                             </h3>
@@ -268,9 +290,10 @@ export const DataSearch: React.FC = () => {
                     {/* Telefones e E-mails */}
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                         {/* Telefones */}
-                        <div className="bg-z-cartao border border-z-divisoria rounded-2xl p-6">
+                        <div {...corpo('admin.dados.telefones', dosTelefones)} className="bg-z-cartao border border-z-divisoria rounded-2xl p-6">
                             <h3 className="text-z-secundario text-sm uppercase font-bold mb-4 flex items-center gap-2">
                                 <Phone size={16} /> Telefones ({cpfResult.phones?.length || 0})
+                                <VerDetalhes chave="admin.dados.telefones" origem={dosTelefones} rotulo="Telefones" className="ml-auto normal-case" />
                             </h3>
                             {cpfResult.phones && cpfResult.phones.length > 0 ? (
                                 <div className="space-y-2 max-h-48 overflow-y-auto">
@@ -308,9 +331,10 @@ export const DataSearch: React.FC = () => {
                         </div>
 
                         {/* E-mails */}
-                        <div className="bg-z-cartao border border-z-divisoria rounded-2xl p-6">
+                        <div {...corpo('admin.dados.emails', dosEmails)} className="bg-z-cartao border border-z-divisoria rounded-2xl p-6">
                             <h3 className="text-z-secundario text-sm uppercase font-bold mb-4 flex items-center gap-2">
                                 <Mail size={16} /> E-mails ({cpfResult.emails?.length || 0})
+                                <VerDetalhes chave="admin.dados.emails" origem={dosEmails} rotulo="E-mails" className="ml-auto normal-case" />
                             </h3>
                             {cpfResult.emails && cpfResult.emails.length > 0 ? (
                                 <div className="space-y-2 max-h-48 overflow-y-auto">
@@ -338,9 +362,10 @@ export const DataSearch: React.FC = () => {
                     </div>
 
                     {/* Endereços */}
-                    <div className="bg-z-cartao border border-z-divisoria rounded-2xl p-6">
+                    <div {...corpo('admin.dados.enderecos', dosEnderecos)} className="bg-z-cartao border border-z-divisoria rounded-2xl p-6">
                         <h3 className="text-z-secundario text-sm uppercase font-bold mb-4 flex items-center gap-2">
                             <Home size={16} /> Endereços ({cpfResult.addresses?.length || 0})
+                            <VerDetalhes chave="admin.dados.enderecos" origem={dosEnderecos} rotulo="Endereços" className="ml-auto normal-case" />
                         </h3>
                         {cpfResult.addresses && cpfResult.addresses.length > 0 ? (
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 max-h-64 overflow-y-auto">
@@ -376,9 +401,10 @@ export const DataSearch: React.FC = () => {
 
                     {/* Parentes */}
                     {cpfResult.relatives && cpfResult.relatives.length > 0 && (
-                        <div className="bg-z-cartao border border-z-divisoria rounded-2xl p-6">
+                        <div {...corpo('admin.dados.parentes', dosParentes)} className="bg-z-cartao border border-z-divisoria rounded-2xl p-6">
                             <h3 className="text-z-secundario text-sm uppercase font-bold mb-4 flex items-center gap-2">
                                 <Users size={16} /> Parentes ({cpfResult.relatives.length})
+                                <VerDetalhes chave="admin.dados.parentes" origem={dosParentes} rotulo="Parentes" className="ml-auto normal-case" />
                             </h3>
                             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                                 {cpfResult.relatives.map((relative, idx) => (
@@ -412,7 +438,7 @@ export const DataSearch: React.FC = () => {
 
                     {/* Ocupações */}
                     {cpfResult.occupations && cpfResult.occupations.length > 0 && (
-                        <div className="bg-z-cartao border border-z-divisoria rounded-2xl p-6">
+                        <div {...cartao('admin.dados.ocupacoes', doCpf('Ocupações', String(cpfResult.occupations.length), 'Ocupações registradas para a pessoa, pelo código brasileiro de ocupações.', { total: cpfResult.occupations.length, registros: cpfResult.occupations.map((o, i) => ({ id: String(i), titulo: String(o), soma: 1 })) }))} className="bg-z-cartao border border-z-divisoria rounded-2xl p-6">
                             <h3 className="text-z-secundario text-sm uppercase font-bold mb-4 flex items-center gap-2">
                                 <Briefcase size={16} /> Ocupações (CBO)
                             </h3>
@@ -432,7 +458,7 @@ export const DataSearch: React.FC = () => {
             {cnpjResult && (
                 <div className="animate-in fade-in slide-in-from-bottom-4 duration-500 space-y-6">
                     {/* Header */}
-                    <div className="bg-gradient-to-r from-z-cartao to-z-cartao/50 border border-z-divisoria rounded-2xl p-6">
+                    <div {...corpo('admin.dados.empresa', daEmpresa)} className="bg-gradient-to-r from-z-cartao to-z-cartao/50 border border-z-divisoria rounded-2xl p-6">
                         <div className="flex items-start gap-6">
                             <div className="w-20 h-20 bg-acento-ouro/20 rounded-2xl flex items-center justify-center text-3xl font-bold text-acento-ouro">
                                 {cnpjResult.razaoSocial?.[0] || 'E'}
@@ -453,6 +479,7 @@ export const DataSearch: React.FC = () => {
                                     <button onClick={() => copyToClipboard(cnpjResult.cnpj || '')} className="text-z-sutil hover:text-tinta">
                                         <Copy size={14} />
                                     </button>
+                                    <VerDetalhes chave="admin.dados.empresa" origem={daEmpresa} rotulo={cnpjResult.razaoSocial} />
                                 </div>
                             </div>
                         </div>
@@ -460,7 +487,9 @@ export const DataSearch: React.FC = () => {
 
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                         {/* Informações Gerais */}
-                        <div className="bg-z-cartao border border-z-divisoria rounded-2xl p-6">
+                        <div {...cartao('admin.dados.empresa.geral', doCnpj('Capital Social', cnpjResult.capitalSocial ? formatCurrency(cnpjResult.capitalSocial) : 'Não informado', 'Capital declarado pela empresa na Receita Federal.', {
+                            aviso: 'Capital social é declarado pela empresa. Não é faturamento nem dinheiro em caixa.', campos: [['Natureza jurídica', cnpjResult.naturezaJuridica], ['Porte', cnpjResult.porte], ['Abertura', cnpjResult.dataAbertura], ['Simples Nacional', cnpjResult.simples ? 'Sim' : 'Não informado'], ['MEI', cnpjResult.mei ? 'Sim' : 'Não informado']]
+                        }))} className="bg-z-cartao border border-z-divisoria rounded-2xl p-6">
                             <h3 className="text-z-secundario text-sm uppercase font-bold mb-4 flex items-center gap-2">
                                 <Briefcase size={16} /> Informações Gerais
                             </h3>
@@ -502,9 +531,10 @@ export const DataSearch: React.FC = () => {
                         </div>
 
                         {/* Endereço */}
-                        <div className="bg-z-cartao border border-z-divisoria rounded-2xl p-6">
+                        <div {...corpo('admin.dados.empresa.local', doLocal)} className="bg-z-cartao border border-z-divisoria rounded-2xl p-6">
                             <h3 className="text-z-secundario text-sm uppercase font-bold mb-4 flex items-center gap-2">
                                 <MapPin size={16} /> Localização
+                                <VerDetalhes chave="admin.dados.empresa.local" origem={doLocal} rotulo="Localização" className="ml-auto normal-case" />
                             </h3>
                             {cnpjResult.endereco ? (
                                 <div className="space-y-3">
@@ -544,9 +574,10 @@ export const DataSearch: React.FC = () => {
                         </div>
 
                         {/* Contato */}
-                        <div className="bg-z-cartao border border-z-divisoria rounded-2xl p-6">
+                        <div {...corpo('admin.dados.empresa.contatos', dosContatos)} className="bg-z-cartao border border-z-divisoria rounded-2xl p-6">
                             <h3 className="text-z-secundario text-sm uppercase font-bold mb-4 flex items-center gap-2">
                                 <Phone size={16} /> Contatos
+                                <VerDetalhes chave="admin.dados.empresa.contatos" origem={dosContatos} rotulo="Contatos" className="ml-auto normal-case" />
                             </h3>
                             <div className="space-y-4">
                                 {cnpjResult.telefone && (
@@ -601,7 +632,9 @@ export const DataSearch: React.FC = () => {
                     </div>
 
                     {/* Atividade Principal */}
-                    <div className="bg-z-cartao border border-z-divisoria rounded-2xl p-6">
+                    <div {...cartao('admin.dados.empresa.atividade', doCnpj('Atividade Econômica', cnpjResult.atividadePrincipal || 'Não informada', 'Atividade principal e atividades secundárias registradas na Receita Federal.', {
+                        campos: [['Atividades secundárias', cnpjResult.atividadesSecundarias?.length || 0]], registros: (cnpjResult.atividadesSecundarias || []).map((a, i) => ({ id: String(i), titulo: a.descricao, detalhe: `Código ${a.codigo}` }))
+                    }))} className="bg-z-cartao border border-z-divisoria rounded-2xl p-6">
                         <h3 className="text-z-secundario text-sm uppercase font-bold mb-4 flex items-center gap-2">
                             <DollarSign size={16} /> Atividade Econômica
                         </h3>
@@ -629,7 +662,9 @@ export const DataSearch: React.FC = () => {
 
                     {/* Sócios */}
                     {cnpjResult.socios && cnpjResult.socios.length > 0 && (
-                        <div className="bg-z-cartao border border-z-divisoria rounded-2xl p-6">
+                        <div {...cartao('admin.dados.empresa.socios', doCnpj('Quadro Societário', String(cnpjResult.socios.length), 'Sócios e administradores registrados na Receita Federal.', {
+                            total: cnpjResult.socios.length, registros: cnpjResult.socios.map((s, i) => ({ id: String(i), titulo: s.nome, detalhe: [s.qualificacao, s.dataEntrada && `entrada ${s.dataEntrada}`, s.faixaEtaria].filter(Boolean).join(', '), soma: 1 }))
+                        }))} className="bg-z-cartao border border-z-divisoria rounded-2xl p-6">
                             <h3 className="text-z-secundario text-sm uppercase font-bold mb-4 flex items-center gap-2">
                                 <Users size={16} /> Quadro Societário ({cnpjResult.socios.length} sócios)
                             </h3>

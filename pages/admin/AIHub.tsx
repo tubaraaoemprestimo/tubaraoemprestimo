@@ -14,6 +14,8 @@ import { useToast } from '../../components/Toast';
 import { WhatsAppInbox, InboxSettingsPanel } from '../../components/admin/WhatsAppInbox';
 import { api } from '../../services/apiClient';
 import { InteractionLog } from '../../types';
+import { cartao, corpo, dataHora, type DaTela } from '../../components/admin/investigacao/loja';
+import { VerDetalhes } from '../../components/admin/investigacao/Investigacao';
 
 type TabType = 'config' | 'conversations' | 'inbox-settings' | 'logs' | 'test';
 
@@ -258,6 +260,27 @@ export const AIHub: React.FC = () => {
         logCount: logs.length
     };
 
+    // Origem dos detalhes. Nunca leva o texto das mensagens nem as chaves de acesso.
+    const FONTE_IA = 'Histórico do chatbot (GET /chatbot/history-all)';
+    const AVISO_IA = 'Só entram as 500 mensagens mais recentes do chatbot. As conversas da Central WhatsApp não entram. Se a consulta falhar, aparece zero.';
+    const telefoneFinal = (phone: string) => `Telefone final ${phone.replace(/\D/g, '').slice(-4) || 'não informado'}`;
+    const deMensagens = (titulo: string, definicao: string, periodo: string, entra: (m: ChatHistoryItem) => boolean) => (): DaTela => {
+        const lista = conversations.flatMap(c => c.messages).filter(entra).sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
+        return { titulo, valor: String(lista.length), definicao, fonte: FONTE_IA, periodo, aviso: AVISO_IA, total: lista.length, registros: lista.map(m => ({ id: m.id, titulo: m.role === 'user' ? 'Mensagem do cliente' : 'Resposta da IA', detalhe: telefoneFinal(m.phone), quando: m.created_at, soma: 1 })) };
+    };
+    // A rota devolve o registro de auditoria: tem ação e área, não tem mensagem, intenção nem resposta.
+    const doLog = (l: InteractionLog) => (): DaTela => {
+        const a = l as unknown as { action?: string; entity?: string };
+        return {
+            titulo: a.action || 'Registro', valor: l.userName || 'Sem usuário', definicao: 'Ação registrada na auditoria do sistema.', fonte: 'Auditoria (GET /finance/interactions)', periodo: dataHora(l.timestamp),
+            aviso: l.message ? undefined : 'Mensagem, intenção e resposta não existem neste registro. Por isso aparecem como Indisponível na lista.', campos: [['Ação', a.action], ['Área', a.entity], ['Usuário', l.userName], ['Data e hora', dataHora(l.timestamp)], ['Intenção', l.intent]]
+        };
+    };
+    const dosLogs = (): DaTela => ({
+        titulo: 'Logs', valor: String(logs.length), definicao: 'Ações registradas na auditoria do sistema. Não são conversas do chatbot.', fonte: 'Auditoria (GET /finance/interactions)', periodo: 'Os 100 registros mais recentes', aviso: 'A consulta traz no máximo 100 registros, e a lista da tela mostra 50 por busca.',
+        total: logs.length, registros: logs.map(l => ({ id: l.id, titulo: (l as unknown as { action?: string }).action || 'Registro', detalhe: l.userName, quando: l.timestamp, soma: 1, campos: doLog(l)().campos }))
+    });
+
     const tabs = [
         { id: 'config', label: 'Configurar', icon: <Settings2 size={18} /> },
         { id: 'conversations', label: 'Conversas', icon: <MessageSquare size={18} /> },
@@ -295,28 +318,34 @@ export const AIHub: React.FC = () => {
 
             {/* KPIs */}
             <div className={`${activeTab === 'conversations' ? 'hidden' : 'grid'} grid-cols-2 md:grid-cols-4 gap-4 mb-6`}>
-                <div className="bg-gradient-to-br from-purple-500/20 to-sinal-purple-900/10 border border-purple-500/30 rounded-xl p-4">
+                <div {...cartao('admin.ia.conversas', () => ({
+                    titulo: 'Conversas', valor: String(stats.totalConversations), definicao: 'Telefones diferentes que falaram com o chatbot.', fonte: FONTE_IA, periodo: 'As 500 mensagens mais recentes', aviso: AVISO_IA, total: stats.totalConversations,
+                    registros: conversations.map(c => ({ id: c.phone, titulo: telefoneFinal(c.phone), detalhe: `${c.messages.length} mensagem(ns)`, quando: c.messages[c.messages.length - 1]?.created_at, soma: 1 }))
+                }))} className="bg-gradient-to-br from-purple-500/20 to-sinal-purple-900/10 border border-purple-500/30 rounded-xl p-4">
                     <div className="flex items-center gap-2 mb-1">
                         <MessageSquare size={16} className="text-sinal-purple-400" />
                         <span className="text-z-secundario text-sm">Conversas</span>
                     </div>
                     <p className="text-2xl font-bold text-sinal-purple-400">{stats.totalConversations}</p>
                 </div>
-                <div className="bg-gradient-to-br from-blue-500/20 to-sinal-blue-900/10 border border-blue-500/30 rounded-xl p-4">
+                <div {...cartao('admin.ia.mensagens_hoje', deMensagens('Mensagens Hoje', 'Mensagens de clientes e respostas da IA registradas hoje.', 'Hoje, pelo horário deste aparelho', m => new Date(m.created_at).toDateString() === new Date().toDateString()))} className="bg-gradient-to-br from-blue-500/20 to-sinal-blue-900/10 border border-blue-500/30 rounded-xl p-4">
                     <div className="flex items-center gap-2 mb-1">
                         <Zap size={16} className="text-sinal-blue-400" />
                         <span className="text-z-secundario text-sm">Mensagens Hoje</span>
                     </div>
                     <p className="text-2xl font-bold text-sinal-blue-400">{stats.todayMessages}</p>
                 </div>
-                <div className="bg-gradient-to-br from-green-500/20 to-sinal-green-900/10 border border-green-500/30 rounded-xl p-4">
+                <div {...cartao('admin.ia.mensagens', deMensagens('Total Mensagens', 'Mensagens de clientes e respostas da IA que a tela carregou.', 'As 500 mensagens mais recentes', () => true))} className="bg-gradient-to-br from-green-500/20 to-sinal-green-900/10 border border-green-500/30 rounded-xl p-4">
                     <div className="flex items-center gap-2 mb-1">
                         <History size={16} className="text-sinal-green-400" />
                         <span className="text-z-secundario text-sm">Total Mensagens</span>
                     </div>
                     <p className="text-2xl font-bold text-sinal-green-400">{stats.totalMessages}</p>
                 </div>
-                <div className="bg-gradient-to-br from-acento-ouro/20 to-sinal-yellow-900/10 border border-acento-ouro/30 rounded-xl p-4">
+                <div {...cartao('admin.ia.status', () => ({
+                    titulo: 'Status', valor: config.enabled ? 'Ativo' : 'Inativo', definicao: 'Diz se o chatbot responde sozinho.', fonte: 'Configuração do chatbot (GET /chatbot/config)', periodo: 'Posição de agora', aviso: 'O card acompanha o botão da aba Configurar mesmo antes de salvar. A mudança só vale depois de Salvar Configurações.',
+                    campos: [['Provedor', config.provider], ['Só em horário comercial', config.workingHoursOnly ? 'Sim' : 'Não'], ['Horário comercial', `${config.workingHoursStart} às ${config.workingHoursEnd}`], ['Máximo de mensagens por conversa', config.maxMessagesPerChat]]
+                }))} className="bg-gradient-to-br from-acento-ouro/20 to-sinal-yellow-900/10 border border-acento-ouro/30 rounded-xl p-4">
                     <div className="flex items-center gap-2 mb-1">
                         {config.enabled ? <CheckCircle size={16} className="text-sinal-green-400" /> : <AlertCircle size={16} className="text-sinal-red-400" />}
                         <span className="text-z-secundario text-sm">Status</span>
@@ -526,6 +555,7 @@ export const AIHub: React.FC = () => {
                                 className="w-full pl-10 pr-4 py-2 bg-z-cartao border border-z-campo-700 rounded-lg text-tinta focus:border-acento-foco outline-none"
                             />
                         </div>
+                        <VerDetalhes chave="admin.ia.logs" origem={dosLogs} rotulo="Logs" />
                     </div>
 
                     <div data-tb-tour="admin.ia.registros" className="bg-z-cartao border border-z-divisoria rounded-2xl overflow-hidden">
@@ -541,21 +571,23 @@ export const AIHub: React.FC = () => {
                             </thead>
                             <tbody className="divide-y divide-z-divisoria">
                                 {filteredLogs.slice(0, 50).map(log => (
-                                    <tr key={log.id} className="hover:bg-z-apoio/30">
+                                    <tr key={log.id} {...corpo('admin.ia.log', doLog(log))} className="hover:bg-z-apoio/30">
                                         <td className="p-4 text-z-apagado text-sm whitespace-nowrap">
                                             {new Date(log.timestamp).toLocaleString('pt-BR')}
+                                            <br />
+                                            <VerDetalhes chave="admin.ia.log" origem={doLog(log)} rotulo={`registro de ${dataHora(log.timestamp)}`} className="-ml-2" />
                                         </td>
                                         <td className="p-4 font-bold text-tinta">{log.userName}</td>
                                         <td className="p-4 text-z-tinta-300 max-w-xs truncate" title={log.message}>
-                                            "{log.message}"
+                                            {log.message ? `"${log.message}"` : 'Indisponível'}
                                         </td>
                                         <td className="p-4">
                                             <span className={`px-2 py-1 rounded text-xs font-bold ${getIntentColor(log.intent)}`}>
-                                                {log.intent}
+                                                {log.intent || 'Indisponível'}
                                             </span>
                                         </td>
                                         <td className="p-4 text-z-secundario max-w-xs truncate">
-                                            {log.reply || <span className="italic text-z-sutil">Sem resposta</span>}
+                                            {log.reply || <span className="italic text-z-sutil">{log.message ? 'Sem resposta' : 'Indisponível'}</span>}
                                         </td>
                                     </tr>
                                 ))}

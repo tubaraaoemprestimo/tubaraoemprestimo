@@ -3,6 +3,8 @@ import { CheckCircle2, QrCode, RefreshCw, MousePointerClick } from 'lucide-react
 import { Button } from '../Button';
 import { apiService } from '../../services/apiService';
 import { useToast } from '../Toast';
+import { corpo, type DaTela } from './investigacao/loja';
+import { VerDetalhes } from './investigacao/Investigacao';
 
 type Status = { enabled: boolean; state?: string; qr?: string | null; pairingCode?: string | null; connected?: string | null };
 
@@ -58,6 +60,11 @@ export const WhatsAppButtonsConnect: React.FC = () => {
   };
 
   if (!st) return null;
+  // QR e código de pareamento nunca entram no detalhe.
+  const daConexao = (): DaTela => ({
+    titulo: 'WhatsApp oficial', valor: ({ open: 'Conectado', connecting: 'Conectando', close: 'Desconectado', closed: 'Desconectado', erro: 'Sem resposta' } as Record<string, string>)[st.state || ''] || st.state || 'Não informado', definicao: 'Estado do número da empresa que atende por botões.', fonte: 'Estado da conexão (GET /whatsapp-buttons/status)', periodo: 'Última consulta desta tela. Use Atualizar status para consultar de novo',
+    aviso: st.state === 'open' ? undefined : 'Sem conexão, os clientes não são atendidos por este número e os envios falham.', campos: [['Estado informado pelo serviço', st.state], ['Número conectado', st.connected ? `Final ${st.connected.slice(-4)}` : 'Nenhum']],
+  });
   return (
     <>
     {renderMain()}
@@ -72,11 +79,12 @@ export const WhatsAppButtonsConnect: React.FC = () => {
       {!st.enabled ? (
         <p className="text-sm text-sinal-yellow-400">Ainda não configurado no servidor.</p>
       ) : (
-        <div className="bg-base-poco p-6 rounded-xl border border-z-divisoria flex flex-col items-center max-w-md">
+        <div {...corpo('admin.config.whatsapp_oficial', daConexao)} className="bg-base-poco p-6 rounded-xl border border-z-divisoria flex flex-col items-center max-w-md">
           <div className="mb-4 flex items-center gap-2">
             <div className={`w-3 h-3 rounded-full ${st.state === 'open' ? 'bg-sinal-green-500' : 'bg-sinal-red-500'}`} />
             <span className="text-sm font-mono uppercase text-z-secundario">Status: {st.state}</span>
             <button onClick={refresh} className="ml-2 p-1 hover:bg-z-apoio rounded-full text-z-apagado" aria-label="Atualizar status"><RefreshCw size={14} /></button>
+            <VerDetalhes chave="admin.config.whatsapp_oficial" origem={daConexao} rotulo="WhatsApp oficial" />
           </div>
           {st.state === 'open' ? (
             <>
@@ -128,6 +136,10 @@ const AdminPhones: React.FC = () => {
     if (!/^55\d{10,11}$/.test(n)) { addToast('Use 55 + DDD + número', 'warning'); return; }
     run(() => apiService.post('/whatsapp-buttons/admins', { phone: n, label }), 'Número autorizado. Ele cria o PIN no primeiro acesso.').then(() => { setPhone(''); setLabel(''); });
   };
+  const doNumero = (r: AdminRow) => (): DaTela => ({
+    titulo: r.label || r.user?.name || r.phone, valor: r.locked ? 'Bloqueado' : r.hasPin ? 'PIN criado' : 'Aguardando primeiro acesso', definicao: 'Número autorizado a usar o painel pelo WhatsApp de botões.', fonte: 'Números autorizados (GET /whatsapp-buttons/admins)', periodo: 'Posição de agora',
+    campos: [['Número', r.phone], ['Usuário do painel', r.user?.name || 'Não ligado a um usuário'], ['Autorização', r.active ? 'Ativa' : 'Inativa'], ['Bloqueado por tentativas', r.locked ? 'Sim' : 'Não']],
+  });
   return (
     <div className="mt-6 bg-base-poco p-6 rounded-xl border border-z-divisoria max-w-2xl">
       <h3 className="font-bold mb-1">🛠️ Administradores pelo WhatsApp</h3>
@@ -140,12 +152,13 @@ const AdminPhones: React.FC = () => {
       {rows.length === 0 ? <p className="text-sm text-z-apagado">Nenhum número autorizado.</p> : (
         <ul className="divide-y divide-z-divisoria">
           {rows.map(r => (
-            <li key={r.phone} className="py-3 flex flex-wrap items-center gap-2 justify-between">
+            <li key={r.phone} {...corpo('admin.config.whatsapp_admin', doNumero(r))} className="py-3 flex flex-wrap items-center gap-2 justify-between">
               <div className="text-sm">
                 <p className="font-mono">{r.phone}</p>
                 <p className="text-z-apagado">{r.label || r.user?.name || '-'} · {r.locked ? '🔒 bloqueado' : r.hasPin ? 'PIN criado' : 'aguardando primeiro acesso'}</p>
               </div>
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
+                <VerDetalhes chave="admin.config.whatsapp_admin" origem={doNumero(r)} rotulo={r.label || r.phone} />
                 <Button size="sm" variant="secondary" isLoading={busy} onClick={() => run(() => apiService.post(`/whatsapp-buttons/admins/${r.phone}/reset-pin`, {}), 'PIN apagado; será criado de novo no próximo acesso.')}>Redefinir PIN</Button>
                 <Button size="sm" variant="danger" isLoading={busy} onClick={() => { if (confirm(`Remover o acesso de admin de ${r.phone}?`)) run(() => apiService.delete(`/whatsapp-buttons/admins/${r.phone}`), 'Acesso removido.'); }}>Remover</Button>
               </div>

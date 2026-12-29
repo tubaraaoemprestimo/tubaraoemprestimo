@@ -6,6 +6,8 @@ import { apiService } from '../../services/apiService';
 import { whatsappService } from '../../services/whatsappService';
 import { useToast } from '../../components/Toast';
 import { useNavigate } from 'react-router-dom';
+import { cartao, corpo, type DaTela, type Registro } from '../../components/admin/investigacao/loja';
+import { VerDetalhes } from '../../components/admin/investigacao/Investigacao';
 
 interface ParsedContact {
     id: string;
@@ -330,6 +332,31 @@ export const ImportContacts: React.FC = () => {
     const selectedCount = contacts.filter(c => c.selected).length;
     const pendingCount = contacts.filter(c => c.status === 'pending').length;
 
+    // Detalhe dos números: a mesma lista que está na tela.
+    const ORIGEM_DOS_CONTATOS = { vcf: 'Arquivo VCF escolhido', phone: 'Agenda do celular', whatsapp: 'Contatos do WhatsApp (Evolution API)' }[activeTab];
+    const SITUACAO: Record<ParsedContact['status'], string> = { pending: 'Ainda não enviado', importing: 'Enviando', success: 'Enviado', duplicate: 'Duplicado', error: 'Com erro' };
+    const registro = (c: ParsedContact, soma?: number): Registro => ({ id: c.id, titulo: c.name, detalhe: `+${c.phone}`, situacao: SITUACAO[c.status], soma });
+    const detalheDaSelecao = (): DaTela => ({
+        titulo: 'Contatos selecionados', valor: `${selectedCount} de ${contacts.length}`, definicao: 'Contatos marcados na lista, em relação a todos os que foram lidos.', fonte: ORIGEM_DOS_CONTATOS,
+        exclui: ['Contatos removidos da lista.', 'Números inválidos ou repetidos, descartados na leitura.'], campos: [['Lidos', contacts.length], ['Sem marcar', contacts.length - selectedCount]],
+        total: selectedCount, registros: contacts.filter(c => c.selected).map(c => registro(c, 1))
+    });
+    const detalheDoProgresso = (): DaTela => ({
+        titulo: 'Importação em andamento', valor: `${importProgress.current} / ${importProgress.total}`, definicao: 'Contatos enviados em relação ao total marcado.', fonte: 'Envio desta tela (POST /customers/import)', periodo: 'Importação atual',
+        aviso: 'O envio é feito de uma vez só. O contador vai de zero ao total, sem passos no meio.', registros: contacts.filter(c => c.selected && c.status === 'pending').map(c => registro(c))
+    });
+    const detalheDoResultado = (): DaTela => ({
+        titulo: 'Resultado da importação', valor: `${importResult?.added ?? 0} adicionados`, definicao: 'Resposta do servidor à última importação feita nesta tela.', fonte: 'Envio desta tela (POST /customers/import)', periodo: 'Última importação',
+        aviso: 'O servidor conta como adicionado também quem já tinha cadastro e só foi atualizado. Por isso não dá para saber quantos eram duplicados. Ele também não diz qual contato falhou: todos os enviados recebem o selo verde.',
+        campos: [['Adicionados ou atualizados', importResult?.added], ['Duplicados', 'Indisponível'], ['Erros', importResult?.errors]], registros: contacts.filter(c => c.status === 'success').map(c => registro(c)),
+        rota: { rotulo: 'Abrir clientes', para: '/admin/customers' }
+    });
+    const detalheDoContato = (c: ParsedContact): DaTela => ({
+        titulo: c.name, valor: SITUACAO[c.status], definicao: 'Contato lido para importação.', fonte: ORIGEM_DOS_CONTATOS,
+        aviso: c.status === 'success' ? 'O selo indica que o contato foi enviado. O servidor não confirma o resultado de cada um.' : 'Este contato só vira cadastro depois da importação.',
+        campos: [['Telefone', `+${c.phone}`], ['Marcado para importar', c.selected ? 'Sim' : 'Não']]
+    });
+
     return (
         <div data-tb-ctx={`admin.importar.${contacts.length > 0 ? 'revisao' : activeTab}`} data-ui="module" className="p-4 md:p-8 bg-base-fundo min-h-screen text-tinta">
             {/* Header */}
@@ -435,7 +462,7 @@ export const ImportContacts: React.FC = () => {
                                     />
                                     <span className="text-sm">Selecionar Todos</span>
                                 </label>
-                                <span className="text-z-apagado text-sm">{selectedCount} selecionados de {contacts.length}</span>
+                                <span {...cartao('admin.importar.selecionados', detalheDaSelecao)} className="text-z-apagado text-sm">{selectedCount} selecionados de {contacts.length}</span>
                             </div>
                             <div className="flex gap-2">
                                 <Button onClick={clearAll} variant="secondary" className="bg-z-apoio border-z-borda hover:bg-z-trilho">
@@ -446,7 +473,7 @@ export const ImportContacts: React.FC = () => {
 
                         {/* Progress Bar */}
                         {isImporting && (
-                            <div className="mb-4">
+                            <div {...cartao('admin.importar.progresso', detalheDoProgresso)} className="mb-4">
                                 <div className="flex justify-between text-sm text-z-secundario mb-1">
                                     <span>Importando contatos...</span>
                                     <span>{importProgress.current} / {importProgress.total}</span>
@@ -462,11 +489,11 @@ export const ImportContacts: React.FC = () => {
 
                         {/* Import Result */}
                         {importResult && (
-                            <div className="mb-4 p-4 rounded-xl bg-z-apoio/50 border border-z-borda">
+                            <div {...cartao('admin.importar.resultado', detalheDoResultado)} className="mb-4 p-4 rounded-xl bg-z-apoio/50 border border-z-borda">
                                 <h4 className="font-bold mb-2">📊 Resultado da Importação:</h4>
                                 <div className="flex flex-wrap gap-4 text-sm">
                                     <span className="flex items-center gap-1 text-sinal-green-400"><CheckCircle2 size={16} /> {importResult.added} adicionados</span>
-                                    <span className="flex items-center gap-1 text-sinal-amber-400"><AlertCircle size={16} /> {importResult.duplicates} duplicados</span>
+                                    <span className="flex items-center gap-1 text-sinal-amber-400"><AlertCircle size={16} /> duplicados: Indisponível</span>
                                     <span className="flex items-center gap-1 text-sinal-red-400"><X size={16} /> {importResult.errors} erros</span>
                                 </div>
                             </div>
@@ -477,6 +504,7 @@ export const ImportContacts: React.FC = () => {
                             {contacts.map(contact => (
                                 <div
                                     key={contact.id}
+                                    {...corpo('admin.importar.contato', () => detalheDoContato(contact))}
                                     className={`flex items-center justify-between p-3 rounded-xl transition-colors ${contact.selected ? 'bg-z-apoio' : 'bg-z-cartao'} ${contact.status === 'success' ? 'opacity-60' : ''}`}
                                 >
                                     <div className="flex items-center gap-3">
@@ -493,6 +521,7 @@ export const ImportContacts: React.FC = () => {
                                         <div>
                                             <div className="font-medium">{contact.name}</div>
                                             <div className="text-z-apagado text-sm">+{contact.phone}</div>
+                                            <VerDetalhes chave="admin.importar.contato" origem={() => detalheDoContato(contact)} rotulo={contact.name} className="-ml-2" />
                                         </div>
                                     </div>
                                     <div className="flex items-center gap-2">

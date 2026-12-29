@@ -7,6 +7,8 @@ import {
 import { apiService } from '../../services/apiService';
 import { useToast } from '../../components/Toast';
 import { Button } from '../../components/Button';
+import { cartao, corpo, dataHora, type DaTela, type Registro } from '../../components/admin/investigacao/loja';
+import { VerDetalhes } from '../../components/admin/investigacao/Investigacao';
 
 type ActiveTab = 'courses' | 'quiz' | 'leads' | 'comments' | 'automation';
 
@@ -436,6 +438,52 @@ export function MetodoTubarao() {
   };
 
   // ============================
+  // DETALHES (investigação): só com o que a tela já carregou
+  // ============================
+  const FONTE_CURSO = 'Curso (GET /curso/admin/course)', FONTE_LEADS = 'Respostas do quiz (GET /quiz/leads)';
+  const aulasDe = (m: any): any[] => m.lessons || [];
+  const doCurso = (c: any) => (): DaTela => {
+    const modulos: any[] = c.modules || [], total = modulos.reduce((a, m) => a + aulasDe(m).length, 0);
+    return { titulo: c.title, valor: `${total} aulas`, definicao: 'Aulas cadastradas em todos os módulos do curso.', fonte: FONTE_CURSO, periodo: 'Posição de agora', aviso: 'A consulta traz só o curso publicado. Curso em rascunho não aparece nesta tela.', campos: [['Módulos', modulos.length], ['Situação', c.isPublished ? 'Publicado' : 'Rascunho']], total, registros: modulos.map((m, i) => ({ id: m.id, titulo: m.title, detalhe: `Módulo ${i + 1}`, valor: `${aulasDe(m).length} aulas`, soma: aulasDe(m).length })) };
+  };
+  const doModulo = (m: any, curso: any) => (): DaTela => ({ titulo: m.title, valor: `${aulasDe(m).length} aulas`, definicao: m.description || 'Módulo do curso.', fonte: FONTE_CURSO, periodo: 'Posição de agora', campos: [['Curso', curso.title]], total: aulasDe(m).length, registros: aulasDe(m).map((l, i) => ({ id: l.id, titulo: l.title, detalhe: `Aula ${i + 1}`, valor: `${l.duration} min`, soma: 1 })) });
+  const daAula = (l: any, m: any) => (): DaTela => ({ titulo: l.title, valor: `${l.duration} min`, definicao: l.description || 'Aula do curso.', fonte: FONTE_CURSO, periodo: 'Posição de agora', aviso: 'O lápis desta tela grava uma aula nova em vez de alterar a existente. Confira a lista depois de salvar.', campos: [['Módulo', m.title], ['Vídeo', l.videoUrl ? 'Informado' : 'Não informado'], ['Materiais', l.materials?.length || 0]] });
+  const daPergunta = (q: any) => (): DaTela => ({
+    titulo: q.question, valor: `${q.weight} pts`, definicao: 'Peso cadastrado para esta pergunta do quiz.', fonte: 'Perguntas (GET /quiz/questions)', periodo: 'Posição de agora', aviso: 'O peso não muda a nota do lead. O cálculo atual usa pontos fixos no sistema.',
+    campos: [['Passo', q.step], ['Tipo', ({ scale: 'Escala', choice: 'Múltipla escolha', text: 'Texto livre' } as Record<string, string>)[q.type] || q.type], ['Opções', q.options?.filter(Boolean).join(', ')]]
+  });
+  const daRegra = (r: any) => (): DaTela => ({ titulo: r.description || 'Regra de pontuação', valor: `${r.points} pts`, definicao: 'Pontos cadastrados para esta condição.', fonte: 'Regras (GET /quiz/scoring-rules)', periodo: 'Posição de agora', aviso: 'Regra sem efeito hoje. O cálculo da nota não lê esta lista e usa pontos fixos no sistema.', campos: [['Condição', r.condition]] });
+  const doLeadDoQuiz = (l: any) => (): DaTela => ({
+    titulo: l.fullName, valor: `${l.leadScore}/100`, definicao: 'Nota calculada com as respostas do quiz ao fim do curso.', fonte: FONTE_LEADS, periodo: `Respondido em ${dataHora(l.createdAt)}`,
+    campos: [['Classificação', l.leadStatus], ['WhatsApp', l.whatsapp], ['Faixa de investimento', l.investmentAmount], ['Mentoria presencial', l.interestPresentialMentorship], ['Mentoria online', l.interestOnlineMentorship], ['Nota de satisfação', l.npsScore == null ? null : `${l.npsScore}/10`], ['Contatado em', l.contactedAt ? dataHora(l.contactedAt) : 'Ainda não contatado'], ['Contatado por', l.contactedBy]]
+  });
+  /** A lista vem do servidor já filtrada: só dá para contar a temperatura aberta, ou todas em ALL. */
+  const contagem = (status: string) => (leadFilter === 'ALL' || leadFilter === status ? leads.filter(l => l.leadStatus === status).length : null);
+  const dosLeads = (): DaTela => ({
+    titulo: 'Leads na lista', valor: String(leads.length), definicao: leadFilter === 'ALL' ? 'Todas as pessoas que responderam ao quiz.' : `Pessoas com classificação ${leadFilter}.`, fonte: FONTE_LEADS, periodo: 'Todo o histórico', aviso: leadFilter === 'ALL' ? undefined : 'Só a temperatura aberta foi carregada. Para ver a contagem das outras, escolha ALL.',
+    campos: ['HOT', 'WARM', 'COLD'].map(s => [s, contagem(s) ?? 'Indisponível'] as [string, string | number]), total: leads.length, registros: leads.map(l => ({ id: l.id, titulo: l.fullName, detalhe: l.leadStatus, quando: l.createdAt, valor: `${l.leadScore}/100`, soma: 1, campos: doLeadDoQuiz(l)().campos }))
+  });
+  const doComentario = (c: any) => (): DaTela => ({
+    titulo: `Comentário de ${c.user?.name || 'aluno'}`, valor: 'Sem resposta', definicao: 'Comentário de aluno que ainda espera resposta.', fonte: 'Comentários (GET /comments/pending)', periodo: dataHora(c.createdAt), aviso: 'O texto do comentário fica só no card.',
+    campos: [['Módulo', c.lesson?.module?.title], ['Aula', c.lesson?.title], ['Prioridade', c.priority || 0], ['Avaliação', c.rating > 0 ? `${c.rating} (${c.ratingCount} avaliações)` : 'Sem avaliação'], ['Fixado', c.isPinned ? 'Sim' : 'Não']]
+  });
+  const dosComentarios = (): DaTela => ({
+    titulo: 'Comentários Pendentes', valor: String(pendingComments.length), definicao: 'Comentários de alunos que ainda esperam resposta.', fonte: 'Comentários (GET /comments/pending)', periodo: 'Posição de agora', aviso: 'A consulta traz no máximo 50 comentários. Se ela falhar, aparece zero.',
+    total: pendingComments.length, registros: pendingComments.map(c => ({ id: c.id, titulo: c.user?.name || 'Aluno', detalhe: [c.lesson?.module?.title, c.lesson?.title].filter(Boolean).join(', '), quando: c.createdAt, soma: 1, campos: doComentario(c)().campos }))
+  });
+  const situacaoDoEnvio = (s: string) => ({ SENT: 'Enviada', FAILED: 'Falhou', PENDING: 'Pendente' } as Record<string, string>)[s] || s;
+  const registroDoEnvio = (l: any): Registro => ({ id: l.id, titulo: l.clientName || 'Sem nome', detalhe: l.phone, quando: l.createdAt, situacao: situacaoDoEnvio(l.status), campos: [['Telefone', l.phone], ['Classificação do lead', l.leadStatus], ['Criado em', dataHora(l.createdAt)], ['Situação', situacaoDoEnvio(l.status)], ['Erro', l.error]] });
+  const doEnvio = (l: any) => (): DaTela => ({ titulo: `Envio para ${l.clientName || 'cliente'}`, valor: situacaoDoEnvio(l.status), definicao: 'Mensagem automática enviada depois do quiz.', fonte: 'Envios (GET /automation/logs)', periodo: dataHora(l.createdAt), campos: registroDoEnvio(l).campos });
+  const doTotalDeEnvios = (i: number, valor: any) => (): DaTela => {
+    const situacao = [null, 'SENT', 'FAILED', 'PENDING', null][i], lista = automationLogs.filter(l => !situacao || l.status === situacao);
+    return {
+      titulo: ['Total de envios', 'Enviadas', 'Falhadas', 'Pendentes', 'Taxa de sucesso'][i], valor: String(valor), definicao: ['Mensagens automáticas criadas depois do quiz.', 'Mensagens que saíram sem erro.', 'Mensagens que não saíram.', 'Mensagens que ainda esperam o envio.', 'Mensagens enviadas divididas pelo total.'][i],
+      fonte: 'Totais (GET /automation/stats) e lista (GET /automation/logs)', periodo: 'Todo o histórico', aviso: `O total vem do histórico inteiro. A lista abaixo traz só os envios carregados nesta tela, no máximo 100. Se o servidor não conseguir contar, o card mostra zero.`,
+      campos: i === 4 ? [['Enviadas', automationStats?.sent], ['Total', automationStats?.total]] : [['Na lista desta tela', lista.length]], registros: lista.map(registroDoEnvio)
+    };
+  };
+
+  // ============================
   // RENDER
   // ============================
 
@@ -491,14 +539,15 @@ export function MetodoTubarao() {
                 {courses.map(course => (
                   <div key={course.id} className="bg-z-cartao border border-z-divisoria rounded-lg mb-6">
                     {/* Course Header */}
-                    <div className="p-6 border-b border-z-divisoria">
+                    <div {...corpo('admin.metodo.curso', doCurso(course))} className="p-6 border-b border-z-divisoria">
                       <div className="flex items-center justify-between">
                         <div>
                           <h3 className="text-xl font-bold text-tinta">{course.title}</h3>
                           <p className="text-z-secundario text-sm mt-1">{course.description}</p>
-                          <div className="flex gap-4 mt-3 text-sm text-z-apagado">
+                          <div className="flex flex-wrap items-center gap-4 mt-3 text-sm text-z-apagado">
                             <span>📦 {course.modules?.length || 0} módulos</span>
                             <span>🎬 {course.modules?.reduce((a: number, m: any) => a + (m.lessons?.length || 0), 0)} aulas</span>
+                            <VerDetalhes chave="admin.metodo.curso" origem={doCurso(course)} rotulo={course.title} />
                           </div>
                         </div>
                         <span className={`px-3 py-1 rounded-full text-sm font-bold ${
@@ -545,12 +594,13 @@ export function MetodoTubarao() {
                       {course.modules?.map((module: any, mIdx: number) => (
                         <div key={module.id} className="border border-z-borda rounded-lg mb-4">
                           {/* Module Header */}
-                          <div className="flex items-center justify-between p-4 bg-z-apoio rounded-t-lg">
+                          <div {...corpo('admin.metodo.modulo', doModulo(module, course))} className="flex items-center justify-between p-4 bg-z-apoio rounded-t-lg">
                             <div>
                               <span className="text-z-apagado text-sm">Módulo {mIdx + 1}</span>
                               <h4 className="text-tinta font-bold">{module.title}</h4>
                             </div>
                             <div className="flex gap-2">
+                              <VerDetalhes chave="admin.metodo.modulo" origem={doModulo(module, course)} rotulo={module.title} />
                               <Button
                                 size="sm"
                                 onClick={() => {
@@ -572,7 +622,7 @@ export function MetodoTubarao() {
                           {/* Lessons */}
                           <div className="p-4 space-y-2">
                             {module.lessons?.map((lesson: any, lIdx: number) => (
-                              <div key={lesson.id} className="flex items-start gap-4 bg-base-poco border border-z-borda rounded-lg p-4">
+                              <div key={lesson.id} {...corpo('admin.metodo.aula', daAula(lesson, module))} className="flex items-start gap-4 bg-base-poco border border-z-borda rounded-lg p-4">
                                 <div className="bg-z-apoio rounded-lg p-3">
                                   <Play size={20} className="text-acento-marca" />
                                 </div>
@@ -592,6 +642,7 @@ export function MetodoTubarao() {
                                   >
                                     🔗 {lesson.videoUrl}
                                   </a>
+                                  <VerDetalhes chave="admin.metodo.aula" origem={daAula(lesson, module)} rotulo={lesson.title} className="-ml-2" />
                                   {lesson.materials?.length > 0 && (
                                     <div className="flex gap-2 mt-2">
                                       {lesson.materials.map((m: any) => (
@@ -778,14 +829,15 @@ export function MetodoTubarao() {
                           <h3 className="text-lg font-bold text-tinta mb-4">Passo {step}</h3>
                           <div className="space-y-3">
                             {stepQuestions.map(q => (
-                              <div key={q.id} className="bg-base-poco border border-z-borda rounded-lg p-4">
+                              <div key={q.id} {...corpo('admin.metodo.pergunta', daPergunta(q))} className="bg-base-poco border border-z-borda rounded-lg p-4">
                                 <div className="flex items-start justify-between mb-2">
                                   <div className="flex-1">
                                     <p className="text-tinta font-bold mb-1">{q.question}</p>
-                                    <div className="flex gap-2 text-sm">
+                                    <div className="flex flex-wrap items-center gap-2 text-sm">
                                       <span className="text-z-apagado">Tipo: {q.type}</span>
                                       <span className="text-z-apagado">•</span>
                                       <span className="text-acento-ouro">Peso: {q.weight} pts</span>
+                                      <VerDetalhes chave="admin.metodo.pergunta" origem={daPergunta(q)} rotulo={q.question} />
                                     </div>
                                   </div>
                                   <div className="flex gap-2">
@@ -896,7 +948,7 @@ export function MetodoTubarao() {
                     <h3 className="text-lg font-bold text-tinta mb-4">Regras Ativas</h3>
                     <div className="space-y-3">
                       {scoringRules.map(rule => (
-                        <div key={rule.id} className="bg-base-poco border border-z-borda rounded-lg p-4">
+                        <div key={rule.id} {...corpo('admin.metodo.regra', daRegra(rule))} className="bg-base-poco border border-z-borda rounded-lg p-4">
                           <div className="flex items-start justify-between">
                             <div className="flex-1">
                               <div className="flex items-center gap-2 mb-1">
@@ -907,6 +959,7 @@ export function MetodoTubarao() {
                                 </code>
                               </div>
                               <p className="text-tinta text-sm">{rule.description}</p>
+                              <VerDetalhes chave="admin.metodo.regra" origem={daRegra(rule)} rotulo={rule.description || rule.condition} className="-ml-2" />
                             </div>
                             <div className="flex gap-2">
                               <button
@@ -1030,9 +1083,10 @@ export function MetodoTubarao() {
                       {status === 'WARM' && '⚠️ '}
                       {status === 'COLD' && '❄️ '}
                       {status}
-                      {status !== 'ALL' && ` (${leads.filter(l => l.leadStatus === status).length})`}
+                      {status !== 'ALL' && contagem(status) != null && ` (${contagem(status)})`}
                     </button>
                   ))}
+                  <VerDetalhes chave="admin.metodo.leads" origem={dosLeads} rotulo="leads na lista" />
                 </div>
 
                 <div className="grid gap-4">
@@ -1059,10 +1113,11 @@ export function MetodoTubarao() {
                             )}
                           </div>
                           <h3 className="text-xl font-bold text-tinta mb-1">{lead.fullName}</h3>
-                          <div className="flex gap-4 text-sm text-z-secundario">
+                          <div className="flex flex-wrap items-center gap-4 text-sm text-z-secundario">
                             <span>📱 {lead.whatsapp}</span>
                             <span>💰 R$ {lead.investmentAmount}</span>
                             <span>📚 Mentoria: {lead.interestPresentialMentorship === 'Sim' ? 'Presencial' : lead.interestOnlineMentorship === 'Sim' ? 'Online' : 'Talvez'}</span>
+                            <VerDetalhes chave="admin.metodo.lead" origem={doLeadDoQuiz(lead)} rotulo={lead.fullName} />
                           </div>
                         </div>
                         <div className="text-z-apagado text-sm">
@@ -1090,7 +1145,7 @@ export function MetodoTubarao() {
                         <button onClick={() => setSelectedLead(null)} className="text-z-secundario hover:text-tinta text-2xl">×</button>
                       </div>
 
-                      <div className="grid grid-cols-2 gap-4 mb-6">
+                      <div {...cartao('admin.metodo.lead.ficha', doLeadDoQuiz(selectedLead))} className="grid grid-cols-2 gap-4 mb-6">
                         <div><p className="text-z-apagado text-sm">WhatsApp</p><p className="text-tinta font-bold">{selectedLead.whatsapp}</p></div>
                         <div><p className="text-z-apagado text-sm">Email</p><p className="text-tinta font-bold">{selectedLead.user?.email}</p></div>
                         <div><p className="text-z-apagado text-sm">Localização</p><p className="text-tinta font-bold">{selectedLead.city || '-'}/{selectedLead.state || '-'}</p></div>
@@ -1129,7 +1184,7 @@ export function MetodoTubarao() {
             {/* ==================== COMMENTS TAB ==================== */}
             {activeTab === 'comments' && (
               <div data-tb-tour="admin.metodo.comentarios">
-                <h2 className="text-2xl font-bold mb-6">💬 Comentários Pendentes ({pendingComments.length})</h2>
+                <h2 {...corpo('admin.metodo.comentarios', dosComentarios)} className="text-2xl font-bold mb-6">💬 Comentários Pendentes ({pendingComments.length}) <VerDetalhes chave="admin.metodo.comentarios" origem={dosComentarios} rotulo="Comentários Pendentes" /></h2>
 
                 {pendingComments.length === 0 ? (
                   <div className="text-center py-12">
@@ -1139,7 +1194,7 @@ export function MetodoTubarao() {
                 ) : (
                   <div className="grid gap-4">
                     {pendingComments.map(comment => (
-                      <div key={comment.id} className="bg-z-cartao border border-z-divisoria rounded-lg p-6">
+                      <div key={comment.id} {...corpo('admin.metodo.comentario', doComentario(comment))} className="bg-z-cartao border border-z-divisoria rounded-lg p-6">
                         <div className="flex items-start gap-4">
                           <div className="w-10 h-10 rounded-full bg-gradient-to-br from-acento to-acento-8b4513 flex items-center justify-center text-white font-bold flex-shrink-0">
                             {comment.user?.name?.charAt(0).toUpperCase()}
@@ -1204,6 +1259,7 @@ export function MetodoTubarao() {
                               >
                                 <Pin size={14} className="mr-1" /> {comment.isPinned ? 'Desafixar' : 'Fixar'}
                               </Button>
+                              <VerDetalhes chave="admin.metodo.comentario" origem={doComentario(comment)} rotulo={`comentário de ${comment.user?.name || 'aluno'}`} />
                             </div>
 
                             {replyingTo === comment.id ? (
@@ -1342,7 +1398,7 @@ export function MetodoTubarao() {
                       { label: '⏰ Pendentes', value: automationStats.pending, color: 'border-yellow-600', text: 'text-sinal-yellow-500' },
                       { label: 'Taxa Sucesso', value: automationStats.successRate, color: 'border-acento-ouro', text: 'text-acento-ouro' },
                     ].map((stat, i) => (
-                      <div key={i} className={`bg-z-cartao border ${stat.color} rounded-lg p-5`}>
+                      <div key={i} {...cartao(`admin.metodo.envios.${['total', 'enviadas', 'falhadas', 'pendentes', 'taxa'][i]}`, doTotalDeEnvios(i, stat.value))} className={`bg-z-cartao border ${stat.color} rounded-lg p-5`}>
                         <p className="text-z-secundario text-sm mb-1">{stat.label}</p>
                         <p className={`text-3xl font-bold ${stat.text}`}>{stat.value}</p>
                       </div>
@@ -1389,7 +1445,7 @@ export function MetodoTubarao() {
                 {/* Logs */}
                 <div className="grid gap-3">
                   {automationLogs.map(log => (
-                    <div key={log.id} className="bg-z-cartao border border-z-divisoria rounded-lg p-5">
+                    <div key={log.id} {...corpo('admin.metodo.envio', doEnvio(log))} className="bg-z-cartao border border-z-divisoria rounded-lg p-5">
                       <div className="flex items-start justify-between">
                         <div className="flex items-center gap-3">
                           {log.status === 'SENT' && <CheckCircle size={20} className="text-sinal-green-500" />}
@@ -1411,6 +1467,7 @@ export function MetodoTubarao() {
                             </div>
                             <span className="text-z-apagado text-xs">{new Date(log.createdAt).toLocaleString('pt-BR')}</span>
                             {log.error && <p className="text-sinal-red-400 text-xs mt-1">Erro: {log.error}</p>}
+                            <VerDetalhes chave="admin.metodo.envio" origem={doEnvio(log)} rotulo={`envio para ${log.clientName}`} className="ml-2" />
                           </div>
                         </div>
                         {log.status === 'FAILED' && (

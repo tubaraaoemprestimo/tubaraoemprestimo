@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { UserPlus, Upload, Send, Copy, CheckCircle, FileText, RefreshCw, X, Search, PauseCircle, PlayCircle, Smartphone, TrendingUp, Scale, ChevronLeft, ChevronRight, Settings2 } from 'lucide-react';
 import { api } from '../../services/apiClient';
+import { cartao, corpo, dataHora, dia, evento, type DaTela, type Registro } from '../../components/admin/investigacao/loja';
+import { VerDetalhes } from '../../components/admin/investigacao/Investigacao';
 
 // Clientes antigos em 3 etapas (cliente → serviço → conferência), painel com números reais,
 // contestações e automações de WhatsApp. Nada aqui dispara mensagem em massa.
@@ -128,6 +130,38 @@ export function LegacyClients() {
     ['Lembretes (7 dias)', dash.remindersScheduled], ['Enviadas (30 dias)', dash.sent30, 'text-sinal-green-400'], ['Falhas (30 dias)', dash.failed30, 'text-sinal-red-300'],
   ] : [];
 
+  // Investigação: a tela tem só os 30 cadastros mais recentes; o total vem do servidor.
+  const PARCIAL = 'O total vem do servidor. A lista abaixo usa só os 30 cadastros mais recentes, que é o que esta tela carrega.';
+  const nomeDoServico = (l: LegacyLoan) => (l.legacyDevice ? `${l.legacyDevice.brand || ''} ${l.legacyDevice.model || ''}`.trim() : services.find(s => s.code === l.loanRequest?.profileType)?.label || l.loanRequest?.profileType || 'Contrato');
+  const doCliente = (c: LegacyCustomer): Registro => ({ id: c.id, titulo: c.name, detalhe: STATUS_LABEL[c.activationStatus || ''] || (c.userId ? 'Conta ativa' : 'Sem situação gravada'), quando: c.joinedAt, soma: 1, evento: { familia: 'clientes', id: c.id, titulo: c.name } });
+  const doContrato = (quais: (l: LegacyLoan) => boolean) => items.flatMap(c => c.loans.filter(quais).map((l): Registro => ({ id: l.id, titulo: c.name, detalhe: nomeDoServico(l), situacao: l.status, valor: `Saldo ${brl(l.remainingAmount)}`, soma: 1, evento: { familia: 'contratos', id: l.id } })));
+  const situacaoInvestimento = (s: string) => (s === 'PENDING_REVIEW' ? 'Pendente de conferência' : s === 'ACTIVE' ? 'Ativo' : s === 'REDEEMED' ? 'Resgatado' : s === 'CANCELLED' ? 'Cancelado' : s);
+  type Investimento = NonNullable<LegacyCustomer['investments']>[number];
+  const origemDoInvestimento = (c: LegacyCustomer, i: Investimento): DaTela => ({
+    titulo: `Investimento de ${c.name}`, valor: brl(i.amount), definicao: 'Valor investido no passado. É dinheiro que a empresa deve ao investidor, fora da cobrança.', fonte: 'Clientes antigos (GET /legacy-clients)', periodo: 'Posição de agora',
+    campos: [['Situação', situacaoInvestimento(i.status)], ['Próximo repasse', i.nextPayoutDate ? dia(i.nextPayoutDate) : 'Sem data']], registros: [{ ...doCliente(c), soma: undefined, detalhe: 'Cadastro do cliente' }],
+  });
+  const detalheDoCard: Record<string, { chave: string } & Pick<DaTela, 'definicao'> & Partial<DaTela>> = {
+    'Clientes antigos': { chave: 'clientes', definicao: 'Pessoas marcadas como cliente antigo ou com contrato ou investimento antigo.', aviso: PARCIAL, registros: items.map(doCliente) },
+    'Com conta ativa': { chave: 'com_conta', definicao: 'Clientes antigos que já têm conta no app.', aviso: PARCIAL, registros: items.filter(c => c.userId).map(doCliente) },
+    'Aguardando ativação': { chave: 'sem_conta', definicao: 'Clientes antigos que ainda não têm conta no app.', inclui: ['Quem recebeu convite e quem não recebeu.'], aviso: PARCIAL, registros: items.filter(c => !c.userId).map(doCliente) },
+    'Convites gerados': { chave: 'convites', definicao: 'Quantidade de convites de ativação já criados.', periodo: 'Todo o histórico', inclui: ['Convites repetidos, usados, vencidos e cancelados.'], aviso: 'Conta convites, não clientes. A mesma pessoa pode ter vários. A lista de convites não é carregada nesta tela.' },
+    'Contratos ativos': { chave: 'contratos_ativos', definicao: 'Contratos antigos com situação ativa.', inclui: ['Contratos pendentes de conferência.'], aviso: PARCIAL, registros: doContrato(l => !!l.isLegacy && l.status === 'ACTIVE') },
+    'Contratos quitados': { chave: 'contratos_quitados', definicao: 'Contratos antigos com situação concluída ou paga.', aviso: PARCIAL, registros: doContrato(l => !!l.isLegacy && ['COMPLETED', 'PAID'].includes(l.status)) },
+    'Celulares antigos': { chave: 'celulares', definicao: 'Aparelhos vendidos antes do sistema e registrados aqui.', inclui: ['Contratos em qualquer situação.'], aviso: PARCIAL, registros: doContrato(l => !!l.legacyDevice) },
+    'Investimentos antigos': { chave: 'investimentos', definicao: 'Aportes feitos antes do sistema e registrados aqui.', inclui: ['Investimentos em qualquer situação.'], aviso: PARCIAL, registros: items.flatMap(c => (c.investments || []).map((i): Registro => ({ id: i.id, titulo: c.name, detalhe: situacaoInvestimento(i.status), valor: brl(i.amount), soma: 1, evento: { familia: 'clientes', id: c.id, titulo: c.name } }))) },
+    'Pendentes de conferência': { chave: 'pendentes', definicao: 'Contratos antigos ativos com cobrança suspensa até alguém confirmar o saldo.', aviso: PARCIAL, registros: doContrato(l => !!l.isLegacy && l.status === 'ACTIVE' && l.collectionSuspended) },
+    'Contestações abertas': { chave: 'contestacoes', definicao: 'Contestações ainda sem resolução.', inclui: ['Contratos de todos os clientes, não só dos antigos.'], aviso: 'O painel recebe só o total. As contestações aparecem uma a uma na aba Contestações.' },
+    'Comunicação suspensa': { chave: 'comunicacao_suspensa', definicao: 'Clientes que não recebem mensagens por pedido, suspensão ou telefone inválido.', inclui: ['Todos os clientes, não só os antigos.', 'Suspensão temporária cujo prazo já venceu.'], aviso: 'O painel recebe só o total. A lista de clientes não é carregada nesta tela.' },
+    'Lembretes (7 dias)': { chave: 'lembretes', definicao: 'Lembretes de vencimento que devem sair nos próximos 7 dias.', periodo: 'Próximos 7 dias', inclui: ['Toda a carteira, não só os antigos.'], exclui: ['Cobranças de atraso.', 'Mensagens bloqueadas por alguma regra.'], aviso: 'O painel recebe só o total. A fila aparece na tela de réguas, na aba Programadas.', rota: { rotulo: 'Abrir réguas de cobrança', para: '/admin/collection-automation' } },
+    'Enviadas (30 dias)': { chave: 'enviadas', definicao: 'Envios da régua registrados como enviados.', periodo: 'Últimos 30 dias, pela data do envio', inclui: ['Toda a carteira, não só os antigos.'], aviso: 'O painel recebe só o total. Os envios aparecem na tela de réguas, na aba Enviadas e falhas.', rota: { rotulo: 'Abrir réguas de cobrança', para: '/admin/collection-automation' } },
+    'Falhas (30 dias)': { chave: 'falhas', definicao: 'Envios da régua registrados como falha.', periodo: 'Últimos 30 dias, pela data do envio', inclui: ['Toda a carteira, não só os antigos.'], aviso: 'O painel recebe só o total. As falhas aparecem na tela de réguas, na aba Enviadas e falhas.', rota: { rotulo: 'Abrir réguas de cobrança', para: '/admin/collection-automation' } },
+  };
+  const investigarCard = (label: string, n?: number) => {
+    const { chave, ...d } = detalheDoCard[label];
+    return cartao(`admin.antigos.${chave}`, { titulo: label, valor: String(n ?? 0), fonte: 'Painel de clientes antigos (GET /legacy-ops/dashboard)', periodo: 'Posição de agora', total: d.registros ? n ?? 0 : undefined, ...d });
+  };
+
   return (
     <div data-tb-ctx={`admin.antigos.${tab === 'cadastro' ? `cadastro-${step}` : tab}`} data-ui="legacy" className="p-4 md:p-6 max-w-6xl mx-auto text-tinta space-y-5">
       <header data-ui="page-heading" className="flex flex-wrap items-center justify-between gap-3">
@@ -146,7 +180,7 @@ export function LegacyClients() {
 
       <section aria-label="Painel" className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2">
         {cards.map(([label, n, color]) => (
-          <div key={label} className="rounded-xl border border-z-divisoria bg-z-cartao px-3 py-2"><div className={`text-xl font-bold ${color || ''}`}>{n ?? 0}</div><div className="text-xs text-z-secundario">{label}</div></div>
+          <div key={label} {...investigarCard(label, n)} className="rounded-xl border border-z-divisoria bg-z-cartao px-3 py-2"><div className={`text-xl font-bold ${color || ''}`}>{n ?? 0}</div><div className="text-xs text-z-secundario">{label}</div></div>
         ))}
       </section>
 
@@ -176,8 +210,8 @@ export function LegacyClients() {
                   {matches.length === 0 ? <p className="text-sinal-green-300">Nenhum cadastro com este telefone/CPF.</p> : <>
                     <p className="text-sinal-amber-300">Já existe cadastro. Se for a mesma pessoa, use-o (não crie outro):</p>
                     {matches.map(m => (
-                      <div key={m.id} className="flex flex-wrap items-center justify-between gap-2 border-t border-z-divisoria pt-2">
-                        <span>{m.name} · {m.phone}{m.cpfMasked ? ` · CPF ${m.cpfMasked}` : ''} · {m.contracts} contrato(s){m.hasAccount ? ' · tem conta' : ''}</span>
+                      <div key={m.id} {...corpo('admin.antigos.cadastro_existente', evento('clientes', m.id, m.name))} className="flex flex-wrap items-center justify-between gap-2 border-t border-z-divisoria pt-2">
+                        <span>{m.name} · {m.phone}{m.cpfMasked ? ` · CPF ${m.cpfMasked}` : ''} · {m.contracts} contrato(s){m.hasAccount ? ' · tem conta' : ''} <VerDetalhes chave="admin.antigos.cadastro_existente" origem={evento('clientes', m.id, m.name)} rotulo={m.name} /></span>
                         <button type="button" onClick={() => { setPicked({ id: m.id, name: m.name, phone: m.phone, hasAccount: m.hasAccount }); setStep(2); }} className={`${btn} bg-acento text-base-sobre-destaque text-sm`}>Usar este cadastro <ChevronRight size={16} /></button>
                       </div>))}
                   </>}
@@ -246,12 +280,12 @@ export function LegacyClients() {
           {!loading && items.length === 0 && <p className="text-z-apagado text-sm">Nenhum cliente antigo cadastrado ainda.</p>}
           {items.map(c => (
             <article key={c.id} className="bg-z-cartao border border-z-divisoria rounded-xl p-4 space-y-3">
-              <div className="flex flex-wrap justify-between gap-2">
-                <div><div className="font-semibold">{c.name}</div><div className="text-sm text-z-secundario">{c.phone}</div></div>
+              <div {...corpo('admin.antigos.cliente', evento('clientes', c.id, c.name))} className="flex flex-wrap justify-between gap-2">
+                <div><div className="font-semibold">{c.name}</div><div className="text-sm text-z-secundario">{c.phone}</div><VerDetalhes chave="admin.antigos.cliente" origem={evento('clientes', c.id, c.name)} rotulo={c.name} className="-ml-2" /></div>
                 <span className="text-xs rounded-full px-3 py-1 bg-z-apoio h-fit">{STATUS_LABEL[c.activationStatus || ''] || (c.userId ? 'Conta ativa' : '—')}{c.whatsappOptOut ? ' · sem WhatsApp' : ''}</span>
               </div>
               {c.loans.filter(l => l.isLegacy !== false).map(l => (
-                <div key={l.id} className="text-sm border-t border-z-divisoria pt-2 flex flex-wrap items-center justify-between gap-2">
+                <div key={l.id} {...corpo('admin.antigos.contrato', evento('contratos', l.id, `Contrato de ${c.name}`))} className="text-sm border-t border-z-divisoria pt-2 flex flex-wrap items-center justify-between gap-2">
                   <span>{l.legacyDevice ? <Smartphone size={14} className="inline mr-1 text-z-apagado" /> : <FileText size={14} className="inline mr-1 text-z-apagado" />}
                     {l.legacyDevice ? `${l.legacyDevice.brand || ''} ${l.legacyDevice.model || ''}`.trim() : services.find(s => s.code === l.loanRequest?.profileType)?.label || l.loanRequest?.profileType}
                     {' · '}{l.status === 'COMPLETED' ? 'Quitado' : l.status === 'CANCELLED' ? 'Cancelado' : `Saldo ${brl(l.remainingAmount)}`}
@@ -265,10 +299,11 @@ export function LegacyClients() {
                         {!l.messagesSuspended && !c.whatsappOptOut && !l.disputes?.length && <button onClick={() => makeRegularize(c, l)} className="text-acento-ouro underline min-h-[44px]">Consultar/regularizar</button>}
                       </span>)}
                   {l.status === 'ACTIVE' && <button onClick={() => setDisputeFor({ loanId: l.id, name: c.name })} className="text-z-tinta-300 underline min-h-[44px] inline-flex items-center gap-1"><Scale size={14} /> Contestação</button>}
+                  <VerDetalhes chave="admin.antigos.contrato" origem={evento('contratos', l.id, `Contrato de ${c.name}`)} rotulo={`contrato de ${c.name}, ${nomeDoServico(l)}`} />
                 </div>
               ))}
               {(c.investments || []).map(i => (
-                <div key={i.id} className="text-sm border-t border-z-divisoria pt-2"><TrendingUp size={14} className="inline mr-1 text-sinal-cyan-400" />Investimento {brl(i.amount)} · {i.status === 'PENDING_REVIEW' ? 'pendente de conferência' : i.status === 'ACTIVE' ? 'ativo' : i.status.toLowerCase()}{i.nextPayoutDate ? ` · próximo repasse ${new Date(i.nextPayoutDate).toLocaleDateString('pt-BR')}` : ''}</div>
+                <div key={i.id} {...cartao('admin.antigos.investimento', () => origemDoInvestimento(c, i))} className="text-sm border-t border-z-divisoria pt-2"><TrendingUp size={14} className="inline mr-1 text-sinal-cyan-400" />Investimento {brl(i.amount)} · {i.status === 'PENDING_REVIEW' ? 'pendente de conferência' : i.status === 'ACTIVE' ? 'ativo' : i.status.toLowerCase()}{i.nextPayoutDate ? ` · próximo repasse ${new Date(i.nextPayoutDate).toLocaleDateString('pt-BR')}` : ''}</div>
               ))}
               <div className="flex flex-wrap gap-2">
                 <button onClick={() => { setPicked({ id: c.id, name: c.name, phone: c.phone, hasAccount: !!c.userId }); setContract(emptyContract); setStep(2); setTab('cadastro'); }} className={`${btn} bg-z-apoio text-sm`}><FileText size={16} /> Registrar outro serviço</button>
@@ -354,7 +389,16 @@ function Summary({ kind, c, name, service }: { kind: string; c: any; name: strin
     : [['Cliente', name], ['Serviço', service], kind === 'DEVICE' ? ['Aparelho', `${c.brand} ${c.model}`.trim()] : ['Valor contratado', c.amount && brl(Number(c.amount))],
        ['Saldo em aberto', c.balance !== '' && brl(Number(c.balance))], ['Juros ao mês', c.interestRate && `${c.interestRate}%`], ['Cobranças', kind === 'ROLLOVER' ? `juros de ${brl(Number(c.installmentAmount))}/mês` : `${c.remainingInstallments || '?'} × ${brl(Number(c.installmentAmount))}`],
        ['Próximo vencimento', c.nextDueDate && new Date(c.nextDueDate + 'T12:00').toLocaleDateString('pt-BR')]];
-  return <dl className="grid grid-cols-2 gap-2 text-sm bg-z-poco-suave rounded-lg p-3">{rows.map(([k, v]) => <React.Fragment key={k}><dt className="text-z-secundario">{k}</dt><dd>{v || '—'}</dd></React.Fragment>)}</dl>;
+  const origem = (): DaTela => ({
+    titulo: 'Conferência antes de salvar', valor: kind === 'INVESTMENT' ? (c.amount ? brl(Number(c.amount)) : 'Não informado') : c.balance !== '' ? `Saldo ${brl(Number(c.balance))}` : 'Saldo não informado', definicao: 'Valores digitados neste cadastro. Nada foi gravado ainda.', fonte: 'Formulário desta tela', periodo: 'Digitado agora',
+    aviso: 'Os números dependem do que foi digitado. O sistema não compara com nenhum comprovante.', campos: rows.map(([k, v]) => [k, v || 'Não informado']),
+  });
+  return (
+    <div {...corpo('admin.antigos.resumo', origem)} className="bg-z-poco-suave rounded-lg p-3">
+      <dl className="grid grid-cols-2 gap-2 text-sm">{rows.map(([k, v]) => <React.Fragment key={k}><dt className="text-z-secundario">{k}</dt><dd>{v || '—'}</dd></React.Fragment>)}</dl>
+      <VerDetalhes chave="admin.antigos.resumo" origem={origem} rotulo="resumo antes de salvar" className="-ml-2" />
+    </div>
+  );
 }
 
 function OpenDisputeModal({ loanId, name, onClose }: { loanId: string; name: string; onClose: (ok: boolean) => void }) {
@@ -379,6 +423,17 @@ function OpenDisputeModal({ loanId, name, onClose }: { loanId: string; name: str
   );
 }
 
+const origemDaContestacao = (d: any): DaTela => ({
+  titulo: `Contestação de ${d.customer?.name || 'cliente'}`, valor: DISPUTE_LABEL[d.status] || d.status, definicao: 'Pedido de conferência aberto sobre um contrato. Enquanto não for resolvido, os lembretes e as cobranças dele ficam suspensos.', fonte: 'Contestações (GET /legacy-ops/disputes)', periodo: 'Posição de agora',
+  aviso: 'A lista traz no máximo 200 contestações. Se a consulta falhar, ela aparece vazia.',
+  campos: [['Motivo', d.reason], ['Aberta em', dataHora(d.createdAt)], ['Aberta por', d.openedByRole === 'CLIENT' ? 'Cliente' : 'Equipe'], ['Resolvida em', d.resolvedAt ? dataHora(d.resolvedAt) : null], ['Resolução', d.resolution], ['Passos registrados', (d.history || []).length]],
+  registros: [
+    { id: `contrato-${d.loanId}`, titulo: 'Contrato contestado', evento: { familia: 'contratos', id: d.loanId } },
+    ...(d.installmentId ? [{ id: `parcela-${d.installmentId}`, titulo: 'Recorrência contestada', evento: { familia: 'parcelas' as const, id: d.installmentId } }] : []),
+    ...(d.customerId ? [{ id: `cliente-${d.customerId}`, titulo: d.customer?.name || 'Cliente', detalhe: 'Cadastro do cliente', evento: { familia: 'clientes' as const, id: d.customerId } }] : []),
+  ],
+});
+
 function DisputesPanel({ onChange }: { onChange: () => void }) {
   const [items, setItems] = useState<any[]>([]); const [filter, setFilter] = useState('OPEN_ALL'); const [msg, setMsg] = useState('');
   const load = async () => { const { data } = await api.get<any>(`/legacy-ops/disputes${filter ? `?status=${filter}` : ''}`); setItems(data?.items || []); };
@@ -399,8 +454,8 @@ function DisputesPanel({ onChange }: { onChange: () => void }) {
       {msg && <p role="status" className="text-sm text-z-tinta-300">{msg}</p>}
       {items.length === 0 && <p className="text-sm text-z-apagado">Nenhuma contestação.</p>}
       {items.map(d => (
-        <article key={d.id} className="bg-z-cartao border border-z-divisoria rounded-xl p-4 space-y-2 text-sm">
-          <div className="flex flex-wrap justify-between gap-2"><b>{d.customer?.name}</b><span className="rounded-full bg-z-apoio px-3 py-1 text-xs">{DISPUTE_LABEL[d.status]}{d.openedByRole === 'CLIENT' ? ' · aberta pelo cliente' : ''}</span></div>
+        <article key={d.id} {...corpo('admin.antigos.contestacao', () => origemDaContestacao(d))} className="bg-z-cartao border border-z-divisoria rounded-xl p-4 space-y-2 text-sm">
+          <div className="flex flex-wrap items-center justify-between gap-2"><span><b>{d.customer?.name}</b> <VerDetalhes chave="admin.antigos.contestacao" origem={() => origemDaContestacao(d)} rotulo={`contestação de ${d.customer?.name || 'cliente'}`} /></span><span className="rounded-full bg-z-apoio px-3 py-1 text-xs">{DISPUTE_LABEL[d.status]}{d.openedByRole === 'CLIENT' ? ' · aberta pelo cliente' : ''}</span></div>
           <p>{d.reason}{d.description ? ` — ${d.description}` : ''}</p>
           <p className="text-xs text-z-secundario">Aberta em {new Date(d.createdAt).toLocaleDateString('pt-BR')}{d.resolution ? ` · Resolução: ${d.resolution}` : ''}</p>
           {(d.history || []).length > 1 && <ul className="text-xs text-z-secundario list-disc pl-5">{d.history.map((h: any, i: number) => <li key={i}>{new Date(h.at).toLocaleString('pt-BR')} · {h.by}: {DISPUTE_LABEL[h.action] || h.action}{h.note ? ` — ${h.note}` : ''}</li>)}</ul>}
@@ -459,6 +514,11 @@ function AutomationPanel() {
   if (!d) return <p className="text-sm text-z-secundario">Carregando…</p>;
   const s = d.settings;
   const KIND: Record<string, string> = { INVITE: 'Convite', REGULARIZE: 'Regularizar', PAYMENT_CONFIRMED: 'Pagamento confirmado', PAYMENT_REJECTED: 'Comprovante recusado', SETTLED: 'Quitação', INVESTMENT_PAYOUT: 'Repasse ao investidor' };
+  const origemDaMensagem = (r: any): DaTela => ({
+    titulo: KIND[r.subject] || r.subject || 'Mensagem de serviço', valor: r.status === 'SENT' ? 'Enviada' : r.status === 'BLOCKED' ? 'Bloqueada' : 'Falha', definicao: 'Registro de uma mensagem de serviço por WhatsApp. Enviada não quer dizer lida.', fonte: 'Mensagens de serviço (GET /legacy-ops/automation)', periodo: dataHora(r.createdAt),
+    aviso: 'A lista traz só as 30 mensagens mais recentes.', campos: [['Cliente', r.customerName || 'Não identificado'], ['Modo', r.metadata?.mode === 'TEST' ? 'Teste' : 'Normal'], ['Motivo', r.errorMessage]],
+    registros: r.customerName ? [{ id: r.recipient, titulo: r.customerName, detalhe: 'Cadastro do cliente', evento: { familia: 'clientes', id: r.recipient, titulo: r.customerName } }] : undefined,
+  });
   return (
     <section data-tb-tour="admin.antigos.automacoes" className="space-y-4 text-sm">
       <div className="bg-z-cartao border border-z-divisoria rounded-xl p-4 space-y-3">
@@ -478,7 +538,7 @@ function AutomationPanel() {
         <b>Últimas mensagens de serviço</b>
         {d.recent.length === 0 && <p className="text-z-apagado">Nenhuma ainda.</p>}
         {d.recent.map((r: any, i: number) => (
-          <div key={i} className="flex flex-wrap justify-between gap-2 border-t border-z-divisoria pt-2"><span>{new Date(r.createdAt).toLocaleString('pt-BR')} · {KIND[r.subject] || r.subject} · {r.customerName || '—'}{r.metadata?.mode === 'TEST' ? ' · teste' : ''}</span>
+          <div key={i} {...cartao('admin.antigos.mensagem', () => origemDaMensagem(r))} className="flex flex-wrap justify-between gap-2 border-t border-z-divisoria pt-2"><span>{new Date(r.createdAt).toLocaleString('pt-BR')} · {KIND[r.subject] || r.subject} · {r.customerName || '—'}{r.metadata?.mode === 'TEST' ? ' · teste' : ''}</span>
             <span className={r.status === 'SENT' ? 'text-sinal-green-400' : r.status === 'BLOCKED' ? 'text-z-secundario' : 'text-sinal-red-300'}>{r.status === 'SENT' ? 'Enviada' : r.status === 'BLOCKED' ? `Bloqueada: ${r.errorMessage}` : `Falha: ${r.errorMessage}`}</span></div>
         ))}
       </div>
@@ -543,6 +603,11 @@ function parseCsv(text: string, services: Service[]): Row[] {
   });
 }
 
+// Nem o CPF nem o conteúdo inteiro da linha vão para o detalhe: só o que a tabela já mostra.
+const situacaoDaLinha = (r: Row) => r._problem || r._result || 'pronta';
+const camposDaLinha = (r: Row): [string, string][] => [['Linha no arquivo', String(r._line)], ['Telefone', r.telefone || 'Vazio'], ['Nome', r.nome || 'Vazio'], ['Serviço', r.servico || 'Sem contrato'], ['Saldo informado', r.saldo || 'Vazio'], ['Situação', situacaoDaLinha(r)]];
+const origemDaLinha = (r: Row): DaTela => ({ titulo: `Linha ${r._line} da planilha`, valor: r._problem ? 'Com problema' : r._result ? 'Processada' : 'Pronta', definicao: 'Linha do arquivo escolhido. Só é gravada depois da confirmação.', fonte: 'Arquivo CSV carregado nesta tela', periodo: 'Arquivo atual', campos: camposDaLinha(r) });
+
 function ImportModal({ services, onClose }: { services: Service[]; onClose: () => void }) {
   const [rows, setRows] = useState<Row[]>([]);
   const [running, setRunning] = useState(false);
@@ -576,12 +641,17 @@ function ImportModal({ services, onClose }: { services: Service[]; onClose: () =
       <input type="file" accept=".csv,text/csv" onChange={e => onFile(e.target.files?.[0])} className="text-sm" aria-label="Arquivo CSV" />
       {rows.length > 0 && (
         <>
-          <p className="text-sm">{rows.length} linha(s): <b className="text-sinal-green-400">{rows.filter(r => !r._problem).length} válidas</b>, <b className="text-sinal-red-400">{rows.filter(r => r._problem).length} com problema</b> (não serão importadas).</p>
+          <p {...cartao('admin.antigos.importacao', () => ({
+            titulo: 'Linhas da planilha', valor: `${rows.length} linha(s)`, definicao: 'Linhas lidas do arquivo e conferidas nesta tela. Linhas com problema não são importadas.', fonte: 'Arquivo CSV carregado nesta tela', periodo: 'Arquivo atual',
+            aviso: 'A conferência daqui olha telefone, serviço, valores e vencimento. O servidor pode recusar uma linha por outro motivo.',
+            campos: [['Válidas', rows.filter(r => !r._problem).length], ['Com problema', rows.filter(r => r._problem).length], ['Ainda não processadas', valid.length]],
+            total: rows.length, registros: rows.map(r => ({ id: String(r._line), titulo: r.nome || r.telefone || `Linha ${r._line}`, detalhe: `Linha ${r._line}`, situacao: situacaoDaLinha(r), soma: 1, campos: camposDaLinha(r) })),
+          }))} className="text-sm">{rows.length} linha(s):<b className="text-sinal-green-400">{rows.filter(r => !r._problem).length} válidas</b>, <b className="text-sinal-red-400">{rows.filter(r => r._problem).length} com problema</b> (não serão importadas).</p>
           <div data-ui="table" aria-label="Tabela com rolagem horizontal" className="overflow-x-auto max-h-72 border border-z-divisoria rounded-lg">
             <table className="text-xs w-full"><thead className="bg-z-cartao sticky top-0"><tr><th className="p-2 text-left">Linha</th><th className="p-2 text-left">Telefone</th><th className="p-2 text-left">Nome</th><th className="p-2 text-left">Serviço</th><th className="p-2 text-left">Saldo</th><th className="p-2 text-left">Situação</th></tr></thead>
               <tbody>{rows.map(r => (
-                <tr key={r._line} className="border-t border-z-divisoria">
-                  <td className="p-2">{r._line}</td><td className="p-2">{r.telefone}</td><td className="p-2">{r.nome}</td><td className="p-2">{r.servico}</td><td className="p-2">{r.saldo}</td>
+                <tr key={r._line} {...corpo('admin.antigos.linha_planilha', () => origemDaLinha(r))} className="border-t border-z-divisoria">
+                  <td className="p-2 whitespace-nowrap">{r._line} <VerDetalhes chave="admin.antigos.linha_planilha" origem={() => origemDaLinha(r)} rotulo={`linha ${r._line}`} /></td><td className="p-2">{r.telefone}</td><td className="p-2">{r.nome}</td><td className="p-2">{r.servico}</td><td className="p-2">{r.saldo}</td>
                   <td className={`p-2 ${r._problem ? 'text-sinal-red-400' : r._result?.startsWith('importado') ? 'text-sinal-green-400' : r._result ? 'text-sinal-amber-300' : ''}`}>{r._problem || r._result || 'pronta'}</td>
                 </tr>))}</tbody></table>
           </div>

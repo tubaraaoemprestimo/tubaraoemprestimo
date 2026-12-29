@@ -3,6 +3,8 @@ import { RefreshCw, ExternalLink, AlertTriangle } from 'lucide-react';
 import { api } from '../../services/apiClient';
 import { Button } from '../Button';
 import { useToast } from '../Toast';
+import { cartao, corpo, evento, type DaTela } from './investigacao/loja';
+import { VerDetalhes } from './investigacao/Investigacao';
 
 /**
  * Conciliação dos comprovantes PENDENTES de parcelas já PAGAS.
@@ -73,6 +75,12 @@ export const ReceiptReconciliation: React.FC = () => {
   if (!items) return <div className="p-6 text-z-apagado">Carregando conciliação...</div>;
 
   const selectedItems = visible.filter(i => selected.has(i.receiptId));
+  const detalheDaLista = (titulo: string, lista: ReconItem[], definicao: string): DaTela => ({
+    titulo, valor: String(lista.length), definicao, fonte: 'Conciliação de comprovantes (GET /payment-receipts/reconciliation)', periodo: 'Posição de quando a lista foi carregada',
+    inclui: ['Comprovantes pendentes de recorrências que já constam como pagas.'], exclui: ['Comprovantes pendentes de recorrências ainda em aberto.'], total: lista.length,
+    registros: lista.map(i => ({ id: i.receiptId, titulo: i.customerName || 'Sem nome', detalhe: `${LABEL[i.classification] || i.classification}. ${i.reason}`, quando: i.submittedAt, valor: fmt(i.receiptAmount), soma: 1, evento: { familia: 'comprovantes', id: i.receiptId } })),
+  });
+  const detalheDoFiltro = () => (filter === 'ALL' ? detalheDaLista('Todos para conciliar', items, 'Comprovantes na fila de conciliação, em qualquer classificação.') : detalheDaLista(LABEL[filter] || filter, visible, 'Comprovantes na fila que o sistema colocou nesta classificação.'));
 
   return (
     <section className="space-y-4" aria-label="Conciliação de comprovantes">
@@ -88,12 +96,13 @@ export const ReceiptReconciliation: React.FC = () => {
             {k === 'ALL' ? `Todos (${items.length})` : `${LABEL[k]} (${counts[k]})`}
           </button>
         ))}
+        <VerDetalhes chave="admin.conciliacao.filtro" origem={detalheDoFiltro} rotulo={filter === 'ALL' ? 'todos para conciliar' : LABEL[filter] || filter} />
         <button type="button" onClick={load} aria-label="Atualizar" className="min-h-[40px] px-3 rounded-lg bg-z-cartao border border-z-divisoria text-z-tinta-300"><RefreshCw size={16} /></button>
       </div>
 
       {selectedItems.length > 0 && (
         <div className="sticky top-0 z-10 flex flex-wrap items-center gap-3 rounded-xl bg-z-cartao border border-z-borda p-3">
-          <span className="text-sm text-tinta">{selectedItems.length} selecionado(s)</span>
+          <span {...cartao('admin.conciliacao.selecionados', () => detalheDaLista('Selecionados', selectedItems, 'Comprovantes marcados no filtro atual para rejeitar em lote.'))} className="text-sm text-tinta">{selectedItems.length} selecionado(s)</span>
           <Button size="sm" variant="danger" isLoading={busy} onClick={() => reject(selectedItems)}>Rejeitar selecionados</Button>
         </div>
       )}
@@ -103,7 +112,7 @@ export const ReceiptReconciliation: React.FC = () => {
           {visible.map(i => {
             const eligible = BATCH_ELIGIBLE.has(i.classification);
             return (
-              <li key={i.receiptId} className="rounded-xl border border-z-divisoria bg-z-poco-suave p-4">
+              <li key={i.receiptId} {...corpo('admin.conciliacao.comprovante', evento('comprovantes', i.receiptId, i.customerName))} className="rounded-xl border border-z-divisoria bg-z-poco-suave p-4">
                 <div className="flex items-start gap-3">
                   <input type="checkbox" disabled={!eligible} checked={selected.has(i.receiptId)}
                     onChange={e => setSelected(s => { const n = new Set(s); e.target.checked ? n.add(i.receiptId) : n.delete(i.receiptId); return n; })}
@@ -129,6 +138,7 @@ export const ReceiptReconciliation: React.FC = () => {
                   {i.receiptUrl && <a href={i.receiptUrl} target="_blank" rel="noopener noreferrer" className="min-h-[40px] inline-flex items-center gap-1 rounded-lg bg-z-apoio px-3 text-xs text-z-tinta-200"><ExternalLink size={14} /> Ver comprovante</a>}
                   <a href={`#/admin/contracts?loan=${i.loanId}`} className="min-h-[40px] inline-flex items-center rounded-lg bg-z-apoio px-3 text-xs text-z-tinta-200">Abrir contrato</a>
                   <Button size="sm" variant="secondary" disabled={busy} onClick={() => reject([i])}>Rejeitar com motivo</Button>
+                  <VerDetalhes chave="admin.conciliacao.comprovante" origem={evento('comprovantes', i.receiptId, i.customerName)} rotulo={`comprovante de ${i.customerName || 'cliente sem nome'}`} />
                 </div>
               </li>
             );

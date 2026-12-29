@@ -1,5 +1,5 @@
 ﻿// 🎮 Finance Hub - Pagamentos, Comprovantes e Gamificação Unificados
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
     DollarSign, Check, X, Upload, Calendar, Search, Eye, Trash2,
@@ -10,25 +10,24 @@ import {
 import { Button } from '../../components/Button';
 import { api } from '../../services/apiClient';
 import { apiService } from '../../services/apiService';
-import { paymentService, LoanPayment } from '../../services/paymentService';
+import { paymentService } from '../../services/paymentService';
 import { loanSettingsService } from '../../services/loanSettingsService';
 import { LoanRequest, PaymentReceipt } from '../../types';
 import { useToast } from '../../components/Toast';
 import { autoNotificationService } from '../../services/autoNotificationService';
 import { ReceiptReconciliation } from '../../components/admin/ReceiptReconciliation';
+import { brl, cartao, corpo, dataHora, evento, mostrar, reais, type Origem } from '../../components/admin/investigacao/loja';
+import { avisarDinheiro, useIndicadores, useVivo } from '../../components/admin/investigacao/useIndicadores';
+import { VerDetalhes } from '../../components/admin/investigacao/Investigacao';
+import { AtualizadoEm } from '../../components/admin/investigacao/AtualizadoEm';
 
 type TabType = 'overview' | 'payments' | 'receipts' | 'reconciliation' | 'ranking';
 
-interface ClientRanking {
-    id: string;
-    name: string;
-    score: number;
-    paymentsOnTime: number;
-    totalPayments: number;
-    streak: number;
-    level: number;
-    badges: string[];
-}
+interface ClientRanking { clienteId: string; cliente: string; pagamentos: number; emDia: number; semVencimento: number; sequencia: number; valor: number; pontos: number }
+/** Comprovante como a lista mostra. `amount` nulo: o cliente não informou o valor. */
+type Comprovante = PaymentReceipt & { dueDate?: string | null };
+const nivel = (pagamentos: number) => Math.min(10, Math.floor(pagamentos / 2) + 1);
+const CARDS = ['recebido_bruto', 'comprovantes_pendentes', 'comprovantes_a_conferir', 'comprovantes_aprovados', 'online_revisao', 'sem_prova'];
 
 export const FinanceHub: React.FC = () => {
     const { addToast } = useToast();
@@ -37,10 +36,11 @@ export const FinanceHub: React.FC = () => {
     const [loading, setLoading] = useState(true);
 
     // Dados
-    const [payments, setPayments] = useState<LoanPayment[]>([]);
-    const [receipts, setReceipts] = useState<PaymentReceipt[]>([]);
+    const [receipts, setReceipts] = useState<Comprovante[]>([]);
+    const [loadError, setLoadError] = useState('');
     const [requests, setRequests] = useState<LoanRequest[]>([]);
-    const [rankings, setRankings] = useState<ClientRanking[]>([]);
+    const q = useIndicadores(CARDS), ranking = useVivo<{ criterio: string; total: number; itens: ClientRanking[] }>('/indicadores/ranking?tipo=pagadores');
+    const rankings = ranking.dados?.itens || [];
 
     // Filtros
     const [paymentFilter, setPaymentFilter] = useState<'all' | 'pending' | 'confirmed'>('all');
@@ -77,72 +77,20 @@ export const FinanceHub: React.FC = () => {
 
     const loadAllData = async () => {
         setLoading(true);
-        try {
-            const [paymentsData, requestsData] = await Promise.all([
-                paymentService.getAllPayments(),
-                apiService.getRequests()
-            ]);
-            setPayments(paymentsData);
-            setRequests(requestsData);
-
-            // Carregar comprovantes via API
-            const { data: receiptsData } = await api.get('/payment-receipts');
-
-            if (receiptsData) {
-                setReceipts((receiptsData as any[]).map((r: any) => ({
-                    id: r.id,
-                    installmentId: r.installment_id || r.installmentId || '',
-                    loanId: r.loan_id || r.loanId || r.loanId || '',
-                    customerId: r.customer_id || r.customerId || '',
-                    customerName: r.customer_name || r.customerName || '',
-                    amount: r.amount,
-                    receiptUrl: r.receipt_url || r.receiptUrl || '',
-                    receiptType: r.receipt_type || r.receiptType || 'IMAGE',
-                    status: r.status,
-                    submittedAt: r.createdAt || r.created_at || r.submittedAt || r.submitted_at || '',
-                    reviewedAt: r.reviewed_at || r.reviewedAt || null,
-                    reviewedBy: r.reviewed_by || r.reviewedBy || null,
-                    rejectionReason: r.rejection_reason || r.rejectionReason || null
-                })));
-            }
-
-            // Gerar rankings (mock por enquanto - pode integrar com tabela real)
-            generateRankings(paymentsData, requestsData);
-        } catch (err) {
-            console.error('Error loading data:', err);
+        void q.atualizar(); void ranking.atualizar();
+        // Uma leitura só: pagamentos e comprovantes da tela são o mesmo registro, no mesmo instante.
+        const [{ data, error }, requestsData] = await Promise.all([api.get<any[]>('/payment-receipts'), apiService.getRequests().catch(() => [])]);
+        setRequests(requestsData);
+        if (error || !data) setLoadError('A lista de comprovantes não atualizou. O que está na tela pode ser antigo.');
+        else {
+            setLoadError('');
+            setReceipts(data.map((r: any) => ({
+                id: r.id, installmentId: r.installmentId || '', loanId: r.loanId || '', customerId: r.customerId || '', customerName: r.customerName || '', amount: r.amount,
+                receiptUrl: r.receiptUrl || '', receiptType: r.receiptType || 'IMAGE', status: r.status, submittedAt: r.createdAt || '', reviewedAt: r.reviewedAt || null, reviewedBy: r.reviewedBy || null,
+                rejectionReason: r.rejectionReason || r.rejection_reason || null, dueDate: r.installmentDueDate || null
+            }) as Comprovante));
         }
         setLoading(false);
-    };
-
-    const generateRankings = (paymentsData: LoanPayment[], requestsData: LoanRequest[]) => {
-        const clientPayments: { [key: string]: { name: string; count: number; onTime: number } } = {};
-
-        paymentsData.filter(p => p.confirmed).forEach(p => {
-            const request = requestsData.find(r => r.id === p.request_id);
-            if (request?.clientName) {
-                if (!clientPayments[request.clientName]) {
-                    clientPayments[request.clientName] = { name: request.clientName, count: 0, onTime: 0 };
-                }
-                clientPayments[request.clientName].count++;
-                clientPayments[request.clientName].onTime++;
-            }
-        });
-
-        const rankingList: ClientRanking[] = Object.entries(clientPayments)
-            .map(([name, data], index) => ({
-                id: `client-${index}`,
-                name: data.name,
-                score: data.count * 100 + data.onTime * 50,
-                paymentsOnTime: data.onTime,
-                totalPayments: data.count,
-                streak: Math.floor(Math.random() * 5) + 1,
-                level: Math.min(10, Math.floor(data.count / 2) + 1),
-                badges: getBadges(data.count, data.onTime)
-            }))
-            .sort((a, b) => b.score - a.score)
-            .slice(0, 10);
-
-        setRankings(rankingList);
     };
 
     const getBadges = (count: number, onTime: number): string[] => {
@@ -151,28 +99,12 @@ export const FinanceHub: React.FC = () => {
         if (count >= 5) badges.push('💎 Cliente Fiel');
         if (count >= 10) badges.push('👑 Cliente VIP');
         if (onTime >= 3) badges.push('⚡ Pagador Pontual');
-        if (onTime >= 6) badges.push('🔥 Sequência de Fogo');
+        if (onTime >= 6) badges.push('🔥 Seis em dia');
         return badges;
     };
 
-    // KPIs
-    const stats = useMemo(() => {
-        const confirmedPayments = payments.filter(p => (p as any).status === 'APPROVED');
-        const pendingPayments = payments.filter(p => (p as any).status === 'PENDING');
-        const pendingReceipts = receipts.filter(r => r.status === 'PENDING');
-
-        return {
-            totalReceived: confirmedPayments.reduce((sum, p) => sum + p.amount, 0),
-            pendingConfirmation: pendingPayments.reduce((sum, p) => sum + p.amount, 0),
-            pendingReceipts: pendingReceipts.length,
-            totalPayments: payments.length,
-            approvedReceipts: receipts.filter(r => r.status === 'APPROVED').length,
-            bestClient: rankings[0]?.name || '-',
-            avgPaymentsPerClient: rankings.length > 0
-                ? (rankings.reduce((sum, r) => sum + r.totalPayments, 0) / rankings.length).toFixed(1)
-                : '0'
-        };
-    }, [payments, receipts, rankings]);
+    const v = (id: string) => { const i = q.i(id); return i ? mostrar(i.valor, i.unidade) : q.erro ? 'Indisponível' : '...'; };
+    const doPagador = (c: ClientRanking): Origem => evento('clientes', c.clienteId, c.cliente);
 
     // Handlers de pagamento
     const handleCreatePayment = async () => {
@@ -268,6 +200,7 @@ export const FinanceHub: React.FC = () => {
                     : 'Comprovante aprovado! Pagamento registrado.';
             addToast(msg, 'success');
             setSelectedReceipt(null);
+            avisarDinheiro();
             loadAllData();
         } catch (err) {
             addToast('Erro ao aprovar', 'error');
@@ -307,20 +240,11 @@ export const FinanceHub: React.FC = () => {
         setProofFile(null);
     };
 
-    const getRequestName = (requestId: string) => {
-        const request = requests.find(r => r.id === requestId);
-        return request?.clientName || 'N/A';
-    };
-
-    const filteredPayments = payments.filter(p => {
-        const pAny = p as any;
-        const isApproved = pAny.status === 'APPROVED';
-        if (paymentFilter === 'pending' && isApproved) return false;
+    const filteredPayments = receipts.filter(p => {
+        const isApproved = p.status === 'APPROVED';
+        if (paymentFilter === 'pending' && p.status !== 'PENDING') return false;
         if (paymentFilter === 'confirmed' && !isApproved) return false;
-        if (searchTerm) {
-            const name = pAny.customerName || '';
-            if (!name.toLowerCase().includes(searchTerm.toLowerCase())) return false;
-        }
+        if (searchTerm && !p.customerName.toLowerCase().includes(searchTerm.toLowerCase())) return false;
         return true;
     });
 
@@ -339,8 +263,8 @@ export const FinanceHub: React.FC = () => {
 
     const tabs = [
         { id: 'overview', label: 'Visão Geral', icon: <TrendingUp size={18} /> },
-        { id: 'payments', label: 'Pagamentos', icon: <DollarSign size={18} />, badge: payments.filter(p => (p as any).status === 'PENDING').length },
-        { id: 'receipts', label: 'Comprovantes', icon: <Receipt size={18} />, badge: receipts.filter(r => r.status === 'PENDING').length },
+        { id: 'payments', label: 'Pagamentos', icon: <DollarSign size={18} />, badge: undefined },
+        { id: 'receipts', label: 'Comprovantes', icon: <Receipt size={18} />, badge: q.i('comprovantes_a_conferir')?.valor ?? undefined },
         { id: 'reconciliation', label: 'Conciliação', icon: <CheckCircle2 size={18} /> },
         { id: 'ranking', label: 'Ranking', icon: <Trophy size={18} /> },
     ] as const;
@@ -390,44 +314,52 @@ export const FinanceHub: React.FC = () => {
             {/* Overview Tab */}
             {activeTab === 'overview' && (
                 <div className="space-y-6">
+                    <AtualizadoEm corte={q.dados?.corte} erro={q.erro || loadError} carregando={q.carregando || loading} onAtualizar={loadAllData} />
                     {/* KPIs Principais */}
                     <div data-tb-tour="admin.financeiro.totais" data-ui="totals" className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                        <div className="bg-gradient-to-br from-green-500/20 to-sinal-green-900/10 border border-green-500/30 rounded-2xl p-6">
+                        <div {...cartao('admin.financeiro.recebido', q.origem('recebido_bruto'))} className="bg-gradient-to-br from-green-500/20 to-sinal-green-900/10 border border-green-500/30 rounded-2xl p-6">
                             <div className="flex items-center gap-2 mb-2">
                                 <CheckCircle2 className="text-sinal-green-400" size={20} />
-                                <span className="text-z-secundario text-sm">Recebido</span>
+                                <span className="text-z-secundario text-sm">Recebido de clientes</span>
                             </div>
                             <p className="text-2xl font-bold text-tinta">
-                                R$ {stats.totalReceived.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+                                {v('recebido_bruto')}
                             </p>
+                            <p className="text-xs text-z-secundario">{q.i('sem_prova')?.quantidade ? `${v('sem_prova')} sem comprovante` : 'desde o primeiro registro'}</p>
                         </div>
 
-                        <div className="bg-gradient-to-br from-yellow-500/20 to-sinal-yellow-900/10 border border-yellow-500/30 rounded-2xl p-6">
+                        <div {...cartao('admin.financeiro.pendente', q.origem('comprovantes_pendentes'))} className="bg-gradient-to-br from-yellow-500/20 to-sinal-yellow-900/10 border border-yellow-500/30 rounded-2xl p-6">
                             <div className="flex items-center gap-2 mb-2">
                                 <Clock className="text-sinal-yellow-400" size={20} />
-                                <span className="text-z-secundario text-sm">Pendente</span>
+                                <span className="text-z-secundario text-sm">Em comprovantes a conferir</span>
                             </div>
                             <p className="text-2xl font-bold text-tinta">
-                                R$ {stats.pendingConfirmation.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+                                {v('comprovantes_pendentes')}
                             </p>
+                            <p className="text-xs text-z-secundario">não é dinheiro confirmado</p>
                         </div>
 
-                        <div className="bg-gradient-to-br from-blue-500/20 to-sinal-blue-900/10 border border-blue-500/30 rounded-2xl p-6">
+                        <div {...cartao('admin.financeiro.a_conferir', q.origem('comprovantes_a_conferir'))} className="bg-gradient-to-br from-blue-500/20 to-sinal-blue-900/10 border border-blue-500/30 rounded-2xl p-6">
                             <div className="flex items-center gap-2 mb-2">
                                 <Receipt className="text-sinal-blue-400" size={20} />
                                 <span className="text-z-secundario text-sm">Comprovantes</span>
                             </div>
-                            <p className="text-2xl font-bold text-tinta">{stats.pendingReceipts}</p>
+                            <p className="text-2xl font-bold text-tinta">{v('comprovantes_a_conferir')}</p>
                             <p className="text-xs text-z-apagado">aguardando análise</p>
                         </div>
 
-                        <div className="bg-gradient-to-br from-purple-500/20 to-sinal-purple-900/10 border border-purple-500/30 rounded-2xl p-6">
+                        <div {...cartao('admin.financeiro.top_cliente', () => ({ titulo: 'Cliente em primeiro no ranking', valor: rankings[0]?.cliente || 'Sem dados', definicao: ranking.dados?.criterio || 'Ranking por comprovantes aprovados.', fonte: 'Comprovantes aprovados (GET /indicadores/ranking)', periodo: 'Todo o histórico registrado', registros: rankings.map((c, i) => ({ id: c.clienteId, titulo: `${i + 1}º ${c.cliente}`, detalhe: `${c.pagamentos} pagamento(s), ${c.emDia} em dia, ${reais(c.valor)}`, valor: `${c.pontos} pontos`, evento: { familia: 'clientes', id: c.clienteId } })) }))} className="bg-gradient-to-br from-purple-500/20 to-sinal-purple-900/10 border border-purple-500/30 rounded-2xl p-6">
                             <div className="flex items-center gap-2 mb-2">
                                 <Trophy className="text-sinal-purple-400" size={20} />
                                 <span className="text-z-secundario text-sm">Top Cliente</span>
                             </div>
-                            <p className="text-lg font-bold text-tinta truncate">{stats.bestClient}</p>
+                            <p className="text-lg font-bold text-tinta truncate">{rankings[0]?.cliente || (ranking.erro ? 'Indisponível' : 'Sem dados')}</p>
                         </div>
+                    </div>
+
+                    <div className="grid gap-3 text-sm md:grid-cols-2">
+                        <div {...cartao('admin.financeiro.comprovantes_aprovados', q.origem('comprovantes_aprovados'))} className="flex min-h-[44px] flex-wrap items-center justify-between gap-x-3 rounded-xl border border-z-divisoria px-4 py-2"><span className="text-z-secundario">Comprovantes aprovados, já dentro do recebido</span><b className="tabular-nums">{v('comprovantes_aprovados')}</b></div>
+                        <div {...cartao('admin.financeiro.online_revisao', q.origem('online_revisao'))} className="flex min-h-[44px] flex-wrap items-center justify-between gap-x-3 rounded-xl border border-z-divisoria px-4 py-2"><span className="text-z-secundario">Pagamentos online em conferência, fora do recebido</span><b className="tabular-nums">{v('online_revisao')}</b></div>
                     </div>
 
                     {/* Gamification Banner */}
@@ -457,30 +389,17 @@ export const FinanceHub: React.FC = () => {
                                 <DollarSign className="text-sinal-green-400" size={20} /> Últimos Pagamentos
                             </h3>
                             <div className="space-y-3">
-                                {payments.slice(0, 5).map(p => (
-                                    <div key={p.id} className="flex items-center justify-between p-3 bg-base-poco rounded-xl border border-z-divisoria">
-                                        <div>
-                                            <p className="font-bold text-tinta">{getRequestName(p.request_id)}</p>
-                                            <p className="text-xs text-z-apagado">{p.payment_type === 'PARCELA' ? 'RECORRÊNCIA' : p.payment_type}</p>
+                                {receipts.filter(r => r.status === 'APPROVED').sort((a, b) => String(b.reviewedAt || b.submittedAt).localeCompare(String(a.reviewedAt || a.submittedAt))).slice(0, 5).map(p => (
+                                    <div key={p.id} {...cartao('admin.financeiro.pagamento_recente', evento('comprovantes', p.id))} className="flex items-center justify-between gap-3 p-3 bg-base-poco rounded-xl border border-z-divisoria">
+                                        <div className="min-w-0">
+                                            <p className="font-bold text-tinta break-words">{p.customerName || 'Sem cliente identificado'}</p>
+                                            <p className="text-xs text-z-secundario">Confirmado em {dataHora(p.reviewedAt || p.submittedAt)}</p>
                                         </div>
-                                        <div className="text-right">
-                                            <p className="font-bold text-sinal-green-400">
-                                                R$ {p.amount.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
-                                            </p>
-                                            {p.confirmed ? (
-                                                <span className="text-xs text-sinal-green-400 flex items-center gap-1 justify-end">
-                                                    <CheckCircle2 size={12} /> Confirmado
-                                                </span>
-                                            ) : (
-                                                <span className="text-xs text-sinal-yellow-400 flex items-center gap-1 justify-end">
-                                                    <Clock size={12} /> Pendente
-                                                </span>
-                                            )}
-                                        </div>
+                                        <p className="shrink-0 text-right font-bold text-sinal-green-400 tabular-nums">{p.amount != null ? brl(p.amount) : 'Sem valor'}</p>
                                     </div>
                                 ))}
-                                {payments.length === 0 && (
-                                    <p className="text-center text-z-apagado py-4">Nenhum pagamento registrado</p>
+                                {!receipts.some(r => r.status === 'APPROVED') && (
+                                    <p className="text-center text-z-secundario py-4">{loadError || (loading ? 'Carregando...' : 'Nenhum pagamento confirmado')}</p>
                                 )}
                             </div>
                         </div>
@@ -512,6 +431,7 @@ export const FinanceHub: React.FC = () => {
                                             <p className="font-bold text-acento-ouro">
                                                 {r.amount != null ? `R$ ${r.amount.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}` : 'Valor a confirmar'}
                                             </p>
+                                            <VerDetalhes chave="admin.financeiro.comprovante" origem={evento('comprovantes', r.id)} rotulo={`comprovante de ${r.customerName}`} />
                                             {r.status === 'PENDING' && <span className="text-xs text-sinal-yellow-400">Analisar</span>}
                                             {r.status === 'APPROVED' && <span className="text-xs text-sinal-green-400">Aprovado</span>}
                                             {r.status === 'REJECTED' && <span className="text-xs text-sinal-red-400">Rejeitado</span>}
@@ -572,20 +492,17 @@ export const FinanceHub: React.FC = () => {
                                             <th className="text-left p-4 text-z-secundario text-sm">Cliente</th>
                                             <th className="text-left p-4 text-z-secundario text-sm">Tipo</th>
                                             <th className="text-left p-4 text-z-secundario text-sm">Valor</th>
-                                            <th className="text-left p-4 text-z-secundario text-sm">Data</th>
+                                            <th className="text-left p-4 text-z-secundario text-sm">Enviado e confirmado</th>
                                             <th className="text-left p-4 text-z-secundario text-sm">Status</th>
                                             <th className="text-right p-4 text-z-secundario text-sm">Ações</th>
                                         </tr>
                                     </thead>
                                     <tbody>
                                         {filteredPayments.map(payment => {
-                                            const p = payment as any;
+                                            const p = payment;
                                             const isApproved = p.status === 'APPROVED';
-                                            const dateStr = p.createdAt || p.created_at || p.payment_date || '';
-                                            const displayDate = dateStr ? new Date(dateStr).toLocaleDateString('pt-BR') : '-';
-                                            const statusLabel = p.status === 'APPROVED' ? 'Aprovado' : p.status === 'REJECTED' ? 'Rejeitado' : 'Pendente';
                                             return (
-                                            <tr key={p.id} className="border-b border-z-divisoria/50 hover:bg-z-apoio/30">
+                                            <tr key={p.id} {...corpo('admin.financeiro.pagamento', evento('comprovantes', p.id))} className="border-b border-z-divisoria/50 hover:bg-z-apoio/30">
                                                 <td className="p-4">
                                                     <p className="font-bold text-tinta">{p.customerName || 'Desconhecido'}</p>
                                                 </td>
@@ -595,10 +512,10 @@ export const FinanceHub: React.FC = () => {
                                                     </span>
                                                 </td>
                                                 <td className="p-4 font-bold text-sinal-green-400">
-                                                    R$ {Number(p.amount || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+                                                    {p.amount != null ? brl(p.amount) : 'Sem valor'}
                                                 </td>
                                                 <td className="p-4 text-z-secundario">
-                                                    {displayDate}
+                                                    {dataHora(p.submittedAt)}{isApproved && p.reviewedAt && <span className="block text-xs">confirmado em {dataHora(p.reviewedAt)}</span>}
                                                 </td>
                                                 <td className="p-4">
                                                     {isApproved ? (
@@ -616,7 +533,8 @@ export const FinanceHub: React.FC = () => {
                                                     )}
                                                 </td>
                                                 <td className="p-4 text-right">
-                                                    <div className="flex justify-end gap-2">
+                                                    <div className="flex items-center justify-end gap-2">
+                                                        <VerDetalhes chave="admin.financeiro.pagamento" origem={evento('comprovantes', p.id)} rotulo={`pagamento de ${p.customerName || 'cliente não identificado'}`} />
                                                         {!isApproved && p.status !== 'REJECTED' && (
                                                             <button
                                                                 onClick={() => handleConfirmPayment(p.id!)}
@@ -667,6 +585,7 @@ export const FinanceHub: React.FC = () => {
                                 <p className="text-2xl font-bold text-tinta">
                                     {f === 'ALL' ? receipts.length : receipts.filter(r => r.status === f).length}
                                 </p>
+                                <VerDetalhes chave={`admin.financeiro.filtro_${f.toLowerCase()}`} origem={{ indicador: ({ ALL: 'comprovantes_total', PENDING: 'comprovantes_a_conferir', APPROVED: 'comprovantes_aprovados', REJECTED: 'comprovantes_recusados' })[f] }} rotulo={({ ALL: 'todos os comprovantes', PENDING: 'comprovantes pendentes', APPROVED: 'comprovantes aprovados', REJECTED: 'comprovantes rejeitados' })[f]} className="-ml-2" />
                             </div>
                         ))}
                     </div>
@@ -723,6 +642,7 @@ export const FinanceHub: React.FC = () => {
                                                     <X size={12} /> Rejeitado
                                                 </span>
                                             )}
+                                            <VerDetalhes chave="admin.financeiro.comprovante" origem={evento('comprovantes', receipt.id)} rotulo={`comprovante de ${receipt.customerName}`} />
                                             <Button size="sm" variant="secondary">
                                                 <Eye size={16} /> Analisar
                                             </Button>
@@ -748,7 +668,7 @@ export const FinanceHub: React.FC = () => {
                         <Trophy className="mx-auto text-sinal-yellow-400 mb-4" size={48} />
                         <h2 className="text-2xl font-bold text-tinta mb-2">🏆 Ranking de Clientes</h2>
                         <p className="text-z-secundario">
-                            Clientes ganham pontos por pagamentos em dia! Premie os melhores pagadores.
+                            {ranking.dados?.criterio || ranking.erro || 'Carregando...'}
                         </p>
                     </div>
 
@@ -757,7 +677,7 @@ export const FinanceHub: React.FC = () => {
                         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                             {rankings.slice(0, 3).map((client, index) => (
                                 <div
-                                    key={client.id}
+                                    key={client.clienteId} {...cartao('admin.financeiro.podio', doPagador(client))}
                                     className={`relative bg-z-cartao border rounded-2xl p-6 text-center ${index === 0
                                         ? 'border-yellow-500 bg-gradient-to-b from-yellow-500/10 to-transparent'
                                         : index === 1
@@ -777,21 +697,21 @@ export const FinanceHub: React.FC = () => {
                                         {index === 2 && <Medal className="mx-auto text-sinal-orange-500" size={32} />}
                                     </div>
 
-                                    <h3 className="text-lg font-bold text-tinta mb-1">{client.name}</h3>
-                                    <p className="text-2xl font-bold text-acento-ouro">{client.score} pts</p>
+                                    <h3 className="text-lg font-bold text-tinta mb-1">{client.cliente}</h3>
+                                    <p className="text-2xl font-bold text-acento-ouro">{client.pontos} pts</p>
 
                                     <div className="mt-4 flex items-center justify-center gap-2 text-sm text-z-secundario">
                                         <Flame className="text-sinal-orange-400" size={14} />
-                                        <span>{client.streak} pagamentos seguidos</span>
+                                        <span>{client.sequencia} em dia seguidos</span>
                                     </div>
 
                                     <div className="mt-2 text-sm text-z-apagado">
-                                        Nível {client.level} • {client.totalPayments} pagamentos
+                                        Nível {nivel(client.pagamentos)} • {client.pagamentos} pagamentos
                                     </div>
 
-                                    {client.badges.length > 0 && (
+                                    {getBadges(client.pagamentos, client.emDia).length > 0 && (
                                         <div className="mt-3 flex flex-wrap justify-center gap-1">
-                                            {client.badges.slice(0, 2).map((badge, i) => (
+                                            {getBadges(client.pagamentos, client.emDia).slice(0, 2).map((badge, i) => (
                                                 <span key={i} className="text-xs px-2 py-1 bg-z-apoio rounded-full">
                                                     {badge}
                                                 </span>
@@ -810,25 +730,25 @@ export const FinanceHub: React.FC = () => {
                         </div>
                         <div className="divide-y divide-z-divisoria">
                             {rankings.map((client, index) => (
-                                <div key={client.id} className="flex items-center gap-4 p-4 hover:bg-z-apoio/30">
+                                <div key={client.clienteId} {...cartao('admin.financeiro.ranking', doPagador(client))} className="flex items-center gap-4 p-4 hover:bg-z-apoio/30">
                                     <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold ${index < 3 ? 'bg-acento text-base-sobre-destaque' : 'bg-z-apoio text-z-secundario'
                                         }`}>
                                         {index + 1}
                                     </div>
                                     <div className="flex-1">
                                         <div className="flex items-center gap-2">
-                                            <p className="font-bold text-tinta">{client.name}</p>
-                                            {getLevelIcon(client.level)}
-                                            <span className="text-xs text-z-apagado">Nível {client.level}</span>
+                                            <p className="font-bold text-tinta">{client.cliente}</p>
+                                            {getLevelIcon(nivel(client.pagamentos))}
+                                            <span className="text-xs text-z-apagado">Nível {nivel(client.pagamentos)}</span>
                                         </div>
                                         <p className="text-xs text-z-apagado">
-                                            {client.totalPayments} pagamentos • {client.paymentsOnTime} em dia
+                                            {client.pagamentos} pagamentos • {client.emDia} em dia{client.semVencimento > 0 && ` • ${client.semVencimento} sem vencimento registrado`}
                                         </p>
                                     </div>
                                     <div className="text-right">
-                                        <p className="font-bold text-acento-ouro">{client.score} pts</p>
+                                        <p className="font-bold text-acento-ouro">{client.pontos} pts</p>
                                         <div className="flex items-center gap-1 text-xs text-sinal-orange-400">
-                                            <Flame size={12} /> {client.streak} em sequência
+                                            <Flame size={12} /> {client.sequencia} em sequência
                                         </div>
                                     </div>
                                 </div>
@@ -1071,11 +991,11 @@ export const FinanceHub: React.FC = () => {
 
                             <div className="p-6 space-y-6">
                                 <div className="grid grid-cols-2 gap-4">
-                                    <div className="bg-base-poco p-4 rounded-xl border border-z-divisoria">
+                                    <div {...cartao('admin.financeiro.analise_cliente', evento('clientes', selectedReceipt.customerId, selectedReceipt.customerName))} className="bg-base-poco p-4 rounded-xl border border-z-divisoria">
                                         <p className="text-xs text-z-apagado mb-1">Cliente</p>
                                         <p className="text-tinta font-bold">{selectedReceipt.customerName}</p>
                                     </div>
-                                    <div className="bg-base-poco p-4 rounded-xl border border-z-divisoria">
+                                    <div {...cartao('admin.financeiro.analise_valor', evento('comprovantes', selectedReceipt.id))} className="bg-base-poco p-4 rounded-xl border border-z-divisoria">
                                         <p className="text-xs text-z-apagado mb-1">Valor</p>
                                         <p className="text-acento-ouro font-bold text-lg">
                                             {selectedReceipt.amount != null ? `R$ ${selectedReceipt.amount.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}` : 'Valor a confirmar'}

@@ -51,3 +51,9 @@ test('consulta sem resposta fica marcada até responder; recusa do servidor e co
   p = api.get('/loans'); (await ultimo('/loans')).responder(200, []); await p; assert.equal(conexao.comFalha(), false);
   p = api.get('/loans'); (await ultimo('/loans')).responder(500, { error: 'x' }); await p; assert.equal(conexao.comFalha(), false); p = api.get('/notifications'); (await ultimo('/notifications')).cair(); await p; assert.equal(conexao.comFalha(), false);
 });
+test('aba aberta antes do login adota a sessão da outra aba e consulta com ela; depois da saída, recomeça', async () => {
+  limpo(); await api.auth.signOut(); guardado.delete('tubarao_auth'); const sem = api.get('/loans'); assert.equal((await ultimo('/loans')).auth, ''); pedidos[0].responder(401); assert.equal((await sem).data, null);
+  guardado.set('tubarao_auth', JSON.stringify({ accessToken: cracha('A'), refreshToken: 'renova-A' })); ouvintes.storage.forEach(f => f({ key: 'tubarao_auth' })); assert.equal(recargas, 0);
+  pedidos.length = 0; const com = api.get('/loans'); const p = await ultimo('/loans'); assert.equal(p.auth, `Bearer ${cracha('A')}`); p.responder(200, [1]); assert.deepEqual((await com).data, [1]);
+  guardado.delete('tubarao_auth'); ouvintes.storage.forEach(f => f({ key: 'tubarao_auth' })); assert.equal(recargas, 1);
+});

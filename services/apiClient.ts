@@ -88,7 +88,12 @@ class ApiClient {
     }
 
     private conferirConta() {
-        if (!this.token) return;
+        if (!this.token) {
+            // Aba aberta antes do login: sem adotar a sessão, ela consultaria sem token e as telas mostrariam zero.
+            const g = guardada();
+            if (g?.accessToken && g.refreshToken) { this.sessao++; this.token = g.accessToken; this.refreshToken = g.refreshToken; this.client.defaults.headers.Authorization = `Bearer ${this.token}`; }
+            return;
+        }
         if (!this.mesmaConta()) { window.location.reload(); return; }
         const g = guardada()!; // a outra aba só renovou a mesma sessão
         this.token = g.accessToken!; this.refreshToken = g.refreshToken!;

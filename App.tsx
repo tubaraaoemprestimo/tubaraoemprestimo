@@ -99,6 +99,7 @@ import { locationTrackingService } from './services/locationTrackingService';
 import { startDebtCollectionCron, stopDebtCollectionCron } from './services/debtCollectionCronService';
 import { TourHelpButton, TourInviteSlot, TourRoot } from './components/tour';
 import { SeletorDeTema, TemaDaTela } from './components/SeletorDeTema';
+import { Investigacao } from './components/admin/investigacao/Investigacao';
 
 // Demo Mode
 const IS_DEMO = import.meta.env.VITE_DEMO_MODE === 'true';
@@ -371,6 +372,7 @@ const AdminLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
         <TourInviteSlot />
         <DadosDaTela key={location.pathname}>{children}</DadosDaTela>
       </main>
+      <Investigacao />
     </div>
   );
 };

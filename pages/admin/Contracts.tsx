@@ -2,6 +2,8 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { CustomerQuickAccess } from '../../components/admin/CustomerQuickAccess';
+import { cartao, corpo, evento, type DaTela, type Origem, type Registro } from '../../components/admin/investigacao/loja';
+import { VerDetalhes } from '../../components/admin/investigacao/Investigacao';
 import {
   FileText, Search, X, ChevronDown, ChevronUp, Eye, DollarSign,
   Edit2, CheckCircle, Clock, AlertTriangle, RefreshCw, Save, Upload,
@@ -673,6 +675,39 @@ export const Contracts: React.FC = () => {
   const interestState = (c: Contract) => c.installmentsSummary?.interestState ?? getInterestState(instList(c));
   const selectedPaymentReceipts = loanReceipts.length > 0 ? loanReceipts : (selected?.paymentReceipts || []);
 
+  // ── Investigação: de onde vem cada número ──
+  const registroContrato = (c: Contract): Registro => ({ id: c.id, titulo: c.customer?.name || 'Sem nome', detalhe: `Contrato final ${c.id.slice(-4)}`, quando: c.startDate, situacao: c.status, valor: fmt(c.amount), evento: { familia: 'contratos', id: c.id } });
+  // Sem filtro, ou só com "Ativo", é o mesmo conceito do servidor: abre a lista inteira. Com outro filtro, o navegador só tem a página atual.
+  const origemTotal = (): Origem => (!search && typeFilter === 'ALL' && modalityFilter === 'ALL' && (statusFilter === 'ALL' || statusFilter === 'ACTIVE')
+    ? { indicador: statusFilter === 'ACTIVE' ? 'contratos_ativos' : 'contratos_total', filtro: { periodo: 'tudo' } }
+    : {
+      titulo: 'Contratos nesta busca', valor: String(totalContracts), definicao: 'Contratos que passam nos filtros escolhidos nesta tela.', fonte: 'Contratos (GET /loans/admin/all)', periodo: 'Posição de agora',
+      aviso: [totalPages > 1 && `Aqui estão só os ${contracts.length} contratos da página ${page} de ${totalPages}. Mude de página para ver os outros.`, search && modalityFilter !== 'ALL' && 'Com busca preenchida, a modalidade não é aplicada: o total é de todas as modalidades.', !contracts.length && 'Se a consulta falhar, a tela também mostra zero.'].filter(Boolean).join(' ') || undefined,
+      campos: [['Situação', statusFilter === 'ALL' ? 'Todas' : STATUS_LABELS[statusFilter]?.label || statusFilter], ['Tipo', ({ ALL: 'Todos', LOAN: 'Empréstimos', SERVICE: 'Limpa Nome', INVESTMENT: 'Investidor' } as Record<string, string>)[typeFilter] || typeFilter], ['Modalidade', search ? 'Não aplicada durante a busca' : MODALITY_FILTERS.find(f => f.value === modalityFilter)?.label], ['Texto na busca', search ? 'Sim' : null]],
+      total: totalPages > 1 ? undefined : totalContracts, registros: contracts.map(c => ({ ...registroContrato(c), soma: totalPages > 1 ? undefined : 1 })),
+    });
+  const doCliente = (chave: string) => (selected?.customer?.id ? cartao(chave, evento('clientes', selected.customer.id, selected.customer.name)) : {});
+  const doContrato = (chave: string, o: Omit<DaTela, 'fonte'> & { fonte?: string }) => cartao(chave, (): Origem => ({ fonte: 'Contrato aberto (GET /loans/:id/admin-details)', periodo: 'Posição da última leitura deste contrato', registros: selected ? [registroContrato(selected)] : [], ...o }));
+  const registroParcela = (i: ContractInstallment, soma?: number): Registro => ({ id: i.id, titulo: `${i.isInterestPayment ? 'Juros' : 'Recorrência'} de ${fmtDate(i.dueDate)}`, situacao: i.status, valor: fmt(soma ?? installmentTotal(i)), soma, evento: { familia: 'parcelas', id: i.id } });
+  const parcelasAbertas = selected ? instList(selected).filter(i => ['OPEN', 'LATE', 'AWAITING_CONFIRMATION'].includes(i.status)) : [];
+  const quitacao = (b: any): Origem => ({
+    titulo: 'Dívida Total Atualizada', valor: b ? fmt(b.totalPayoffBalance || 0) : 'Indisponível', definicao: 'Principal em aberto mais juros e multas já lançados nas cobranças em aberto.', fonte: 'Saldo para quitação (GET /loans/:id/payoff-balance)', periodo: 'Posição de quando esta janela foi aberta',
+    aviso: b ? undefined : 'O saldo ainda não carregou ou a consulta falhou. Reabra o contrato para tentar de novo.',
+    campos: b ? [['Principal', fmt(b.principalBalance || 0)], ['Juros', fmt(b.interestBalance || 0)], ['Multas', fmt(b.feeBalance || 0)], ['Cobrança atual', fmt(b.cycleChargeBalance || 0)]] : undefined, registros: b ? parcelasAbertas.map(i => registroParcela(i)) : undefined,
+  });
+  const parteDaQuitacao = (nome: string, titulo: string, valor: number, definicao: string, extra: Partial<DaTela> = {}) => cartao(`admin.contratos.${nome}`, (): Origem => ({ titulo, valor: fmt(valor), definicao, fonte: 'Saldo para quitação (GET /loans/:id/payoff-balance)', periodo: 'Posição de quando esta janela foi aberta', ...extra }));
+  const jurosAbertos = parcelasAbertas.filter(i => i.isInterestPayment || getDisplayMode(getProfileType(selected)) === 'SALDO_JUROS');
+  const origemRecorrencias = (): Origem => {
+    const parcelas = selected ? instList(selected) : [], modo = getDisplayMode(getProfileType(selected)), contagem = modo === 'PARCELAS' || modo === 'SALDO_DIARIAS';
+    return {
+      titulo: 'Recorrências do contrato', valor: modo === 'PARCELAS' ? `${paidCount(selected!)}/${totalCount(selected!)} pagas` : fmt(selected!.remainingAmount), definicao: modo === 'PARCELAS' ? 'Recorrências pagas sobre o total do contrato.' : 'Principal que ainda falta neste contrato, sem juros e multas do dia.', fonte: 'Contrato aberto (GET /loans/:id/admin-details)', periodo: 'Posição da última leitura deste contrato',
+      exclui: contagem ? ['Pagamento só de juros não conta como recorrência paga.'] : undefined,
+      campos: [['Saldo', fmt(selected!.remainingAmount)], ...(contagem ? [['Pagas', `${paidCount(selected!)} de ${totalCount(selected!)}`]] : []), ...(modo === 'SALDO_JUROS' ? [['Juros do mês', INTEREST_STATE_LABEL[interestState(selected!)]]] : [])] as DaTela['campos'], registros: parcelas.map(i => registroParcela(i)),
+    };
+  };
+  const pendentes = selectedPaymentReceipts.filter(r => isPendingReceipt(r.status));
+  const origemComprovantes = (): Origem => ({ titulo: 'Comprovantes do cliente pendentes', valor: String(pendentes.length), definicao: 'Comprovantes deste contrato que a equipe ainda não conferiu. Não é dinheiro confirmado.', fonte: 'Contrato aberto (GET /loans/:id/admin-details)', periodo: 'Posição da última leitura deste contrato', campos: [['Todos os comprovantes do contrato', selectedPaymentReceipts.length]], total: pendentes.length, registros: pendentes.map((r): Registro => ({ id: r.id, titulo: `Comprovante final ${String(r.id).slice(-4)}`, quando: r.submittedAt || r.createdAt, situacao: r.status, valor: r.amount != null ? fmt(r.amount) : 'Valor a confirmar', soma: 1, evento: { familia: 'comprovantes', id: r.id } })) });
+
   return (
     <div data-ui="portfolio" className="p-4 md:p-6 max-w-7xl mx-auto space-y-6">
       {/* Header */}
@@ -681,7 +716,7 @@ export const Contracts: React.FC = () => {
           <h1 className="text-2xl font-bold text-tinta flex items-center gap-2">
             <FileText className="text-acento-marca" /> Contratos
           </h1>
-          <p className="text-z-secundario text-sm mt-1">
+          <p {...cartao('admin.contratos.total', origemTotal)} className="text-z-secundario text-sm mt-1">
             {totalContracts} contrato(s) · página {page} de {totalPages}
             {modalityFilter !== 'ALL' && <span className="ml-1 text-sinal-yellow-400">· filtrando por {MODALITY_FILTERS.find(f => f.value === modalityFilter)?.label}</span>}
           </p>
@@ -748,7 +783,7 @@ export const Contracts: React.FC = () => {
           </button>
         ))}
         {modalityFilter !== 'ALL' && (
-          <span className="text-xs text-z-apagado ml-2">
+          <span {...cartao('admin.contratos.modalidade', origemTotal)} className="text-xs text-z-apagado ml-2">
             {totalContracts} contrato(s)
           </span>
         )}
@@ -775,7 +810,7 @@ export const Contracts: React.FC = () => {
           ) : (
             <div className="space-y-2">
               {pendingProofs.map(proof => (
-                <div key={proof.installmentId} className="bg-z-poco-suave border border-sinal-amber-700/30 rounded-lg p-3 flex items-center justify-between gap-4">
+                <div key={proof.installmentId} {...corpo('admin.contratos.comprovante_a_validar', evento('parcelas', proof.installmentId))} className="bg-z-poco-suave border border-sinal-amber-700/30 rounded-lg p-3 flex flex-wrap items-center justify-between gap-4">
                   <div className="flex-1 min-w-0">
                     <p className="font-bold text-tinta text-sm">{proof.customer?.name || '—'}</p>
                     <p className="text-xs text-z-apagado">{proof.customer?.cpf} · {proof.customer?.phone}</p>
@@ -798,6 +833,7 @@ export const Contracts: React.FC = () => {
                     >
                       Analisar
                     </button>
+                    <VerDetalhes chave="admin.contratos.comprovante_a_validar" origem={evento('parcelas', proof.installmentId)} rotulo={proof.customer?.name} />
                   </div>
                 </div>
               ))}
@@ -823,7 +859,7 @@ export const Contracts: React.FC = () => {
             const profileBadge = getProfileBadge(c);
             const displayMode = getDisplayMode(getProfileType(c));
             return (
-              <div key={c.id} className={`bg-z-poco-suave border rounded-xl p-4 hover:border-z-borda-forte transition-colors ${c.loanRequest?.profileType === 'AUTONOMO' ? 'border-sinal-yellow-800/40 hover:border-sinal-yellow-700/60' : 'border-z-divisoria'}`}>
+              <div key={c.id} {...corpo('admin.contratos.contrato', evento('contratos', c.id, `Contrato de ${c.customer?.name || 'cliente sem nome'}`))} className={`bg-z-poco-suave border rounded-xl p-4 hover:border-z-borda-forte transition-colors ${c.loanRequest?.profileType === 'AUTONOMO' ? 'border-sinal-yellow-800/40 hover:border-sinal-yellow-700/60' : 'border-z-divisoria'}`}>
                 {/* Em linha só com espaço (xl): no tablet o menu lateral espremia o nome até sumir. */}
                 <div className="flex flex-col xl:flex-row xl:items-center gap-3">
                   {/* Cliente */}
@@ -898,7 +934,7 @@ export const Contracts: React.FC = () => {
                   </div>
 
                   {/* Ações */}
-                  <div className="flex gap-2 shrink-0">
+                  <div className="flex flex-wrap gap-2 shrink-0">
                     <button
                       onClick={() => openDetails(c)}
                       className="flex items-center gap-1 px-3 py-1.5 bg-z-apoio hover:bg-z-trilho rounded-lg text-xs text-tinta transition-colors"
@@ -911,6 +947,7 @@ export const Contracts: React.FC = () => {
                     >
                       <Edit2 size={14} /> Editar
                     </button>
+                    <VerDetalhes chave="admin.contratos.contrato" origem={evento('contratos', c.id, `Contrato de ${c.customer?.name || 'cliente sem nome'}`)} rotulo={`contrato de ${c.customer?.name || 'cliente sem nome'}`} />
                   </div>
                 </div>
               </div>
@@ -925,7 +962,7 @@ export const Contracts: React.FC = () => {
             >
               Anterior
             </Button>
-            <span>Página {page} de {totalPages} · {totalContracts} contratos</span>
+            <span {...cartao('admin.contratos.pagina', origemTotal)}>Página {page} de {totalPages} · {totalContracts} contratos</span>
             <Button
               variant="secondary"
               onClick={() => setPage(p => Math.min(totalPages, p + 1))}
@@ -970,15 +1007,15 @@ export const Contracts: React.FC = () => {
               )}
               {/* Cliente */}
               <div className="grid grid-cols-2 gap-3">
-                <div className="bg-z-cartao p-3 rounded-lg">
+                <div {...doCliente('admin.contratos.cliente')} className="bg-z-cartao p-3 rounded-lg">
                   <p className="text-xs text-z-apagado">Cliente</p>
                   <p className="font-bold">{selected.customer?.name}</p>
                 </div>
-                <div className="bg-z-cartao p-3 rounded-lg">
+                <div {...doCliente('admin.contratos.cpf')} className="bg-z-cartao p-3 rounded-lg">
                   <p className="text-xs text-z-apagado">CPF</p>
                   <p className="font-bold">{selected.customer?.cpf}</p>
                 </div>
-                <div className="bg-z-cartao p-3 rounded-lg">
+                <div {...(selected.customer?.id ? corpo('admin.contratos.telefone', evento('clientes', selected.customer.id, selected.customer.name)) : {})} className="bg-z-cartao p-3 rounded-lg">
                   <p className="text-xs text-z-apagado">Telefone</p>
                   {whatsappHref(selected.customer?.phone) ? (
                     <a
@@ -994,50 +1031,51 @@ export const Contracts: React.FC = () => {
                   ) : (
                     <p className="font-bold text-z-apagado">Sem telefone</p>
                   )}
+                  {selected.customer?.id && <VerDetalhes chave="admin.contratos.telefone" origem={evento('clientes', selected.customer.id, selected.customer.name)} rotulo={`cadastro de ${selected.customer.name}`} />}
                 </div>
-                <div className="bg-z-cartao p-3 rounded-lg">
+                <div {...doContrato('admin.contratos.principal', { titulo: 'Valor Principal', valor: fmt(selected.principalAmount || selected.amount), definicao: 'Valor emprestado neste contrato.', campos: [['Valor do contrato', fmt(selected.amount)], ['Falta pagar do principal', fmt(selected.remainingAmount)]] })} className="bg-z-cartao p-3 rounded-lg">
                   <p className="text-xs text-z-apagado">Valor Principal</p>
                   <p className="font-bold text-acento-ouro">{fmt(selected.principalAmount || selected.amount)}</p>
                 </div>
-                <div className="bg-z-cartao p-3 rounded-lg">
+                <div {...doContrato('admin.contratos.restante', { titulo: 'Valor Restante', valor: fmt(selected.remainingAmount), definicao: 'Principal que ainda falta neste contrato.', exclui: ['Juros e multas: estão na Dívida Total Atualizada.'], campos: [['Valor principal', fmt(selected.principalAmount || selected.amount)]] })} className="bg-z-cartao p-3 rounded-lg">
                   <p className="text-xs text-z-apagado">Valor Restante</p>
                   <p className={`font-bold ${selected.remainingAmount > 0 ? 'text-sinal-yellow-400' : 'text-sinal-green-400'}`}>{fmt(selected.remainingAmount)}</p>
                 </div>
-                <div className="bg-z-cartao p-3 rounded-lg">
+                <div {...doContrato('admin.contratos.frequencia', { titulo: 'Frequência', valor: FREQ_LABELS[selected.paymentFrequency] || selected.paymentFrequency || 'Não informada', definicao: 'De quanto em quanto tempo este contrato cobra.', campos: [['Próximo vencimento gravado', fmtDate(selected.nextPaymentDate)]] })} className="bg-z-cartao p-3 rounded-lg">
                   <p className="text-xs text-z-apagado">Frequência</p>
                   <p className="font-bold">{FREQ_LABELS[selected.paymentFrequency] || selected.paymentFrequency}</p>
                 </div>
-                <div className="bg-z-cartao p-3 rounded-lg">
+                <div {...doContrato('admin.contratos.valor_recorrencia', { titulo: 'Valor da Recorrência', valor: selected.dailyInstallmentAmount ? fmt(selected.dailyInstallmentAmount) : 'Não informado', definicao: 'Valor de cada recorrência gravado no contrato. Pode ser mudado em Editar Contrato.', aviso: 'As recorrências já criadas guardam valor próprio, que pode ser diferente deste.', registros: instList(selected).map(i => registroParcela(i)) })} className="bg-z-cartao p-3 rounded-lg">
                   <p className="text-xs text-z-apagado">Valor da Recorrência</p>
                   <p className="font-bold">{selected.dailyInstallmentAmount ? fmt(selected.dailyInstallmentAmount) : '—'}</p>
                 </div>
-                <div className="bg-z-cartao p-3 rounded-lg">
+                <div {...doContrato('admin.contratos.taxa', { titulo: 'Taxa de Juros', valor: selected.interestRate ? `${selected.interestRate}%` : 'Não informada', definicao: 'Taxa mensal gravada no contrato.', aviso: selected.interestRate && selected.interestRate <= 1 ? 'Esta taxa parece gravada como fração: no cálculo, 0,3 vale 30%.' : !selected.interestRate ? 'Sem taxa no contrato, o cálculo usa a do cliente ou a do sistema.' : undefined })} className="bg-z-cartao p-3 rounded-lg">
                   <p className="text-xs text-z-apagado">Taxa de Juros</p>
                   <p className="font-bold">{selected.interestRate ? `${selected.interestRate}%` : '—'}</p>
                 </div>
-                <div className="bg-z-cartao p-3 rounded-lg">
+                <div {...doContrato('admin.contratos.inicio', { titulo: 'Início', valor: fmtDate(selected.startDate), definicao: 'Data de início gravada no contrato.', campos: [['Contrato criado no sistema em', fmtDate(selected.createdAt)], ['Último pagamento gravado', fmtDate(selected.lastPaymentDate)]] })} className="bg-z-cartao p-3 rounded-lg">
                   <p className="text-xs text-z-apagado">Início</p>
                   <p className="font-bold">{fmtDate(selected.startDate)}</p>
                 </div>
-                <div className="bg-z-cartao p-3 rounded-lg col-span-2">
+                <div {...doCliente('admin.contratos.endereco')} className="bg-z-cartao p-3 rounded-lg col-span-2">
                   <p className="text-xs text-z-apagado">Endereço</p>
                   <p className="font-bold text-sm text-tinta">{fmtAddress(selected.customer)}</p>
                 </div>
               </div>
 
               {/* Saldo atualizado pela API */}
-              <div className="rounded-xl border border-sinal-red-700/50 bg-sinal-red-950/30 p-4 shadow-lg shadow-red-950/20">
-                <p className="text-xs font-bold uppercase tracking-wide text-sinal-red-300">Dívida Total Atualizada</p>
+              <div {...corpo('admin.contratos.divida_total', () => quitacao(detailPayoffBalance))} className="rounded-xl border border-sinal-red-700/50 bg-sinal-red-950/30 p-4 shadow-lg shadow-red-950/20">
+                <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-xs font-bold uppercase tracking-wide text-sinal-red-300">Dívida Total Atualizada</p><VerDetalhes chave="admin.contratos.divida_total" origem={() => quitacao(detailPayoffBalance)} rotulo="dívida total atualizada" className="-my-3" /></div>
                 {loadingDetailPayoffBalance ? (
                   <p className="mt-2 text-sm text-sinal-red-200 animate-pulse">Calculando juros e multas de hoje...</p>
                 ) : detailPayoffBalance ? (
                   <>
                     <p className="mt-1 text-3xl font-black text-sinal-red-100">{fmt(detailPayoffBalance.totalPayoffBalance || 0)}</p>
                     <div className="mt-3 grid grid-cols-2 gap-2 text-xs md:grid-cols-4">
-                      <p className="rounded-lg bg-base-rebaixo/30 p-2 text-z-tinta-300">Principal<br /><span className="font-bold text-tinta">{fmt(detailPayoffBalance.principalBalance || 0)}</span></p>
-                      <p className="rounded-lg bg-base-rebaixo/30 p-2 text-z-tinta-300">Juros<br /><span className="font-bold text-sinal-yellow-300">{fmt(detailPayoffBalance.interestBalance || 0)}</span></p>
-                      <p className="rounded-lg bg-base-rebaixo/30 p-2 text-z-tinta-300">Multas<br /><span className="font-bold text-sinal-red-300">{fmt(detailPayoffBalance.feeBalance || 0)}</span></p>
-                      <p className="rounded-lg bg-base-rebaixo/30 p-2 text-z-tinta-300">Cobrança atual<br /><span className="font-bold text-acento-ouro">{fmt(detailPayoffBalance.cycleChargeBalance || 0)}</span></p>
+                      <p {...parteDaQuitacao('quitacao_principal', 'Principal', detailPayoffBalance.principalBalance || 0, 'Valor emprestado que ainda não foi pago.', { registros: [registroContrato(selected)] })} className="rounded-lg bg-base-rebaixo/30 p-2 text-z-tinta-300">Principal<br /><span className="font-bold text-tinta">{fmt(detailPayoffBalance.principalBalance || 0)}</span></p>
+                      <p {...parteDaQuitacao('quitacao_juros', 'Juros', detailPayoffBalance.interestBalance || 0, 'Soma das cobranças de juros em aberto.', { exclui: ['Multa e mora: estão em Multas.'], total: detailPayoffBalance.interestBalance || 0, formatar: fmt, registros: jurosAbertos.map(i => registroParcela(i, Number(i.amount || 0))) })} className="rounded-lg bg-base-rebaixo/30 p-2 text-z-tinta-300">Juros<br /><span className="font-bold text-sinal-yellow-300">{fmt(detailPayoffBalance.interestBalance || 0)}</span></p>
+                      <p {...parteDaQuitacao('quitacao_multas', 'Multas', detailPayoffBalance.feeBalance || 0, 'Multa e mora já gravadas nas cobranças em aberto.', { aviso: 'O saldo usa a multa gravada no banco. A lista de recorrências calcula a multa até hoje, por isso os dois valores podem ser diferentes.', total: detailPayoffBalance.feeBalance || 0, formatar: fmt, registros: parcelasAbertas.filter(i => Number(i.lateFeeAmount || i.fineAccumulated || 0) > 0).map(i => registroParcela(i, Number(i.lateFeeAmount || i.fineAccumulated || 0))) })} className="rounded-lg bg-base-rebaixo/30 p-2 text-z-tinta-300">Multas<br /><span className="font-bold text-sinal-red-300">{fmt(detailPayoffBalance.feeBalance || 0)}</span></p>
+                      <p {...parteDaQuitacao('quitacao_cobranca', 'Cobrança atual', detailPayoffBalance.cycleChargeBalance || 0, 'Juros mais multas em aberto, sem o principal.', { campos: [['Juros', fmt(detailPayoffBalance.interestBalance || 0)], ['Multas', fmt(detailPayoffBalance.feeBalance || 0)]], registros: jurosAbertos.map(i => registroParcela(i)) })} className="rounded-lg bg-base-rebaixo/30 p-2 text-z-tinta-300">Cobrança atual<br /><span className="font-bold text-acento-ouro">{fmt(detailPayoffBalance.cycleChargeBalance || 0)}</span></p>
                     </div>
                   </>
                 ) : (
@@ -1047,7 +1085,7 @@ export const Contracts: React.FC = () => {
 
               {/* Notas Admin */}
               {selected.adminNotes && (
-                <div className="bg-sinal-yellow-900/20 border border-sinal-yellow-700/40 rounded-lg p-3">
+                <div {...doContrato('admin.contratos.observacoes', { titulo: 'Observações Admin', valor: 'Anotação interna', definicao: 'Texto escrito pela equipe em Editar Contrato. O cliente não vê.', aviso: 'Quem mudou e quando fica no histórico do contrato, logo abaixo.' })} className="bg-sinal-yellow-900/20 border border-sinal-yellow-700/40 rounded-lg p-3">
                   <p className="text-xs text-sinal-yellow-400 font-bold mb-1">Observações Admin</p>
                   <p className="text-sm text-tinta">{selected.adminNotes}</p>
                 </div>
@@ -1064,6 +1102,7 @@ export const Contracts: React.FC = () => {
                       </span>
                     )}
                   </h3>
+                  <VerDetalhes chave="admin.contratos.comprovantes_pendentes" origem={origemComprovantes} rotulo="comprovantes do contrato" className="-my-3" />
                 </div>
                 {selectedPaymentReceipts.length === 0 ? (
                   <p className="text-xs text-z-apagado">Nenhum comprovante enviado pelo cliente.</p>
@@ -1073,8 +1112,8 @@ export const Contracts: React.FC = () => {
                       const mediaUrl = receiptMediaUrl(r);
                       const pending = isPendingReceipt(r.status);
                       return (
-                        <div key={r.id} className="bg-z-poco-suave border border-z-divisoria rounded-lg p-3 space-y-3">
-                          <div className="flex items-center justify-between gap-3">
+                        <div key={r.id} {...corpo('admin.contratos.comprovante', evento('comprovantes', r.id))} className="bg-z-poco-suave border border-z-divisoria rounded-lg p-3 space-y-3">
+                          <div className="flex flex-wrap items-center justify-between gap-3">
                             <div className="flex-1 min-w-0">
                               <div className="flex items-center gap-2 mb-1">
                                 <span className={`text-xs font-bold px-2 py-0.5 rounded-full ${
@@ -1106,6 +1145,7 @@ export const Contracts: React.FC = () => {
                                   Aprovar / Rejeitar
                                 </button>
                               )}
+                              <VerDetalhes chave="admin.contratos.comprovante" origem={evento('comprovantes', r.id)} rotulo={`comprovante enviado em ${fmtDate(r.submittedAt || r.createdAt)}`} />
                             </div>
                           </div>
 
@@ -1142,11 +1182,12 @@ export const Contracts: React.FC = () => {
                     return <>Cobranças · Saldo {fmt(selected.remainingAmount)}</>;
                   })()}
                 </button>
+                <VerDetalhes chave="admin.contratos.recorrencias" origem={origemRecorrencias} rotulo="recorrências do contrato" className="-mt-3 mb-2 -ml-2" />
 
                 {expandedInstallments && (
                   <div className="space-y-2 max-h-64 overflow-y-auto pr-1">
                     {(selected.installments || []).map((inst, idx) => (
-                      <div key={inst.id} className={`flex items-center justify-between p-3 rounded-lg border ${inst.status === 'PAID' ? 'border-sinal-green-800 bg-sinal-green-900/10' : 'border-z-divisoria bg-z-cartao'}`}>
+                      <div key={inst.id} {...corpo('admin.contratos.recorrencia', evento('parcelas', inst.id))} className={`flex flex-wrap items-center justify-between gap-2 p-3 rounded-lg border ${inst.status === 'PAID' ? 'border-sinal-green-800 bg-sinal-green-900/10' : 'border-z-divisoria bg-z-cartao'}`}>
                         <div>
                           <p className="text-sm font-bold">#{idx + 1} — {fmt(installmentTotal(inst))}</p>
                           {Number(inst.lateFeeAmount || 0) > 0 && (
@@ -1187,6 +1228,7 @@ export const Contracts: React.FC = () => {
                               </button>
                             </div>
                           )}
+                          <VerDetalhes chave="admin.contratos.recorrencia" origem={evento('parcelas', inst.id)} rotulo={`recorrência ${idx + 1}, vence em ${fmtDate(inst.dueDate)}`} />
                         </div>
                       </div>
                     ))}
@@ -1231,11 +1273,11 @@ export const Contracts: React.FC = () => {
             <div className="p-5 space-y-4">
               {/* Info */}
               <div className="grid grid-cols-2 gap-3">
-                <div className="bg-z-cartao p-3 rounded-lg">
+                <div {...(receiptPreview.customerId || selected?.customer?.id ? cartao('admin.contratos.aprovar_cliente', evento('clientes', receiptPreview.customerId || selected!.customer.id, receiptPreview.customerName || selected?.customer?.name)) : {})} className="bg-z-cartao p-3 rounded-lg">
                   <p className="text-xs text-z-apagado">Cliente</p>
                   <p className="font-bold text-tinta">{receiptPreview.customerName || selected?.customer?.name || '—'}</p>
                 </div>
-                <div className="bg-z-cartao p-3 rounded-lg">
+                <div {...cartao('admin.contratos.aprovar_valor', evento('comprovantes', receiptPreview.id))} className="bg-z-cartao p-3 rounded-lg">
                   <p className="text-xs text-z-apagado">Valor</p>
                   <p className="font-bold text-acento-ouro">{receiptPreview.amount != null ? fmt(receiptPreview.amount) : 'Valor a confirmar'}</p>
                 </div>
@@ -1383,7 +1425,7 @@ export const Contracts: React.FC = () => {
             </div>
             <div className="p-5 space-y-4">
               {/* Cliente */}
-              <div className="bg-z-cartao p-3 rounded-lg">
+              <div {...cartao('admin.contratos.validar_cliente', evento('parcelas', proofPreview.installmentId))} className="bg-z-cartao p-3 rounded-lg">
                 <p className="text-xs text-z-apagado">Cliente</p>
                 <p className="font-bold text-tinta">{proofPreview.customer?.name || '—'}</p>
                 <p className="text-sm text-z-secundario">{proofPreview.customer?.cpf} · {proofPreview.customer?.phone}</p>
@@ -1454,7 +1496,7 @@ export const Contracts: React.FC = () => {
               <button onClick={() => setPartialPaymentOpen(false)} className="text-z-secundario hover:text-tinta"><X size={20} /></button>
             </div>
             <div className="p-5 space-y-4">
-              <div className="bg-z-cartao p-3 rounded-lg space-y-1">
+              <div {...cartao('admin.contratos.parcial_saldo', (): Origem => ({ ...(quitacao(payoffBalance) as DaTela), registros: [registroContrato(selected)] }))} className="bg-z-cartao p-3 rounded-lg space-y-1">
                 <p className="text-xs text-z-apagado">Cliente</p>
                 <p className="font-bold">{selected.customer?.name}</p>
                 {loadingPayoffBalance ? (
@@ -1546,7 +1588,7 @@ export const Contracts: React.FC = () => {
               <button onClick={() => setPaymentOpen(false)} className="text-z-secundario hover:text-tinta"><X size={20} /></button>
             </div>
             <div className="p-5 space-y-4">
-              <div className="bg-z-cartao p-3 rounded-lg">
+              <div {...cartao('admin.contratos.pagamento_recorrencia', evento('parcelas', selectedInstallment.id))} className="bg-z-cartao p-3 rounded-lg">
                 <p className="text-xs text-z-apagado">Cliente</p>
                 <p className="font-bold">{selected.customer?.name}</p>
                 <p className="text-sm text-acento-ouro">Recorrência de {fmt(installmentTotal(selectedInstallment))} · Vence {fmtDate(selectedInstallment.dueDate)}</p>

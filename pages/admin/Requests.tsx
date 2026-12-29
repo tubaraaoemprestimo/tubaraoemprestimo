@@ -8,6 +8,8 @@ import { api } from '../../services/apiClient';
 import { Check, X, Eye, Maximize, Layers, Download, Filter, Video, Users, Phone, FileWarning, Send, AlertTriangle, MapPin, FileText, ExternalLink, Trash, Pause, Play, Bell, MessageSquare, CheckSquare, Square, Megaphone } from 'lucide-react';
 import { Button } from '../../components/Button';
 import { SupplementalReview } from '../../components/admin/SupplementalReview';
+import { brl, cartao, corpo, dataHora, evento, type DaTela, type Origem, type Registro } from '../../components/admin/investigacao/loja';
+import { VerDetalhes } from '../../components/admin/investigacao/Investigacao';
 import { apiService } from '../../services/apiService';
 import { emailService } from '../../services/emailService';
 import { LoanRequest, LoanStatus } from '../../types';
@@ -662,6 +664,46 @@ export const Requests: React.FC = () => {
         }).length;
     };
 
+    // ── Investigação: a lista inteira de solicitações já está no navegador ──
+    const FONTE_PEDIDOS = 'Solicitações (GET /loan-requests)';
+    const semCarga = requests.length ? '' : 'Nenhuma solicitação carregada. Se a consulta falhar, a tela também mostra zero.';
+    const registroPedido = (r: LoanRequest, soma?: number): Registro => ({ id: r.id, titulo: r.clientName || 'Sem nome', detalhe: PROFILE_COLORS[r.profileType || '']?.label || r.profileType, quando: r.date, situacao: r.status, valor: r.profileType === 'MOTO' || r.profileType === 'LIMPA_NOME' ? undefined : brl(r.amount), soma, evento: { familia: 'pedidos', id: r.id } });
+    const dePedidos = (titulo: string, definicao: string, lista: LoanRequest[], extra: Partial<DaTela> = {}): Origem => ({ titulo, valor: String(lista.length), definicao, fonte: FONTE_PEDIDOS, periodo: 'Todas as solicitações, posição de quando a tela carregou', total: lista.length, registros: lista.map(r => registroPedido(r, 1)), ...extra, aviso: [extra.aviso, semCarga].filter(Boolean).join(' ') || undefined });
+    const etapa = STATUS_TABS.find(t => t.id === filterStatusTab) || STATUS_TABS[0], servico = PROFILE_TABS.find(t => t.id === filterProfile) || PROFILE_TABS[0];
+    const origemEtapa = () => dePedidos(`Etapa: ${etapa.label}`, etapa.statuses.length ? 'Solicitações que estão nesta etapa agora.' : 'Todas as solicitações, em qualquer situação.', requests.filter(r => !etapa.statuses.length || etapa.statuses.includes(r.status)), { inclui: ['Pedidos de investidor.'], aviso: etapa.statuses.length ? undefined : 'As outras abas somadas dão menos que este total: pedido de cliente antigo, cancelado ou concluído só aparece aqui.' });
+    const origemServico = () => dePedidos(`Serviço: ${servico.label}`, 'Solicitações deste tipo de serviço, com o filtro de status da linha de baixo.', requests.filter(r => (!servico.profileTypes.length || servico.profileTypes.includes(r.profileType || '')) && (filterStatus === 'ALL' || r.status === filterStatus)), { aviso: filterStatusTab === 'ALL' ? undefined : 'Este número não considera a etapa escolhida acima. A lista da tela considera.' });
+    const selecionadas = requests.filter(r => selectedIds.includes(r.id));
+    const origemSelecionadas = () => dePedidos('Solicitações selecionadas', 'Solicitações marcadas nesta tela. A seleção continua ao mudar os filtros.', selecionadas);
+    const origemDestinatarios = () => dePedidos('Destinatários do disparo', 'Uma mensagem para cada solicitação marcada.', selecionadas, { aviso: 'A tela conta solicitações, não pessoas: quem tem dois pedidos marcados conta duas vezes.', campos: [['Telefones diferentes', new Set(selecionadas.map(r => (r.phone || '').replace(/\D/g, ''))).size]] });
+    const naoLidas = adminNotifications.filter(n => !n.isRead);
+    const origemNotificacao = (n: any): Origem => { const id = n.requestId || n.request_id; return id ? evento('pedidos', id, n.title) : { titulo: n.title || 'Notificação', valor: n.isRead ? 'Lida' : 'Não lida', definicao: 'Aviso do sistema para a equipe, sem solicitação ligada.', fonte: 'Notificações da equipe (GET /notifications/admin)', periodo: dataHora(n.createdAt || n.created_at), campos: [['Mensagem', n.message]] }; };
+    const origemNaoLidas = (): Origem => ({ titulo: 'Notificações não lidas', valor: String(naoLidas.length), definicao: 'Avisos da equipe que ninguém marcou como lidos.', fonte: 'Notificações da equipe (GET /notifications/admin)', periodo: 'Entre os 50 avisos mais recentes', aviso: adminNotifications.length >= 50 ? 'A tela lê só os 50 avisos mais recentes: pode haver outros não lidos, e o sino do menu pode mostrar outro número.' : undefined, total: naoLidas.length, registros: naoLidas.map((n): Registro => ({ id: n.id, titulo: n.title, quando: n.createdAt || n.created_at, situacao: 'Não lida', soma: 1, evento: (n.requestId || n.request_id) ? { familia: 'pedidos', id: n.requestId || n.request_id } : undefined, campos: [['Mensagem', n.message]] })) });
+
+    // Solicitação aberta no modal de análise.
+    const aberta = selectedRequest as any;
+    const pedido: Origem = evento('pedidos', aberta?.id || '', aberta ? `Solicitação de ${aberta.clientName}` : undefined);
+    const doCliente: Origem = aberta?.customerId ? evento('clientes', aberta.customerId, aberta.clientName) : pedido;
+    const daAnalise = (titulo: string, valor: string, definicao: string, extra: Partial<DaTela> = {}) => (): Origem => ({ titulo, valor, definicao, fonte: FONTE_PEDIDOS, periodo: 'Solicitação aberta', registros: aberta ? [registroPedido(aberta)] : [], ...extra });
+    const fixo = (titulo: string, nome: string, valor: string) => ({ chave: `admin.solicitacoes.moto_${nome}`, origem: daAnalise(`Financiamento de moto: ${titulo}`, valor, 'Condição da oferta de moto, igual para todos os pedidos.', { aviso: 'Este valor é da oferta e está escrito no programa. O sistema não o grava em cada solicitação. Quando o cliente escolheu modelo ou cor, isso aparece em Dados do Financiamento.' }) });
+    const documentos = (titulo: string, itens: [string, any, string?][]) => { const q = itens.map(([n, v, falta]): [string, number, string?] => [n, ensureArray(v).filter(Boolean).length, falta]); return daAnalise(titulo, `${q.filter(x => x[1]).length} de ${q.length} enviado(s)`, 'Documentos que o cliente enviou nesta solicitação. Abra cada arquivo pelo próprio card.', { campos: q.map(([n, c, falta]): [string, string] => [n, c ? `${c} arquivo(s)` : falta || 'Não enviado']) }); };
+    const origemSolicitado = daAnalise('Valor Solicitado', brl(aberta?.amount), 'Valor gravado na solicitação. A equipe pode editar enquanto o pedido está pendente.', { campos: [['Valor pedido na origem', aberta?.requestedAmount ? brl(aberta.requestedAmount) : null], ['Recorrências', aberta?.installments]] });
+    const origemAprovado = daAnalise('Valor Aprovado (Contraproposta)', brl(aberta?.approvedAmount), 'Valor que a equipe ofereceu ao cliente. Não é dinheiro liberado.', { campos: [['Valor solicitado', brl(aberta?.amount)], ['Aprovado em', aberta?.approvedAt ? dataHora(aberta.approvedAt) : null], ['Aceite do cliente', aberta?.counterOfferAccepted ? 'Sim' : 'Ainda não'], ['Aceito em', aberta?.counterOfferAcceptedAt ? dataHora(aberta.counterOfferAcceptedAt) : null]] });
+    const origemExtra = (): Origem => {
+        const info = aberta?.supplementalInfo; let urls: any[] = [];
+        if (info?.docUrl) { try { const p = JSON.parse(info.docUrl); urls = Array.isArray(p) ? p : [info.docUrl]; } catch { urls = [info.docUrl]; } }
+        const n = urls.filter(u => typeof u === 'string' && /^https?:\/\//i.test(u)).length;
+        return daAnalise('Documento extra', info?.docUrl ? `${n} arquivo(s)` : 'Aguardando envio', 'Arquivos que o cliente mandou depois que a equipe pediu um documento a mais.', { campos: [['Pedido em', info?.requestedAt ? dataHora(info.requestedAt) : null], ['Enviado em', info?.uploadedAt ? dataHora(info.uploadedAt) : null], ['Decisão', info?.reviewStatus]] })();
+    };
+    /** Bens da garantia: a tela lê o texto extra do pedido. A coluna própria só serve para o detalhe, quando o texto não tem a lista. */
+    const origemGarantia = (extra: any) => (): Origem => {
+        const doTexto = Array.isArray(extra?.collateralItems) && extra.collateralItems.length > 0, itens: any[] = doTexto ? extra.collateralItems : Array.isArray(aberta?.collateralItems) ? aberta.collateralItems : [];
+        const valorDe = (v: any) => (Number(v) > 0 ? brl(Number(v)) : 'Indisponível');
+        return daAnalise('Garantia do Empréstimo', `${itens.length} item(ns)`, 'Bens que o cliente ofereceu como garantia, com o valor que ele informou.', { aviso: ['Valor informado pelo cliente, sem avaliação da equipe.', !doTexto && itens.length > 0 && 'O card não lista estes itens: eles estão em outro campo da solicitação.'].filter(Boolean).join(' '), campos: [['Bem descrito', extra?.assetDescription], ['Valor avaliado', extra?.assetDescription || extra?.assetValue ? valorDe(extra.assetValue) : null]], registros: itens.map((it, i): Registro => ({ id: String(i), titulo: `Item ${i + 1}: ${it.type || 'sem tipo'}`, detalhe: it.description, valor: valorDe(parseFloat(it.estimatedValue)), campos: camposDoBem(it) })) })();
+    };
+    const camposDoBem = (it: any): DaTela['campos'] => [['Tipo', it.type], ['Descrição', it.description], ['Condição', it.condition], ['Valor informado', Number(parseFloat(it.estimatedValue)) > 0 ? brl(parseFloat(it.estimatedValue)) : 'Indisponível'], ['Fotos', it.photos?.length || 0], ['Nota fiscal', it.invoiceUrl ? 'Enviada' : 'Não enviada']];
+    const origemBem = (it: any, i: number) => daAnalise(`Item ${i + 1}: ${it.type || 'sem tipo'}`, parseFloat(it.estimatedValue) > 0 ? brl(parseFloat(it.estimatedValue)) : 'Indisponível', 'Bem que o cliente ofereceu como garantia.', { aviso: 'Valor informado pelo cliente, sem avaliação da equipe.', campos: camposDoBem(it) });
+    const NO_TITULO = 'ml-auto -my-3 shrink-0 normal-case tracking-normal';
+
     return (
         <div data-ui="requests" className="p-4 md:p-8 bg-base-fundo min-h-screen text-tinta">
             <div data-ui="page-heading" className="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4">
@@ -700,7 +742,7 @@ export const Requests: React.FC = () => {
                         <div className="flex items-center justify-between px-4 py-3 border-b border-z-divisoria shrink-0">
                             <h3 className="font-bold text-tinta">Notificações</h3>
                             {adminNotifications.filter(n => !n.isRead).length > 0 && (
-                                <span className="text-xs text-z-secundario">
+                                <span {...cartao('admin.solicitacoes.notificacoes', origemNaoLidas)} className="text-xs text-z-secundario">
                                     {adminNotifications.filter(n => !n.isRead).length} não lidas
                                 </span>
                             )}
@@ -732,6 +774,7 @@ export const Requests: React.FC = () => {
                                                         {hasLink && (
                                                             <span className="text-[10px] text-acento-ouro font-bold">VER SOLICITAÇÃO →</span>
                                                         )}
+                                                        <VerDetalhes chave="admin.solicitacoes.notificacao" origem={() => origemNotificacao(notif)} rotulo={notif.title} className="ml-auto -my-2" />
                                                     </div>
                                                 </div>
                                                 {!notif.isRead && (
@@ -769,6 +812,7 @@ export const Requests: React.FC = () => {
                         </button>
                     );
                 })}
+                <VerDetalhes chave="admin.solicitacoes.etapa" origem={origemEtapa} rotulo={`número da etapa ${etapa.label}`} className="shrink-0 whitespace-nowrap" />
             </div>
 
             {/* Guias por Tipo de Serviço */}
@@ -793,6 +837,7 @@ export const Requests: React.FC = () => {
                         </button>
                     );
                 })}
+                <VerDetalhes chave="admin.solicitacoes.servico" origem={origemServico} rotulo={`número do serviço ${servico.label}`} className="shrink-0 whitespace-nowrap" />
                 {/* Celulares: propostas ficam no módulo próprio (outra tabela, outra aprovação).
                     Este botão só navega; não mistura com as solicitações de empréstimo. */}
                 <button
@@ -804,6 +849,7 @@ export const Requests: React.FC = () => {
                         <span className="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-z-apoio text-z-apagado">{phoneApplicationsCount}</span>
                     )}
                 </button>
+                {phoneApplicationsCount !== null && <VerDetalhes chave="admin.solicitacoes.celulares" origem={(): Origem => ({ titulo: 'Propostas de celular em aberto', valor: String(phoneApplicationsCount), definicao: 'Propostas enviadas, em análise ou aguardando documento.', fonte: 'Financiamento de celulares (GET /admin/phone-financing/applications)', periodo: 'Posição de quando a tela carregou', exclui: ['Solicitações de empréstimo.', 'Propostas já decididas.'], aviso: 'Esta tela guarda só o número, contado entre as 300 propostas que o servidor devolve. Para ver cada uma, abra o módulo.', rota: { rotulo: 'Abrir financiamento de celulares', para: '/admin/phone-financing' } })} rotulo="propostas de celular em aberto" className="shrink-0 whitespace-nowrap" />}
             </div>
 
             {/* Filtros por Status */}
@@ -856,7 +902,7 @@ export const Requests: React.FC = () => {
                                 <tr><td colSpan={7} className="p-8 text-center text-z-apagado">Nenhuma solicitação encontrada com este filtro.</td></tr>
                             ) : (
                                 filteredRequests.map((req) => (
-                                    <tr key={req.id} className={`hover:bg-z-apoio/50 transition-colors ${selectedIds.includes(req.id) ? 'bg-acento-ouro/5 border-l-4 border-l-acento-ouro' :
+                                    <tr key={req.id} {...corpo('admin.solicitacoes.solicitacao', evento('pedidos', req.id, `Solicitação de ${req.clientName}`))} className={`hover:bg-z-apoio/50 transition-colors ${selectedIds.includes(req.id) ? 'bg-acento-ouro/5 border-l-4 border-l-acento-ouro' :
                                         (req.profileType === 'GARANTIA' || req.profileType === 'GARANTIA_VEICULO') ? 'border-l-4 border-l-yellow-500' :
                                         req.profileType === 'MOTO' ? 'border-l-4 border-l-blue-500' :
                                             req.profileType === 'LIMPA_NOME' ? 'border-l-4 border-l-purple-500' :
@@ -874,6 +920,7 @@ export const Requests: React.FC = () => {
                                         <td className="p-4">
                                             <div className="font-medium text-tinta">{req.clientName}</div>
                                             <div className="text-xs text-z-apagado">{req.cpf}</div>
+                                            <VerDetalhes chave="admin.solicitacoes.solicitacao" origem={evento('pedidos', req.id, `Solicitação de ${req.clientName}`)} rotulo={`solicitação de ${req.clientName}`} className="-ml-2 -mb-3 whitespace-nowrap" />
                                         </td>
                                         <td className="p-4">
                                             {getProfileBadge(req.profileType)}
@@ -946,6 +993,7 @@ export const Requests: React.FC = () => {
                     filteredRequests.map((req) => (
                         <div
                             key={req.id}
+                            {...corpo('admin.solicitacoes.solicitacao', evento('pedidos', req.id, `Solicitação de ${req.clientName}`))}
                             className={`bg-z-cartao border-2 rounded-xl p-4 space-y-3 ${(req.profileType === 'GARANTIA' || req.profileType === 'GARANTIA_VEICULO') ? 'border-yellow-500' :
                                 req.profileType === 'MOTO' ? 'border-blue-500' :
                                     req.profileType === 'LIMPA_NOME' ? 'border-purple-500' :
@@ -1002,6 +1050,7 @@ export const Requests: React.FC = () => {
                                 <p className="text-xs text-z-apagado">
                                     {new Date(req.date).toLocaleDateString('pt-BR', { day: '2-digit', month: 'short', year: 'numeric' })}
                                 </p>
+                                <VerDetalhes chave="admin.solicitacoes.solicitacao" origem={evento('pedidos', req.id, `Solicitação de ${req.clientName}`)} rotulo={`solicitação de ${req.clientName}`} className="ml-auto" />
                                 <Button
                                     variant="secondary"
                                     size="sm"
@@ -1129,20 +1178,21 @@ export const Requests: React.FC = () => {
 
                             {/* Financial Summary */}
                             <div className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4">
-                                <InfoBox label="Cliente" value={selectedRequest.clientName} />
-                                <InfoBox label="CPF" value={selectedRequest.cpf} />
+                                <InfoBox label="Cliente" value={selectedRequest.clientName} detalhe={{ chave: 'admin.solicitacoes.cliente', origem: doCliente }} />
+                                <InfoBox label="CPF" value={selectedRequest.cpf} detalhe={{ chave: 'admin.solicitacoes.cpf', origem: doCliente }} />
 
                                 {selectedRequest.profileType === 'LIMPA_NOME' ? (
                                     <>
-                                        <InfoBox label="Serviço" value="Limpa Nome" highlight />
-                                        <InfoBox label="Contrato Assinado" value={selectedRequest.limpaNomeContractSigned ? '✅ Sim' : '❌ Não'} />
+                                        <InfoBox label="Serviço" value="Limpa Nome" highlight detalhe={{ chave: 'admin.solicitacoes.servico_pedido', origem: pedido }} />
+                                        <InfoBox label="Contrato Assinado" value={selectedRequest.limpaNomeContractSigned == null ? 'Indisponível' : selectedRequest.limpaNomeContractSigned ? '✅ Sim' : '❌ Não'} detalhe={{ chave: 'admin.solicitacoes.limpa_nome_contrato', origem: daAnalise('Contrato Assinado', selectedRequest.limpaNomeContractSigned == null ? 'Indisponível' : selectedRequest.limpaNomeContractSigned ? 'Sim' : 'Não', 'Se o cliente assinou o contrato do serviço Limpa Nome.', { aviso: selectedRequest.limpaNomeContractSigned == null ? 'O sistema não grava esta resposta na solicitação. Antes a tela mostrava "Não" para todos.' : undefined, campos: [['Contrato em PDF', selectedRequest.contractPdfUrl ? 'Gerado' : 'Não gerado']] }) }} />
                                     </>
                                 ) : selectedRequest.profileType === 'MOTO' ? (
                                     <>
-                                        <InfoBox label="Produto" value="Pop 110i 2026" highlight />
-                                        <InfoBox label="Entrada" value="R$ 2.000,00" />
-                                        <InfoBox label="Recorrências" value="36x R$ 611,00" />
-                                        <InfoBox label="Mensal Total" value="R$ 761,00 (+ seguro)" />
+                                        {/* Estes quatro valores eram fixos no código, iguais para todo pedido. A solicitação não guarda a condição. */}
+                                        <InfoBox label="Produto" value="Pop 110i 2026" highlight detalhe={fixo('produto', 'produto', 'Pop 110i 2026')} />
+                                        <InfoBox label="Entrada" value="R$ 2.000,00" detalhe={fixo('entrada', 'entrada', 'R$ 2.000,00')} />
+                                        <InfoBox label="Recorrências" value="36x R$ 611,00" detalhe={fixo('recorrências', 'recorrencias', '36x R$ 611,00')} />
+                                        <InfoBox label="Mensal Total" value="R$ 761,00 (+ seguro)" detalhe={fixo('mensal total', 'mensal_total', 'R$ 761,00 (+ seguro)')} />
                                     </>
                                 ) : (
                                     <>
@@ -1159,12 +1209,12 @@ export const Requests: React.FC = () => {
                                                 />
                                             </div>
                                         ) : (
-                                            <InfoBox label="Valor Solicitado" value={`R$ ${selectedRequest.amount.toLocaleString()}`} highlight />
+                                            <InfoBox label="Valor Solicitado" value={`R$ ${selectedRequest.amount.toLocaleString()}`} highlight detalhe={{ chave: 'admin.solicitacoes.valor_solicitado', origem: origemSolicitado }} />
                                         )}
 
                                         {/* Badge Contraproposta */}
                                         {selectedRequest.approvedAmount && (
-                                            <div className="p-4 rounded-xl border bg-sinal-green-900/20 border-sinal-green-700">
+                                            <div {...cartao('admin.solicitacoes.valor_aprovado', origemAprovado)} className="p-4 rounded-xl border bg-sinal-green-900/20 border-sinal-green-700">
                                                 <p className="text-xs text-sinal-green-400 mb-1 uppercase tracking-wide">Valor Aprovado (Contraproposta)</p>
                                                 <p className="font-bold text-sinal-green-400 text-lg">R$ {selectedRequest.approvedAmount.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>
                                                 {selectedRequest.approvedAt && (
@@ -1219,11 +1269,12 @@ export const Requests: React.FC = () => {
 
                             {/* 📱 Botão WhatsApp - TODOS os tipos de solicitação */}
                             {selectedRequest.phone && (
-                                <div className="flex items-center gap-3 p-3 bg-z-cartao border border-green-500/30 rounded-xl">
+                                <div {...corpo('admin.solicitacoes.whatsapp', doCliente)} className="flex flex-wrap items-center gap-3 p-3 bg-z-cartao border border-green-500/30 rounded-xl">
                                     <div className="flex-1">
                                         <p className="text-xs text-z-apagado">WhatsApp do Cliente</p>
                                         <p className="text-tinta font-bold text-sm">{selectedRequest.phone}</p>
                                     </div>
+                                    <VerDetalhes chave="admin.solicitacoes.whatsapp" origem={doCliente} rotulo={`cadastro de ${selectedRequest.clientName}`} />
                                     <a
                                         href={`https://wa.me/55${(selectedRequest.phone || '').replace(/\D/g, '')}?text=${encodeURIComponent(`Olá ${selectedRequest.clientName}! Sou da Tubarão Empréstimos. ${selectedRequest.profileType === 'LIMPA_NOME' ? 'Recebi sua solicitação de Limpa Nome e gostaria de falar sobre o andamento do serviço.' : 'Gostaria de falar sobre a sua solicitação de empréstimo.'}`)}`}
                                         target="_blank"
@@ -1237,11 +1288,12 @@ export const Requests: React.FC = () => {
 
                             {/* Instagram do Cliente */}
                             {selectedRequest.instagram && (
-                                <div className="flex items-center gap-3 p-3 bg-z-cartao border border-pink-500/30 rounded-xl">
+                                <div {...corpo('admin.solicitacoes.instagram', doCliente)} className="flex items-center gap-3 p-3 bg-z-cartao border border-pink-500/30 rounded-xl">
                                     <div className="flex-1">
                                         <p className="text-xs text-z-apagado">Instagram</p>
                                         <a href={`https://instagram.com/${selectedRequest.instagram.replace('@', '')}`} target="_blank" rel="noopener noreferrer" className="text-sinal-pink-400 font-bold text-sm hover:underline">{selectedRequest.instagram}</a>
                                     </div>
+                                    <VerDetalhes chave="admin.solicitacoes.instagram" origem={doCliente} rotulo={`cadastro de ${selectedRequest.clientName}`} />
                                 </div>
                             )}
 
@@ -1256,7 +1308,7 @@ export const Requests: React.FC = () => {
 
                                 if (extraData.motoColor) {
                                     return (
-                                        <div className="flex items-center gap-3 p-3 bg-z-cartao border border-blue-500/30 rounded-xl">
+                                        <div {...cartao('admin.solicitacoes.moto_cor', pedido)} className="flex items-center gap-3 p-3 bg-z-cartao border border-blue-500/30 rounded-xl">
                                             <div className="flex-1">
                                                 <p className="text-xs text-z-apagado">Cor da Moto Escolhida</p>
                                                 <p className="text-sinal-blue-400 font-bold text-sm">{extraData.motoColor}</p>
@@ -1269,7 +1321,7 @@ export const Requests: React.FC = () => {
 
                             {/* Termos e Declarações Aceitas */}
                             {(selectedRequest.contractTermsAccepted || selectedRequest.declarationAccepted) && (
-                                <div className="bg-sinal-green-900/20 border border-green-600/40 p-4 rounded-xl">
+                                <div {...cartao('admin.solicitacoes.termos', pedido)} className="bg-sinal-green-900/20 border border-green-600/40 p-4 rounded-xl">
                                     <h3 className="text-sinal-green-400 font-bold text-sm uppercase tracking-wider mb-3 flex items-center gap-2">
                                         ✅ Termos Aceitos
                                     </h3>
@@ -1292,11 +1344,12 @@ export const Requests: React.FC = () => {
 
                             {/* Contrato PDF Download */}
                             {selectedRequest.contractPdfUrl && (
-                                <div className="flex items-center gap-3 p-3 bg-z-cartao border border-emerald-500/30 rounded-xl">
+                                <div {...corpo('admin.solicitacoes.contrato_pdf', pedido)} className="flex flex-wrap items-center gap-3 p-3 bg-z-cartao border border-emerald-500/30 rounded-xl">
                                     <div className="flex-1">
                                         <p className="text-xs text-z-apagado">Contrato Assinado (PDF)</p>
                                         <p className="text-tinta font-bold text-sm">Documento gerado automaticamente</p>
                                     </div>
+                                    <VerDetalhes chave="admin.solicitacoes.contrato_pdf" origem={pedido} rotulo="solicitação deste contrato" />
                                     <a
                                         href={selectedRequest.contractPdfUrl}
                                         target="_blank"
@@ -1319,7 +1372,7 @@ export const Requests: React.FC = () => {
 
                                 if (extraAddr && (extraAddr.address || extraAddr.cep)) {
                                     return (
-                                        <div className="bg-z-poco-suave border border-z-divisoria p-4 rounded-xl">
+                                        <div {...cartao('admin.solicitacoes.endereco', pedido)} className="bg-z-poco-suave border border-z-divisoria p-4 rounded-xl">
                                             <h3 className="text-acento-ouro font-bold text-sm uppercase tracking-wider mb-4 flex items-center gap-2">
                                                 <MapPin size={16} /> Endereço do Cliente
                                             </h3>
@@ -1346,6 +1399,7 @@ export const Requests: React.FC = () => {
                                 <div className="bg-sinal-blue-900/10 border border-sinal-blue-800/50 p-4 rounded-xl">
                                     <h3 className="text-sinal-blue-400 font-bold text-sm uppercase tracking-wider mb-2 flex items-center gap-2">
                                         <FileWarning size={16} /> Solicitação de Documento Extra
+                                        <VerDetalhes chave="admin.solicitacoes.documento_extra" origem={origemExtra} rotulo="documento extra" className={NO_TITULO} />
                                     </h3>
                                     <p className="text-z-tinta-300 text-sm mb-4">
                                         <strong>Admin pediu:</strong> "{selectedRequest.supplementalInfo.description}"
@@ -1408,7 +1462,7 @@ export const Requests: React.FC = () => {
 
                             {/* References Section - hide for LIMPA_NOME */}
                             {selectedRequest.profileType !== 'LIMPA_NOME' && selectedRequest.references && (
-                                <div className="bg-z-poco-suave border border-z-divisoria p-4 rounded-xl">
+                                <div {...cartao('admin.solicitacoes.referencias', pedido)} className="bg-z-poco-suave border border-z-divisoria p-4 rounded-xl">
                                     <h3 className="text-acento-ouro font-bold text-sm uppercase tracking-wider mb-4 flex items-center gap-2">
                                         <Users size={16} /> Referências Pessoais
                                     </h3>
@@ -1477,7 +1531,7 @@ export const Requests: React.FC = () => {
                                 if (!hasCompanyData) return null;
 
                                 return (
-                                    <div className="bg-z-poco-suave border border-z-divisoria p-4 rounded-xl">
+                                    <div {...cartao('admin.solicitacoes.dados_profissionais', pedido)} className="bg-z-poco-suave border border-z-divisoria p-4 rounded-xl">
                                         <h3 className="text-acento-ouro font-bold text-sm uppercase tracking-wider mb-4">
                                             {selectedRequest.profileType === 'AUTONOMO' ? 'Dados do Negócio' : 'Dados Profissionais'}
                                         </h3>
@@ -1561,7 +1615,7 @@ export const Requests: React.FC = () => {
 
                             {/* Dados Bancários */}
                             {selectedRequest.profileType !== 'LIMPA_NOME' && (selectedRequest.bankName || selectedRequest.pixKey) && (
-                                <div className="bg-z-poco-suave border border-z-divisoria p-4 rounded-xl">
+                                <div {...cartao('admin.solicitacoes.dados_bancarios', pedido)} className="bg-z-poco-suave border border-z-divisoria p-4 rounded-xl">
                                     <h3 className="text-acento-ouro font-bold text-sm uppercase tracking-wider mb-4 flex items-center gap-2">
                                         🏦 Dados Bancários
                                     </h3>
@@ -1653,7 +1707,7 @@ export const Requests: React.FC = () => {
 
                                 {/* Personal Documents */}
                                 <div>
-                                    <h3 className="text-acento-ouro font-bold text-sm uppercase tracking-wider border-b border-z-divisoria pb-2 mb-4">Documentação Pessoal</h3>
+                                    <h3 className="text-acento-ouro font-bold text-sm uppercase tracking-wider border-b border-z-divisoria pb-2 mb-4 flex items-center gap-2">Documentação Pessoal<VerDetalhes chave="admin.solicitacoes.documentos_pessoais" origem={documentos('Documentação Pessoal', [['Selfie', selectedRequest.documents?.selfieUrl], ['RG/CNH, frente', selectedRequest.documents?.idCardUrl], ['RG/CNH, verso', selectedRequest.documents?.idCardBackUrl, selectedRequest.documents?.idCardUrl ? 'Não enviado. O card do verso repete a foto da frente' : undefined]])} rotulo="documentação pessoal" className={NO_TITULO} /></h3>
                                     <div className="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-6">
                                         <DocCard
                                             title="Selfie (Prova de Vida)"
@@ -1675,7 +1729,7 @@ export const Requests: React.FC = () => {
 
                                 {/* Financial Documents */}
                                 <div>
-                                    <h3 className="text-acento-ouro font-bold text-sm uppercase tracking-wider border-b border-z-divisoria pb-2 mb-4">Comprovantes</h3>
+                                    <h3 className="text-acento-ouro font-bold text-sm uppercase tracking-wider border-b border-z-divisoria pb-2 mb-4 flex items-center gap-2">Comprovantes<VerDetalhes chave="admin.solicitacoes.documentos_comprovantes" origem={documentos('Comprovantes', [['Residência', selectedRequest.documents?.proofOfAddressUrl], ['Renda', selectedRequest.documents?.proofIncomeUrl], ['Assinatura', selectedRequest.signatureUrl]])} rotulo="comprovantes da solicitação" className={NO_TITULO} /></h3>
                                     <div className="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-6">
                                         <DocCard
                                             title="Comp. Residência"
@@ -1703,7 +1757,7 @@ export const Requests: React.FC = () => {
 
                                     return (
                                         <div>
-                                            <h3 className="text-acento-ouro font-bold text-sm uppercase tracking-wider border-b border-z-divisoria pb-2 mb-4">📋 Documentos CLT</h3>
+                                            <h3 className="text-acento-ouro font-bold text-sm uppercase tracking-wider border-b border-z-divisoria pb-2 mb-4 flex items-center gap-2">📋 Documentos CLT<VerDetalhes chave="admin.solicitacoes.documentos_clt" origem={documentos('Documentos CLT', [['Carteira de trabalho', aberta.workCardUrl]])} rotulo="documentos CLT" className={NO_TITULO} /></h3>
                                             <div className="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-6">
                                                 {selectedRequest.workCardUrl && ensureArray(selectedRequest.workCardUrl).filter(Boolean).length > 0 ? (
                                                     <DocCard
@@ -1767,9 +1821,10 @@ export const Requests: React.FC = () => {
                                             <div className="space-y-6">
                                                 {/* Localização em Tempo Real */}
                                                 {extraData.location && (
-                                                    <div className="bg-sinal-green-900/20 border border-green-600/40 p-4 rounded-xl">
+                                                    <div {...corpo('admin.solicitacoes.localizacao', daAnalise('Localização Capturada', extraData.location.accuracy ? `Precisão de ${extraData.location.accuracy.toFixed(0)} m` : 'Precisão indisponível', 'Ponto que o aparelho do cliente informou ao enviar o pedido.'))} className="bg-sinal-green-900/20 border border-green-600/40 p-4 rounded-xl">
                                                         <h3 className="text-sinal-green-400 font-bold text-sm uppercase tracking-wider mb-4 flex items-center gap-2">
                                                             📍 Localização Capturada
+                                                            <VerDetalhes chave="admin.solicitacoes.localizacao" origem={daAnalise('Localização Capturada', extraData.location.accuracy ? `Precisão de ${extraData.location.accuracy.toFixed(0)} m` : 'Precisão indisponível', 'Ponto que o aparelho do cliente informou ao enviar o pedido.')} rotulo="localização capturada" className={NO_TITULO} />
                                                         </h3>
                                                         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                                                             <div className="bg-base-poco p-3 rounded-lg border border-z-divisoria">
@@ -1842,7 +1897,7 @@ export const Requests: React.FC = () => {
 
                                                 {/* CLT */}
                                                 {selectedRequest.profileType === 'CLT' && extraData.hasMoreThan3MonthsClt !== undefined && (
-                                                    <div className="bg-z-apoio-gray/30 border border-gray-600/40 p-4 rounded-xl">
+                                                    <div {...cartao('admin.solicitacoes.dados_clt', pedido)} className="bg-z-apoio-gray/30 border border-gray-600/40 p-4 rounded-xl">
                                                         <h3 className="text-gray-400 font-bold text-sm uppercase tracking-wider mb-4 flex items-center gap-2">
                                                             🏢 Dados CLT
                                                         </h3>
@@ -1859,15 +1914,15 @@ export const Requests: React.FC = () => {
 
                                                 {/* AUTONOMO / Comércio */}
                                                 {selectedRequest.profileType === 'AUTONOMO' && (
-                                                    <div className="bg-sinal-green-900/20 border border-green-600/40 p-4 rounded-xl">
+                                                    <div {...cartao('admin.solicitacoes.dados_comercio', daAnalise('Dados do Comércio', extraData.commerceTermsAccepted === undefined ? 'Indisponível' : extraData.commerceTermsAccepted ? 'Termos aceitos' : 'Termos não aceitos', 'Aceite do pagamento diário e dados do negócio.', { aviso: extraData.commerceTermsAccepted === undefined ? 'Esta solicitação não guarda a resposta sobre os termos. Antes a tela mostrava "NÃO" neste caso.' : undefined, campos: [['CNPJ informado', extraData.cnpj ? 'Sim' : 'Não']] }))} className="bg-sinal-green-900/20 border border-green-600/40 p-4 rounded-xl">
                                                         <h3 className="text-sinal-green-400 font-bold text-sm uppercase tracking-wider mb-4 flex items-center gap-2">
                                                             🏪 Dados do Comércio (Capital de Giro)
                                                         </h3>
                                                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
                                                             <div className="bg-base-poco p-3 rounded-lg border border-z-divisoria">
                                                                 <p className="text-xs text-z-apagado">Aceitou Termos de Comércio (Pagamento Diário)?</p>
-                                                                <p className={`font-bold ${extraData.commerceTermsAccepted ? 'text-sinal-green-400' : 'text-sinal-red-400'}`}>
-                                                                    {extraData.commerceTermsAccepted ? 'SIM' : 'NÃO'}
+                                                                <p className={`font-bold ${extraData.commerceTermsAccepted === undefined ? 'text-z-apagado' : extraData.commerceTermsAccepted ? 'text-sinal-green-400' : 'text-sinal-red-400'}`}>
+                                                                    {extraData.commerceTermsAccepted === undefined ? 'Indisponível' : extraData.commerceTermsAccepted ? 'SIM' : 'NÃO'}
                                                                 </p>
                                                             </div>
                                                             {extraData.cnpj && (
@@ -1885,6 +1940,7 @@ export const Requests: React.FC = () => {
                                                     <div className="bg-sinal-yellow-900/20 border border-yellow-600/40 p-4 rounded-xl">
                                                         <h3 className="text-sinal-yellow-400 font-bold text-sm uppercase tracking-wider mb-4 flex items-center gap-2">
                                                             🔒 Garantia do Empréstimo
+                                                            <VerDetalhes chave="admin.solicitacoes.garantia" origem={origemGarantia(extraData)} rotulo="garantia do empréstimo" className={NO_TITULO} />
                                                         </h3>
 
                                                         {/* Single Asset Fields (if present) */}
@@ -1896,7 +1952,7 @@ export const Requests: React.FC = () => {
                                                                 </div>
                                                                 <div className="bg-base-poco p-3 rounded-lg border border-z-divisoria">
                                                                     <p className="text-xs text-z-apagado">Valor Avaliado</p>
-                                                                    <p className="font-bold text-tinta">R$ {extraData.assetValue?.toLocaleString('pt-BR', {minimumFractionDigits: 2}) || '0,00'}</p>
+                                                                    <p className="font-bold text-tinta">{extraData.assetValue ? `R$ ${extraData.assetValue.toLocaleString('pt-BR', {minimumFractionDigits: 2})}` : 'Indisponível'}</p>
                                                                 </div>
                                                             </div>
                                                         )}
@@ -1906,7 +1962,7 @@ export const Requests: React.FC = () => {
                                                             <div className="space-y-4 mt-4">
                                                                 <p className="text-xs text-z-secundario font-bold uppercase">Itens em Garantia ({extraData.collateralItems.length})</p>
                                                                 {extraData.collateralItems.map((item: any, idx: number) => (
-                                                                    <div key={idx} className="bg-base-poco border border-z-borda rounded-lg p-4">
+                                                                    <div key={idx} {...corpo('admin.solicitacoes.garantia_item', origemBem(item, idx))} className="bg-base-poco border border-z-borda rounded-lg p-4">
                                                                         <div className="flex justify-between mb-3">
                                                                             <span className="font-bold text-acento-ouro">Item {idx + 1}: {item.type}</span>
                                                                             <span className="text-sinal-green-400 font-bold">R$ {parseFloat(item.estimatedValue || '0').toLocaleString('pt-BR')}</span>
@@ -1931,6 +1987,7 @@ export const Requests: React.FC = () => {
                                                                                     🧾 Ver Nota Fiscal
                                                                                 </button>
                                                                             )}
+                                                                            <VerDetalhes chave="admin.solicitacoes.garantia_item" origem={origemBem(item, idx)} rotulo={`item ${idx + 1} da garantia`} />
                                                                         </div>
                                                                     </div>
                                                                 ))}
@@ -1941,7 +1998,7 @@ export const Requests: React.FC = () => {
 
                                                 {/* MOTO */}
                                                 {selectedRequest.profileType === 'MOTO' && (
-                                                    <div className="bg-sinal-blue-900/20 border border-blue-600/40 p-4 rounded-xl">
+                                                    <div {...cartao('admin.solicitacoes.dados_moto', pedido)} className="bg-sinal-blue-900/20 border border-blue-600/40 p-4 rounded-xl">
                                                         <h3 className="text-sinal-blue-400 font-bold text-sm uppercase tracking-wider mb-4 flex items-center gap-2">
                                                             🏍️ Dados do Financiamento
                                                         </h3>
@@ -1984,6 +2041,7 @@ export const Requests: React.FC = () => {
                                                     <div className="bg-sinal-yellow-900/20 border border-yellow-600/40 p-4 rounded-xl">
                                                         <h3 className="text-sinal-yellow-400 font-bold text-sm uppercase tracking-wider mb-4 flex items-center gap-2">
                                                             🔒 Garantia do Empréstimo
+                                                            <VerDetalhes chave="admin.solicitacoes.garantia_antiga" origem={daAnalise('Garantia do Empréstimo', extraData.guarantee.estimatedValue ? `R$ ${extraData.guarantee.estimatedValue}` : 'Indisponível', 'Bem que o cliente ofereceu como garantia, no formato antigo do pedido.', { aviso: 'Valor informado pelo cliente, sem avaliação da equipe.', campos: [['Tipo', extraData.guarantee.type], ['Descrição', extraData.guarantee.description], ['Vídeo', extraData.guarantee.video ? 'Enviado' : 'Não enviado']] })} rotulo="garantia do empréstimo" className={NO_TITULO} />
                                                         </h3>
                                                         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
                                                             <div className="bg-base-poco p-3 rounded-lg border border-z-divisoria">
@@ -1996,7 +2054,7 @@ export const Requests: React.FC = () => {
                                                             </div>
                                                             <div className="bg-base-poco p-3 rounded-lg border border-z-divisoria">
                                                                 <p className="text-xs text-z-apagado">Valor Estimado</p>
-                                                                <p className="font-bold text-sinal-green-400">R$ {extraData.guarantee.estimatedValue || '0'}</p>
+                                                                <p className="font-bold text-sinal-green-400">{extraData.guarantee.estimatedValue ? `R$ ${extraData.guarantee.estimatedValue}` : 'Indisponível'}</p>
                                                             </div>
                                                         </div>
                                                         {extraData.guarantee.video && (
@@ -2114,7 +2172,7 @@ export const Requests: React.FC = () => {
             {selectedIds.length > 0 && !isBroadcastOpen && (
                 <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 flex items-center gap-3 bg-z-cartao border border-acento-ouro rounded-2xl px-5 py-3 shadow-2xl shadow-black/60 animate-in slide-in-from-bottom duration-200">
                     <CheckSquare size={20} className="text-acento-marca" />
-                    <span className="text-tinta font-bold">{selectedIds.length} selecionado{selectedIds.length > 1 ? 's' : ''}</span>
+                    <span {...cartao('admin.solicitacoes.selecionadas', origemSelecionadas)} className="text-tinta font-bold">{selectedIds.length} selecionado{selectedIds.length > 1 ? 's' : ''}</span>
                     <button onClick={() => setSelectedIds([])} className="text-z-apagado hover:text-tinta ml-1">
                         <X size={16} />
                     </button>
@@ -2135,7 +2193,7 @@ export const Requests: React.FC = () => {
                                 <h3 className="text-xl font-bold text-tinta flex items-center gap-2">
                                     <Megaphone size={22} className="text-acento-marca" /> Disparo em Massa
                                 </h3>
-                                <p className="text-z-secundario text-sm mt-1">
+                                <p {...cartao('admin.solicitacoes.destinatarios', origemDestinatarios)} className="text-z-secundario text-sm mt-1">
                                     Enviando para <span className="text-acento-ouro font-bold">{selectedIds.length} cliente{selectedIds.length > 1 ? 's' : ''}</span> via WhatsApp
                                 </p>
                             </div>
@@ -2307,7 +2365,7 @@ export const Requests: React.FC = () => {
                         <p className="text-z-secundario text-sm mb-4">
                             Será criado (ou atualizado) um acesso para o cliente e as credenciais enviadas via <strong className="text-tinta">WhatsApp</strong>.
                         </p>
-                        <div className="bg-base-poco border border-z-divisoria rounded-xl p-3 mb-4 space-y-1 text-sm">
+                        <div {...cartao('admin.solicitacoes.acesso_cliente', evento('pedidos', sendAccessTarget.id, `Solicitação de ${sendAccessTarget.clientName}`))} className="bg-base-poco border border-z-divisoria rounded-xl p-3 mb-4 space-y-1 text-sm">
                             <p className="text-tinta font-bold">{sendAccessTarget.clientName}</p>
                             <p className="text-z-secundario">{sendAccessTarget.phone}</p>
                             <p className="text-z-secundario">{sendAccessTarget.email}</p>
@@ -2397,7 +2455,7 @@ export const Requests: React.FC = () => {
                         </div>
 
                         {/* Valor Solicitado */}
-                        <div className="bg-base-poco border border-z-divisoria rounded-xl p-3 md:p-4 mb-4">
+                        <div {...cartao('admin.solicitacoes.aprovar_solicitado', origemSolicitado)} className="bg-base-poco border border-z-divisoria rounded-xl p-3 md:p-4 mb-4">
                             <p className="text-xs text-z-apagado mb-1">Valor Solicitado pelo Cliente</p>
                             <p className="text-xl md:text-2xl font-bold text-tinta">
                                 R$ {selectedRequest.amount.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
@@ -2529,7 +2587,7 @@ export const Requests: React.FC = () => {
 
                         {/* Preview da Contraproposta */}
                         {approvedAmount && parseFloat(approvedAmount) > 0 && (
-                            <div className="bg-gradient-to-r from-acento-ouro/10 to-orange-500/10 border border-acento-ouro rounded-xl p-3 md:p-4 mb-4 md:mb-6">
+                            <div {...cartao('admin.solicitacoes.previa_contraproposta', daAnalise('Prévia da contraproposta', brl(parseFloat(approvedAmount)), 'Valor digitado nesta janela. Ainda não foi enviado ao cliente.', { fonte: 'Campo desta tela', periodo: 'Agora', campos: [['Valor solicitado', brl(selectedRequest.amount)]] }))} className="bg-gradient-to-r from-acento-ouro/10 to-orange-500/10 border border-acento-ouro rounded-xl p-3 md:p-4 mb-4 md:mb-6">
                                 <p className="text-xs text-z-secundario mb-2">Preview da Notificação ao Cliente:</p>
                                 <div className="bg-base-poco rounded-lg p-3">
                                     <p className="text-acento-ouro font-bold text-sm">🎉 Crédito Pré-Aprovado!</p>
@@ -2580,7 +2638,7 @@ export const Requests: React.FC = () => {
                         </div>
 
                         {/* Info da Solicitação */}
-                        <div className="bg-base-poco border border-z-divisoria rounded-xl p-3 md:p-4 mb-4 md:mb-6">
+                        <div {...cartao('admin.solicitacoes.ativar_cliente', pedido)} className="bg-base-poco border border-z-divisoria rounded-xl p-3 md:p-4 mb-4 md:mb-6">
                             <p className="text-xs text-z-apagado mb-2">Cliente</p>
                             <p className="text-base md:text-lg font-bold text-tinta">{selectedRequest.clientName}</p>
                             <p className="text-xs text-z-secundario mt-1">{selectedRequest.email} • {selectedRequest.phone}</p>
@@ -2806,8 +2864,8 @@ export const Requests: React.FC = () => {
 
 // --- Local Components (Reused/Shared logic) ---
 
-const InfoBox = ({ label, value, highlight }: any) => (
-    <div className={`p-3 md:p-4 rounded-xl border ${highlight ? 'bg-z-apoio border-acento-ouro/50' : 'bg-base-poco border-z-divisoria'}`}>
+const InfoBox = ({ label, value, highlight, detalhe }: { label: string; value: React.ReactNode; highlight?: boolean; detalhe?: { chave: string; origem: Origem | (() => Origem) } }) => (
+    <div {...(detalhe ? cartao(detalhe.chave, detalhe.origem) : {})} className={`p-3 md:p-4 rounded-xl border ${highlight ? 'bg-z-apoio border-acento-ouro/50' : 'bg-base-poco border-z-divisoria'}`}>
         <p className="text-[10px] md:text-xs text-z-apagado mb-1 uppercase tracking-wide">{label}</p>
         <p className={`font-bold text-sm md:text-base truncate ${highlight ? 'text-acento-ouro' : 'text-tinta'}`}>{value}</p>
     </div>

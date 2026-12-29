@@ -3,6 +3,7 @@ import { Clock, TrendingUp, Mail, MessageSquare, Bell, Calendar, DollarSign, Ale
 import { api } from '../../services/apiClient';
 import { useToast } from '../../components/Toast';
 import { CollectionRulesPanel } from '../../components/admin/CollectionRulesPanel';
+import { cartao } from '../../components/admin/investigacao/loja';
 
 interface CollectionStats {
   dueIn7Days: number;
@@ -14,8 +15,8 @@ interface CollectionStats {
   overdue7Days: number;
   overdue15Days: number;
   overdue30Days: number;
-  totalSent: number;
-  errors: number;
+  totalSent?: number; // o servidor ainda não devolve
+  errors?: number; // o servidor ainda não devolve
 }
 
 interface CollectionRule {
@@ -171,12 +172,13 @@ export function CollectionAutomationPanel() {
     return new Date(dateString).toLocaleString('pt-BR');
   };
 
-  const getStatValue = (ruleId: string): number => {
-    if (!stats) return 0;
+  /** null: o servidor não devolveu o número. A tela mostra Indisponível, nunca zero. */
+  const getStatValue = (ruleId: string): number | null => {
+    if (!stats) return null;
 
     switch (ruleId) {
       case '1': return stats.dueIn7Days;
-      case '9': return stats.dueIn5Days || 0;
+      case '9': return stats.dueIn5Days ?? null;
       case '2': return stats.dueIn3Days;
       case '3': return stats.dueToday;
       case '4': return stats.overdue1Day;
@@ -184,7 +186,7 @@ export function CollectionAutomationPanel() {
       case '6': return stats.overdue7Days;
       case '7': return stats.overdue15Days;
       case '8': return stats.overdue30Days;
-      default: return 0;
+      default: return null;
     }
   };
 
@@ -233,31 +235,44 @@ export function CollectionAutomationPanel() {
 
           {/* Info Cards */}
           <div data-tb-tour="admin.reguas.execucao" data-ui="totals" className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
-            <div className="bg-z-cartao rounded-xl p-4">
+            <div {...cartao('admin.reguas.ultima_execucao', () => ({
+              titulo: 'Última Execução', valor: lastExecution ? formatDate(lastExecution) : 'Indisponível', definicao: 'Data da última vez em que a régua rodou.', fonte: 'Histórico da régua (GET /collection-automation/history)',
+              aviso: lastExecution ? undefined : 'A tela não consegue ler a data que o servidor envia. Isso não quer dizer que a régua nunca rodou: os envios aparecem na aba Enviadas e falhas, no alto desta página.',
+            }))} className="bg-z-cartao rounded-xl p-4">
               <div className="flex items-center gap-3 mb-2">
                 <Clock className="w-5 h-5 text-acento-marca" />
                 <span className="text-sm text-z-secundario">Última Execução</span>
               </div>
-              <p className="text-lg font-bold">{formatDate(lastExecution)}</p>
+              <p className="text-lg font-bold">{lastExecution ? formatDate(lastExecution) : 'Indisponível'}</p>
             </div>
 
-            <div className="bg-z-cartao rounded-xl p-4">
+            <div {...cartao('admin.reguas.total_enviado', () => ({
+              titulo: 'Total Enviado', valor: String(stats?.totalSent ?? 'Indisponível'), definicao: 'Quantidade de mensagens enviadas pela régua.', fonte: 'Estatísticas da régua (GET /collection-automation/stats)',
+              aviso: stats?.totalSent == null ? 'O servidor não envia este total para o card. A quantidade registrada está na aba Enviadas e falhas, no alto desta página.' : undefined,
+            }))} className="bg-z-cartao rounded-xl p-4">
               <div className="flex items-center gap-3 mb-2">
                 <CheckCircle className="w-5 h-5 text-sinal-green-500" />
                 <span className="text-sm text-z-secundario">Total Enviado</span>
               </div>
-              <p className="text-lg font-bold">{stats?.totalSent || 0}</p>
+              <p className="text-lg font-bold">{stats?.totalSent ?? 'Indisponível'}</p>
             </div>
 
-            <div className="bg-z-cartao rounded-xl p-4">
+            <div {...cartao('admin.reguas.erros', () => ({
+              titulo: 'Erros', valor: String(stats?.errors ?? 'Indisponível'), definicao: 'Quantidade de mensagens da régua que falharam.', fonte: 'Estatísticas da régua (GET /collection-automation/stats)',
+              aviso: stats?.errors == null ? 'O servidor não envia este total para o card. As falhas registradas estão na aba Enviadas e falhas, no alto desta página.' : undefined,
+            }))} className="bg-z-cartao rounded-xl p-4">
               <div className="flex items-center gap-3 mb-2">
                 <XCircle className="w-5 h-5 text-sinal-red-500" />
                 <span className="text-sm text-z-secundario">Erros</span>
               </div>
-              <p className="text-lg font-bold">{stats?.errors || 0}</p>
+              <p className="text-lg font-bold">{stats?.errors ?? 'Indisponível'}</p>
             </div>
 
-            <div className="bg-z-cartao rounded-xl p-4">
+            <div {...cartao('admin.reguas.proxima_execucao', () => ({
+              titulo: 'Próxima Execução', valor: !regra ? 'Indisponível' : regra.enabled ? `Todo dia às ${regra.sendHour}h` : 'Desligada', definicao: 'Horário da rodada diária, conforme a regra gravada no servidor.', fonte: 'Regras da régua (GET /collection-automation/rules)', periodo: 'Horário de Brasília',
+              aviso: !regra ? 'A regra ainda não foi carregada.' : 'Mostra a regra gravada. Mudança ainda não salva não aparece aqui.',
+              campos: regra ? [['Régua automática', regra.enabled ? 'Ligada' : 'Desligada'], ['Horário', `${regra.sendHour}h`]] : undefined,
+            }))} className="bg-z-cartao rounded-xl p-4">
               <div className="flex items-center gap-3 mb-2">
                 <Calendar className="w-5 h-5 text-sinal-blue-500" />
                 <span className="text-sm text-z-secundario">Próxima Execução</span>
@@ -287,6 +302,12 @@ export function CollectionAutomationPanel() {
             return (
               <div
                 key={rule.id}
+                {...cartao('admin.reguas.etapa', () => ({
+                  titulo: rule.name, valor: String(statValue ?? 'Indisponível'), definicao: `Recorrências em aberto de contratos ativos nesta situação hoje: ${rule.trigger.toLowerCase()}. Não é quantidade de mensagens enviadas.`, fonte: 'Estatísticas da régua (GET /collection-automation/stats)', periodo: 'Hoje, pela data de vencimento',
+                  inclui: ['Contratos com mensagem pausada ou cliente que não recebe WhatsApp.', 'Recorrências com pagamento aguardando conferência.'], exclui: ['Outros dias de atraso ou de antecedência.'],
+                  aviso: statValue == null ? 'O servidor não enviou este número.' : 'O painel recebe só o total: a lista de recorrências não é carregada nesta tela. O texto e os canais da etapa são fixos na tela e podem não refletir a configuração.',
+                  campos: [['Canais mostrados na tela', rule.channels.join(', ')]],
+                }))}
                 className="bg-z-cartao rounded-xl p-6 hover:bg-z-apoio transition-colors"
               >
                 <div className="flex items-start justify-between mb-4">
@@ -300,7 +321,7 @@ export function CollectionAutomationPanel() {
                     </div>
                   </div>
                   <div className="bg-base-poco rounded-lg px-3 py-1">
-                    <span className="text-2xl font-bold text-acento-ouro">{statValue}</span>
+                    <span className={`${statValue == null ? 'text-sm' : 'text-2xl'} font-bold text-acento-ouro`}>{statValue ?? 'Indisponível'}</span>
                   </div>
                 </div>
 

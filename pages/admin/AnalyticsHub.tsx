@@ -18,6 +18,8 @@ import { locationTrackingService, CustomerLocation } from '../../services/locati
 import { useToast } from '../../components/Toast';
 import { ReportsPanel } from '../../components/ReportsPanel';
 import { AuditLog, Customer, CreditScore, IncomeAnalysis } from '../../types';
+import { cartao, corpo, evento, dataHora, type DaTela, type Registro } from '../../components/admin/investigacao/loja';
+import { VerDetalhes } from '../../components/admin/investigacao/Investigacao';
 
 type TabType = 'reports' | 'audit' | 'geo' | 'openfinance';
 
@@ -190,6 +192,36 @@ export const AnalyticsHub: React.FC = () => {
         { id: 'openfinance', label: 'Open Finance', icon: <Landmark size={18} /> },
     ] as const;
 
+    // Detalhe dos cards: as mesmas listas que a tela carregou.
+    const SEM_TRILHA = 'A tela pede os registros de auditoria num endereço que não existe no servidor, e por isso o resultado era sempre zero. Isso não quer dizer que ninguém mexeu no sistema.';
+    const detalheDosLogs = (titulo: string, definicao: string, periodo: string): DaTela => ({ titulo, valor: 'Indisponível', definicao, fonte: 'Auditoria (GET /finance/audit-log, inexistente)', periodo, aviso: SEM_TRILHA });
+    const detalheDasLocalizacoes = (): DaTela => ({
+        titulo: 'Clientes com localização', valor: String(stats.customersWithLocation), definicao: 'Cadastros com latitude e longitude gravadas.', fonte: 'Localizações dos clientes (GET /customers/locations)', periodo: 'Última posição gravada de cada cliente',
+        aviso: 'A aba Geolocalização mostra só os 12 primeiros. Se a consulta falhar, a tela mostra zero.', campos: [['Total de cadastros', customers.length]], total: customerLocations.length,
+        registros: customerLocations.map((l, i): Registro => {
+            const cliente = customers.find(c => c.email === l.customerEmail);
+            return { id: `${l.customerEmail}-${i}`, titulo: cliente?.name || l.customerName || 'Cliente sem nome', detalhe: [l.city, l.state].filter(Boolean).join(', ') || 'Cidade não informada', quando: l.updatedAt, soma: 1, evento: cliente ? { familia: 'clientes', id: cliente.id } : undefined };
+        })
+    });
+    const detalheDosClientes = (): DaTela => {
+        const importados = customers.filter(c => c.email?.endsWith('@whatsapp.lead')).length;
+        return {
+            titulo: 'Total de clientes', valor: String(stats.totalCustomers), definicao: 'Todos os cadastros de cliente, com ou sem contrato.', fonte: 'Clientes (GET /customers)', periodo: 'Todo o histórico',
+            inclui: ['Contatos importados do WhatsApp que ainda não são clientes.'], aviso: 'Se a consulta falhar, a tela mostra zero.', campos: [['Contatos importados do WhatsApp', importados], ['Demais cadastros', customers.length - importados]], total: customers.length,
+            registros: customers.map((c): Registro => ({ id: c.id, titulo: c.name, detalhe: c.email?.endsWith('@whatsapp.lead') ? 'Contato importado do WhatsApp' : undefined, quando: c.joinedAt, situacao: c.status, soma: 1, evento: { familia: 'clientes', id: c.id } }))
+        };
+    };
+    // O texto do registro pode trazer CPF: fica fora do detalhe.
+    const detalheDoLog = (l: AuditLog): DaTela => ({
+        titulo: `${actionLabels[l.action] || l.action} ${l.entity}`, valor: actionLabels[l.action] || l.action, definicao: `Ação registrada por ${l.userName}.`, fonte: 'Auditoria guardada neste navegador', periodo: dataHora(l.timestamp),
+        aviso: 'O texto completo do registro fica fora daqui porque pode trazer CPF.', campos: [['Usuário', l.userName], ['Ação', actionLabels[l.action] || l.action], ['Item', l.entity], ['Data', dataHora(l.timestamp)]]
+    });
+    const detalheDaAnalise = (titulo: string, definicao: string): DaTela => ({
+        titulo, valor: 'Indisponível', definicao, fonte: 'Análise de Open Finance desta tela', periodo: 'Análise atual', aviso: 'O cálculo que esta tela chama não existe no sistema. Não há dado confiável para mostrar.',
+        registros: selectedCustomerForAnalysis ? [{ id: selectedCustomerForAnalysis.id, titulo: selectedCustomerForAnalysis.name, detalhe: 'Cliente escolhido', evento: { familia: 'clientes', id: selectedCustomerForAnalysis.id } }] : undefined
+    });
+    const detalheDaRenda = () => detalheDaAnalise('Análise de renda', 'Deveria reunir renda média, estabilidade, tendência e fontes de renda.');
+
     return (
         <div data-tb-ctx={`admin.analises.${activeTab}`} data-ui="module" className="p-4 md:p-8 bg-base-fundo min-h-screen text-tinta pb-32">
             {/* Header */}
@@ -209,28 +241,28 @@ export const AnalyticsHub: React.FC = () => {
 
             {/* KPIs */}
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
-                <div className="bg-gradient-to-br from-blue-500/20 to-sinal-blue-900/10 border border-blue-500/30 rounded-xl p-4">
+                <div {...cartao('admin.analises.logs_hoje', () => detalheDosLogs('Logs de hoje', 'Deveria contar as ações registradas hoje.', 'Hoje'))} className="bg-gradient-to-br from-blue-500/20 to-sinal-blue-900/10 border border-blue-500/30 rounded-xl p-4">
                     <div className="flex items-center gap-2 mb-1">
                         <FileText size={16} className="text-sinal-blue-400" />
                         <span className="text-z-secundario text-sm">Logs Hoje</span>
                     </div>
-                    <p className="text-2xl font-bold text-sinal-blue-400">{stats.todayLogs}</p>
+                    <p className="text-base xl:text-2xl font-bold text-sinal-blue-400 break-words">Indisponível</p>
                 </div>
-                <div className="bg-gradient-to-br from-purple-500/20 to-sinal-purple-900/10 border border-purple-500/30 rounded-xl p-4">
+                <div {...cartao('admin.analises.logs_total', () => detalheDosLogs('Total de logs', 'Deveria contar todas as ações registradas.', 'Todo o histórico'))} className="bg-gradient-to-br from-purple-500/20 to-sinal-purple-900/10 border border-purple-500/30 rounded-xl p-4">
                     <div className="flex items-center gap-2 mb-1">
                         <FileText size={16} className="text-sinal-purple-400" />
                         <span className="text-z-secundario text-sm">Total Logs</span>
                     </div>
-                    <p className="text-2xl font-bold text-sinal-purple-400">{stats.totalLogs}</p>
+                    <p className="text-base xl:text-2xl font-bold text-sinal-purple-400 break-words">Indisponível</p>
                 </div>
-                <div className="bg-gradient-to-br from-green-500/20 to-sinal-green-900/10 border border-green-500/30 rounded-xl p-4">
+                <div {...cartao('admin.analises.com_localizacao', detalheDasLocalizacoes)} className="bg-gradient-to-br from-green-500/20 to-sinal-green-900/10 border border-green-500/30 rounded-xl p-4">
                     <div className="flex items-center gap-2 mb-1">
                         <MapPin size={16} className="text-sinal-green-400" />
                         <span className="text-z-secundario text-sm">Com Localização</span>
                     </div>
                     <p className="text-2xl font-bold text-sinal-green-400">{stats.customersWithLocation}</p>
                 </div>
-                <div className="bg-gradient-to-br from-acento-ouro/20 to-sinal-yellow-900/10 border border-acento-ouro/30 rounded-xl p-4">
+                <div {...cartao('admin.analises.total_clientes', detalheDosClientes)} className="bg-gradient-to-br from-acento-ouro/20 to-sinal-yellow-900/10 border border-acento-ouro/30 rounded-xl p-4">
                     <div className="flex items-center gap-2 mb-1">
                         <Users size={16} className="text-acento-marca" />
                         <span className="text-z-secundario text-sm">Total Clientes</span>
@@ -318,9 +350,10 @@ export const AnalyticsHub: React.FC = () => {
                                 </thead>
                                 <tbody className="divide-y divide-z-divisoria">
                                     {filteredLogs.slice(0, 50).map(log => (
-                                        <tr key={log.id} className="hover:bg-z-apoio/30">
+                                        <tr key={log.id} {...corpo('admin.analises.registro', () => detalheDoLog(log))} className="hover:bg-z-apoio/30">
                                             <td className="p-4 text-z-apagado text-sm whitespace-nowrap">
-                                                {new Date(log.timestamp).toLocaleString('pt-BR')}
+                                                <p>{new Date(log.timestamp).toLocaleString('pt-BR')}</p>
+                                                <VerDetalhes chave="admin.analises.registro" origem={() => detalheDoLog(log)} rotulo={`registro de ${log.userName}`} className="-ml-2" />
                                             </td>
                                             <td className="p-4 font-bold text-tinta">{log.userName}</td>
                                             <td className="p-4">
@@ -369,7 +402,7 @@ export const AnalyticsHub: React.FC = () => {
                         {customersWithLocation.slice(0, 12).map(customer => {
                             const location = getCustomerLocation(customer.email);
                             return (
-                                <div key={customer.id} className="bg-z-cartao border border-z-divisoria rounded-xl p-4 hover:border-acento-ouro/50 transition-colors">
+                                <div key={customer.id} {...corpo('admin.analises.cliente_no_mapa', evento('clientes', customer.id, customer.name))} className="bg-z-cartao border border-z-divisoria rounded-xl p-4 hover:border-acento-ouro/50 transition-colors">
                                     <div className="flex items-center gap-3 mb-3">
                                         <div className="w-10 h-10 bg-gradient-to-br from-acento to-acento-yellow-600 rounded-full flex items-center justify-center text-base-sobre-destaque font-bold">
                                             {customer.name.charAt(0)}
@@ -406,6 +439,7 @@ export const AnalyticsHub: React.FC = () => {
                                             </div>
                                         </div>
                                     )}
+                                    <VerDetalhes chave="admin.analises.cliente_no_mapa" origem={evento('clientes', customer.id, customer.name)} rotulo={customer.name} className="mt-1 -ml-2" />
                                 </div>
                             );
                         })}
@@ -458,7 +492,7 @@ export const AnalyticsHub: React.FC = () => {
                     {analysisResults && (
                         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                             {/* Credit Score */}
-                            <div className="bg-z-cartao border border-z-divisoria rounded-2xl p-6">
+                            <div {...cartao('admin.analises.score_credito', () => detalheDaAnalise('Score de crédito', 'Deveria mostrar a nota de crédito do cliente.'))} className="bg-z-cartao border border-z-divisoria rounded-2xl p-6">
                                 <h3 className="text-lg font-bold text-tinta mb-4 flex items-center gap-2">
                                     <Shield size={20} className="text-acento-marca" /> Score de Crédito
                                 </h3>
@@ -475,8 +509,7 @@ export const AnalyticsHub: React.FC = () => {
                                             />
                                         </svg>
                                         <div className="absolute inset-0 flex flex-col items-center justify-center">
-                                            <span className="text-3xl font-bold text-tinta">{analysisResults.score.score}</span>
-                                            <span className="text-xs text-z-secundario">{analysisResults.score.classification}</span>
+                                            <span className="text-sm font-bold text-tinta">Indisponível</span>
                                         </div>
                                     </div>
                                 </div>
@@ -502,53 +535,29 @@ export const AnalyticsHub: React.FC = () => {
                             </div>
 
                             {/* Income Analysis */}
-                            <div className="bg-z-cartao border border-z-divisoria rounded-2xl p-6">
+                            <div {...corpo('admin.analises.renda', detalheDaRenda)} className="bg-z-cartao border border-z-divisoria rounded-2xl p-6">
                                 <h3 className="text-lg font-bold text-tinta mb-4 flex items-center gap-2">
                                     <DollarSign size={20} className="text-acento-marca" /> Análise de Renda
                                 </h3>
+                                <VerDetalhes chave="admin.analises.renda" origem={detalheDaRenda} rotulo="análise de renda" className="-ml-2 mb-2" />
                                 <div className="space-y-4">
-                                    <div className="bg-base-poco rounded-xl p-4">
+                                    <div {...cartao('admin.analises.renda_media', () => detalheDaAnalise('Renda média mensal', 'Deveria mostrar a renda média do cliente por mês.'))} className="bg-base-poco rounded-xl p-4">
                                         <p className="text-z-secundario text-sm">Renda Média Mensal</p>
-                                        <p className="text-2xl font-bold text-acento-ouro">
-                                            R$ {analysisResults.income.averageMonthlyIncome.toLocaleString()}
-                                        </p>
+                                        <p className="text-2xl font-bold text-acento-ouro">Indisponível</p>
                                     </div>
                                     <div className="grid grid-cols-2 gap-4">
-                                        <div className="bg-base-poco rounded-xl p-4">
+                                        <div {...cartao('admin.analises.renda_estabilidade', () => detalheDaAnalise('Estabilidade da renda', 'Deveria mostrar quanto a renda varia de um mês para outro.'))} className="bg-base-poco rounded-xl p-4">
                                             <p className="text-z-secundario text-sm">Estabilidade</p>
-                                            <p className="text-xl font-bold text-tinta">{analysisResults.income.stability}%</p>
+                                            <p className="text-xl font-bold text-tinta">Indisponível</p>
                                         </div>
-                                        <div className="bg-base-poco rounded-xl p-4">
+                                        <div {...cartao('admin.analises.renda_tendencia', () => detalheDaAnalise('Tendência da renda', 'Deveria mostrar se a renda sobe, cai ou fica estável.'))} className="bg-base-poco rounded-xl p-4">
                                             <p className="text-z-secundario text-sm">Tendência</p>
-                                            <div className="flex items-center gap-1">
-                                                {analysisResults.income.trend === 'UP' ? (
-                                                    <TrendingUp size={20} className="text-sinal-green-400" />
-                                                ) : analysisResults.income.trend === 'DOWN' ? (
-                                                    <TrendingDown size={20} className="text-sinal-red-400" />
-                                                ) : (
-                                                    <span className="text-sinal-yellow-400">→</span>
-                                                )}
-                                                <span className={`font-bold ${analysisResults.income.trend === 'UP' ? 'text-sinal-green-400' :
-                                                    analysisResults.income.trend === 'DOWN' ? 'text-sinal-red-400' : 'text-sinal-yellow-400'
-                                                    }`}>
-                                                    {analysisResults.income.trend === 'UP' ? 'Subindo' :
-                                                        analysisResults.income.trend === 'DOWN' ? 'Caindo' : 'Estável'}
-                                                </span>
-                                            </div>
+                                            <p className="font-bold text-tinta">Indisponível</p>
                                         </div>
                                     </div>
-                                    <div className="bg-base-poco rounded-xl p-4">
+                                    <div {...cartao('admin.analises.renda_fontes', () => detalheDaAnalise('Fontes de renda', 'Deveria listar de onde vem a renda do cliente.'))} className="bg-base-poco rounded-xl p-4">
                                         <p className="text-z-secundario text-sm mb-2">Fontes de Renda</p>
-                                        <div className="space-y-2">
-                                            {analysisResults.income.incomeSources.map((source, i) => (
-                                                <div key={i} className="flex items-center justify-between">
-                                                    <span className="text-tinta">{source.type}</span>
-                                                    <span className="text-acento-ouro font-bold">
-                                                        R$ {source.amount.toLocaleString()}
-                                                    </span>
-                                                </div>
-                                            ))}
-                                        </div>
+                                        <p className="font-bold text-tinta">Indisponível</p>
                                     </div>
                                 </div>
                             </div>

@@ -3,6 +3,8 @@ import { QrCode, Copy, Check, Smartphone } from 'lucide-react';
 import { apiService } from '../../services/apiService';
 import { useToast } from '../../components/Toast';
 import { Button } from '../../components/Button';
+import { corpo, type DaTela } from '../../components/admin/investigacao/loja';
+import { VerDetalhes } from '../../components/admin/investigacao/Investigacao';
 
 const inputStyle = "w-full bg-base-campo border border-z-campo-700 rounded-lg p-3 text-tinta focus:border-acento-foco outline-none transition-colors";
 
@@ -82,6 +84,13 @@ export const PIXSettings: React.FC<PIXSettingsProps> = ({ settings, onUpdate }) 
     }
   };
 
+  // A chave e o recebedor não vão para o detalhe: são dados bancários.
+  const origemDaPrevia = (): DaTela => ({
+    titulo: 'Prévia do QR Code PIX', valor: 'QR Code indisponível', definicao: 'Mostra a chave digitada nesta tela. O desenho ao lado é só um ícone.', fonte: 'Configurações (GET /settings) e o que foi digitado aqui', periodo: 'Digitado agora, mesmo sem salvar',
+    aviso: 'Este QR Code não pode ser lido por aplicativo de banco. Para testar, copie a chave e confira o recebedor no aplicativo do banco. A chave também pode ser alterada na aba Financeiro: vale a última gravada.',
+    campos: [['Tipo da chave', getPixKeyTypeLabel(pixKeyType)], ['Nome do recebedor', pixReceiverName ? 'Preenchido' : 'Não preenchido'], ['Igual à chave gravada', pixKey === (settings.pixKey || '') ? 'Sim' : 'Não, falta salvar']],
+  });
+
   return (
     <div className="space-y-6">
       <div className="bg-sinal-yellow-900/20 border border-yellow-600/30 rounded-xl p-4">
@@ -141,11 +150,14 @@ export const PIXSettings: React.FC<PIXSettingsProps> = ({ settings, onUpdate }) 
       </div>
 
       {pixKey && (
-        <div className="bg-z-cartao border border-z-divisoria rounded-xl p-5">
-          <h4 className="font-bold text-tinta mb-4 flex items-center gap-2">
-            <QrCode size={20} />
-            Prévia do QR Code PIX
-          </h4>
+        <div {...corpo('admin.ajustes.previa_pix', origemDaPrevia)} className="bg-z-cartao border border-z-divisoria rounded-xl p-5">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+            <h4 className="font-bold text-tinta flex items-center gap-2">
+              <QrCode size={20} />
+              Prévia do QR Code PIX
+            </h4>
+            <VerDetalhes chave="admin.ajustes.previa_pix" origem={origemDaPrevia} rotulo="prévia do QR Code PIX" />
+          </div>
 
           <div className="flex flex-col md:flex-row gap-6">
             {/* QR Code Placeholder */}
