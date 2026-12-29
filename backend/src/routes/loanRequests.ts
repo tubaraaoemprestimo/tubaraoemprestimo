@@ -8,6 +8,7 @@ import { sendWhatsAppMessage, sendWhatsAppImage } from '../services/whatsapp';
 import { chaveDe, leituraPrivada } from '../services/documentosPrivados';
 import { sendPushToUser, sendPushToRole } from './push';
 import axios from 'axios';
+import { ACEITE_RECEBIDO, aceitarContraproposta, ativarContrato, ContratacaoRecusada, fracaoDaTaxa, taxaDaContratacao, valorDaRecorrencia } from '../services/contratacao';
 import { canApproveDocuments, documentsCleared, DocumentError, readUpload, reviewSupplemental, supplementalUpload } from '../services/supplementalReview';
 
 const escapeHtml = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
@@ -610,9 +611,8 @@ loanRequestsRouter.put('/:id/approve', requireAdmin, async (req: Request, res: R
             });
 
             // Gera parcelas (com juros se houver)
-            const interestRate = request.monthlyRate || 0;
-            const totalWithInterest = interestRate > 0 ? request.amount * (1 + interestRate) : request.amount;
-            const installmentAmount = totalWithInterest / request.installments;
+            const titular = await prisma.customer.findUnique({ where: { id: request.customerId } });
+            const installmentAmount = valorDaRecorrencia({ perfil: request.profileType, principal: request.amount, quantidade: request.installments, fracao: await taxaDaContratacao(request.profileType, request.monthlyRate, titular) });
             const installments = [];
             for (let i = 1; i <= request.installments; i++) {
                 const dueDate = new Date();
@@ -992,206 +992,15 @@ loanRequestsRouter.post('/:id/activate-contract', requireAdmin, async (req: Requ
             return res.status(400).json({ error: 'Data do primeiro pagamento obrigatória' });
         }
 
-        // Buscar solicitação
-        const request = await prisma.loanRequest.findUnique({
-            where: { id },
-            include: { customer: true }
+        const numero = (v: unknown) => (v === undefined || v === null || v === '' ? null : parseFloat(String(v)) || null);
+        if (Number.isNaN(Date.parse(firstPaymentDate))) return res.status(400).json({ error: 'Data do primeiro pagamento inválida' });
+        if ((fracaoDaTaxa(interestRate) ?? 0) > 1) return res.status(400).json({ error: 'Taxa de juros acima de 100% ao mês. Confira o valor.' });
+        const { repetido, loan, request } = await ativarContrato(id, {
+            principal: parseFloat(principalAmount), quantidade: parseInt(totalInstallments), primeiroPagamento: String(firstPaymentDate), pixReceiptUrl, taxa: interestRate,
+            fixo: numero(fixedInstallmentAmount), diaria: numero(dailyInstallmentAmount), frequencia: paymentFrequency || 'MONTHLY', dia: dueDay ? parseInt(dueDay) : null, notas: adminNotes,
         });
-
-        if (!request) {
-            return res.status(404).json({ error: 'Solicitação não encontrada' });
-        }
-
-        if (request.status !== 'APPROVED' && request.status !== 'PENDING_ACCEPTANCE' && request.status !== 'ACTIVE') {
-            return res.status(400).json({ error: 'Solicitação precisa estar aprovada ou ativa' });
-        }
-
-        // Verificar se já existe um contrato ativo
-        const existingLoan = await prisma.loan.findUnique({
-            where: { requestId: id }
-        });
-
-        if (existingLoan) {
-            // Atualizar contrato existente
-            const updatedLoan = await prisma.loan.update({
-                where: { id: existingLoan.id },
-                data: {
-                    principalAmount: parseFloat(principalAmount),
-                    dailyInstallmentAmount: dailyInstallmentAmount ? parseFloat(dailyInstallmentAmount) : null,
-                    totalInstallments: parseInt(totalInstallments),
-                    firstPaymentDate: new Date(firstPaymentDate),
-                    pixReceiptUrl,
-                    interestRate: interestRate ? parseFloat(interestRate) : null,
-                    paymentFrequency: paymentFrequency || 'MONTHLY',
-                    dueDay: dueDay ? parseInt(dueDay) : null,
-                    adminNotes: adminNotes || null,
-                    status: 'ACTIVE',
-                    amount: parseFloat(principalAmount),
-                    remainingAmount: parseFloat(principalAmount),
-                    updatedAt: new Date()
-                }
-            });
-
-            // Calcular próxima data de pagamento
-            const nextPayment = new Date(firstPaymentDate);
-            if (paymentFrequency === 'DAILY') {
-                nextPayment.setDate(nextPayment.getDate() + 1);
-            } else if (paymentFrequency === 'WEEKLY') {
-                nextPayment.setDate(nextPayment.getDate() + 7);
-            } else {
-                nextPayment.setMonth(nextPayment.getMonth() + 1);
-            }
-
-            await prisma.loan.update({
-                where: { id: updatedLoan.id },
-                data: { nextPaymentDate: nextPayment }
-            });
-
-            // ✅ FIX: Atualizar status da LoanRequest para ACTIVE (antes estava faltando neste path)
-            await prisma.loanRequest.update({
-                where: { id },
-                data: { status: 'ACTIVE' }
-            });
-
-            return res.json({ success: true, loanId: updatedLoan.id, message: 'Contrato atualizado com sucesso' });
-        }
-
-        // Criar novo contrato
-        if (!request.customerId) {
-            return res.status(400).json({ error: 'Cliente não encontrado' });
-        }
-
-        const loan = await prisma.loan.create({
-            data: {
-                customerId: request.customerId,
-                requestId: request.id,
-                amount: parseFloat(principalAmount),
-                principalAmount: parseFloat(principalAmount),
-                dailyInstallmentAmount: dailyInstallmentAmount ? parseFloat(dailyInstallmentAmount) : null,
-                totalInstallments: parseInt(totalInstallments),
-                installmentsCount: parseInt(totalInstallments),
-                remainingAmount: parseFloat(principalAmount),
-                status: 'ACTIVE',
-                startDate: new Date(),
-                firstPaymentDate: new Date(firstPaymentDate),
-                pixReceiptUrl,
-                interestRate: interestRate ? parseFloat(interestRate) : null,
-                paymentFrequency: paymentFrequency || 'MONTHLY',
-                dueDay: dueDay ? parseInt(dueDay) : null,
-                adminNotes: adminNotes || null,
-                isService: request.profileType === 'LIMPA_NOME',
-                isInvestment: request.profileType === 'INVESTIDOR',
-                isLoan: ['CLT', 'AUTONOMO', 'MOTO', 'GARANTIA'].includes(request.profileType || '')
-            }
-        });
-
-        // Calcular próxima data de pagamento
-        const nextPayment = new Date(firstPaymentDate);
-        if (paymentFrequency === 'DAILY') {
-            nextPayment.setDate(nextPayment.getDate() + 1);
-        } else if (paymentFrequency === 'WEEKLY') {
-            nextPayment.setDate(nextPayment.getDate() + 7);
-        } else {
-            nextPayment.setMonth(nextPayment.getMonth() + 1);
-        }
-
-        await prisma.loan.update({
-            where: { id: loan.id },
-            data: { nextPaymentDate: nextPayment }
-        });
-
-        // Gerar parcelas (prioridade: fixedInstallmentAmount > dailyInstallmentAmount > cálculo com juros)
-        let installmentAmount: number;
-        if (fixedInstallmentAmount) {
-            installmentAmount = parseFloat(fixedInstallmentAmount);
-        } else if (dailyInstallmentAmount) {
-            installmentAmount = parseFloat(dailyInstallmentAmount);
-        } else {
-            const rate = interestRate ? parseFloat(interestRate) : 0;
-            const totalWithInterest = rate > 0 ? parseFloat(principalAmount) * (1 + rate) : parseFloat(principalAmount);
-            installmentAmount = totalWithInterest / parseInt(totalInstallments);
-        }
-
-        // Helper: adiciona N dias úteis (seg-sáb) pulando domingos
-        function addBusinessDaysLocal(start: Date, days: number): Date {
-            const result = new Date(start);
-            let added = 0;
-            while (added < days) {
-                result.setDate(result.getDate() + 1);
-                if (result.getDay() !== 0) added++; // 0 = domingo
-            }
-            return result;
-        }
-
-        const installments = [];
-        const baseDate = new Date(firstPaymentDate);
-        baseDate.setHours(0, 0, 0, 0);
-
-        if (paymentFrequency === 'DAILY') {
-            // Parcelas DIÁRIAS pulam domingos (Regra do Domingo)
-            // 1ª parcela = firstPaymentDate (já definida pelo admin)
-            // Próximas parcelas = próximo dia útil após a anterior
-            let currentDue = new Date(baseDate);
-            // Se firstPaymentDate cair em domingo, avança para segunda
-            while (currentDue.getDay() === 0) {
-                currentDue.setDate(currentDue.getDate() + 1);
-            }
-            for (let i = 0; i < parseInt(totalInstallments); i++) {
-                installments.push({
-                    loanId: loan.id,
-                    dueDate: new Date(currentDue),
-                    amount: installmentAmount,
-                    status: 'OPEN'
-                });
-                if (i < parseInt(totalInstallments) - 1) {
-                    // Próximo dia útil (pula domingo)
-                    currentDue = addBusinessDaysLocal(currentDue, 1);
-                }
-            }
-        } else {
-            for (let i = 0; i < parseInt(totalInstallments); i++) {
-                const dueDate = new Date(baseDate);
-                if (paymentFrequency === 'WEEKLY') {
-                    dueDate.setDate(dueDate.getDate() + (i * 7));
-                } else {
-                    dueDate.setMonth(dueDate.getMonth() + i);
-                    if (dueDay) dueDate.setDate(parseInt(dueDay));
-                }
-                installments.push({
-                    loanId: loan.id,
-                    dueDate,
-                    amount: installmentAmount,
-                    status: 'OPEN'
-                });
-            }
-        }
-        await prisma.installment.createMany({ data: installments });
-
-        // Atualizar customer
-        await prisma.customer.update({
-            where: { id: request.customerId },
-            data: {
-                activeLoansCount: { increment: 1 },
-                totalDebt: { increment: parseFloat(principalAmount) }
-            }
-        });
-
-        // Criar transação
-        await prisma.transaction.create({
-            data: {
-                type: 'OUT',
-                description: `Empréstimo ativado - ${request.clientName}`,
-                amount: parseFloat(principalAmount),
-                category: 'LOAN',
-                date: new Date()
-            }
-        });
-
-        // Atualizar status da solicitação
-        await prisma.loanRequest.update({
-            where: { id },
-            data: { status: 'ACTIVE' }
-        });
+        // Segundo clique ou reenvio: o contrato é o mesmo, sem nova saída de caixa nem novo aviso.
+        if (repetido) return res.json({ success: true, loanId: loan.id, repetido: true, message: 'Este contrato já estava ativo. Nada foi alterado.' });
 
         // Notificação para o cliente
         const amountFormatted = parseFloat(principalAmount).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
@@ -1284,6 +1093,7 @@ loanRequestsRouter.post('/:id/activate-contract', requireAdmin, async (req: Requ
 
         res.json({ success: true, loanId: loan.id });
     } catch (error: any) {
+        if (error instanceof ContratacaoRecusada) return res.status(error.status).json({ error: error.message });
         console.error('[LoanRequests] Activate contract error:', error);
         res.status(500).json({ error: 'Erro ao ativar contrato' });
     }
@@ -1474,203 +1284,55 @@ loanRequestsRouter.put('/:id/accept-counteroffer', async (req: Request, res: Res
         const id = req.params.id as string;
         const userId = req.user!.id;
 
-        // Buscar solicitação
-        const request = await prisma.loanRequest.findUnique({ where: { id } });
+        // Só o aceite é gravado aqui, numa transação. O contrato nasce na ativação feita pela equipe.
+        const { repetido, request: updatedRequest } = await aceitarContraproposta(id, userId);
+        if (repetido) return res.json({ success: true, repetido: true, message: ACEITE_RECEBIDO, request: updatedRequest });
 
-        if (!request) {
-            return res.status(404).json({ error: 'Solicitação não encontrada' });
-        }
-
-        // Verificar se é do usuário logado
-        if (request.userId !== userId) {
-            return res.status(403).json({ error: 'Acesso negado' });
-        }
-
-        // Verificar se está aguardando aceite
-        if (request.status !== 'PENDING_ACCEPTANCE') {
-            return res.status(400).json({ error: 'Esta solicitação não está aguardando aceite' });
-        }
-
-        // Verificar se já foi aceita
-        if (request.counterOfferAccepted) {
-            return res.status(400).json({ error: 'Contrato já foi aceito' });
-        }
-
-        // Atualizar para aceito e mudar status para APPROVED
-        const updatedRequest = await prisma.loanRequest.update({
-            where: { id },
-            data: {
-                counterOfferAccepted: true,
-                counterOfferAcceptedAt: new Date(),
-                status: 'APPROVED',
-                amount: request.approvedAmount || request.amount // Usar valor aprovado
-            }
-        });
-
-        // Criar empréstimo com o valor aprovado
-        if (updatedRequest.customerId && updatedRequest.approvedAmount) {
-            const loan = await prisma.loan.create({
-                data: {
-                    customerId: updatedRequest.customerId,
-                    requestId: updatedRequest.id,
-                    amount: updatedRequest.approvedAmount,
-                    principalAmount: updatedRequest.approvedAmount, // ✅ FIX: Campo obrigatório
-                    installmentsCount: updatedRequest.installments,
-                    totalInstallments: updatedRequest.installments, // ✅ FIX: Campo obrigatório
-                    remainingAmount: updatedRequest.approvedAmount,
-                    status: 'APPROVED',
-                    startDate: new Date(),
-                    isService: updatedRequest.profileType === 'LIMPA_NOME',
-                    isInvestment: updatedRequest.profileType === 'INVESTIDOR',
-                    isLoan: ['CLT', 'AUTONOMO', 'MOTO', 'GARANTIA'].includes(updatedRequest.profileType || ''),
-                    billingType: updatedRequest.billingType || (updatedRequest.profileType === 'AUTONOMO' ? 'DAILY' : 'MONTHLY')
-                }
-            });
-
-            // Gerar parcelas (com juros se houver)
-            const interestRate = updatedRequest.monthlyRate || 0;
-            const totalWithInterest = interestRate > 0 ? updatedRequest.approvedAmount * (1 + interestRate) : updatedRequest.approvedAmount;
-            const installmentAmount = totalWithInterest / updatedRequest.installments;
-            const installments = [];
-            for (let i = 1; i <= updatedRequest.installments; i++) {
-                const dueDate = new Date();
-                dueDate.setMonth(dueDate.getMonth() + i);
-                if (updatedRequest.preferredDueDay) dueDate.setDate(updatedRequest.preferredDueDay);
-
-                installments.push({
-                    loanId: loan.id,
-                    dueDate,
-                    amount: installmentAmount,
-                    status: 'OPEN'
-                });
-            }
-            await prisma.installment.createMany({ data: installments });
-
-            // Atualizar customer
-            await prisma.customer.update({
-                where: { id: updatedRequest.customerId },
-                data: {
-                    activeLoansCount: { increment: 1 },
-                    totalDebt: { increment: updatedRequest.approvedAmount },
-                    // ✅ DEMANDA 2: Sincronizar dados da solicitação para o perfil do cliente
-                    instagram: updatedRequest.instagramHandle || undefined,
-                    street: updatedRequest.street || undefined,
-                    number: updatedRequest.number || undefined,
-                    neighborhood: updatedRequest.neighborhood || undefined,
-                    city: updatedRequest.city || undefined,
-                    state: updatedRequest.state || undefined,
-                    zipCode: updatedRequest.zipCode || undefined
-                }
-            });
-
-            // Criar transação
-            await prisma.transaction.create({
-                data: {
-                    type: 'OUT',
-                    description: `Empréstimo aprovado (contraproposta aceita) - ${updatedRequest.clientName}`,
-                    amount: updatedRequest.approvedAmount,
-                    category: 'LOAN',
-                    date: new Date()
-                }
-            });
-
-            // ====== COMISSÃO DE PARCEIROS ======
-            try {
-                if (updatedRequest.partnerId && updatedRequest.isPartnerReferral) {
-                    let commissionAmount = 0;
-                    const profileType = updatedRequest.profileType || 'CLT';
-                    const amount = updatedRequest.approvedAmount;
-
-                    switch (profileType) {
-                        case 'MOTO':
-                            commissionAmount = 250;
-                            break;
-                        case 'LIMPA_NOME':
-                            commissionAmount = 50;
-                            break;
-                        case 'INVESTIDOR':
-                            commissionAmount = amount * 0.01;
-                            break;
-                        default:
-                            if (amount >= 10000) {
-                                commissionAmount = 180;
-                            } else if (amount >= 5000) {
-                                commissionAmount = 150;
-                            } else {
-                                commissionAmount = 120;
-                            }
-                            break;
-                    }
-
-                    await prisma.partnerCommission.create({
-                        data: {
-                            partnerId: updatedRequest.partnerId,
-                            loanRequestId: updatedRequest.id,
-                            contractId: loan.id,
-                            totalCommission: commissionAmount,
-                            commissionAmount: 0,
-                            commissionRate: 0,
-                            installmentsReleased: 0,
-                            releasedPercent: 0,
-                            status: 'PENDING',
-                            notes: `Comissão ${profileType} - Contraproposta aceita - R$ ${commissionAmount.toFixed(2)}`
-                        }
-                    });
-                }
-            } catch (commissionErr) {
-                console.error('[LoanRequests] Partner commission error:', commissionErr);
-            }
-
-            // ====== GERAR PIX PARA PARCELAS ======
-            try {
-                const pixSetting = await prisma.systemSetting.findFirst({ where: { key: 'pix_key' } });
-                if (pixSetting?.value) {
-                    const loanWithData = await prisma.loan.findFirst({
-                        where: { id: loan.id },
-                        include: { installments: true, customer: true }
-                    });
-                    if (loanWithData) {
-                        const { generateInstallmentPixData, saveInstallmentQRCode } = await import('../services/pix');
-                        for (const [index, inst] of loanWithData.installments.entries()) {
-                            const installmentNum = index + 1;
-                            const { pixCode, qrCodeBuffer } = await generateInstallmentPixData(
-                                pixSetting.value,
-                                Number(inst.amount),
-                                loanWithData.customer.name,
-                                loanWithData.customer.city || 'SAO PAULO',
-                                installmentNum,
-                                loanWithData.id
-                            );
-                            await saveInstallmentQRCode(prisma, inst.id, qrCodeBuffer, pixCode);
-                        }
-                    }
-                }
-            } catch (pixErr) {
-                console.error('[LoanRequests] PIX generation error:', pixErr);
-            }
-        }
-
-        // ====== NOTIFICAR ADMINS DO ACEITE ======
+        // ====== COMISSÃO DE PARCEIROS ======
         try {
-            const admins = await prisma.user.findMany({
-                where: { role: 'ADMIN' }
-            });
+            if (updatedRequest.partnerId && updatedRequest.isPartnerReferral) {
+                let commissionAmount = 0;
+                const profileType = updatedRequest.profileType || 'CLT';
+                const amount = Number(updatedRequest.approvedAmount || updatedRequest.amount);
 
-            const fmt = (v: number) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+                switch (profileType) {
+                    case 'MOTO':
+                        commissionAmount = 250;
+                        break;
+                    case 'LIMPA_NOME':
+                        commissionAmount = 50;
+                        break;
+                    case 'INVESTIDOR':
+                        commissionAmount = amount * 0.01;
+                        break;
+                    default:
+                        if (amount >= 10000) {
+                            commissionAmount = 180;
+                        } else if (amount >= 5000) {
+                            commissionAmount = 150;
+                        } else {
+                            commissionAmount = 120;
+                        }
+                        break;
+                }
 
-            for (const admin of admins) {
-                await prisma.notification.create({
+                await prisma.partnerCommission.create({
                     data: {
-                        customerId: admin.id,
-                        title: '✅ Cliente Aceitou Contraproposta',
-                        message: `${request.clientName} aceitou a contraproposta de ${fmt(request.approvedAmount || 0)}. Ative o contrato agora!`,
-                        type: 'SUCCESS',
-                        requestId: id
+                        partnerId: updatedRequest.partnerId,
+                        loanRequestId: updatedRequest.id,
+                        contractId: null, // ligado ao contrato na ativação,
+                        totalCommission: commissionAmount,
+                        commissionAmount: 0,
+                        commissionRate: 0,
+                        installmentsReleased: 0,
+                        releasedPercent: 0,
+                        status: 'PENDING',
+                        notes: `Comissão ${profileType} - Contraproposta aceita - R$ ${commissionAmount.toFixed(2)}`
                     }
                 });
             }
-        } catch (notifErr) {
-            console.error('[LoanRequests] Admin notification error:', notifErr);
+        } catch (commissionErr) {
+            console.error('[LoanRequests] Partner commission error:', commissionErr);
         }
 
         // ====== NOTIFICAÇÕES ======
@@ -1679,21 +1341,21 @@ loanRequestsRouter.put('/:id/accept-counteroffer', async (req: Request, res: Res
         // Email de confirmação
         if (updatedRequest.email) {
             const emailContent = brandedEmailHtml(`
-                <h2 style="color: #4CAF50;">✅ Contrato Aceito com Sucesso!</h2>
+                <h2 style="color: #4CAF50;">✅ Aceite recebido</h2>
                 <p>Olá, <strong>${updatedRequest.clientName}</strong>!</p>
-                <p>Seu contrato foi aceito e o crédito está sendo processado!</p>
+                <p>Recebemos o seu aceite. Aguarde a liberação: nossa equipe confere e avisa você quando o dinheiro for enviado.</p>
 
                 <div style="background: linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 100%); border: 2px solid #4CAF50; border-radius: 12px; padding: 20px; margin: 20px 0; text-align: center;">
-                    <p style="margin: 0; color: #4CAF50; font-size: 16px;">💰 Valor Liberado</p>
+                    <p style="margin: 0; color: #4CAF50; font-size: 16px;">💰 Valor aceito</p>
                     <p style="margin: 10px 0; font-size: 36px; font-weight: bold; color: #4CAF50;">${approvedFormatted}</p>
                     <p style="margin: 0; color: #aaa; font-size: 14px;">Em ${recurrenceCount(updatedRequest.installments)}</p>
                 </div>
 
                 <div style="background: #1a1a1a; border-left: 4px solid #D4AF37; padding: 15px; margin: 20px 0;">
                     <p style="margin: 0 0 10px 0; color: #D4AF37; font-weight: bold;">📋 Próximos Passos:</p>
-                    <p style="margin: 5px 0;">✅ Seu crédito está sendo transferido</p>
-                    <p style="margin: 5px 0;">✅ Você receberá os boletos/PIX das recorrências</p>
-                    <p style="margin: 5px 0;">✅ Acompanhe tudo pelo app</p>
+                    <p style="margin: 5px 0;">1. A equipe confere e libera o valor</p>
+                    <p style="margin: 5px 0;">2. Você recebe o aviso e o comprovante no app</p>
+                    <p style="margin: 5px 0;">3. As datas de pagamento aparecem em Contratos</p>
                 </div>
 
                 <p style="text-align: center; margin: 25px 0;">
@@ -1702,20 +1364,19 @@ loanRequestsRouter.put('/:id/accept-counteroffer', async (req: Request, res: Res
                     </a>
                 </p>
             `);
-            emailService.send(updatedRequest.email, '✅ Contrato Aceito — Tubarão Empréstimos', emailContent).catch(() => { });
+            emailService.send(updatedRequest.email, '✅ Aceite recebido — Tubarão Empréstimos', emailContent).catch(() => { });
         }
 
         // WhatsApp de confirmação
         if (updatedRequest.phone) {
-            const waMsg = `✅ *CONTRATO ACEITO!*\n\n` +
-                `Parabéns, ${updatedRequest.clientName.split(' ')[0]}!\n\n` +
-                `Seu contrato foi aceito com sucesso!\n\n` +
+            const waMsg = `✅ *ACEITE RECEBIDO*\n\n` +
+                `Olá, ${updatedRequest.clientName.split(' ')[0]}!\n\n` +
+                `Recebemos o seu aceite. Aguarde a liberação.\n\n` +
                 `💰 *Valor:* ${approvedFormatted}\n` +
                 `📊 *Pagamento:* ${recurrenceCount(updatedRequest.installments)}\n\n` +
                 `📋 *Próximos Passos:*\n` +
-                `✅ Seu crédito está sendo transferido\n` +
-                `✅ Você receberá os boletos/PIX\n` +
-                `✅ Acompanhe pelo app\n\n` +
+                `1. A equipe confere e libera o valor\n` +
+                `2. Você recebe o aviso e o comprovante no app\n\n` +
                 `🔗 https://www.tubaraoemprestimo.com.br\n\n` +
                 `_Tubarão Empréstimos 🦈_`;
 
@@ -1728,8 +1389,8 @@ loanRequestsRouter.put('/:id/accept-counteroffer', async (req: Request, res: Res
                 data: {
                     customerId: updatedRequest.customerId,
                     customerEmail: updatedRequest.email,
-                    title: '✅ Contrato Aceito!',
-                    message: `Seu contrato de ${approvedFormatted} foi aceito! O crédito está sendo processado.`,
+                    title: '✅ Aceite recebido',
+                    message: `Recebemos o seu aceite de ${approvedFormatted}. Aguarde a liberação.`,
                     type: 'SUCCESS'
                 }
             }).catch(() => { });
@@ -1737,7 +1398,7 @@ loanRequestsRouter.put('/:id/accept-counteroffer', async (req: Request, res: Res
 
         // Push para o cliente
         if (updatedRequest.userId) {
-            sendPushToUser(updatedRequest.userId, '✅ Contrato Aceito!', `Seu contrato de ${approvedFormatted} foi aceito! Aguarde a liberação.`).catch(() => { });
+            sendPushToUser(updatedRequest.userId, '✅ Aceite recebido', `Recebemos o seu aceite de ${approvedFormatted}. Aguarde a liberação.`).catch(() => { });
         }
 
         // NOTIFICAR ADMIN — Push + Email + WhatsApp
@@ -1761,6 +1422,7 @@ loanRequestsRouter.put('/:id/accept-counteroffer', async (req: Request, res: Res
 
         res.json({ success: true, request: updatedRequest });
     } catch (error: any) {
+        if (error instanceof ContratacaoRecusada) return res.status(error.status).json({ error: error.message });
         console.error('[LoanRequests] Accept counteroffer error:', error);
         res.status(500).json({ error: 'Erro ao aceitar contraproposta' });
     }

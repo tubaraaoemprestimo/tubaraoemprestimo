@@ -489,7 +489,7 @@ if (user) {
               onClick={async () => {
                 try {
                   await apiService.acceptCounteroffer(pendingRequest.id);
-                  addToast('Contrato aceito! Seu crédito está sendo processado.', 'success');
+                  addToast('Aceite recebido. Aguarde a liberação.', 'success');
                 } catch (error: any) {
                   console.error('Erro ao aceitar contraproposta:', error);
                   const errorMsg = error.response?.data?.error || error.message || 'Erro ao aceitar contrato';
@@ -502,7 +502,7 @@ if (user) {
               className="w-full bg-acento hover:bg-acento-b5942f text-base-sobre-destaque font-bold py-4 rounded-xl transition-all transform hover:scale-105 flex items-center justify-center gap-2 shadow-lg"
             >
               <CheckCircle size={20} />
-              ✍️ ACEITAR CONTRATO E LIBERAR SALDO
+              ✍️ ACEITAR PROPOSTA
             </button>
 
             <p className="text-center text-xs text-z-apagado mt-3">

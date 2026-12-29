@@ -1,3 +1,4 @@
+import { aceitarContraproposta, ContratacaoRecusada } from './contratacao';
 import { recurrenceCount, recurrenceText } from './recurrence';
 import { supplementalUpload } from './supplementalReview';
 import { randomBytes } from 'node:crypto';
@@ -71,7 +72,7 @@ async function findPhoneConflictEmail(db: any, waPhone: string, targetEmail: str
     }
     if (typeof db.customer?.findMany === 'function') {
         try {
-            const rows = await db.customer.findMany({ where: { phone: { not: null } }, take: 50, select: { email: true, phone: true } });
+            const rows = await db.customer.findMany({ where: { phone: { contains: p.tail8.slice(-4) } }, take: 500, select: { email: true, phone: true } });
             const hit = (rows || []).find((r: any) => r?.email && r.email.toLowerCase() !== normEmail && phonesMatch(waPhone, r.phone));
             if (hit?.email) return hit.email;
         } catch { /* mock simples */ }
@@ -240,81 +241,20 @@ export async function acceptCounterofferFromBot(owner: VerifiedOwner, requestId:
         await send({ text: 'ℹ️ Esta proposta já foi processada ou não está mais aguardando aceite.' });
         return menuFn();
     }
-    const approvedAmount = Number(request.approvedAmount || request.amount || 0);
-    // Trava atômica por status + titular para impedir criação duplicada de contrato
-    if (typeof db.loanRequest.updateMany === 'function') {
-        const lock = await db.loanRequest.updateMany({
-            where: { id: request.id, userId: owner.user.id, status: 'PENDING_ACCEPTANCE', counterOfferAccepted: false },
-            data: { counterOfferAccepted: true, counterOfferAcceptedAt: new Date(), status: 'APPROVED', amount: approvedAmount },
-        });
-        if (!lock.count) {
-            await send({ text: 'ℹ️ Proposta já aceita anteriormente.' });
-            return menuFn();
-        }
-    } else {
-        await db.loanRequest.update({
-            where: { id: request.id },
-            data: { counterOfferAccepted: true, counterOfferAcceptedAt: new Date(), status: 'APPROVED', amount: approvedAmount },
-        });
+    // Mesmo aceite do aplicativo: grava uma vez; o contrato nasce na ativação feita pela equipe.
+    let repetido = false;
+    try { repetido = (await aceitarContraproposta(request.id, owner.user.id, db)).repetido; }
+    catch (e) {
+        if (!(e instanceof ContratacaoRecusada)) throw e;
+        await send({ text: 'ℹ️ Esta proposta já foi processada ou não está mais aguardando aceite.' });
+        return menuFn();
     }
-
-    const customerId = request.customerId || owner.customer?.id;
-    const installmentsCount = Math.max(1, Number(request.installments || 1));
-    if (customerId && approvedAmount > 0 && typeof db.loan?.create === 'function') {
-        const loan = await db.loan.create({
-            data: {
-                customerId,
-                requestId: request.id,
-                amount: approvedAmount,
-                principalAmount: approvedAmount,
-                installmentsCount,
-                totalInstallments: installmentsCount,
-                remainingAmount: approvedAmount,
-                status: 'APPROVED',
-                startDate: new Date(),
-                isService: request.profileType === 'LIMPA_NOME',
-                isInvestment: request.profileType === 'INVESTIDOR',
-                isLoan: ['CLT', 'AUTONOMO', 'MOTO', 'GARANTIA'].includes(request.profileType || ''),
-                billingType: request.billingType || (request.profileType === 'AUTONOMO' ? 'DAILY' : 'MONTHLY'),
-            },
-        });
-        const interestRate = Number(request.monthlyRate || 0);
-        const totalWithInterest = interestRate > 0 ? approvedAmount * (1 + interestRate) : approvedAmount;
-        const installmentAmount = totalWithInterest / installmentsCount;
-        const installments = Array.from({ length: installmentsCount }, (_, i) => {
-            const dueDate = new Date();
-            dueDate.setMonth(dueDate.getMonth() + i + 1);
-            if (request.preferredDueDay) dueDate.setDate(request.preferredDueDay);
-            return { loanId: loan.id, dueDate, amount: installmentAmount, status: 'OPEN' };
-        });
-        await db.installment?.createMany?.({ data: installments });
-        await db.customer?.update?.({
-            where: { id: customerId },
-            data: { activeLoansCount: { increment: 1 }, totalDebt: { increment: approvedAmount } },
-        }).catch(() => {});
-        await db.transaction?.create?.({
-            data: {
-                type: 'OUT',
-                description: `Empréstimo aprovado (contraproposta aceita via WhatsApp) - ${request.clientName || owner.user.name}`,
-                amount: approvedAmount,
-                category: 'LOAN',
-                date: new Date(),
-            },
-        }).catch(() => {});
+    if (repetido) {
+        await send({ text: 'ℹ️ Proposta já aceita anteriormente. Aguarde a liberação.' });
+        return menuFn();
     }
-    await db.notification?.create?.({
-        data: {
-            title: '✅ Proposta Aceita no WhatsApp',
-            message: `${request.clientName || owner.user.name} aceitou a proposta de ${brl(approvedAmount)}.`,
-            type: 'SUCCESS',
-            requestId: request.id,
-        },
-    }).catch(() => {});
-    await db.auditLog?.create?.({
-        data: { userId: owner.user.id, userName: owner.user.name, action: 'WA_BOT_COUNTEROFFER_ACCEPTED', entity: 'LOAN_REQUEST', entityId: request.id, details: `valor=${approvedAmount}` },
-    }).catch(() => {});
-
-    await send({ text: `🎉 *Proposta aceita com sucesso!*\n\nValor aprovado: *${brl(approvedAmount)}* (${recurrenceCount(installmentsCount)}).\nSeu contrato foi ativado e nossa equipe dará sequência à liberação.` });
+    const approvedAmount = Number(request.approvedAmount || request.amount || 0), installmentsCount = Math.max(1, Number(request.installments || 1));
+    await send({ text: `✅ *Aceite recebido!*\n\nValor aprovado: *${brl(approvedAmount)}* (${recurrenceCount(installmentsCount)}).\nAguarde a liberação: a equipe confere e avisa você por aqui e no app: ${APP_URL}` });
     return menuFn();
 }
 

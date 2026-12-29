@@ -133,6 +133,7 @@ function makePortalDb() {
         },
         transaction: { create: async () => ({}) },
         auditLog: { create: async () => ({}) },
+        async $transaction(fn: any) { return fn({ ...(this as any), $queryRaw: async () => [] }); },
     };
 }
 
@@ -240,14 +241,16 @@ describe('Segurança (número + e-mail + token) e Portal Completo do Cliente no 
         expect(allText()).not.toContain('contrato-beto-secreto.pdf');
         expect(allText()).not.toContain('9.999');
 
-        // 2. Minhas solicitações -> Aceitar contraproposta (cria contrato e parcelas uma única vez)
+        // 2. Minhas solicitações -> Aceitar contraproposta (grava só o aceite; o contrato nasce na ativação pela equipe)
         out = [];
         await sendFrom(ANA_PHONE, { listResponseMessage: { singleSelectReply: { selectedRowId: 'svc:STATUS' } } });
         expect(lastText()).toContain('Holerite atualizado de novembro');
         expect(lastText()).toContain('Aceitar proposta');
         await sendFrom(ANA_PHONE, { buttonsResponseMessage: { selectedButtonId: 'req:accept' } });
-        expect(allText()).toMatch(/Proposta aceita com sucesso/);
-        expect(db.loans.filter(l => l.customerId === 'c-ana')).toHaveLength(2);
+        expect(allText()).toMatch(/Aceite recebido/); expect(allText()).toMatch(/Aguarde a liberação/);
+        expect(db.loanRequests.find(r => r.id === 'req-ana-1')).toMatchObject({ counterOfferAccepted: true, status: 'APPROVED', amount: 1500 });
+        expect(db.loans.filter(l => l.customerId === 'c-ana')).toHaveLength(1);
+        expect(db.createdInstallments).toHaveLength(0);
 
         // 3. Enviar documento suplementar (WAITING_DOCS -> PENDING)
         out = [];

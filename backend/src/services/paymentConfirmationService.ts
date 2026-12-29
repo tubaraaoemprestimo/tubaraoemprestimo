@@ -1,3 +1,4 @@
+import { proximoVencimento } from './contratacao';
 import type { Prisma } from '@prisma/client';
 import { prisma } from './prisma';
 import { sendWhatsAppMessage } from './whatsapp';
@@ -115,12 +116,7 @@ export async function applyPaymentInTransaction(tx: Prisma.TransactionClient, re
             // Gerar nova parcela de juros para o próximo mês
             const interestRate = Number(loan.interestRate || 30) / 100; // 30% -> 0.30
             const nextInterestAmount = Number(loan.principalAmount) * interestRate;
-            const nextDueDate = new Date();
-            nextDueDate.setMonth(nextDueDate.getMonth() + 1);
-            // Manter o mesmo dia do vencimento original
-            if (installment.dueDate) {
-                nextDueDate.setDate(new Date(installment.dueDate).getDate());
-            }
+            const nextDueDate = proximoVencimento(installment.dueDate);
 
             await tx.installment.create({
                 data: {

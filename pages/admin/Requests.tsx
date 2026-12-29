@@ -485,6 +485,7 @@ export const Requests: React.FC = () => {
                 const error = await response.json();
                 throw new Error(error.error || 'Erro ao ativar contrato');
             }
+            const ativado = await response.json().catch(() => ({}));
 
             setProcessing(null);
             setIsActivationModalOpen(false);
@@ -503,7 +504,7 @@ export const Requests: React.FC = () => {
             setSelectedRequest(null);
             loadRequests();
             setFilterStatusTab('ACTIVE'); // Auto-navegar para aba Ativas
-            addToast('✅ Contrato ativado com sucesso!', 'success');
+            addToast(ativado.repetido ? ativado.message : '✅ Contrato ativado com sucesso!', ativado.repetido ? 'info' : 'success');
         } catch (error: any) {
             setProcessing(null);
             addToast(error.message || 'Erro ao ativar contrato', 'error');
