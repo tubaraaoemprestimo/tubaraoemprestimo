@@ -1,4 +1,5 @@
 import { prisma } from './prisma';
+import { isInfinitePayConfigured } from './infinitepay/infinitepayClient';
 import type { Button } from './waCard';
 
 /**
@@ -33,7 +34,9 @@ export const HUMAN_TOPICS: Button[] = [
 
 export const APP_URL = (process.env.APP_PUBLIC_URL || 'https://www.tubaraoemprestimo.com.br').replace(/\/+$/, '');
 
+/** Com a cobrança online ligada não se passa chave solta: ela aceita qualquer valor. O caminho é o link, de valor fechado. */
 export async function pixKey(db: any = prisma): Promise<string | null> {
+    if (isInfinitePayConfigured()) return null;
     const row = await db.systemSetting.findUnique({ where: { key: 'pix_key' } }).catch(() => null);
     return row?.value || null;
 }

@@ -26,10 +26,16 @@ function makeDb() {
     const matches = (c: any, where: any) =>
         Object.entries(where).every(([k, v]: any) => {
             if (v && typeof v === 'object' && 'in' in v) return v.in.includes(c[k]);
+            if (v && typeof v === 'object' && 'gt' in v) return +new Date(c[k]) > +new Date(v.gt);
+            if (v && typeof v === 'object' && 'not' in v) return (c[k] ?? null) !== v.not;
             return c[k] === v;
         });
 
+    // Uma transação por vez, como a trava do contrato faz no banco de verdade.
+    let fila: Promise<any> = Promise.resolve();
     const prisma: any = {
+        $transaction: (fn: any) => { const r = fila.then(() => fn(prisma)); fila = r.catch(() => {}); return r; },
+        $queryRaw: async () => [],
         paymentCharge: {
             create: async ({ data }: any) => {
                 const row = { id: `charge-${++db.seq}`, createdAt: new Date(Date.now() + db.seq), status: 'PENDING', ...data };
@@ -411,9 +417,12 @@ describe('webhook', () => {
         expect(t.calls.applied).toHaveLength(1);
     });
 
-    it('pagamento de link substituído ainda é aceito (o dinheiro entrou)', async () => {
+    // Regra de 29/12/2026 (VE33): cotação substituída não dá baixa. O dinheiro continua registrado.
+    it('pagamento de link substituído fica registrado para conferência, sem baixa', async () => {
         t.db.charges.get(chargeId).status = CHARGE_STATUS.CANCELLED;
-        expect(await t.service.processWebhook(webhook(chargeId))).toBe('CONFIRMED');
+        expect(await t.service.processWebhook(webhook(chargeId))).toBe('NEEDS_REVIEW');
+        expect(t.db.charges.get(chargeId)).toMatchObject({ status: 'NEEDS_REVIEW', paidAmountCents: 48500, transactionNsu: 'txn-1' });
+        expect(t.calls.applied).toHaveLength(0);
     });
 });
 

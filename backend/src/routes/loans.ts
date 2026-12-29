@@ -4,7 +4,9 @@ import { authenticate, requireAdmin } from '../middleware/auth';
 import { sendWhatsAppMessage } from '../services/whatsapp';
 import { sendClientWhatsApp } from '../services/communication';
 import { computeCharge, resolveMonthlyRate } from '../services/interestEngine';
-import { applyPaymentWaterfall, getLoanPayoffBalance } from '../services/loanPayoffService';
+import { getLoanPayoffBalance } from '../services/loanPayoffService';
+import { impedimentoDoPreco } from '../services/valorExato';
+import { baixaPeloPainel, pagamentoAutomaticoAtivo } from '../services/baixaPeloPainel';
 
 export const loansRouter = Router();
 loansRouter.use(authenticate);
@@ -97,8 +99,12 @@ async function withInstallmentTotalsList<T extends { installments?: any[]; loanR
  * fonte de verdade também da cobrança online (InfinitePay): mesma cascata de
  * taxa, mesmo engine (computeCharge) e mesma parcela-alvo que o cron de
  * cobrança usa. `loan` precisa vir com `installments` e `loanRequest.profileType`.
+ *
+ * `quando.referencia` recalcula o preço de um momento passado (conferência de
+ * pagamento). `impedimento` diz por que este preço não pode virar cobrança.
  */
-export async function computeLoanPaymentQuote(loan: any, customer: any, type: 'interest_only' | 'full') {
+export async function computeLoanPaymentQuote(loan: any, customer: any, type: 'interest_only' | 'full', quando: { referencia?: Date; db?: any } = {}) {
+        const agora = quando.referencia ?? new Date();
         // 2. Resolver parâmetros do engine de juros — MESMA forma do cron
         //    `collectionAutomationService.buildOverdueCharge`, garantindo
         //    convergência EXATA entre este caminho e o cron (req 2.7).
@@ -116,11 +122,11 @@ export async function computeLoanPaymentQuote(loan: any, customer: any, type: 'i
 
         // daysOverdue: mesma fórmula do cron — floor((now - dueDate)/86400000), min 0.
         const daysOverdue = targetInstallment
-            ? Math.max(0, Math.floor((Date.now() - new Date(targetInstallment.dueDate).getTime()) / (1000 * 60 * 60 * 24)))
+            ? Math.max(0, Math.floor((agora.getTime() - new Date(targetInstallment.dueDate).getTime()) / (1000 * 60 * 60 * 24)))
             : 0;
 
         // Cascata de taxa (req 2.1): contrato → cliente → SystemSetting → 0.30.
-        const interestSetting = await prisma.systemSettings.findFirst({
+        const interestSetting = await (quando.db ? quando.db.systemSetting : prisma.systemSettings).findFirst({
             where: { key: 'monthlyInterestRate' }
         });
         const systemSettingRate = normalizeRate(interestSetting?.value != null ? Number(interestSetting.value) : null);
@@ -138,7 +144,7 @@ export async function computeLoanPaymentQuote(loan: any, customer: any, type: 'i
             daysOverdue,
             base: targetInstallment ? Number(targetInstallment.amount) : principal,
             dueDate: targetInstallment?.dueDate,
-            today: new Date(), // AUTONOMO: exclusão de domingos da contagem de juros
+            today: agora, // AUTONOMO: exclusão de domingos da contagem de juros
             monthlyRate,
         });
 
@@ -162,7 +168,15 @@ export async function computeLoanPaymentQuote(loan: any, customer: any, type: 'i
             paymentDescription = `Quitação Total (Saldo R$ ${remainingAmount.toLocaleString('pt-BR', { minimumFractionDigits: 2 })} + Juros R$ ${interestAmount.toLocaleString('pt-BR', { minimumFractionDigits: 2 })})`;
         }
 
+        const taxas = [loan.interestRate, customer.lateInterestMonthly ?? customer.monthlyInterestRate, interestSetting?.value].map(t => (t == null || t === '' ? null : Number(t)));
+        const impedimento = targetInstallment ? impedimentoDoPreco({
+            tipo: type, perfil: profileType, taxaCadastrada: taxas.find(t => normalizeRate(t) != null) ?? null,
+            jurosDoMes: charge.jurosMes, valorDaRecorrencia: Number(targetInstallment.amount), saldo: Number(remainingAmount),
+            vencidas: (loan.installments || []).filter((i: any) => ['OPEN', 'LATE', 'AWAITING_CONFIRMATION'].includes(i.status) && new Date(i.dueDate).getTime() < agora.getTime()).length,
+        }) : null;
+
         return {
+            impedimento,
             profileType, targetInstallment, principal, loanAmount, daysOverdue, monthlyRate,
             originalAmount, remainingAmount, interestAmount, lateFeeAmount, baseChargeAmount,
             paymentAmount, paymentDescription,
@@ -517,283 +531,21 @@ loansRouter.get('/:loanId/payoff-balance', requireAdmin, async (req: Request, re
     }
 });
 
-// POST /api/loans/:loanId/partial-payment — Pagamento avulso com waterfall (multa -> juros -> principal)
+// Pagamento parcial/avulso não existe mais: a cobrança é paga pelo valor exato (decisão de 29/12/2026).
+// A rota fica para o aplicativo antigo receber a explicação em vez de um erro genérico.
 loansRouter.post('/:loanId/partial-payment', requireAdmin, async (req: Request, res: Response) => {
-    try {
-        const { loanId } = req.params;
-        const { amount, paymentMethod, receiptUrl, notes } = req.body;
-        const paymentAmount = Number(amount);
-        if (!Number.isFinite(paymentAmount) || paymentAmount <= 0) {
-            res.status(400).json({ error: 'amount deve ser maior que zero' });
-            return;
-        }
-
-        const loan = await prisma.loan.findUnique({
-            where: { id: loanId },
-            include: { customer: true, loanRequest: { select: { profileType: true } } }
-        });
-        if (!loan) { res.status(404).json({ error: 'Contrato não encontrado' }); return; }
-
-        const balance = await getLoanPayoffBalance(String(loanId));
-        const waterfall = applyPaymentWaterfall({
-            paymentAmount,
-            principalBalance: balance.principalBalance,
-            interestBalance: balance.interestBalance,
-            feeBalance: balance.feeBalance,
-        });
-
-        const profileType = loan.loanRequest?.profileType || '';
-        const isRolloverProfile = ['CLT', 'GARANTIA', 'GARANTIA_VEICULO'].includes(profileType);
-        const now = new Date();
-
-        await prisma.$transaction(async (tx: any) => {
-            let remainingFeeReduction = waterfall.appliedToFees;
-            let remainingInterestReduction = waterfall.appliedToInterest;
-            const pendingInstallments = await tx.installment.findMany({
-                where: { id: { in: balance.pendingInstallmentIds } },
-                orderBy: { dueDate: 'asc' },
-            });
-
-            for (const installment of pendingInstallments) {
-                const currentFee = Number(installment.lateFeeAmount || installment.fineAccumulated || 0);
-                const feeApplied = Math.min(remainingFeeReduction, currentFee);
-                remainingFeeReduction = +(remainingFeeReduction - feeApplied).toFixed(2);
-                const nextFee = +(currentFee - feeApplied).toFixed(2);
-
-                const isInterestInstallment = isRolloverProfile || installment.isInterestPayment;
-                const interestApplied = isInterestInstallment ? Math.min(remainingInterestReduction, Number(installment.amount || 0)) : 0;
-                remainingInterestReduction = +(remainingInterestReduction - interestApplied).toFixed(2);
-                const nextAmount = isInterestInstallment
-                    ? +(Number(installment.amount || 0) - interestApplied).toFixed(2)
-                    : Number(installment.amount || 0);
-
-                const shouldClose = isInterestInstallment && nextFee <= 0 && nextAmount <= 0;
-                await tx.installment.update({
-                    where: { id: installment.id },
-                    data: {
-                        lateFeeAmount: nextFee,
-                        fineAccumulated: nextFee,
-                        ...(isInterestInstallment && { amount: nextAmount }),
-                        ...(receiptUrl && { proofUrl: receiptUrl }),
-                        ...(shouldClose && { status: 'PAID', paidAt: now }),
-                    }
-                });
-            }
-
-            await tx.loan.update({
-                where: { id: loanId },
-                data: {
-                    remainingAmount: waterfall.remainingPrincipalBalance,
-                    lastPaymentDate: now,
-                    status: waterfall.remainingTotalBalance <= 0 ? 'COMPLETED' : loan.status,
-                    daysOverdue: waterfall.remainingTotalBalance <= 0 ? 0 : loan.daysOverdue,
-                }
-            });
-
-            await tx.transaction.create({
-                data: {
-                    type: 'IN',
-                    description: `Pagamento parcial contrato:${loanId} method:${paymentMethod || 'NA'} fees:${waterfall.appliedToFees} interest:${waterfall.appliedToInterest} principal:${waterfall.appliedToPrincipal}${notes ? ' | ' + notes : ''}`,
-                    amount: paymentAmount,
-                    category: 'PAYMENT',
-                    date: now
-                }
-            });
-        });
-
-        res.json({ success: true, balanceBefore: balance, waterfall });
-    } catch (err: any) {
-        console.error('[Loans] partial-payment error:', err);
-        res.status(500).json({ error: err.message || 'Erro ao registrar pagamento parcial' });
-    }
+    await baixaPeloPainel(req, res, { rota: 'partial-payment', parcial: true, loanId: String(req.params.loanId), quitacao: false, informado: req.body?.amount });
 });
 
-// POST /api/loans/:loanId/manual-payment — Registrar pagamento manual (admin)
+// POST /api/loans/:loanId/manual-payment — "Baixa" de uma recorrência: confere na InfinitePay e aplica só se for exato.
 loansRouter.post('/:loanId/manual-payment', requireAdmin, async (req: Request, res: Response) => {
-    try {
-        const { loanId } = req.params;
-        const { installmentId, amount, paymentMethod, receiptUrl, notes } = req.body;
-
-        if (!installmentId || !amount) {
-            res.status(400).json({ error: 'installmentId e amount são obrigatórios' });
-            return;
-        }
-
-        const loan = await prisma.loan.findUnique({
-            where: { id: loanId },
-            include: { customer: true }
-        });
-        if (!loan) { res.status(404).json({ error: 'Contrato não encontrado' }); return; }
-
-        // Buscar profileType para decidir se é pagamento de juros (CLT/Garantia) ou amortização (Comércio)
-        const loanRequest = await prisma.loanRequest.findUnique({
-            where: { id: loan.requestId },
-            select: { profileType: true }
-        });
-        const profileType = (loanRequest as any)?.profileType || '';
-        const isInterestOnlyProfile = ['CLT', 'GARANTIA', 'GARANTIA_VEICULO'].includes(profileType);
-
-        const targetInstallment = await prisma.installment.findFirst({
-            where: {
-                loanId,
-                status: { in: ['OPEN', 'LATE', 'AWAITING_CONFIRMATION'] }
-            },
-            orderBy: { dueDate: 'asc' }
-        });
-
-        // Sempre baixa a parcela em aberto mais antiga para não deixar atraso antigo escondido.
-        const paidInstallment = await prisma.installment.update({
-            where: { id: targetInstallment?.id || installmentId },
-            data: {
-                status: 'PAID',
-                paidAt: new Date(),
-                ...(receiptUrl && { proofUrl: receiptUrl })
-            }
-        });
-
-        if (isInterestOnlyProfile) {
-            // CLT / Garantia: pagamento de JUROS — principal NÃO é abatido
-            await prisma.loan.update({
-                where: { id: loanId },
-                data: {
-                    lastPaymentDate: new Date(),
-                    daysOverdue: 0
-                    // remainingAmount NÃO muda — juros não amortiza o principal
-                }
-            });
-
-            // Marca o registro pago como pagamento de juros de rolagem (não é amortização)
-            await prisma.installment.update({
-                where: { id: paidInstallment.id },
-                data: { isInterestPayment: true }
-            });
-
-            // Gerar próxima parcela de juros para o mês seguinte
-            const interestRate = Number(loan.interestRate || 30) / 100;
-            const nextInterestAmount = Number(loan.principalAmount) * interestRate;
-            const nextDueDate = new Date();
-            nextDueDate.setMonth(nextDueDate.getMonth() + 1);
-            if (paidInstallment.dueDate) {
-                nextDueDate.setDate(new Date(paidInstallment.dueDate).getDate());
-            }
-            await prisma.installment.create({
-                data: {
-                    loanId: loan.id,
-                    amount: nextInterestAmount,
-                    dueDate: nextDueDate,
-                    status: 'OPEN',
-                    isInterestPayment: true
-                }
-            });
-            console.log(`[Loans] 💰 manual-payment JUROS - Loan ${loanId}: R$ ${amount} juros pago, principal mantido R$ ${Number(loan.remainingAmount).toFixed(2)}, nova parcela R$ ${nextInterestAmount.toFixed(2)} vence ${nextDueDate.toLocaleDateString('pt-BR')}`);
-        } else {
-            // AUTONOMO / MOTO / outros: AMORTIZAÇÃO — abate do principal
-            const newRemaining = Math.max(0, loan.remainingAmount - parseFloat(amount));
-            await prisma.loan.update({
-                where: { id: loanId },
-                data: {
-                    remainingAmount: newRemaining,
-                    lastPaymentDate: new Date(),
-                    status: newRemaining <= 0 ? 'PAID' : loan.status,
-                    daysOverdue: 0
-                }
-            });
-            console.log(`[Loans] 💰 manual-payment AMORTIZAÇÃO - Loan ${loanId}: R$ ${amount} abatido, restante R$ ${newRemaining.toFixed(2)}`);
-        }
-
-        // Criar transação
-        await prisma.transaction.create({
-            data: {
-                type: 'IN',
-                description: `Pagamento manual - ${loan.customer?.name || String(loanId).substring(0, 8)} ${notes ? '| ' + notes : ''}`,
-                amount: parseFloat(amount),
-                category: 'PAYMENT',
-                date: new Date()
-            }
-        });
-
-        res.json({ success: true });
-    } catch (err) {
-        console.error('[Loans] manual-payment error:', err);
-        res.status(500).json({ error: 'Erro ao registrar pagamento' });
-    }
+    if (!req.body?.installmentId) { res.status(400).json({ error: 'installmentId é obrigatório' }); return; }
+    await baixaPeloPainel(req, res, { rota: 'manual-payment', loanId: String(req.params.loanId), installmentId: String(req.body.installmentId), quitacao: false, informado: req.body.amount });
 });
 
-// POST /api/loans/:loanId/settle-all — Quitação total (admin)
+// POST /api/loans/:loanId/settle-all — Quitação total: confere na InfinitePay o pagamento da cotação de quitação inteira.
 loansRouter.post('/:loanId/settle-all', requireAdmin, async (req: Request, res: Response) => {
-    try {
-        const { loanId } = req.params;
-
-        const loan = await prisma.loan.findUnique({
-            where: { id: loanId },
-            include: { customer: true, installments: true }
-        });
-        if (!loan) { res.status(404).json({ error: 'Contrato não encontrado' }); return; }
-
-        const pendingInstallments = loan.installments.filter(
-            i => i.status === 'OPEN' || i.status === 'LATE' || i.status === 'AWAITING_CONFIRMATION'
-        );
-
-        if (pendingInstallments.length === 0 && Number(loan.remainingAmount) <= 0) {
-            res.status(400).json({ error: 'Contrato já está quitado' });
-            return;
-        }
-
-        // Confirmação no servidor (a tela pede digitar QUITAR); evita quitação por chamada acidental.
-        if (String(req.body?.confirm || '').trim().toUpperCase() !== 'QUITAR') {
-            res.status(400).json({ error: 'Confirmação obrigatória: envie confirm="QUITAR"', code: 'CONFIRM_REQUIRED' });
-            return;
-        }
-
-        const now = new Date();
-        const totalPaid = pendingInstallments.length > 0
-            ? pendingInstallments.reduce((sum, i) => sum + i.amount, 0)
-            : Number(loan.remainingAmount);
-
-        // Tudo numa transação; o update condicional do contrato barra o segundo clique/pedido simultâneo.
-        const settled = await prisma.$transaction(async (tx) => {
-            const claim = await tx.loan.updateMany({
-                where: { id: loanId, status: loan.status, remainingAmount: loan.remainingAmount },
-                data: { remainingAmount: 0, lastPaymentDate: now, status: 'COMPLETED', daysOverdue: 0 }
-            });
-            if (claim.count !== 1) return false;
-            await tx.installment.updateMany({
-                where: { id: { in: pendingInstallments.map(i => i.id) } },
-                data: { status: 'PAID', paidAt: now }
-            });
-            await tx.loanRequest.update({ where: { id: loan.requestId }, data: { status: 'COMPLETED' } });
-            await tx.transaction.create({
-                data: {
-                    type: 'IN',
-                    description: `Quitação total — ${loan.customer?.name || String(loanId).substring(0, 8)} (${pendingInstallments.length} recorrências)`,
-                    amount: totalPaid,
-                    category: 'PAYMENT',
-                    date: now
-                }
-            });
-            await tx.auditLog.create({
-                data: {
-                    userId: req.user!.id, userName: req.user!.name, action: 'LOAN_SETTLE_ALL', entity: 'LOAN', entityId: loanId, ipAddress: req.ip,
-                    details: JSON.stringify({ before: { status: loan.status, remainingAmount: loan.remainingAmount }, installmentsSettled: pendingInstallments.map(i => i.id), totalPaid })
-                }
-            });
-            return true;
-        });
-        if (!settled) { res.status(409).json({ error: 'O contrato mudou ou já foi quitado. Atualize a tela.' }); return; }
-
-        // Notificar cliente via WhatsApp
-        if (loan.customer?.id) {
-            // Respeita preferências/pausa na hora do envio; falha não bloqueia a quitação.
-            await sendClientWhatsApp(loan.customer.id, 'SETTLED',
-                `✅ *Contrato Quitado!*\n\nOlá ${loan.customer.name.split(' ')[0]}, seu contrato foi totalmente quitado.\n\nObrigado por confiar na Tubarão Empréstimos! 🦈`
-            ).catch(() => {});
-        }
-
-        res.json({ success: true, installmentsSettled: pendingInstallments.length, totalPaid });
-    } catch (err) {
-        console.error('[Loans] settle-all error:', err);
-        res.status(500).json({ error: 'Erro ao quitar contrato' });
-    }
+    await baixaPeloPainel(req, res, { rota: 'settle-all', loanId: String(req.params.loanId), quitacao: true });
 });
 
 // GET /api/loans — Empréstimos do cliente ou todos (admin)
@@ -829,71 +581,20 @@ loansRouter.get('/', async (req: Request, res: Response) => {
 });
 
 // PUT /api/loans/:loanId/installments/:installmentId/proof — Upload comprovante
-// Só admin: marca a parcela como PAGA sem conferência. Cliente envia comprovante por /payment-receipts (fica PENDING).
+// Guarda o arquivo. Não dá baixa: recorrência em aberto vira comprovante pendente, para conferência.
 loansRouter.put('/:loanId/installments/:installmentId/proof', requireAdmin, async (req: Request, res: Response) => {
     try {
         const { proofUrl } = req.body;
-        const installment = await prisma.installment.update({
-            where: { id: req.params.installmentId as string },
-            data: {
-                proofUrl,
-                status: 'PAID',
-                paidAt: new Date()
-            }
-        });
-
-        // Atualiza remaining_amount do loan
-        const loan = await prisma.loan.findUnique({
-            where: { id: req.params.loanId as string },
-            include: { loanRequest: { select: { profileType: true } } }
-        } as any);
+        const installment = await prisma.installment.findFirst({ where: { id: String(req.params.installmentId), loanId: String(req.params.loanId) } });
+        if (!installment || typeof proofUrl !== 'string' || !proofUrl) { res.status(installment ? 400 : 404).json({ error: installment ? 'Comprovante obrigatório' : 'Recorrência não encontrada' }); return; }
+        const loan = await prisma.loan.findUnique({ where: { id: installment.loanId } });
+        if (installment.status !== 'PAID') {
+            const receipt = await prisma.paymentReceipt.create({ data: { installmentId: installment.id, customerId: loan!.customerId, receiptUrl: proofUrl, amount: null, status: 'PENDING', notes: 'Anexado pelo painel' } });
+            res.json({ success: true, settled: false, receiptId: receipt.id, message: 'Comprovante guardado para conferência. A baixa acontece quando a InfinitePay confirmar o valor exato.' });
+            return;
+        }
+        await prisma.installment.update({ where: { id: installment.id }, data: { proofUrl } });
         if (loan) {
-            const profileType = (loan as any).loanRequest?.profileType || '';
-            const isInterestOnly = ['CLT', 'GARANTIA', 'GARANTIA_VEICULO'].includes(profileType);
-            const newRemaining = isInterestOnly ? loan.remainingAmount : loan.remainingAmount - installment.amount;
-
-            // Rolagem (CLT/Garantia): marca o registro pago como pagamento de juros (não amortiza)
-            if (isInterestOnly) {
-                await prisma.installment.update({
-                    where: { id: installment.id },
-                    data: { isInterestPayment: true }
-                });
-            }
-
-            await prisma.loan.update({
-                where: { id: loan.id },
-                data: {
-                    remainingAmount: Math.max(0, newRemaining),
-                    status: newRemaining <= 0 ? 'PAID' : loan.status
-                }
-            });
-
-            // Cria transação
-            await prisma.transaction.create({
-                data: {
-                    type: 'IN',
-                    description: `Pagamento da recorrência - ${loan.id.substring(0, 8)}`,
-                    amount: installment.amount,
-                    category: 'PAYMENT',
-                    date: new Date()
-                }
-            });
-
-            // Notifica admins via WhatsApp sobre pagamento recebido
-            if (loan.customerId) {
-                const customer = await prisma.customer.findUnique({ where: { id: loan.customerId } });
-                if (customer) {
-                    const admins = await prisma.user.findMany({ where: { role: 'ADMIN' } });
-                    for (const admin of admins) {
-                        if (admin.phone) {
-                            await sendWhatsAppMessage(admin.phone,
-                                `💰 *Pagamento Recebido!*\n\nCliente: ${customer.name}\nValor: R$ ${installment.amount.toFixed(2)}\nParcela: ${installment.id.substring(0, 8)}\n\nVerifique e confirme no painel admin.`
-                            );
-                        }
-                    }
-                }
-            }
-
             // ====== GATILHO DE LIBERAÇÃO DE COMISSÃO (40/30/30) ======
             try {
                 // Verificar se este loan veio de uma indicação de parceiro
@@ -1031,6 +732,12 @@ loansRouter.post('/:loanId/generate-payment', authenticate, async (req: Request,
 
         if (!type || !['interest_only', 'full'].includes(type)) {
             res.status(400).json({ error: 'Tipo inválido. Use: interest_only ou full' });
+            return;
+        }
+
+        // Com a cobrança online ligada, não se entrega chave Pix de valor aberto: o preço é fechado no link.
+        if (pagamentoAutomaticoAtivo()) {
+            res.status(409).json({ error: 'O pagamento é feito pelo link da cobrança, com valor fechado e baixa automática. Atualize o aplicativo e toque em pagar.', code: 'USE_ONLINE_PAYMENT' });
             return;
         }
 

@@ -7,7 +7,8 @@ import { sendClientWhatsApp } from '../services/communication';
 import { sendPushToUser, sendPushToRole } from './push';
 import { publicMediaUrl } from './loans';
 import { buildReconciliationReport } from '../services/receiptReconciliation';
-import { applyPaymentInTransaction, notifyApprovedPayment } from '../services/paymentConfirmationService';
+import { baixaPeloPainel } from '../services/baixaPeloPainel';
+import { reaisParaCentavos } from '../services/valorExato';
 
 export const paymentReceiptsRouter = Router();
 paymentReceiptsRouter.use(authenticate);
@@ -43,21 +44,24 @@ paymentReceiptsRouter.post('/', async (req: Request, res: Response) => {
             return;
         }
 
+        // Valor informado por quem enviou. Sem valor, fica em branco: não se presume que pagou o devido.
+        const informado = reaisParaCentavos(amount);
         const receipt = await prisma.paymentReceipt.create({
             data: {
                 installmentId,
                 customerId: customer.id,
                 receiptUrl,
-                amount: amount || installment.amount,
+                amount: informado ? informado / 100 : null,
                 status: 'PENDING'
             }
         });
 
+        const valorInformado = receipt.amount == null ? 'valor não informado' : `R$ ${Number(receipt.amount).toFixed(2)}`;
         // Notificar admins
         await prisma.notification.create({
             data: {
                 title: '💳 Comprovante Recebido',
-                message: `${customer.name} enviou comprovante de R$ ${Number(receipt.amount).toFixed(2)}`,
+                message: `${customer.name} enviou comprovante (${valorInformado})`,
                 type: 'INFO'
             }
         }).catch(() => {});
@@ -71,7 +75,7 @@ paymentReceiptsRouter.post('/', async (req: Request, res: Response) => {
             for (const admin of admins) {
                 if (admin.phone) {
                     await sendWhatsAppMessage(admin.phone,
-                        `💳 *Comprovante Recebido*\n\nCliente: ${customer.name}\nValor: R$ ${Number(receipt.amount).toFixed(2)}\n\nAcesse o painel para confirmar o pagamento.`
+                        `💳 *Comprovante Recebido*\n\nCliente: ${customer.name}\nValor: ${valorInformado}\n\nAcesse o painel para conferir. A baixa só sai com o pagamento confirmado pela InfinitePay.`
                     );
                 }
             }
@@ -159,71 +163,21 @@ paymentReceiptsRouter.get('/reconciliation', requireAdmin, async (req: Request, 
     }
 });
 
-class ReviewConflict extends Error {
-    constructor(readonly status: number, message: string, readonly code: string) { super(message); }
-}
-
-// PUT /api/payment-receipts/:id/approve — Admin confirma pagamento
+// PUT /api/payment-receipts/:id/approve — Confere o pagamento na InfinitePay.
+// O arquivo não prova o recebimento: sem confirmação do provedor no valor exato, o comprovante continua pendente e nada muda.
 paymentReceiptsRouter.put('/:id/approve', requireAdmin, async (req: Request, res: Response) => {
     try {
-        const { isDischarge, isInterestOnly, amount } = req.body; // flags: quitação total ou só juros
-
-        const reviewed = await prisma.$transaction(async tx => {
-            const existingReceipt = await tx.paymentReceipt.findUnique({
-                where: { id: req.params.id as string },
-                select: { notes: true, amount: true, status: true, installmentId: true }
-            });
-            if (!existingReceipt) {
-                throw new ReviewConflict(404, 'Comprovante não encontrado', 'INVALID');
-            }
-            if (existingReceipt.status !== 'PENDING') {
-                throw new ReviewConflict(409, `Comprovante já ${existingReceipt.status === 'APPROVED' ? 'aprovado' : 'rejeitado'}`, 'ALREADY_REVIEWED');
-            }
-            // Parcela já paga: aprovar geraria crédito em dobro (e, na rolagem, uma nova parcela de juros).
-            // Quitação total continua permitida (fecha o restante do contrato).
-            if (!isDischarge) {
-                const inst = await tx.installment.findUnique({ where: { id: existingReceipt.installmentId }, select: { status: true } });
-                if (inst?.status === 'PAID') {
-                    throw new ReviewConflict(409, 'Esta recorrência já está paga. Rejeite o comprovante ou registre como pagamento avulso no contrato.', 'INSTALLMENT_ALREADY_PAID');
-                }
-            }
-
-            const approvedAmount = amount !== undefined ? Number(amount) : Number(existingReceipt.amount);
-            if (!Number.isFinite(approvedAmount) || approvedAmount <= 0) {
-                throw new ReviewConflict(400, 'Informe o valor do comprovante antes de aprovar', 'INVALID');
-            }
-
-            const nextNotes = req.body.notes
-                ? [existingReceipt.notes, req.body.notes].filter(Boolean).join(' | review: ')
-                : existingReceipt.notes || null;
-
-            // Reivindicação atômica: dois cliques/abas simultâneos não aplicam o pagamento duas vezes.
-            const claimed = await tx.paymentReceipt.updateMany({
-                where: { id: req.params.id as string, status: 'PENDING' },
-                data: {
-                    amount: approvedAmount,
-                    status: 'APPROVED',
-                    reviewedBy: req.user!.id,
-                    reviewedAt: new Date(),
-                    notes: nextNotes
-                }
-            });
-            if (claimed.count !== 1) {
-                throw new ReviewConflict(409, 'Comprovante já foi revisado', 'ALREADY_REVIEWED');
-            }
-            const receipt = await tx.paymentReceipt.findUniqueOrThrow({ where: { id: req.params.id as string } });
-
-            const result = await applyPaymentInTransaction(tx, receipt, { isDischarge, isInterestOnly });
-            if (!result) throw new ReviewConflict(404, 'Recorrência não encontrada', 'INSTALLMENT_NOT_FOUND');
-            return { receipt, result };
-        }, { isolationLevel: 'Serializable', timeout: 20000 });
-        await notifyApprovedPayment(reviewed.receipt, reviewed.result, { isDischarge }).catch(() => console.error('[PaymentReceipts] Falha na notificação após baixa confirmada'));
-        res.json({ success: true });
+        const receipt = await prisma.paymentReceipt.findUnique({ where: { id: req.params.id as string } });
+        if (!receipt) { res.status(404).json({ error: 'Comprovante não encontrado', code: 'INVALID' }); return; }
+        if (receipt.status !== 'PENDING') { res.status(409).json({ error: `Comprovante já ${receipt.status === 'APPROVED' ? 'aprovado' : 'rejeitado'}`, code: 'ALREADY_REVIEWED' }); return; }
+        const installment = await prisma.installment.findUnique({ where: { id: receipt.installmentId }, select: { status: true, loanId: true } });
+        if (!installment) { res.status(404).json({ error: 'Recorrência não encontrada', code: 'INSTALLMENT_NOT_FOUND' }); return; }
+        const quitacao = req.body?.isDischarge === true;
+        if (!quitacao && installment.status === 'PAID') { res.status(409).json({ error: 'Esta recorrência já está paga. Rejeite o comprovante com o motivo.', code: 'INSTALLMENT_ALREADY_PAID' }); return; }
+        await baixaPeloPainel(req, res, { rota: 'payment-receipts/approve', loanId: installment.loanId, installmentId: receipt.installmentId, quitacao, informado: req.body?.amount ?? receipt.amount, comprovanteId: receipt.id });
     } catch (error: any) {
-        if (error instanceof ReviewConflict) { res.status(error.status).json({ error: error.message, code: error.code }); return; }
-        if (error?.code === 'P2034') { res.status(409).json({ error: 'Revisão concorrente. Atualize antes de tentar novamente.' }); return; }
-        console.error('[PaymentReceipts] Falha na aprovação (nada foi aplicado):', error?.message);
-        res.status(500).json({ error: 'Erro ao aprovar comprovante' });
+        console.error('[PaymentReceipts] Falha na conferência (nada foi aplicado):', error?.message);
+        res.status(500).json({ error: 'Erro ao conferir comprovante' });
     }
 });
 

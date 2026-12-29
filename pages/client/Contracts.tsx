@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ChevronLeft, Calendar, DollarSign, CheckCircle2, Clock, AlertCircle, QrCode, FileText, X, Banknote, CreditCard, Copy, Mail, Loader2, Info, Hourglass } from 'lucide-react';
+import { ChevronLeft, Calendar, CheckCircle2, Clock, AlertCircle, QrCode, FileText, X, Banknote, CreditCard, Copy, Mail, Loader2, Info, Hourglass } from 'lucide-react';
 import { Button } from '../../components/Button';
 import { PixModal } from '../../components/PixModal';
+import { PagamentoExato } from '../../components/PagamentoExato';
 import { ReceiptModal } from '../../components/ReceiptModal';
 import { apiService } from '../../services/apiService';
 import { Loan, Installment } from '../../types';
@@ -50,12 +51,12 @@ export const Contracts: React.FC = () => {
    const [generatedPayment, setGeneratedPayment] = useState<PaymentResult | null>(null);
    const [pixCopied, setPixCopied] = useState(false);
    // Pagamento online só aparece se a InfinitePay estiver configurada no servidor.
-   const [onlinePaymentEnabled, setOnlinePaymentEnabled] = useState(false);
-   const [onlineRedirecting, setOnlineRedirecting] = useState(false);
+   const [onlinePaymentEnabled, setOnlinePaymentEnabled] = useState(true);
+   const [quitar, setQuitar] = useState(false);
 
    useEffect(() => {
       loadContracts();
-      apiService.isOnlinePaymentEnabled().then(setOnlinePaymentEnabled).catch(() => setOnlinePaymentEnabled(false));
+      apiService.isOnlinePaymentEnabled().then(setOnlinePaymentEnabled).catch(() => {});
    }, []);
 
    const loadContracts = async () => {
@@ -69,11 +70,11 @@ export const Contracts: React.FC = () => {
 
    const handlePay = (inst: Installment) => {
       if (!selectedLoanId) return;
-      // Pagamento online ativo: em vez do QR Code PIX + comprovante manual,
-      // abre a escolha "Pagar Juros / Quitar Tudo", que gera o checkout da
-      // InfinitePay. O servidor recalcula o valor e sempre cobra a parcela
-      // em aberto mais antiga, então não há como pagar a parcela errada.
+      // Pagamento online ativo: abre a escolha com o valor fechado de cada
+      // opção. O servidor calcula o preço e sempre cobra a parcela em aberto
+      // mais antiga, então não há como pagar a parcela errada.
       if (onlinePaymentEnabled) {
+         setQuitar(false);
          setIsPaymentChoiceOpen(true);
          return;
       }
@@ -110,12 +111,9 @@ export const Contracts: React.FC = () => {
    // Gerar pagamento (juros ou total)
    const handleGeneratePayment = async (type: 'interest_only' | 'full') => {
       if (!selectedLoanId) return;
-      // Pagamento online ativo: vai direto para o checkout da InfinitePay
-      // (Pix ou cartão, baixa automática). Não gera a cobrança PIX manual,
-      // que mandaria ao cliente um e-mail com chave PIX e pedido de comprovante.
       if (onlinePaymentEnabled) {
-         setIsPaymentChoiceOpen(false);
-         await handlePayOnline(type);
+         setQuitar(type === 'full');
+         setIsPaymentChoiceOpen(true);
          return;
       }
       setPaymentGenerating(true);
@@ -133,21 +131,6 @@ export const Contracts: React.FC = () => {
          addToast(err.message || 'Erro ao gerar cobrança', 'error');
       } finally {
          setPaymentGenerating(false);
-      }
-   };
-
-   // O servidor recalcula o valor (não confia no que está na tela), cria ou
-   // reaproveita a cobrança e devolve o link do checkout da InfinitePay.
-   const handlePayOnline = async (type: 'interest_only' | 'full') => {
-      if (!selectedLoanId || onlineRedirecting) return;
-      setOnlineRedirecting(true);
-      try {
-         const charge = await apiService.createOnlineCharge(selectedLoanId, type);
-         if (!charge.checkoutUrl) throw new Error('Link de pagamento indisponível. Tente novamente.');
-         window.location.href = charge.checkoutUrl;
-      } catch (err: any) {
-         addToast(err.message || 'Não foi possível gerar o pagamento', 'error');
-         setOnlineRedirecting(false);
       }
    };
 
@@ -258,11 +241,11 @@ export const Contracts: React.FC = () => {
                            {!['PAID', 'COMPLETED', 'CANCELLED'].includes(selectedLoan.status) && (
                               <div data-ui="payment-options" className="grid grid-cols-2 gap-3">
                                  <button
-                                    onClick={() => setIsPaymentChoiceOpen(true)}
+                                    onClick={() => { setQuitar(false); setIsPaymentChoiceOpen(true); }}
                                     className="flex items-center justify-center gap-2 p-3.5 bg-gradient-to-r from-sinal-amber-900/40 to-sinal-amber-800/20 border border-amber-600/50 rounded-2xl text-sinal-amber-400 font-bold text-sm hover:border-amber-400 hover:from-sinal-amber-900/60 transition-all active:scale-95"
                                  >
                                     <Banknote size={18} />
-                                    <span>Pagar Juros</span>
+                                    <span>{getDisplayMode(getProfileType(selectedLoan as any)) === 'SALDO_JUROS' ? 'Pagar Juros' : 'Pagar Parcela'}</span>
                                  </button>
                                  <button
                                     onClick={() => {
@@ -274,11 +257,6 @@ export const Contracts: React.FC = () => {
                                     <CreditCard size={18} />
                                     <span>Quitar Tudo</span>
                                  </button>
-                              </div>
-                           )}
-                           {onlineRedirecting && (
-                              <div className="flex items-center justify-center gap-2 mt-3 text-sinal-green-400 text-sm font-bold">
-                                 <Loader2 size={16} className="animate-spin" /> Abrindo pagamento seguro...
                               </div>
                            )}
                            {selectedLoan.status === 'PAID' && (
@@ -381,7 +359,10 @@ export const Contracts: React.FC = () => {
          )}
 
          {/* ===== MODAL: Escolha Tipo de Pagamento ===== */}
-         {isPaymentChoiceOpen && selectedLoan && (
+         {isPaymentChoiceOpen && selectedLoan && onlinePaymentEnabled && (
+            <PagamentoExato loanId={selectedLoan.id} destaque={quitar ? 'full' : null} onClose={() => setIsPaymentChoiceOpen(false)} />
+         )}
+         {isPaymentChoiceOpen && selectedLoan && !onlinePaymentEnabled && (
             <div className="fixed inset-0 bg-black/90 backdrop-blur-sm flex items-center justify-center z-[60] p-4 animate-in fade-in duration-200">
                <div className="bg-z-cartao border border-z-divisoria rounded-3xl w-full max-w-md p-6 shadow-2xl animate-in zoom-in-95 duration-300">
                   <div className="flex justify-between items-center mb-6">
@@ -533,35 +514,11 @@ export const Contracts: React.FC = () => {
                         )}
                      </div>
 
-                     {/* Pagamento online (InfinitePay): Pix ou cartão com baixa automática */}
-                     {onlinePaymentEnabled && (
-                        <div className="bg-gradient-to-br from-sinal-green-900/30 to-base-fundo border-2 border-green-600/50 rounded-2xl p-5">
-                           <div className="text-center mb-4">
-                              <div className="inline-flex items-center gap-2 bg-green-600/20 px-3 py-1 rounded-full mb-3">
-                                 <CreditCard size={14} className="text-sinal-green-400" />
-                                 <span className="text-xs font-bold text-sinal-green-400 uppercase tracking-wide">Pix ou Cartão</span>
-                              </div>
-                              <p className="text-z-secundario text-xs">Pague online e seu pagamento é confirmado automaticamente, sem enviar comprovante.</p>
-                           </div>
-                           <button
-                              onClick={() => handlePayOnline(generatedPayment.type as 'interest_only' | 'full')}
-                              disabled={onlineRedirecting}
-                              className="w-full flex items-center justify-center gap-2 py-3.5 rounded-xl font-bold text-sm transition-all active:scale-95 bg-sinal-green-600 hover:bg-sinal-green-500 text-white disabled:opacity-60"
-                           >
-                              {onlineRedirecting ? (
-                                 <><Loader2 size={18} className="animate-spin" /> Gerando pagamento...</>
-                              ) : (
-                                 <><CreditCard size={18} /> Pagar agora</>
-                              )}
-                           </button>
-                        </div>
-                     )}
-
                      {/* PIX manual (chave + comprovante): só aparece se o pagamento
                          online estiver desligado no servidor. Com a InfinitePay ativa,
                          o cliente paga só pelo checkout, que confirma sozinho — sem
                          comprovante para o admin aprovar à mão. */}
-                     {!onlinePaymentEnabled && (
+                     {(
                      <div className="bg-gradient-to-br from-aviso-pix to-base-fundo border-2 border-acento-ouro/50 rounded-2xl p-5">
                         <div className="text-center mb-4">
                            <div className="inline-flex items-center gap-2 bg-acento-ouro/20 px-3 py-1 rounded-full mb-3">
@@ -597,9 +554,7 @@ export const Contracts: React.FC = () => {
                      <div className="flex items-center gap-3 bg-sinal-blue-900/20 border border-sinal-blue-800/40 rounded-xl p-3">
                         <Mail size={18} className="text-sinal-blue-400 shrink-0" />
                         <p className="text-xs text-z-secundario">
-                           {onlinePaymentEnabled
-                              ? <>O pagamento é confirmado <strong className="text-tinta">automaticamente</strong> assim que for aprovado. Não é preciso enviar comprovante.</>
-                              : <>Os detalhes desta cobrança foram enviados para seu <strong className="text-tinta">email cadastrado</strong>. Após o pagamento, envie o comprovante pelo app.</>}
+                           Os detalhes desta cobrança foram enviados para seu <strong className="text-tinta">email cadastrado</strong>. Após o pagamento, envie o comprovante pelo app.
                         </p>
                      </div>
 

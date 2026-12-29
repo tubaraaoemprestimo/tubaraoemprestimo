@@ -5,29 +5,30 @@ import { sendClientWhatsApp } from './communication';
 import { sendPushToUser } from '../routes/push';
 import { applyPaymentWaterfall, getLoanPayoffBalance } from './loanPayoffService';
 
+import { BaixaRecusada, reaisParaCentavos } from './valorExato';
+import { generateDischargeHTML, generateReceiptHTML, getCompanySettings, saveDocument } from './documentService';
+import { sendDischargeEmail, sendReceiptEmail } from './emailService';
+
 /**
- * Aplica a baixa de um pagamento já aprovado: atualiza parcela/contrato,
- * registra a entrada, gera recibo ou quitação e notifica o cliente.
+ * Aplica a baixa de um pagamento confirmado: atualiza parcela/contrato e
+ * registra a entrada. É o ÚNICO lugar do sistema que dá baixa em empréstimo.
  *
- * Extraído sem alteração de PUT /api/payment-receipts/:id/approve para que o
- * admin (comprovante manual) e o webhook da InfinitePay usem exatamente as
- * mesmas regras financeiras — rolagem de juros (CLT/GARANTIA), waterfall de
- * amortização e quitação — em vez de duas cópias que divergem com o tempo.
- *
- * `receipt` é a linha de PaymentReceipt já marcada como APPROVED.
+ * Regras financeiras (rolagem de juros CLT/GARANTIA, waterfall de amortização
+ * e quitação) são as de sempre. O que mudou em 29/12/2026: ninguém chega aqui
+ * sem prova. `receipt` tem o id de uma cobrança da InfinitePay que está sendo
+ * confirmada NESTA transação, com o valor pago igual ao cobrado, em centavos.
  */
-export async function applyApprovedPayment(
-    receipt: any,
-    opts: { isDischarge?: boolean; isInterestOnly?: boolean } = {}
-): Promise<'OK' | 'INSTALLMENT_NOT_FOUND'> {
-    // Baixa inteira numa transação: ou tudo (parcela, contrato, lançamento) ou nada.
-    const result = await prisma.$transaction(tx => applyPaymentInTransaction(tx, receipt, opts), { timeout: 20000 });
-    if (!result) return 'INSTALLMENT_NOT_FOUND';
-    await notifyApprovedPayment(receipt, result, opts);
-    return 'OK';
+async function exigirProvaExata(tx: Prisma.TransactionClient, receipt: any, quitacao: boolean) {
+    const c = receipt?.id ? await tx.paymentCharge.findUnique({ where: { id: receipt.id } }) : null;
+    if (!c || c.provider !== 'INFINITEPAY' || c.status !== 'CONFIRMING') throw new BaixaRecusada('baixa sem pagamento confirmado pela InfinitePay');
+    if (c.installmentId !== receipt.installmentId || c.customerId !== receipt.customerId || (c.chargeType === 'FULL') !== quitacao)
+        throw new BaixaRecusada('pagamento confirmado para outra cobrança', 'OBRIGACAO_MUDOU');
+    if (c.paidAmountCents !== c.amountCents || reaisParaCentavos(receipt.amount) !== c.amountCents)
+        throw new BaixaRecusada('valor confirmado diferente do valor da cobrança', 'VALOR_DIVERGENTE');
 }
 
 export async function applyPaymentInTransaction(tx: Prisma.TransactionClient, receipt: any, opts: { isDischarge?: boolean; isInterestOnly?: boolean }) {
+    await exigirProvaExata(tx, receipt, !!opts.isDischarge);
     const { isDischarge, isInterestOnly } = opts;
     const installment = await tx.installment.findUnique({
         where: { id: receipt.installmentId }
@@ -146,6 +147,10 @@ export async function applyPaymentInTransaction(tx: Prisma.TransactionClient, re
                 feeBalance: balance.feeBalance,
             });
             const now = new Date();
+            // Sobra só pode ser a multa do dia, que ainda não está gravada na recorrência. Mais que isso, o saldo não bate com a cobrança.
+            if (Math.round(waterfall.unappliedAmount * 100) > Math.round((paidAmount - Number(installment.amount)) * 100)) {
+                throw new BaixaRecusada('valor da cobrança maior que o saldo do contrato', 'OBRIGACAO_MUDOU');
+            }
 
             {
                 let remainingFeeReduction = waterfall.appliedToFees;
@@ -159,8 +164,8 @@ export async function applyPaymentInTransaction(tx: Prisma.TransactionClient, re
                     const feeApplied = Math.min(remainingFeeReduction, currentFee);
                     remainingFeeReduction = +(remainingFeeReduction - feeApplied).toFixed(2);
                     const nextFee = +(currentFee - feeApplied).toFixed(2);
-                    const targetTotal = Number(pending.amount || 0) + currentFee;
-                    const shouldClose = pending.id === installment.id && paidAmount >= targetTotal;
+                    // O valor pago é exatamente o devido por esta recorrência (exigirProvaExata).
+                    const shouldClose = pending.id === installment.id;
 
                     await tx.installment.update({
                         where: { id: pending.id },
@@ -201,7 +206,23 @@ export async function applyPaymentInTransaction(tx: Prisma.TransactionClient, re
     return loan ? { installment, loan } : null;
 }
 
-export async function notifyApprovedPayment(receipt: any, result: NonNullable<Awaited<ReturnType<typeof applyPaymentInTransaction>>>, opts: { isDischarge?: boolean }) {
+/**
+ * Recibo ou declaração de uma cobrança paga, com os avisos ao cliente. O
+ * documento tem id fixo: repetir (aviso reenviado, queda depois da baixa) não
+ * gera outro documento nem manda os avisos de novo.
+ */
+export async function entregarDocumentosDaCobranca(chargeId: string): Promise<void> {
+    const receipt = await prisma.paymentReceipt.findUnique({ where: { id: chargeId } });
+    const charge = await prisma.paymentCharge.findUnique({ where: { id: chargeId } });
+    // Baixas anteriores a esta regra têm recibo com outro id e já foram tratadas.
+    if (!receipt || !charge || charge.status !== 'PAID') return;
+    const installment = await prisma.installment.findUnique({ where: { id: receipt.installmentId } });
+    const loan = await prisma.loan.findUnique({ where: { id: charge.loanId }, include: { installments: true, customer: true } });
+    if (!installment || !loan) return;
+    await notifyApprovedPayment(receipt, { installment, loan }, { isDischarge: charge.chargeType === 'FULL' });
+}
+
+export async function notifyApprovedPayment(receipt: any, result: { installment: any; loan: any }, opts: { isDischarge?: boolean }) {
     const { installment, loan } = result;
     const { isDischarge } = opts;
     // Busca dados do cliente
@@ -209,8 +230,8 @@ export async function notifyApprovedPayment(receipt: any, result: NonNullable<Aw
 
     if (customer && loan) {
         // ====== GERAR RECIBO OU QUITAÇÃO ======
-        try {
-            const { generateReceiptHTML, generateDischargeHTML, saveDocument, getCompanySettings } = await import('./documentService');
+        const documentoId = `pagamento-${receipt.id}`;
+        {
             const settings = await getCompanySettings();
 
             if (isDischarge) {
@@ -226,7 +247,8 @@ export async function notifyApprovedPayment(receipt: any, result: NonNullable<Aw
                     totalPaid: totalPaidForDischarge
                 });
 
-                await saveDocument({
+                const novo = await saveDocument({
+                    id: documentoId,
                     type: 'DISCHARGE',
                     customerId: customer.id,
                     loanId: loan.id,
@@ -235,15 +257,15 @@ export async function notifyApprovedPayment(receipt: any, result: NonNullable<Aw
                     amount: Number(receipt.amount),
                     metadata: { receiptId: receipt.id }
                 });
+                if (!novo) return;
 
                 // Enviar email de quitação
-                const { sendDischargeEmail } = await import('./emailService');
-                await sendDischargeEmail({
+                await semInterromper(() => sendDischargeEmail({
                     email: customer.email,
                     name: customer.name,
                     dischargeHTML,
                     loanAmount: Number(receipt.amount)
-                });
+                }));
 
                 console.log(`[PaymentReceipts] ✅ Quitação gerada e enviada para ${customer.email}`);
             } else {
@@ -256,7 +278,8 @@ export async function notifyApprovedPayment(receipt: any, result: NonNullable<Aw
                     settings
                 });
 
-                await saveDocument({
+                const novo = await saveDocument({
+                    id: documentoId,
                     type: 'RECEIPT',
                     customerId: customer.id,
                     loanId: loan.id,
@@ -264,23 +287,21 @@ export async function notifyApprovedPayment(receipt: any, result: NonNullable<Aw
                     title: `Recibo de Pagamento #${receipt.id.substring(0, 8)}`,
                     htmlContent: receiptHTML,
                     amount: Number(receipt.amount),
-                    metadata: { installmentNumber: loan.installments.findIndex(i => i.id === installment.id) + 1 }
+                    metadata: { installmentNumber: loan.installments.findIndex((i: any) => i.id === installment.id) + 1 }
                 });
+                if (!novo) return;
 
                 // Enviar email de recibo
-                const { sendReceiptEmail } = await import('./emailService');
-                await sendReceiptEmail({
+                await semInterromper(() => sendReceiptEmail({
                     email: customer.email,
                     name: customer.name,
                     receiptHTML,
                     amount: Number(receipt.amount),
                     remainingBalance: Number(loan.remainingAmount)
-                });
+                }));
 
                 console.log(`[PaymentReceipts] ✅ Recibo gerado e enviado para ${customer.email}`);
             }
-        } catch (docError: any) {
-            console.error('[PaymentReceipts] Erro ao gerar documento:', docError.message);
         }
 
         // Notificação interna
@@ -336,5 +357,9 @@ _Tubarão Empréstimos 🦈_`);
         }
     }
 
-    return 'OK';
+}
+
+/** E-mail que falha não derruba os outros avisos: o documento já está salvo. */
+async function semInterromper(enviar: () => Promise<unknown>) {
+    try { await enviar(); } catch (e: any) { console.error('[PaymentReceipts] Falha ao enviar e-mail:', e?.message); }
 }

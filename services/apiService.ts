@@ -22,6 +22,26 @@ export interface OnlineCharge {
     receiptUrl: string | null;
     paidAt: string | null;
     loanId: string;
+    /** O provedor confirmou um valor diferente do cobrado. Está em conferência. */
+    divergent?: boolean;
+}
+
+/** O que o contrato aceita pagar agora. O valor é fechado pelo servidor. */
+export interface PaymentOption {
+    type: 'interest_only' | 'full';
+    kind: 'JUROS' | 'PARCELA' | 'QUITACAO';
+    available: boolean;
+    amount: number | null;
+    installmentId: string | null;
+    dueDate: string | null;
+    reason: string | null;
+    detail?: string;
+}
+export interface PaymentOptions {
+    loanId: string;
+    enabled: boolean;
+    review: { chargeId: string; divergent: boolean } | null;
+    options: PaymentOption[];
 }
 
 if (import.meta.env.VITE_DEMO_MODE === 'true') {
@@ -694,10 +714,11 @@ export const apiService = {
         return data;
     },
 
-    async registerManualPayment(loanId: string, payload: any) {
-        const { data, error } = await api.post(`/loans/${loanId}/manual-payment`, payload);
-        if (error) throw new Error(error.error || 'Erro ao registrar pagamento');
-        return data;
+    /** Procura o pagamento desta recorrência na InfinitePay. Só há baixa se ele existir no valor exato. */
+    async checkInstallmentPayment(loanId: string, installmentId: string) {
+        const { data, error } = await api.post<{ amount: number }>(`/loans/${loanId}/manual-payment`, { installmentId });
+        if (error) throw new Error(error.error || 'Não foi possível consultar o pagamento');
+        return data!;
     },
 
     async getLoanPayoffBalance(loanId: string) {
@@ -706,16 +727,11 @@ export const apiService = {
         return data?.balance || null;
     },
 
-    async registerPartialPayment(loanId: string, payload: any) {
-        const { data, error } = await api.post(`/loans/${loanId}/partial-payment`, payload);
-        if (error) throw new Error(error.error || 'Erro ao registrar pagamento parcial');
-        return data;
-    },
-
-    async settleAllInstallments(loanId: string) {
-        const { data, error } = await api.post(`/loans/${loanId}/settle-all`, { confirm: 'QUITAR' });
-        if (error) throw new Error(error.error || 'Erro ao quitar contrato');
-        return data;
+    /** Procura na InfinitePay o pagamento da quitação inteira. */
+    async checkSettlement(loanId: string) {
+        const { data, error } = await api.post<{ amount: number }>(`/loans/${loanId}/settle-all`, { confirm: 'QUITAR' });
+        if (error) throw new Error(error.error || 'Não foi possível consultar o pagamento');
+        return data!;
     },
 
     async getPendingProofs() {
@@ -785,13 +801,21 @@ export const apiService = {
     // ============= PAGAMENTO ONLINE (InfinitePay) =============
 
     async isOnlinePaymentEnabled(): Promise<boolean> {
-        const { data } = await api.get<{ enabled: boolean }>('/payments/infinitepay/enabled');
-        return data?.enabled === true;
+        const { data, error } = await api.get<{ enabled: boolean }>('/payments/infinitepay/enabled');
+        // Sem resposta não se conclui que está desligado: isso abriria o Pix de valor aberto. A tela consulta de novo ao pagar.
+        return error ? true : data?.enabled === true;
     },
 
-    async createOnlineCharge(loanId: string, type: 'interest_only' | 'full') {
-        const { data, error } = await api.post<{ charge: OnlineCharge }>('/payments/infinitepay/charges', { loanId, type });
-        if (error) throw new Error(error.error || 'Não foi possível gerar o pagamento');
+    async getPaymentOptions(loanId: string): Promise<PaymentOptions> {
+        const { data, error } = await api.get<PaymentOptions>(`/payments/infinitepay/options/${encodeURIComponent(loanId)}`);
+        if (error || !data) throw new Error(error?.error || 'Não foi possível consultar os valores agora.');
+        return data;
+    },
+
+    /** `conferir` leva o valor que está na tela só para o servidor recusar se ele tiver mudado. */
+    async createOnlineCharge(loanId: string, type: 'interest_only' | 'full', conferir: { expectedAmount?: number; installmentId?: string } = {}) {
+        const { data, error } = await api.post<{ charge: OnlineCharge }>('/payments/infinitepay/charges', { loanId, type, ...conferir });
+        if (error) throw Object.assign(new Error(error.error || 'Não foi possível gerar o pagamento'), { code: error.code });
         return data!.charge;
     },
 
@@ -1086,15 +1110,11 @@ export const apiService = {
         return data || [];
     },
 
-    async approvePaymentReceipt(id: string, opts?: { notes?: string; isDischarge?: boolean; isInterestOnly?: boolean; amount?: number | null }) {
-        const { data, error } = await api.put(`/payment-receipts/${id}/approve`, {
-            notes: opts?.notes,
-            isDischarge: opts?.isDischarge || false,
-            isInterestOnly: opts?.isInterestOnly || false,
-            amount: opts?.amount
-        });
-        if (error) throw new Error((error as any).error || 'Erro ao aprovar');
-        return data;
+    /** O comprovante não prova o recebimento: o servidor consulta a InfinitePay e só baixa no valor exato. */
+    async checkPaymentReceipt(id: string, quitacao = false) {
+        const { data, error } = await api.put<{ amount: number }>(`/payment-receipts/${id}/approve`, { isDischarge: quitacao });
+        if (error) throw new Error((error as any).error || 'Não foi possível consultar o pagamento');
+        return data!;
     },
 
     async rejectPaymentReceipt(id: string, notes?: string) {

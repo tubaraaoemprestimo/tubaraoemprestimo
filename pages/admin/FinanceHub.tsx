@@ -231,46 +231,15 @@ export const FinanceHub: React.FC = () => {
     };
 
     // Handlers de comprovante
-    const handleApproveReceipt = async (receipt: PaymentReceipt, options?: { isDischarge?: boolean; isInterestOnly?: boolean }) => {
-        const amount = Number(receipt.amount || 0);
-        if (!Number.isFinite(amount) || amount <= 0) {
-            addToast('Informe o valor do comprovante na tela Comprovantes antes de aprovar', 'warning');
-            return;
-        }
-
+    // O servidor procura o pagamento na InfinitePay. Sem confirmação no valor exato, nada muda e nada é lançado.
+    const handleCheckReceipt = async (receipt: PaymentReceipt, quitacao = false) => {
         setProcessing(receipt.id);
-        try {
-            await api.put(`/payment-receipts/${receipt.id}/approve`, {
-                isDischarge: options?.isDischarge || false,
-                isInterestOnly: options?.isInterestOnly || false,
-                amount
-            });
-
-            // Criar pagamento automaticamente
-            await paymentService.createPayment({
-                request_id: receipt.loanId || '',
-                payment_type: options?.isDischarge ? 'TOTAL' : options?.isInterestOnly ? 'JUROS' : 'PARCELA',
-                amount,
-                payment_date: new Date().toISOString().split('T')[0],
-                proof_url: receipt.receiptUrl,
-                confirmed: true,
-                notes: options?.isDischarge
-                    ? `Quitação total via comprovante #${receipt.id}`
-                    : options?.isInterestOnly
-                        ? `Pagamento de juros via comprovante #${receipt.id}`
-                        : `Aprovado via comprovante #${receipt.id}`
-            });
-
-            const msg = options?.isDischarge
-                ? 'Comprovante aprovado! Contrato QUITADO!'
-                : options?.isInterestOnly
-                    ? 'Comprovante aprovado! Juros registrado (principal mantido).'
-                    : 'Comprovante aprovado! Pagamento registrado.';
-            addToast(msg, 'success');
+        const { data, error } = await api.put<{ amount: number }>(`/payment-receipts/${receipt.id}/approve`, { isDischarge: quitacao });
+        if (error) addToast(error.error || 'Não foi possível consultar o pagamento', 'warning');
+        else {
+            addToast(`Pagamento de R$ ${Number(data?.amount).toLocaleString('pt-BR', { minimumFractionDigits: 2 })} confirmado pela InfinitePay e baixado.`, 'success');
             setSelectedReceipt(null);
             loadAllData();
-        } catch (err) {
-            addToast('Erro ao aprovar', 'error');
         }
         setProcessing(null);
     };
@@ -1133,31 +1102,22 @@ export const FinanceHub: React.FC = () => {
                                                     <X size={18} /> Rejeitar
                                                 </Button>
                                                 <Button
-                                                    className="flex-1 bg-sinal-yellow-600 hover:bg-yellow-700"
-                                                    onClick={() => handleApproveReceipt(selectedReceipt, { isInterestOnly: true })}
-                                                    isLoading={processing === selectedReceipt.id}
-                                                >
-                                                    <Check size={18} /> Aprovar Juros
-                                                </Button>
-                                            </div>
-                                            <div className="flex gap-3">
-                                                <Button
                                                     className="flex-1 bg-sinal-green-600 hover:bg-sinal-green-700"
-                                                    onClick={() => handleApproveReceipt(selectedReceipt)}
+                                                    onClick={() => handleCheckReceipt(selectedReceipt)}
                                                     isLoading={processing === selectedReceipt.id}
                                                 >
-                                                    <Check size={18} /> Aprovar Amortização
-                                                </Button>
-                                                <Button
-                                                    className="flex-1 bg-blue-600 hover:bg-blue-700"
-                                                    onClick={() => handleApproveReceipt(selectedReceipt, { isDischarge: true })}
-                                                    isLoading={processing === selectedReceipt.id}
-                                                >
-                                                    <Check size={18} /> Quitação Total
+                                                    <Check size={18} /> Conferir recorrência
                                                 </Button>
                                             </div>
-                                            <p className="text-xs text-z-apagado text-center">
-                                                <strong>Juros</strong>: não desconta do capital (CLT/Garantia) | <strong>Amortização</strong>: desconta do capital (Comércio) | <strong>Quitação</strong>: encerra contrato
+                                            <Button
+                                                variant="secondary"
+                                                onClick={() => handleCheckReceipt(selectedReceipt, true)}
+                                                isLoading={processing === selectedReceipt.id}
+                                            >
+                                                Conferir quitação
+                                            </Button>
+                                            <p className="text-xs text-z-secundario text-center">
+                                                O comprovante não dá baixa. A baixa sai quando a InfinitePay confirma o valor exato da cobrança.
                                             </p>
                                         </div>
                                     </div>

@@ -3,8 +3,8 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { CustomerQuickAccess } from '../../components/admin/CustomerQuickAccess';
 import {
-  FileText, Search, X, ChevronDown, ChevronUp, Eye, DollarSign,
-  Edit2, CheckCircle, Clock, AlertTriangle, RefreshCw, Save, Upload,
+  FileText, Search, X, ChevronDown, ChevronUp, Eye, 
+  Edit2, CheckCircle, Clock, AlertTriangle, RefreshCw, Save, 
   Filter, Hourglass, CheckCircle2, XCircle, Image, ExternalLink, PhoneCall
 } from 'lucide-react';
 import { apiService } from '../../services/apiService';
@@ -233,19 +233,10 @@ export const Contracts: React.FC = () => {
   const [editData, setEditData] = useState({ adminNotes: '', dailyInstallmentAmount: '', nextPaymentDate: '' });
   const [saving, setSaving] = useState(false);
 
-  // Payment modal
-  const [paymentOpen, setPaymentOpen] = useState(false);
-  const [partialPaymentOpen, setPartialPaymentOpen] = useState(false);
-  const [selectedInstallment, setSelectedInstallment] = useState<ContractInstallment | null>(null);
-  const [paymentData, setPaymentData] = useState({ amount: '', paymentMethod: 'PIX', receiptUrl: '', notes: '' });
-  const [payoffBalance, setPayoffBalance] = useState<any | null>(null);
   const [detailPayoffBalance, setDetailPayoffBalance] = useState<any | null>(null);
-  const [loadingPayoffBalance, setLoadingPayoffBalance] = useState(false);
   const [loadingDetailPayoffBalance, setLoadingDetailPayoffBalance] = useState(false);
-  const [registering, setRegistering] = useState(false);
-  const [uploadingReceipt, setUploadingReceipt] = useState(false);
 
-  // P1: Baixa Manual e Quitação Total
+  // Conferência de pagamento na InfinitePay (recorrência e quitação)
   const [processingBaixa, setProcessingBaixa] = useState<Set<string>>(new Set());
   const [settlingAll, setSettlingAll] = useState(false);
 
@@ -261,7 +252,6 @@ export const Contracts: React.FC = () => {
   const [receiptPreview, setReceiptPreview] = useState<any | null>(null);
   const [approvingReceipt, setApprovingReceipt] = useState(false);
   const [receiptRejectReason, setReceiptRejectReason] = useState('');
-  const [receiptApproveAmount, setReceiptApproveAmount] = useState('');
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -407,35 +397,18 @@ export const Contracts: React.FC = () => {
     }
   }, [selected]);
 
-  const handleApproveReceiptFromDetails = async (
-    receipt: any,
-    mode: 'INTEREST_ONLY' | 'AMORTIZATION' | 'DISCHARGE'
-  ) => {
+  // Aprovar é conferir: o servidor procura o pagamento na InfinitePay e só dá baixa no valor exato.
+  const handleCheckReceipt = async (receipt: any, quitacao: boolean) => {
     setApprovingReceipt(true);
     try {
-      const amount = Number(receiptApproveAmount || receipt.amount || 0);
-      if (!Number.isFinite(amount) || amount <= 0) {
-        addToast('Informe o valor pago antes de aprovar', 'warning');
-        return;
-      }
-      await apiService.approvePaymentReceipt(receipt.id, {
-        isDischarge: mode === 'DISCHARGE',
-        isInterestOnly: mode === 'INTEREST_ONLY',
-        amount
-      });
-      const msgMap = {
-        INTEREST_ONLY: 'Juros aprovado — principal mantido, próxima recorrência de juros gerada.',
-        AMORTIZATION: 'Amortização aprovada — principal abatido.',
-        DISCHARGE: 'Quitação total aprovada — contrato encerrado.'
-      };
-      addToast(msgMap[mode], 'success');
+      const { amount } = await apiService.checkPaymentReceipt(receipt.id, quitacao);
+      addToast(`Pagamento de ${fmt(amount)} confirmado pela InfinitePay e baixado.`, 'success');
       setReceiptPreview(null);
-      setReceiptApproveAmount('');
       // Recarrega detalhes + receipts + lista
       await reloadLoanReceipts();
       load();
     } catch (err: any) {
-      addToast(err.message || 'Erro ao aprovar comprovante', 'error');
+      addToast(err.message || 'Não foi possível consultar o pagamento', 'warning');
     } finally {
       setApprovingReceipt(false);
     }
@@ -448,7 +421,6 @@ export const Contracts: React.FC = () => {
       addToast('Comprovante rejeitado.', 'info');
       setReceiptPreview(null);
       setReceiptRejectReason('');
-      setReceiptApproveAmount('');
       reloadLoanReceipts();
     } catch (err: any) {
       addToast(err.message || 'Erro ao rejeitar', 'error');
@@ -486,131 +458,19 @@ export const Contracts: React.FC = () => {
     }
   };
 
-  const openPayment = (c: Contract, inst: ContractInstallment) => {
-    setSelected(c);
-    setSelectedInstallment(inst);
-    setPaymentData({ amount: String(installmentTotal(inst)), paymentMethod: 'PIX', receiptUrl: '', notes: '' });
-    setPaymentOpen(true);
-  };
-
-  const openPartialPayment = async (c: Contract) => {
-    setSelected(c);
-    setSelectedInstallment(null);
-    setPaymentData({ amount: '', paymentMethod: 'PIX', receiptUrl: '', notes: '' });
-    setPayoffBalance(null);
-    setPartialPaymentOpen(true);
-    setLoadingPayoffBalance(true);
-    try {
-      const balance = await apiService.getLoanPayoffBalance(c.id);
-      setPayoffBalance(balance);
-      if (balance?.cycleChargeBalance > 0) {
-        setPaymentData(d => ({ ...d, amount: String(balance.cycleChargeBalance) }));
-      }
-    } catch (err: any) {
-      addToast(err.message || 'Erro ao calcular saldo', 'error');
-    } finally {
-      setLoadingPayoffBalance(false);
-    }
-  };
-
-  const handleReceiptUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    if (file.size > 5 * 1024 * 1024) {
-      addToast('Arquivo muito grande. Máximo 5MB.', 'error');
-      return;
-    }
-
-    setUploadingReceipt(true);
-    try {
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        const base64 = reader.result as string;
-        setPaymentData(d => ({ ...d, receiptUrl: base64 }));
-        addToast('Comprovante carregado!', 'success');
-        setUploadingReceipt(false);
-      };
-      reader.onerror = () => {
-        addToast('Erro ao ler arquivo', 'error');
-        setUploadingReceipt(false);
-      };
-      reader.readAsDataURL(file);
-    } catch (err) {
-      addToast('Erro ao fazer upload', 'error');
-      setUploadingReceipt(false);
-    }
-  };
-
-  const handleRegisterPayment = async () => {
-    if (!selected || !selectedInstallment) return;
-    if (!paymentData.amount) { addToast('Informe o valor pago', 'warning'); return; }
-    setRegistering(true);
-    try {
-      await apiService.registerManualPayment(selected.id, {
-        installmentId: selectedInstallment.id,
-        amount: parseFloat(paymentData.amount),
-        paymentMethod: paymentData.paymentMethod,
-        receiptUrl: paymentData.receiptUrl || undefined,
-        notes: paymentData.notes || undefined
-      });
-      addToast('Pagamento registrado!', 'success');
-      setPaymentOpen(false);
-      setDetailsOpen(false);
-      setStatusFilter('ACTIVE');
-      load();
-    } catch (err: any) {
-      addToast(err.message || 'Erro ao registrar', 'error');
-    } finally {
-      setRegistering(false);
-    }
-  };
-
-  const handleRegisterPartialPayment = async () => {
+  // Sem valor digitado e sem motivo: ou a InfinitePay confirma esta cobrança, ou nada muda.
+  const handleCheckInstallment = async (inst: ContractInstallment) => {
     if (!selected) return;
-    if (!paymentData.amount) { addToast('Informe o valor pago', 'warning'); return; }
-    setRegistering(true);
-    try {
-      const result = await apiService.registerPartialPayment(selected.id, {
-        amount: parseFloat(paymentData.amount),
-        paymentMethod: paymentData.paymentMethod,
-        receiptUrl: paymentData.receiptUrl || undefined,
-        notes: paymentData.notes || undefined
-      });
-      const wf = result?.waterfall;
-      addToast(`Pagamento parcial registrado: juros ${fmt(wf?.appliedToInterest || 0)}, multas ${fmt(wf?.appliedToFees || 0)}, principal ${fmt(wf?.appliedToPrincipal || 0)}`, 'success');
-      setPartialPaymentOpen(false);
-      setDetailsOpen(false);
-      setStatusFilter('ACTIVE');
-      load();
-    } catch (err: any) {
-      addToast(err.message || 'Erro ao registrar pagamento parcial', 'error');
-    } finally {
-      setRegistering(false);
-    }
-  };
-
-
-  // P1: Handler para Baixa Manual (marca parcela como PAID diretamente)
-  const handleManualMarkPaid = async (inst: ContractInstallment) => {
-    if (!selected) return;
-    if (!window.confirm(`Confirmar baixa manual da recorrência ${fmt(inst.amount)}?`)) return;
-    
     setProcessingBaixa(prev => new Set(prev).add(inst.id));
     try {
-      await apiService.registerManualPayment(selected.id, {
-        installmentId: inst.id,
-        amount: inst.amount,
-        paymentMethod: 'MANUAL',
-        notes: 'Baixa manual pelo admin'
-      });
-      addToast('Recorrência marcada como paga!', 'success');
+      const { amount } = await apiService.checkInstallmentPayment(selected.id, inst.id);
+      addToast(`Pagamento de ${fmt(amount)} confirmado pela InfinitePay e baixado.`, 'success');
       const updated = await apiService.getAdminLoanDetails(selected.id);
       setSelected(updated);
       setStatusFilter(updated.status === 'COMPLETED' || updated.status === 'PAID' ? updated.status : 'ACTIVE');
       load();
     } catch (err: any) {
-      addToast(err.message || 'Erro ao dar baixa', 'error');
+      addToast(err.message || 'Não foi possível consultar o pagamento', 'warning');
     } finally {
       setProcessingBaixa(prev => {
         const next = new Set(prev);
@@ -620,37 +480,17 @@ export const Contracts: React.FC = () => {
     }
   };
 
-  // P1: Handler para Quitação Total (marca TODAS as parcelas pendentes como PAID)
-  const handleSettleAll = async () => {
+  const handleCheckSettlement = async () => {
     if (!selected) return;
-    const pending = (selected.installments || []).filter(i => i.status === 'OPEN' || i.status === 'LATE' || i.status === 'AWAITING_CONFIRMATION');
-    if (pending.length === 0) {
-      addToast('Não há recorrências pendentes para quitar', 'info');
-      return;
-    }
-    
-    const totalPending = pending.reduce((sum, i) => sum + i.amount, 0);
-    // Quitação encerra o contrato (saldo zera) e não tem botão de desfazer.
-    // Pagamento só de juros (CLT/Garantia) é "Baixa ✓" na cobrança ou comprovante "Juros do Mês".
-    const typed = window.prompt(
-      `ATENÇÃO: QUITAÇÃO TOTAL encerra o contrato e zera o saldo (${fmt(selected.remainingAmount)}).\n` +
-      `Use só se o cliente pagou TUDO. Se pagou apenas os juros do mês, cancele e use "Baixa ✓" na cobrança.\n\n` +
-      `${pending.length} cobrança(s) em aberto: ${fmt(totalPending)}.\n\nDigite QUITAR para confirmar:`
-    );
-    if ((typed || '').trim().toUpperCase() !== 'QUITAR') {
-      addToast('Quitação cancelada.', 'info');
-      return;
-    }
-    
     setSettlingAll(true);
     try {
-      await apiService.settleAllInstallments(selected.id);
-      addToast('Contrato quitado com sucesso!', 'success');
+      const { amount } = await apiService.checkSettlement(selected.id);
+      addToast(`Quitação de ${fmt(amount)} confirmada pela InfinitePay. Contrato encerrado.`, 'success');
       setDetailsOpen(false);
       setStatusFilter('COMPLETED');
       load();
     } catch (err: any) {
-      addToast(err.message || 'Erro ao quitar contrato', 'error');
+      addToast(err.message || 'Não foi possível consultar o pagamento', 'warning');
     } finally {
       setSettlingAll(false);
     }
@@ -1173,17 +1013,11 @@ export const Contracts: React.FC = () => {
                           ) : (
                             <div className="flex items-center gap-2">
                               <button
-                                onClick={() => handleManualMarkPaid(inst)}
+                                onClick={() => handleCheckInstallment(inst)}
                                 disabled={processingBaixa.has(inst.id)}
-                                className="text-xs bg-sinal-green-600 text-white px-3 py-1 rounded-lg font-bold hover:bg-sinal-green-700 transition-colors disabled:opacity-50"
+                                className="min-h-[36px] text-xs border border-z-borda-forte text-tinta px-3 py-1 rounded-lg font-bold hover:border-acento-ouro transition-colors disabled:opacity-50"
                               >
-                                {processingBaixa.has(inst.id) ? '...' : 'Baixa ✓'}
-                              </button>
-                              <button
-                                onClick={() => { setDetailsOpen(false); openPayment(selected, inst); }}
-                                className="text-xs bg-acento text-base-sobre-destaque px-3 py-1 rounded-lg font-bold hover:bg-yellow-500 transition-colors"
-                              >
-                                Registrar
+                                {processingBaixa.has(inst.id) ? 'Consultando...' : 'Conferir pagamento'}
                               </button>
                             </div>
                           )}
@@ -1194,20 +1028,18 @@ export const Contracts: React.FC = () => {
                 )}
               </div>
 
+              {!CLOSED_STATUSES.has(selected.status) && (
+                <p className="text-xs text-z-secundario pt-2">A baixa é automática quando a InfinitePay confirma o valor exato da cobrança. Os botões de conferir só consultam de novo: não aceitam valor digitado, parcial nem motivo.</p>
+              )}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2">
                 <Button variant="secondary" onClick={() => setDetailsOpen(false)} className="w-full">Fechar</Button>
-                {!CLOSED_STATUSES.has(selected.status) && (
-                  <Button onClick={() => openPartialPayment(selected)} className="w-full bg-acento hover:bg-yellow-500 text-base-sobre-destaque">
-                    <DollarSign size={16} /> Registrar Pagamento Parcial/Avulso
-                  </Button>
-                )}
                 {!CLOSED_STATUSES.has(selected.status) && (selected.installments || []).some(i => i.status === 'OPEN' || i.status === 'LATE' || i.status === 'AWAITING_CONFIRMATION') && (
                   <Button
-                    onClick={handleSettleAll}
+                    onClick={handleCheckSettlement}
                     disabled={settlingAll}
                     className="w-full bg-sinal-green-600 hover:bg-sinal-green-700 disabled:opacity-50"
                   >
-                    {settlingAll ? 'Quitando...' : 'Quitação Total 🏁'}
+                    {settlingAll ? 'Consultando...' : 'Conferir quitação na InfinitePay'}
                   </Button>
                 )}
                 <Button onClick={() => { setDetailsOpen(false); openEdit(selected); }} className="w-full">
@@ -1224,8 +1056,8 @@ export const Contracts: React.FC = () => {
         <div className="fixed inset-0 bg-black/90 z-[60] flex items-center justify-center p-4">
           <div className="bg-z-poco-suave border border-z-divisoria rounded-2xl w-full max-w-2xl max-h-[95vh] overflow-y-auto">
             <div className="flex items-center justify-between p-5 border-b border-z-divisoria sticky top-0 bg-z-nivel z-10">
-              <h2 className="font-bold text-lg text-tinta">Aprovar Comprovante</h2>
-              <button onClick={() => { setReceiptPreview(null); setReceiptApproveAmount(''); }} className="text-z-secundario hover:text-tinta"><X size={20} /></button>
+              <h2 className="font-bold text-lg text-tinta">Conferir Comprovante</h2>
+              <button aria-label="Fechar" onClick={() => setReceiptPreview(null)} className="text-z-secundario hover:text-tinta"><X size={20} /></button>
             </div>
 
             <div className="p-5 space-y-4">
@@ -1250,24 +1082,7 @@ export const Contracts: React.FC = () => {
 
               {/* Aviso - tipo de pagamento */}
               <div className="bg-sinal-blue-900/20 border border-sinal-blue-700/40 rounded-lg p-3 text-xs text-sinal-blue-300">
-                <strong>Como aprovar?</strong><br />
-                • <span className="text-sinal-yellow-300 font-bold">Juros do Mês</span>: CLT/Garantia. Não abate do capital. Gera nova recorrência de juros para o próximo mês.<br />
-                • <span className="text-sinal-green-300 font-bold">Amortização</span>: Comércio/Diário. Abate o valor pago do principal.<br />
-                • <span className="text-acento-ouro font-bold">Quitação Total</span>: Encerra o contrato (remainingAmount = 0).
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold mb-1 text-z-secundario">Valor pago confirmado pelo comprovante</label>
-                <input
-                  type="number"
-                  min="0"
-                  step="0.01"
-                  value={receiptApproveAmount}
-                  onChange={e => setReceiptApproveAmount(e.target.value)}
-                  placeholder="Ex: 300.00"
-                  className="w-full bg-z-cartao border border-z-campo-800 rounded-lg px-3 py-2 text-sm text-tinta"
-                />
-                <p className="mt-1 text-xs text-z-apagado">Obrigatório para comprovante recebido via WhatsApp.</p>
+                <strong>O comprovante não dá baixa.</strong> Ao conferir, o sistema procura este pagamento na InfinitePay. Se ele existir no valor exato da cobrança, a baixa sai na hora. Se não existir, ou se o valor for outro, nada muda e o arquivo continua guardado.
               </div>
 
               {/* Motivo de rejeição */}
@@ -1286,24 +1101,17 @@ export const Contracts: React.FC = () => {
               <div className="grid grid-cols-2 gap-2">
                 <button
                   disabled={approvingReceipt}
-                  onClick={() => handleApproveReceiptFromDetails(receiptPreview, 'INTEREST_ONLY')}
-                  className="bg-sinal-yellow-600 hover:bg-sinal-yellow-700 text-white px-4 py-3 rounded-lg font-bold text-sm disabled:opacity-50 transition-colors"
-                >
-                  💰 Somente Juros do Mês
-                </button>
-                <button
-                  disabled={approvingReceipt}
-                  onClick={() => handleApproveReceiptFromDetails(receiptPreview, 'AMORTIZATION')}
+                  onClick={() => handleCheckReceipt(receiptPreview, false)}
                   className="bg-sinal-green-600 hover:bg-sinal-green-700 text-white px-4 py-3 rounded-lg font-bold text-sm disabled:opacity-50 transition-colors"
                 >
-                  📉 Amortização (Diária)
+                  Conferir recorrência
                 </button>
                 <button
                   disabled={approvingReceipt}
-                  onClick={() => handleApproveReceiptFromDetails(receiptPreview, 'DISCHARGE')}
-                  className="bg-acento hover:bg-yellow-500 text-base-sobre-destaque px-4 py-3 rounded-lg font-bold text-sm disabled:opacity-50 transition-colors"
+                  onClick={() => handleCheckReceipt(receiptPreview, true)}
+                  className="border border-z-borda-forte text-tinta hover:border-acento-ouro px-4 py-3 rounded-lg font-bold text-sm disabled:opacity-50 transition-colors"
                 >
-                  🏁 Quitação Total
+                  Conferir quitação
                 </button>
                 <button
                   disabled={approvingReceipt}
@@ -1445,204 +1253,6 @@ export const Contracts: React.FC = () => {
         </div>
       )}
 
-      {/* ===== MODAL PAGAMENTO PARCIAL / AVULSO ===== */}
-      {partialPaymentOpen && selected && (
-        <div className="fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-4">
-          <div className="bg-z-poco-suave border border-z-divisoria rounded-2xl w-full max-w-md">
-            <div className="flex items-center justify-between p-5 border-b border-z-divisoria">
-              <h2 className="font-bold text-lg">Registrar Pagamento Parcial/Avulso</h2>
-              <button onClick={() => setPartialPaymentOpen(false)} className="text-z-secundario hover:text-tinta"><X size={20} /></button>
-            </div>
-            <div className="p-5 space-y-4">
-              <div className="bg-z-cartao p-3 rounded-lg space-y-1">
-                <p className="text-xs text-z-apagado">Cliente</p>
-                <p className="font-bold">{selected.customer?.name}</p>
-                {loadingPayoffBalance ? (
-                  <p className="text-sm text-z-apagado animate-pulse">Calculando saldo...</p>
-                ) : payoffBalance ? (
-                  <div className="grid grid-cols-2 gap-2 pt-2 text-xs">
-                    <p className="text-z-secundario">Multas: <span className="text-sinal-red-400 font-bold">{fmt(payoffBalance.feeBalance || 0)}</span></p>
-                    <p className="text-z-secundario">Juros: <span className="text-sinal-yellow-400 font-bold">{fmt(payoffBalance.interestBalance || 0)}</span></p>
-                    <p className="text-z-secundario">Principal: <span className="text-tinta font-bold">{fmt(payoffBalance.principalBalance || 0)}</span></p>
-                    <p className="text-z-secundario">Total: <span className="text-acento-ouro font-bold">{fmt(payoffBalance.totalPayoffBalance || 0)}</span></p>
-                  </div>
-                ) : (
-                  <p className="text-sm text-sinal-red-400">Saldo não carregado</p>
-                )}
-              </div>
-
-              <div className="bg-sinal-blue-900/20 border border-sinal-blue-700/40 rounded-lg p-3 text-xs text-sinal-blue-300">
-                Aplicação automática: multas/mora → juros → principal. Registro fica rastreável em Transaction com contrato:{selected.id}.
-              </div>
-
-              <div>
-                <label className="block text-sm font-bold mb-1">Valor Recebido (R$)</label>
-                <input
-                  type="number"
-                  value={paymentData.amount}
-                  onChange={e => setPaymentData(d => ({ ...d, amount: e.target.value }))}
-                  className="w-full bg-base-campo border border-z-campo-700 rounded-lg px-4 py-2 text-tinta focus:border-acento-foco outline-none"
-                />
-              </div>
-
-              <div>
-                <label className="block text-sm font-bold mb-1">Método</label>
-                <select
-                  value={paymentData.paymentMethod}
-                  onChange={e => setPaymentData(d => ({ ...d, paymentMethod: e.target.value }))}
-                  className="w-full bg-base-campo border border-z-campo-700 rounded-lg px-4 py-2 text-tinta focus:border-acento-foco outline-none"
-                >
-                  <option value="PIX">PIX</option>
-                  <option value="DINHEIRO">Dinheiro</option>
-                  <option value="TED">TED/Transferência</option>
-                  <option value="CARTAO">Cartão</option>
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-sm font-bold mb-1">Comprovante (PDF ou Imagem)</label>
-                {!paymentData.receiptUrl ? (
-                  <label className="flex flex-col items-center justify-center w-full h-28 border-2 border-dashed border-z-borda rounded-lg cursor-pointer hover:border-acento-ouro transition-colors bg-base-poco">
-                    <Upload size={28} className="text-z-apagado mb-2" />
-                    <span className="text-sm text-z-apagado">{uploadingReceipt ? 'Carregando...' : 'Clique para anexar PDF ou imagem'}</span>
-                    <input type="file" accept="image/*,application/pdf" onChange={handleReceiptUpload} disabled={uploadingReceipt} className="hidden" />
-                  </label>
-                ) : (
-                  <div className="bg-base-poco border border-z-borda rounded-lg p-3 flex items-center justify-between">
-                    <span className="text-sm text-tinta">Comprovante anexado</span>
-                    <button onClick={() => setPaymentData(d => ({ ...d, receiptUrl: '' }))} className="text-sinal-red-400 hover:text-sinal-red-300"><X size={18} /></button>
-                  </div>
-                )}
-              </div>
-
-              <div>
-                <label className="block text-sm font-bold mb-1">Observações</label>
-                <input
-                  type="text"
-                  value={paymentData.notes}
-                  onChange={e => setPaymentData(d => ({ ...d, notes: e.target.value }))}
-                  className="w-full bg-base-campo border border-z-campo-700 rounded-lg px-4 py-2 text-tinta focus:border-acento-foco outline-none"
-                  placeholder="Ex: Pagamento parcial no balcão"
-                />
-              </div>
-
-              <div className="flex gap-3 pt-2">
-                <Button variant="secondary" onClick={() => setPartialPaymentOpen(false)} className="flex-1">Cancelar</Button>
-                <Button onClick={handleRegisterPartialPayment} disabled={registering || loadingPayoffBalance} className="flex-1">
-                  <DollarSign size={16} /> {registering ? 'Registrando...' : 'Confirmar'}
-                </Button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* ===== MODAL PAGAMENTO MANUAL ===== */}
-      {paymentOpen && selected && selectedInstallment && (
-        <div className="fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-4">
-          <div className="bg-z-poco-suave border border-z-divisoria rounded-2xl w-full max-w-md">
-            <div className="flex items-center justify-between p-5 border-b border-z-divisoria">
-              <h2 className="font-bold text-lg">Registrar Pagamento</h2>
-              <button onClick={() => setPaymentOpen(false)} className="text-z-secundario hover:text-tinta"><X size={20} /></button>
-            </div>
-            <div className="p-5 space-y-4">
-              <div className="bg-z-cartao p-3 rounded-lg">
-                <p className="text-xs text-z-apagado">Cliente</p>
-                <p className="font-bold">{selected.customer?.name}</p>
-                <p className="text-sm text-acento-ouro">Recorrência de {fmt(installmentTotal(selectedInstallment))} · Vence {fmtDate(selectedInstallment.dueDate)}</p>
-              </div>
-
-              <div>
-                <label className="block text-sm font-bold mb-1">Valor Recebido (R$)</label>
-                <input
-                  type="number"
-                  value={paymentData.amount}
-                  onChange={e => setPaymentData(d => ({ ...d, amount: e.target.value }))}
-                  className="w-full bg-base-campo border border-z-campo-700 rounded-lg px-4 py-2 text-tinta focus:border-acento-foco outline-none"
-                />
-              </div>
-
-              <div>
-                <label className="block text-sm font-bold mb-1">Método</label>
-                <select
-                  value={paymentData.paymentMethod}
-                  onChange={e => setPaymentData(d => ({ ...d, paymentMethod: e.target.value }))}
-                  className="w-full bg-base-campo border border-z-campo-700 rounded-lg px-4 py-2 text-tinta focus:border-acento-foco outline-none"
-                >
-                  <option value="PIX">PIX</option>
-                  <option value="DINHEIRO">Dinheiro</option>
-                  <option value="TED">TED/Transferência</option>
-                  <option value="CARTAO">Cartão</option>
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-sm font-bold mb-1">Comprovante (PDF ou Imagem)</label>
-                {!paymentData.receiptUrl ? (
-                  <label className="flex flex-col items-center justify-center w-full h-32 border-2 border-dashed border-z-borda rounded-lg cursor-pointer hover:border-acento-ouro transition-colors bg-base-poco">
-                    <Upload size={32} className="text-z-apagado mb-2" />
-                    <span className="text-sm text-z-apagado">
-                      {uploadingReceipt ? 'Carregando...' : 'Clique para anexar PDF ou imagem'}
-                    </span>
-                    <input
-                      type="file"
-                      accept="image/*,application/pdf"
-                      onChange={handleReceiptUpload}
-                      disabled={uploadingReceipt}
-                      className="hidden"
-                    />
-                  </label>
-                ) : (
-                  <div className="relative">
-                    {paymentData.receiptUrl.includes('application/pdf') ? (
-                      <div className="bg-base-poco border border-z-borda rounded-lg p-4 flex items-center justify-between">
-                        <div className="flex items-center gap-2">
-                          <FileText size={24} className="text-sinal-red-400" />
-                          <span className="text-sm text-tinta">Comprovante.pdf</span>
-                        </div>
-                        <button
-                          onClick={() => setPaymentData(d => ({ ...d, receiptUrl: '' }))}
-                          className="text-sinal-red-400 hover:text-sinal-red-300"
-                        >
-                          <X size={20} />
-                        </button>
-                      </div>
-                    ) : (
-                      <div className="relative">
-                        <img src={paymentData.receiptUrl} alt="Preview" className="w-full h-48 object-cover rounded-lg border border-z-borda" />
-                        <button
-                          onClick={() => setPaymentData(d => ({ ...d, receiptUrl: '' }))}
-                          className="absolute top-2 right-2 bg-sinal-red-600 text-white rounded-full p-1 hover:bg-sinal-red-700"
-                        >
-                          <X size={16} />
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                )}
-              </div>
-
-              <div>
-                <label className="block text-sm font-bold mb-1">Observações</label>
-                <input
-                  type="text"
-                  value={paymentData.notes}
-                  onChange={e => setPaymentData(d => ({ ...d, notes: e.target.value }))}
-                  className="w-full bg-base-campo border border-z-campo-700 rounded-lg px-4 py-2 text-tinta focus:border-acento-foco outline-none"
-                  placeholder="Ex: Pago pessoalmente"
-                />
-              </div>
-
-              <div className="flex gap-3 pt-2">
-                <Button variant="secondary" onClick={() => setPaymentOpen(false)} className="flex-1">Cancelar</Button>
-                <Button onClick={handleRegisterPayment} disabled={registering} className="flex-1">
-                  <DollarSign size={16} /> {registering ? 'Registrando...' : 'Confirmar Pagamento'}
-                </Button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 };

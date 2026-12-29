@@ -2,6 +2,7 @@ import { Router, Request, Response } from 'express';
 import { prisma } from '../services/prisma';
 import { authenticate, negar, podeUsar, requireAdmin } from '../middleware/auth';
 import { diferencas, registrarMudanca } from '../services/trilhaAdministrativa';
+import { pagamentoAutomaticoAtivo } from '../services/baixaPeloPainel';
 import { generateInstallmentPixData, saveInstallmentQRCode } from '../services/pix';
 
 export const pixRouter = Router();
@@ -10,6 +11,7 @@ pixRouter.use(authenticate);
 // POST /api/pix/generate/:installmentId - Gerar QR Code PIX para parcela
 pixRouter.post('/generate/:installmentId', async (req: Request, res: Response) => {
     try {
+        if (pagamentoAutomaticoAtivo()) { res.status(409).json({ error: 'O pagamento é feito pelo link da cobrança, com valor fechado e baixa automática.', code: 'USE_ONLINE_PAYMENT' }); return; }
         const installmentId = String(req.params.installmentId);
         const { customerName, customerCity } = req.body;
 

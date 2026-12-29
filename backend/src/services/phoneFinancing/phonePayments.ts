@@ -1,6 +1,7 @@
 import { createInfinitePayClient, getInfinitePayConfig, InfinitePayClient, isInfinitePayConfigured, InfinitePayError } from '../infinitepay/infinitepayClient';
 import { buildRedirectUrl, toInternationalPhone, WebhookBody } from '../infinitepay/infinitepayService';
 import { allocatePayment } from './rules';
+import { centavosValidos, conferirValor, emReais } from '../valorExato';
 
 /**
  * Cobrança InfinitePay de parcelas de CELULAR. Reusa a MESMA conta, cliente
@@ -14,9 +15,11 @@ import { allocatePayment } from './rules';
  *
  * Segurança (mesmas regras do fluxo de empréstimos):
  *  - Webhook sem assinatura: só dá baixa após payment_check oficial.
- *  - Valor pago tem que bater com o que NÓS cobramos.
+ *  - Valor exato: devido na recorrência = cobrado = amount = paid_amount, em
+ *    centavos. Um centavo de diferença vai para NEEDS_REVIEW, sem alocar nada.
  *  - Claim atômico + transaction_nsu UNIQUE = idempotente.
- *  - Baixa só na parcela alvo; excedente vai para NEEDS_REVIEW.
+ *  - Baixa só na parcela alvo e só pela InfinitePay: comprovante registrado
+ *    pelo painel fica guardado para conferência e não paga parcela.
  *  - Nenhuma relação com MDM: pagar ou atrasar não dispara comando no aparelho.
  */
 
@@ -62,7 +65,8 @@ export function createPhonePaymentService(deps: PhonePaymentDeps) {
      * Aplica baixa já verificada. Transação: aloca na parcela, marca pagamento,
      * quita a venda se tudo pago. Ganha quem fizer o claim; resto é duplicata.
      */
-    async function settle(payment: any, info: { transactionNsu?: string; invoiceSlug?: string; receiptUrl?: string; captureMethod?: string; paidAmountCents?: number }, source: string) {
+    async function settle(payment: any, info: { transactionNsu?: string; invoiceSlug?: string; receiptUrl?: string; captureMethod?: string; amountCents?: number; paidAmountCents?: number }, source: string) {
+        if (centavosValidos(info.paidAmountCents) === null) { await audit('check_incomplete', payment.id, { source, nominal: info.amountCents }); return 'INCOMPLETE'; }
         let claimed;
         try {
             claimed = await prisma.phoneSalePayment.updateMany({
@@ -78,19 +82,28 @@ export function createPhonePaymentService(deps: PhonePaymentDeps) {
             throw err;
         }
         if (!claimed || claimed.count !== 1) { await audit('duplicate', payment.id, { source }); return 'DUPLICATE'; }
-        return applyAllocation(payment, source);
+        // O link foi trocado ou venceu: o dinheiro fica registrado, a recorrência não muda.
+        const fora = payment.status === 'CANCELLED' ? 'cotação já substituída por outra' : payment.expiresAt && new Date(payment.expiresAt) < deps.now() ? 'pagamento identificado depois da validade da cotação' : null;
+        return applyAllocation(payment, source, { amount: centavosValidos(info.amountCents), paidAmount: info.paidAmountCents!, fora });
     }
 
-    async function applyAllocation(payment: any, source: string): Promise<'CONFIRMED' | 'NEEDS_REVIEW'> {
+    async function applyAllocation(payment: any, source: string, prova: { amount: number | null; paidAmount: number; fora: string | null }): Promise<'CONFIRMED' | 'NEEDS_REVIEW'> {
         const review = async (reason: string) => {
             await prisma.phoneSalePayment.update({ where: { id: payment.id }, data: { status: 'NEEDS_REVIEW', errorMessage: reason } });
             await audit('needs_review', payment.id, { reason, source });
-            await deps.notifyAdmins('⚠️ Pagamento de celular requer revisão', `Pagamento ${payment.id.slice(0, 8)} de R$ ${(payment.amountCents / 100).toFixed(2)}: ${reason}`);
+            await deps.notifyAdmins('⚠️ Pagamento de celular requer revisão', `Pagamento ${payment.id.slice(0, 8)} de ${emReais(payment.amountCents)}: ${reason}`);
             return 'NEEDS_REVIEW' as const;
         };
         try {
             return await prisma.$transaction(async (tx: any) => {
+                await tx.$queryRaw`SELECT id FROM phone_sales WHERE id = ${payment.saleId} FOR UPDATE`;
                 const installments = await tx.phoneSaleInstallment.findMany({ where: { saleId: payment.saleId } });
+                const alvo = installments.find((i: any) => i.id === payment.installmentId);
+                const aberta = alvo && !['PAID', 'CANCELLED'].includes(alvo.status);
+                const valor = conferirValor({ devido: aberta ? alvo.amountCents - alvo.paidCents : null, cobrado: payment.amountCents, amount: prova.amount, paidAmount: prova.paidAmount, confirmado: true });
+                if (aberta && (prova.fora || valor.desfecho !== 'APLICAR')) {
+                    throw Object.assign(new Error(`${[prova.fora, valor.motivo].filter(Boolean).join('; ')}. Diferença a conferir: ${emReais(valor.diferenca || 0)}`), { review: true });
+                }
                 const result = allocatePayment(installments, payment.amountCents, payment.installmentId);
                 if (result.allocations.length === 0 || result.unallocatedCents > 0) {
                     throw Object.assign(new Error(result.allocations.length === 0
@@ -183,10 +196,6 @@ export function createPhonePaymentService(deps: PhonePaymentDeps) {
                 await deps.notifyAdmins('⚠️ Pagamento de celular em duplicidade', `Pagamento ${payment.id.slice(0, 8)} recebeu uma segunda transação. Verifique estorno.`);
                 return 'SECOND_TRANSACTION';
             }
-            if (Number(body.amount) !== payment.amountCents) {
-                await audit('webhook_amount_mismatch', payment.id, { expected: payment.amountCents, received: body.amount });
-                return 'AMOUNT_MISMATCH';
-            }
             let check;
             try {
                 check = await client.paymentCheck({ orderNsu, transactionNsu, slug: body.invoice_slug });
@@ -194,11 +203,15 @@ export function createPhonePaymentService(deps: PhonePaymentDeps) {
                 await audit('payment_check_error', payment.id, { error: err?.message });
                 return 'CHECK_FAILED';
             }
-            if (!check.paid) return 'NOT_PAID';
-            if (check.amount !== undefined && check.amount !== payment.amountCents) return 'AMOUNT_MISMATCH';
+            if (!check.paid || check.success === false) return 'NOT_PAID';
+            // O aviso contradiz o provedor, que confirma o valor certo: a próxima consulta resolve.
+            if (Number(body.amount) !== payment.amountCents && check.amount === payment.amountCents && check.paid_amount === payment.amountCents) {
+                await audit('webhook_amount_mismatch', payment.id, { expected: payment.amountCents, received: body.amount });
+                return 'AMOUNT_MISMATCH';
+            }
             return settle(payment, {
                 transactionNsu, invoiceSlug: body.invoice_slug, receiptUrl: body.receipt_url,
-                captureMethod: check.capture_method || body.capture_method, paidAmountCents: check.paid_amount ?? body.paid_amount,
+                captureMethod: check.capture_method || body.capture_method, amountCents: check.amount, paidAmountCents: check.paid_amount,
             }, 'webhook');
         },
 
@@ -213,8 +226,8 @@ export function createPhonePaymentService(deps: PhonePaymentDeps) {
                 await prisma.phoneSalePayment.update({ where: { id: p.id }, data: { lastCheckedAt: now } });
                 try {
                     const check = await client.paymentCheck({ orderNsu: p.orderNsu, transactionNsu: hints.transactionNsu, slug: hints.slug || p.invoiceSlug || undefined });
-                    if (check.paid && (check.amount === undefined || check.amount === p.amountCents)) {
-                        await settle(p, { transactionNsu: hints.transactionNsu, invoiceSlug: hints.slug, captureMethod: check.capture_method, paidAmountCents: check.paid_amount }, 'payment_check');
+                    if (check.paid && check.success !== false) {
+                        await settle(p, { transactionNsu: hints.transactionNsu, invoiceSlug: hints.slug, captureMethod: check.capture_method, amountCents: check.amount, paidAmountCents: check.paid_amount }, 'payment_check');
                     }
                 } catch (err: any) {
                     await audit('payment_check_error', p.id, { error: err?.message, source: 'status' });
@@ -228,34 +241,33 @@ export function createPhonePaymentService(deps: PhonePaymentDeps) {
         },
 
         /**
-         * Baixa manual. Acima do limite configurado fica AWAITING_SECOND_APPROVAL
-         * até OUTRO admin confirmar. Comprovante obrigatório.
+         * Comprovante registrado pelo painel. Guarda o documento e o valor
+         * informado para conferência. Não paga a recorrência: arquivo e valor
+         * digitado não provam que o dinheiro entrou.
          */
         async recordManual(input: { saleId: string; installmentId: string; amountCents: number; receiptUrl: string; note: string; adminId: string; secondApprovalCents: number }) {
             if (!Number.isInteger(input.amountCents) || input.amountCents <= 0) throw new PhonePaymentError('Valor inválido', 'NOTHING_DUE');
             if (!input.receiptUrl) throw new PhonePaymentError('Comprovante obrigatório', 'NOTHING_DUE');
             const inst = await prisma.phoneSaleInstallment.findUnique({ where: { id: input.installmentId } });
             if (!inst || inst.saleId !== input.saleId) throw new PhonePaymentError('Recorrência não encontrada', 'NOT_FOUND');
-            const needsSecond = input.amountCents >= input.secondApprovalCents;
             const payment = await prisma.phoneSalePayment.create({
                 data: {
                     saleId: input.saleId, provider: 'MANUAL', installmentId: input.installmentId, amountCents: input.amountCents,
                     receiptUrl: input.receiptUrl, note: input.note, recordedBy: input.adminId,
-                    status: needsSecond ? 'AWAITING_SECOND_APPROVAL' : 'CONFIRMING', paidAt: deps.now(),
+                    status: 'NEEDS_REVIEW', errorMessage: 'comprovante sem confirmação da InfinitePay; não paga a recorrência',
                 },
             });
-            await audit('manual_recorded', payment.id, { amountCents: input.amountCents, by: input.adminId, needsSecond });
-            if (needsSecond) return { payment: view(payment), result: 'AWAITING_SECOND_APPROVAL' };
-            return { payment: view(payment), result: await applyAllocation(payment, 'manual') };
+            await audit('manual_recorded', payment.id, { amountCents: input.amountCents, by: input.adminId });
+            return { payment: view(payment), result: 'NEEDS_REVIEW' };
         },
 
+        /** Registros antigos à espera de segunda conferência também não pagam mais a recorrência. */
         async approveManual(paymentId: string, adminId: string) {
             const p = await prisma.phoneSalePayment.findUnique({ where: { id: paymentId } });
             if (!p || p.status !== 'AWAITING_SECOND_APPROVAL') throw new PhonePaymentError('Pagamento não aguarda aprovação', 'NOT_FOUND');
-            if (p.recordedBy === adminId) throw new PhonePaymentError('A segunda conferência precisa ser feita por outro administrador', 'NOTHING_DUE');
-            const claimed = await prisma.phoneSalePayment.updateMany({ where: { id: p.id, status: 'AWAITING_SECOND_APPROVAL' }, data: { status: 'CONFIRMING', secondApprovedBy: adminId } });
-            if (claimed.count !== 1) return 'DUPLICATE';
-            return applyAllocation({ ...p, secondApprovedBy: adminId }, 'manual_second_approval');
+            await prisma.phoneSalePayment.updateMany({ where: { id: p.id, status: 'AWAITING_SECOND_APPROVAL' }, data: { status: 'NEEDS_REVIEW', secondApprovedBy: adminId, errorMessage: 'comprovante sem confirmação da InfinitePay; não paga a recorrência' } });
+            await audit('needs_review', p.id, { by: adminId, reason: 'sem confirmação do provedor' });
+            return 'NEEDS_REVIEW' as const;
         },
     };
 }

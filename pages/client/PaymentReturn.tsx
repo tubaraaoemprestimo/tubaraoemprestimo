@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { CheckCircle2, Clock, Loader2, XCircle, AlertTriangle } from 'lucide-react';
 import { Button } from '../../components/Button';
 import { apiService, OnlineCharge } from '../../services/apiService';
+import { Atendimento, TEXTO_CONFIRMANDO, TEXTO_DIVERGENTE, TEXTO_EM_CONFERENCIA } from '../../components/PagamentoExato';
 
 /**
  * Retorno do checkout da InfinitePay.
@@ -72,8 +73,9 @@ export const PaymentReturn: React.FC = () => {
    const method = charge?.paymentMethod === 'pix' ? 'Pix' : charge?.paymentMethod === 'credit_card' ? 'Cartão de crédito' : null;
 
    let icon = <Loader2 size={56} className="text-acento-marca animate-spin mx-auto" />;
-   let title = 'Estamos confirmando seu pagamento...';
-   let message = 'Isso leva alguns instantes. Não é preciso enviar comprovante.';
+   let title = 'Confirmando o pagamento';
+   let message = `${TEXTO_CONFIRMANDO} Não é preciso enviar comprovante.`;
+   let atendimento = false;
 
    if (charge?.status === 'PAID') {
       icon = <CheckCircle2 size={56} className="text-sinal-green-500 mx-auto" />;
@@ -81,16 +83,18 @@ export const PaymentReturn: React.FC = () => {
       message = `Recebemos ${amount}${method ? ` via ${method}` : ''}. Seu contrato já foi atualizado.`;
    } else if (charge?.status === 'NEEDS_REVIEW') {
       icon = <Clock size={56} className="text-sinal-amber-400 mx-auto" />;
-      title = 'Pagamento recebido';
-      message = 'Recebemos seu pagamento e nossa equipe está conferindo a baixa. Você será avisado.';
+      title = 'Pagamento em conferência';
+      message = charge.divergent ? TEXTO_DIVERGENTE : TEXTO_EM_CONFERENCIA;
+      atendimento = true;
    } else if (charge && ['FAILED', 'CANCELLED', 'EXPIRED'].includes(charge.status)) {
       icon = <XCircle size={56} className="text-sinal-red-500 mx-auto" />;
       title = 'Não foi possível confirmar este pagamento';
-      message = 'Se você concluiu o pagamento, ele será identificado automaticamente. Caso contrário, gere um novo em Contratos.';
+      message = 'Se você já pagou, não pague de novo: ele será identificado automaticamente. Se não pagou, gere uma nova cobrança em Contratos.';
    } else if (timedOut) {
       icon = <Clock size={56} className="text-sinal-amber-400 mx-auto" />;
       title = 'Pagamento ainda não confirmado';
-      message = 'Aguarde alguns instantes. Assim que a confirmação chegar, o status é atualizado em Contratos.';
+      message = `${TEXTO_CONFIRMANDO} Assim que a confirmação chegar, a situação muda em Contratos.`;
+      atendimento = true;
    } else if (error && !charge) {
       icon = <AlertTriangle size={56} className="text-sinal-amber-400 mx-auto" />;
       title = 'Não conseguimos consultar agora';
@@ -102,7 +106,8 @@ export const PaymentReturn: React.FC = () => {
          <div data-tb-tour="cliente.pagamento.resultado" className="max-w-md w-full bg-z-cartao border border-z-divisoria rounded-3xl p-8 text-center space-y-5">
             {icon}
             <h1 className="text-xl font-bold text-acento-ouro">{title}</h1>
-            <p className="text-sm text-z-secundario">{message}</p>
+            <p role="status" className="text-sm text-z-secundario">{message}</p>
+            {atendimento && <Atendimento />}
             {charge && charge.status !== 'PAID' && (
                <p className="text-xs text-z-sutil">{charge.description} · {amount}</p>
             )}

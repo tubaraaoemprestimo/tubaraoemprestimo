@@ -480,7 +480,7 @@ async function helpStep(ev: BotEvent, ctx: Ctx, s: Session, db: any) {
         const dup = await db.paymentReceipt.count({ where: { installmentId: inst.id, status: 'PENDING' } });
         if (dup) { await ctx.send({ text: '📎 Já existe um comprovante desta recorrência em conferência. Assim que a equipe conferir, você recebe o aviso.' }); return menu(ctx, s, false); }
         const url = await saveBufferToStorage(Buffer.from(ctx.media.data, 'base64'), mime, `comprovantes/${customer.id}`, 'whatsapp-comprovante');
-        await db.paymentReceipt.create({ data: { installmentId: inst.id, customerId: customer.id, receiptUrl: url, amount: inst.amount, status: 'PENDING' } });
+        await db.paymentReceipt.create({ data: { installmentId: inst.id, customerId: customer.id, receiptUrl: url, amount: null /* o valor pago só o provedor informa */, status: 'PENDING' } });
         await db.notification.create({ data: { title: '💳 Comprovante Recebido', message: `${customer.name} enviou comprovante pelo WhatsApp (botões)`, type: 'INFO' } }).catch(() => {});
         try { const { sendPushToRole } = await import('../routes/push'); await sendPushToRole('ADMIN', '💳 Comprovante Recebido', `${customer.name} enviou comprovante pelo WhatsApp`); } catch { /* ok */ }
         await ctx.send({ text: '✅ *Comprovante recebido!* Ele foi para conferência da equipe. Assim que for confirmado, a recorrência é baixada e você recebe o aviso.' });
@@ -500,7 +500,7 @@ async function helpStep(ev: BotEvent, ctx: Ctx, s: Session, db: any) {
             s.step = 'PWD_EMAIL';
             return ask(ctx, s, '🔑 *Esqueci minha senha*\nDigite o *e-mail do seu cadastro* que eu envio o link para criar uma nova senha.', [{ id: 'help:menu', title: '⬅️ Voltar' }]);
         }
-        case 'help:payment': s.step = 'HELP'; return ask(ctx, s, '💸 *Pagamento e Pix* — o que você precisa?', [{ id: 'svc:LOANS', title: '🔗 Link para pagar' }, { id: 'pay:key', title: '🔑 Chave Pix' }, { id: 'pay:receipt', title: '📎 Já paguei (comprovante)' }]);
+        case 'help:payment': s.step = 'HELP'; return ask(ctx, s, '💸 *Pagamento e Pix* — o que você precisa?', [{ id: 'svc:LOANS', title: '🔗 Link para pagar' }, ...(await pixKey(db).catch(() => null) ? [{ id: 'pay:key', title: '🔑 Chave Pix' }] : []), { id: 'pay:receipt', title: '📎 Já paguei (comprovante)' }]);
         case 'help:debt': s.step = 'HELP'; return ask(ctx, s, '🧮 *Dívida e quitação* — escolha:', [{ id: 'svc:DEBT', title: '🧮 Quanto devo / quitar' }, { id: 'hum:Renegociação', title: '🤝 Renegociar / atraso' }]);
         case 'help:request': s.step = 'HELP'; return ask(ctx, s, '📋 *Minha solicitação* — escolha:', [{ id: 'svc:STATUS', title: '🔎 Ver andamento' }, { id: 'req:new', title: '📝 Nova solicitação' }, { id: 'hum:Solicitação', title: '👤 Falar sobre ela' }]);
         case 'help:contract':

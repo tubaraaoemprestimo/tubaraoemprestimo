@@ -62,7 +62,9 @@ export async function getCompanySettings(): Promise<CompanySettings> {
 // SALVAR DOCUMENTO
 // ============================================================
 
+/** Devolve null quando `id` é informado e o documento já existia: nada é gravado de novo. */
 export async function saveDocument(params: {
+    id?: string;
     type: 'CONTRACT' | 'RECEIPT' | 'DISCHARGE';
     customerId: string;
     loanId?: string;
@@ -72,11 +74,11 @@ export async function saveDocument(params: {
     amount?: number;
     metadata?: Record<string, any>;
     createdBy?: string;
-}): Promise<string> {
+}): Promise<string | null> {
     const id = await prisma.$queryRaw<{ id: string }[]>`
         INSERT INTO generated_documents (id, type, customer_id, loan_id, installment_id, title, html_content, amount, metadata, created_by)
         VALUES (
-            gen_random_uuid()::text,
+            COALESCE(${params.id || null}::text, gen_random_uuid()::text),
             ${params.type},
             ${params.customerId},
             ${params.loanId || null},
@@ -87,9 +89,10 @@ export async function saveDocument(params: {
             ${JSON.stringify(params.metadata || {})}::jsonb,
             ${params.createdBy || 'SYSTEM'}
         )
+        ON CONFLICT (id) DO NOTHING
         RETURNING id
     `;
-    return id[0].id;
+    return id[0]?.id ?? null;
 }
 
 // ============================================================

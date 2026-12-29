@@ -79,11 +79,9 @@ const CADASTROS: TourGuide[] = [
     when('admin.contratos.lista', 'lista', 'Leia cada contrato', 'Compare o valor restante, o próximo vencimento e a situação. O detalhe traz as cobranças uma a uma.'),
   ], [
     win('detalhes', 'Detalhes do contrato', 'Mostra as cobranças, os pagamentos e a ficha do cliente. Confira se o contrato aberto é o que você procura.'),
-    win('aprovar-comprovante', 'Aprovar comprovante', 'Escolha se o valor paga os juros, a recorrência ou a dívida. A escolha muda o saldo do contrato.'),
-    win('validar-comprovante', 'Validar comprovante', 'Compare o arquivo com a cobrança. Aprovar dá baixa e rejeitar devolve a pendência ao cliente.'),
+    win('aprovar-comprovante', 'Conferir comprovante', 'O arquivo não dá baixa. Conferir procura o pagamento na InfinitePay e só muda o contrato se o valor for exato.'),
+    win('validar-comprovante', 'Validar comprovante', 'Compare o arquivo com a cobrança. A baixa depende da confirmação da InfinitePay. Rejeitar devolve a pendência ao cliente.'),
     win('editar', 'Editar contrato', 'Altera valor da recorrência, vencimento e observações. As cobranças seguintes usam os novos dados.'),
-    win('parcial', 'Pagamento parcial ou avulso', 'Mostra o saldo por multas, juros e principal. Confira como o valor será distribuído antes de registrar.'),
-    win('pagamento', 'Registrar pagamento', 'Dá baixa em uma cobrança. Verifique antes se o mesmo pagamento já não foi registrado.'),
   ]),
   guide('admin.solicitacoes', 'Principal', 'Histórico de solicitações', 'Menu, Solicitações', ['admin.solicitacoes'], [
     must('admin.solicitacoes.etapas', 'etapas', 'Etapa do pedido', 'Em Análise pede sua atenção. Aguardando Aceite depende do cliente. Aceitas ainda precisam ser ativadas.'),
@@ -224,7 +222,7 @@ const CELULARES: TourGuide[] = [
     when('admin.celulares.nova-venda', 'nova', 'Venda nasce de proposta aprovada', 'Escolha a proposta e a unidade. Confira se o aparelho físico é o mesmo da proposta.'),
     when('admin.celulares.vendas', 'vendas', 'Lista de vendas', 'Filtre por situação e abra uma venda para ver recorrências, pagamentos, contrato e entrega.'),
   ], [
-    win('baixa', 'Baixa manual', 'Exige comprovante anexado. Alguns pagamentos pedem a aprovação de um segundo administrador.'),
+    win('baixa', 'Guardar comprovante', 'O arquivo fica para conferência. A recorrência só é paga quando a InfinitePay confirma o valor exato.'),
     win('contrato', 'Contrato e entrega', 'Gerar contrato depende do modelo aprovado pelo jurídico. A entrega registra quem recebeu o aparelho.'),
     win('titularidade', 'Transferência de titularidade', 'Segue uma lista de liberação com evidências. Conclua cada item antes de liberar o aparelho.'),
   ]),
@@ -260,7 +258,7 @@ const FINANCEIRO: TourGuide[] = [
   guide('admin.comprovantes', 'Central Financeira', 'Comprovantes', 'Menu, Central Financeira, Comprovantes', ['admin.financeiro.receipts'], [
     must('admin.financeiro.filtros', 'filtros', 'Situação do comprovante', 'Os cartões mostram a quantidade em cada situação e também filtram a lista.'),
     must('admin.financeiro.lista', 'lista', 'Recebido não é confirmado', 'O arquivo é o que o cliente enviou. O pagamento só vale depois da análise.'),
-  ], [win('analisar', 'Analisar comprovante', 'Confira nome, valor e data no arquivo. Aprovar altera a cobrança e rejeitar avisa o cliente.')]),
+  ], [win('analisar', 'Analisar comprovante', 'Confira nome, valor e data no arquivo. A cobrança só muda se a InfinitePay confirmar o valor exato. Rejeitar avisa o cliente.')]),
   guide('admin.conciliacao', 'Central Financeira', 'Conciliação', 'Menu, Central Financeira, Conciliação', ['admin.financeiro.reconciliation'], [
     when('admin.conciliacao.aviso', 'aviso', 'O que esta aba faz', 'Aqui ficam comprovantes pendentes de cobranças que já mudaram de situação. Leia o aviso antes de começar.'),
     when('admin.conciliacao.filtros', 'filtros', 'Separe o que precisa de revisão', 'Já conciliado, possível duplicidade, excedente, divergência de valor e análise manual pedem cuidados diferentes.'),

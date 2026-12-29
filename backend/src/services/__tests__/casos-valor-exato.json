@@ -1,0 +1,1191 @@
+{
+  "nome": "Tubarão Empréstimo • Aceite do valor exato",
+  "tipo": "Vetores de teste sintéticos. Não são resultados de execução.",
+  "unidade": "BRL em centavos. null indica campo ausente ou não aplicável. Valores inválidos são intencionais.",
+  "premissas": [
+    "Cada cenário é independente, sem taxa adicional ou outros eventos, exceto quando indicado. A obrigação está aberta e vinculada, salvo indicação específica.",
+    "Os valores de amount e paid_amount representam a consulta do servidor, nunca um comprovante ou o pedido do cliente. Havendo confirmação válida, ela é independente e verificada, salvo exceções indicadas em condicao.",
+    "Os campos com sufixo novo ou novas contam apenas o efeito financeiro deste cenário. pendente_novo significa dinheiro novo efetivamente recebido e ainda não aplicado, excluindo meras notificações.",
+    "O saldo sintético é o total das obrigações deste exemplo no instante da prova. Não usar estas massas para definir as fórmulas comerciais de quitação. A ação recusar recusa a baixa, sem alterar a guarda de evidências.",
+    "Adaptar cada cenário ao domínio real, com consultas de antes e depois. Casos de verificação permanecem sem baixa até prova. Em quitação exata por provedor, conferir a declaração após recuperação assíncrona."
+  ],
+  "quantidade": 52,
+  "casos": [
+    {
+      "id": "VE01",
+      "caso": "Checkout integral de quitação com total definido no servidor",
+      "entrada": {
+        "canal": "emissao",
+        "finalidade": "quitacao",
+        "saldo_antes": 130000,
+        "devido": 130000,
+        "emitido": 130000,
+        "amount": null,
+        "paid_amount": null,
+        "condicao": "apenas_referencia_valida"
+      },
+      "esperado": {
+        "acao": "emitir_fixo",
+        "aplicado_novo": 0,
+        "pendente_novo": 0,
+        "baixas_novas": 0,
+        "saldo_depois": 130000,
+        "declaracoes_novas": 0
+      },
+      "verificar": "Um link de 130000, quantidade fixa, sem edição da quantia. Ainda não houve pagamento."
+    },
+    {
+      "id": "VE02",
+      "caso": "Dois cliques para uma parcela válida da moto",
+      "entrada": {
+        "canal": "emissao",
+        "finalidade": "parcela",
+        "saldo_antes": 97000,
+        "devido": 48500,
+        "emitido": 48500,
+        "amount": null,
+        "paid_amount": null,
+        "condicao": "dois_cliques_simultaneos"
+      },
+      "esperado": {
+        "acao": "emitir_fixo",
+        "aplicado_novo": 0,
+        "pendente_novo": 0,
+        "baixas_novas": 0,
+        "saldo_depois": 97000,
+        "declaracoes_novas": 0
+      },
+      "verificar": "Uma cobrança ativa para a mesma parcela e cotação, com preço de 48500. Sem baixa antecipada."
+    },
+    {
+      "id": "VE03",
+      "caso": "Pix efetivamente recebido diferente do devido, 1 centavos",
+      "entrada": {
+        "canal": "pix",
+        "finalidade": "quitacao",
+        "saldo_antes": 130000,
+        "devido": 130000,
+        "emitido": 130000,
+        "amount": 130000,
+        "paid_amount": 1,
+        "condicao": "valida"
+      },
+      "esperado": {
+        "acao": "conciliar",
+        "aplicado_novo": 0,
+        "pendente_novo": 1,
+        "baixas_novas": 0,
+        "saldo_depois": 130000,
+        "declaracoes_novas": 0
+      }
+    },
+    {
+      "id": "VE04",
+      "caso": "Pix efetivamente recebido diferente do devido, 30000 centavos",
+      "entrada": {
+        "canal": "pix",
+        "finalidade": "quitacao",
+        "saldo_antes": 130000,
+        "devido": 130000,
+        "emitido": 130000,
+        "amount": 130000,
+        "paid_amount": 30000,
+        "condicao": "valida"
+      },
+      "esperado": {
+        "acao": "conciliar",
+        "aplicado_novo": 0,
+        "pendente_novo": 30000,
+        "baixas_novas": 0,
+        "saldo_depois": 130000,
+        "declaracoes_novas": 0
+      }
+    },
+    {
+      "id": "VE05",
+      "caso": "Pix efetivamente recebido diferente do devido, 50000 centavos",
+      "entrada": {
+        "canal": "pix",
+        "finalidade": "quitacao",
+        "saldo_antes": 130000,
+        "devido": 130000,
+        "emitido": 130000,
+        "amount": 130000,
+        "paid_amount": 50000,
+        "condicao": "valida"
+      },
+      "esperado": {
+        "acao": "conciliar",
+        "aplicado_novo": 0,
+        "pendente_novo": 50000,
+        "baixas_novas": 0,
+        "saldo_depois": 130000,
+        "declaracoes_novas": 0
+      }
+    },
+    {
+      "id": "VE06",
+      "caso": "Pix efetivamente recebido diferente do devido, 129999 centavos",
+      "entrada": {
+        "canal": "pix",
+        "finalidade": "quitacao",
+        "saldo_antes": 130000,
+        "devido": 130000,
+        "emitido": 130000,
+        "amount": 130000,
+        "paid_amount": 129999,
+        "condicao": "valida"
+      },
+      "esperado": {
+        "acao": "conciliar",
+        "aplicado_novo": 0,
+        "pendente_novo": 129999,
+        "baixas_novas": 0,
+        "saldo_depois": 130000,
+        "declaracoes_novas": 0
+      }
+    },
+    {
+      "id": "VE07",
+      "caso": "Pix efetivamente recebido diferente do devido, 130001 centavos",
+      "entrada": {
+        "canal": "pix",
+        "finalidade": "quitacao",
+        "saldo_antes": 130000,
+        "devido": 130000,
+        "emitido": 130000,
+        "amount": 130000,
+        "paid_amount": 130001,
+        "condicao": "valida"
+      },
+      "esperado": {
+        "acao": "conciliar",
+        "aplicado_novo": 0,
+        "pendente_novo": 130001,
+        "baixas_novas": 0,
+        "saldo_depois": 130000,
+        "declaracoes_novas": 0
+      }
+    },
+    {
+      "id": "VE08",
+      "caso": "Pagamento exato confirmado",
+      "entrada": {
+        "canal": "pix",
+        "finalidade": "quitacao",
+        "saldo_antes": 130000,
+        "devido": 130000,
+        "emitido": 130000,
+        "amount": 130000,
+        "paid_amount": 130000,
+        "condicao": "valida"
+      },
+      "esperado": {
+        "acao": "quitar",
+        "aplicado_novo": 130000,
+        "pendente_novo": 0,
+        "baixas_novas": 1,
+        "saldo_depois": 0,
+        "declaracoes_novas": 1
+      }
+    },
+    {
+      "id": "VE09",
+      "caso": "Atraso com um centavo a menos",
+      "entrada": {
+        "canal": "pix",
+        "finalidade": "quitacao",
+        "saldo_antes": 143000,
+        "devido": 143000,
+        "emitido": 143000,
+        "amount": 143000,
+        "paid_amount": 142999,
+        "condicao": "valida"
+      },
+      "esperado": {
+        "acao": "conciliar",
+        "aplicado_novo": 0,
+        "pendente_novo": 142999,
+        "baixas_novas": 0,
+        "saldo_depois": 143000,
+        "declaracoes_novas": 0
+      }
+    },
+    {
+      "id": "VE10",
+      "caso": "Tentativa de quitação integral com uma parcela da moto",
+      "entrada": {
+        "canal": "pix",
+        "finalidade": "quitacao",
+        "saldo_antes": 97000,
+        "devido": 97000,
+        "emitido": 97000,
+        "amount": 97000,
+        "paid_amount": 48500,
+        "condicao": "valida"
+      },
+      "esperado": {
+        "acao": "conciliar",
+        "aplicado_novo": 0,
+        "pendente_novo": 48500,
+        "baixas_novas": 0,
+        "saldo_depois": 97000,
+        "declaracoes_novas": 0
+      }
+    },
+    {
+      "id": "VE11",
+      "caso": "Primeira parcela integral de duas da moto",
+      "entrada": {
+        "canal": "pix",
+        "finalidade": "parcela",
+        "saldo_antes": 97000,
+        "devido": 48500,
+        "emitido": 48500,
+        "amount": 48500,
+        "paid_amount": 48500,
+        "condicao": "valida"
+      },
+      "esperado": {
+        "acao": "baixar_parcela",
+        "aplicado_novo": 48500,
+        "pendente_novo": 0,
+        "baixas_novas": 1,
+        "saldo_depois": 48500,
+        "declaracoes_novas": 0
+      },
+      "verificar": "Uma parcela em aberto, recibo da primeira e nenhum encerramento."
+    },
+    {
+      "id": "VE12",
+      "caso": "N10, pagamento parcial de uma parcela da moto",
+      "entrada": {
+        "canal": "pix",
+        "finalidade": "parcela",
+        "saldo_antes": 97000,
+        "devido": 48500,
+        "emitido": 48500,
+        "amount": 48500,
+        "paid_amount": 20000,
+        "condicao": "valida"
+      },
+      "esperado": {
+        "acao": "conciliar",
+        "aplicado_novo": 0,
+        "pendente_novo": 20000,
+        "baixas_novas": 0,
+        "saldo_depois": 97000,
+        "declaracoes_novas": 0
+      },
+      "verificar": "Duas parcelas em aberto, sem nova destinação automática ou manual."
+    },
+    {
+      "id": "VE13",
+      "caso": "N10, tentativa de aplicar os R$ 200 já pendentes",
+      "entrada": {
+        "canal": "conciliacao",
+        "finalidade": "parcela",
+        "saldo_antes": 97000,
+        "devido": 48500,
+        "emitido": 48500,
+        "amount": 48500,
+        "paid_amount": 20000,
+        "condicao": "valor_ja_pendente"
+      },
+      "esperado": {
+        "acao": "recusar",
+        "aplicado_novo": 0,
+        "pendente_novo": 0,
+        "baixas_novas": 0,
+        "saldo_depois": 97000,
+        "declaracoes_novas": 0
+      },
+      "verificar": "Continuam 20000 pendentes. Não duplicar a entrada."
+    },
+    {
+      "id": "VE14",
+      "caso": "Juros do período pagos integralmente",
+      "entrada": {
+        "canal": "pix",
+        "finalidade": "juros",
+        "saldo_antes": 130000,
+        "devido": 30000,
+        "emitido": 30000,
+        "amount": 30000,
+        "paid_amount": 30000,
+        "condicao": "valida"
+      },
+      "esperado": {
+        "acao": "baixar_juros",
+        "aplicado_novo": 30000,
+        "pendente_novo": 0,
+        "baixas_novas": 1,
+        "saldo_depois": 100000,
+        "declaracoes_novas": 0
+      },
+      "verificar": "Neste exemplo o saldo inclui principal e juros do período. Permanecem 100000 de principal."
+    },
+    {
+      "id": "VE15",
+      "caso": "Pagamento de um centavo a menos nos juros",
+      "entrada": {
+        "canal": "pix",
+        "finalidade": "juros",
+        "saldo_antes": 130000,
+        "devido": 30000,
+        "emitido": 30000,
+        "amount": 30000,
+        "paid_amount": 29999,
+        "condicao": "valida"
+      },
+      "esperado": {
+        "acao": "conciliar",
+        "aplicado_novo": 0,
+        "pendente_novo": 29999,
+        "baixas_novas": 0,
+        "saldo_depois": 130000,
+        "declaracoes_novas": 0
+      }
+    },
+    {
+      "id": "VE16",
+      "caso": "Valor nominal da operadora um centavo abaixo",
+      "entrada": {
+        "canal": "pix",
+        "finalidade": "quitacao",
+        "saldo_antes": 130000,
+        "devido": 130000,
+        "emitido": 130000,
+        "amount": 129999,
+        "paid_amount": 130000,
+        "condicao": "valida"
+      },
+      "esperado": {
+        "acao": "conciliar",
+        "aplicado_novo": 0,
+        "pendente_novo": 130000,
+        "baixas_novas": 0,
+        "saldo_depois": 130000,
+        "declaracoes_novas": 0
+      }
+    },
+    {
+      "id": "VE17",
+      "caso": "Valor nominal da operadora um centavo acima",
+      "entrada": {
+        "canal": "pix",
+        "finalidade": "quitacao",
+        "saldo_antes": 130000,
+        "devido": 130000,
+        "emitido": 130000,
+        "amount": 130001,
+        "paid_amount": 130000,
+        "condicao": "valida"
+      },
+      "esperado": {
+        "acao": "conciliar",
+        "aplicado_novo": 0,
+        "pendente_novo": 130000,
+        "baixas_novas": 0,
+        "saldo_depois": 130000,
+        "declaracoes_novas": 0
+      }
+    },
+    {
+      "id": "VE18",
+      "caso": "Pagamento confirmado em pedido legado emitido por valor errado",
+      "entrada": {
+        "canal": "pix",
+        "finalidade": "juros",
+        "saldo_antes": 130000,
+        "devido": 30000,
+        "emitido": 1000,
+        "amount": 1000,
+        "paid_amount": 1000,
+        "condicao": "vinculo_seguro_valor_emitido_errado"
+      },
+      "esperado": {
+        "acao": "conciliar",
+        "aplicado_novo": 0,
+        "pendente_novo": 1000,
+        "baixas_novas": 0,
+        "saldo_depois": 130000,
+        "declaracoes_novas": 0
+      }
+    },
+    {
+      "id": "VE19",
+      "caso": "Desconto inesperado no checkout",
+      "entrada": {
+        "canal": "pix",
+        "finalidade": "quitacao",
+        "saldo_antes": 130000,
+        "devido": 130000,
+        "emitido": 130000,
+        "amount": 130000,
+        "paid_amount": 125000,
+        "condicao": "desconto_externo_confirmado"
+      },
+      "esperado": {
+        "acao": "conciliar",
+        "aplicado_novo": 0,
+        "pendente_novo": 125000,
+        "baixas_novas": 0,
+        "saldo_depois": 130000,
+        "declaracoes_novas": 0
+      }
+    },
+    {
+      "id": "VE20",
+      "caso": "Cartão com cobrança bruta diferente",
+      "entrada": {
+        "canal": "cartao",
+        "finalidade": "quitacao",
+        "saldo_antes": 130000,
+        "devido": 130000,
+        "emitido": 130000,
+        "amount": 130000,
+        "paid_amount": 131000,
+        "condicao": "acrescimo_nao_previsto"
+      },
+      "esperado": {
+        "acao": "conciliar",
+        "aplicado_novo": 0,
+        "pendente_novo": 131000,
+        "baixas_novas": 0,
+        "saldo_depois": 130000,
+        "declaracoes_novas": 0
+      }
+    },
+    {
+      "id": "VE21",
+      "caso": "Tarifa do lojista separada do bruto integral",
+      "entrada": {
+        "canal": "cartao",
+        "finalidade": "quitacao",
+        "saldo_antes": 130000,
+        "devido": 130000,
+        "emitido": 130000,
+        "amount": 130000,
+        "paid_amount": 130000,
+        "condicao": "liquido_lojista_128000"
+      },
+      "esperado": {
+        "acao": "quitar",
+        "aplicado_novo": 130000,
+        "pendente_novo": 0,
+        "baixas_novas": 1,
+        "saldo_depois": 0,
+        "declaracoes_novas": 1
+      },
+      "verificar": "A tarifa não se torna saldo do cliente."
+    },
+    {
+      "id": "VE22",
+      "caso": "Falta paid_amount",
+      "entrada": {
+        "canal": "pix",
+        "finalidade": "quitacao",
+        "saldo_antes": 130000,
+        "devido": 130000,
+        "emitido": 130000,
+        "amount": 130000,
+        "paid_amount": null,
+        "condicao": "incompleto"
+      },
+      "esperado": {
+        "acao": "verificar",
+        "aplicado_novo": 0,
+        "pendente_novo": 0,
+        "baixas_novas": 0,
+        "saldo_depois": 130000,
+        "declaracoes_novas": 0
+      },
+      "verificar": "Nenhuma entrada de caixa presumida."
+    },
+    {
+      "id": "VE23",
+      "caso": "Valor pago zero",
+      "entrada": {
+        "canal": "pix",
+        "finalidade": "quitacao",
+        "saldo_antes": 130000,
+        "devido": 130000,
+        "emitido": 130000,
+        "amount": 130000,
+        "paid_amount": 0,
+        "condicao": "dado_invalido"
+      },
+      "esperado": {
+        "acao": "verificar",
+        "aplicado_novo": 0,
+        "pendente_novo": 0,
+        "baixas_novas": 0,
+        "saldo_depois": 130000,
+        "declaracoes_novas": 0
+      },
+      "verificar": "Nenhuma entrada de caixa presumida."
+    },
+    {
+      "id": "VE24",
+      "caso": "Pago com fração de centavo",
+      "entrada": {
+        "canal": "pix",
+        "finalidade": "quitacao",
+        "saldo_antes": 130000,
+        "devido": 130000,
+        "emitido": 130000,
+        "amount": 130000,
+        "paid_amount": 129999.9,
+        "condicao": "dado_invalido"
+      },
+      "esperado": {
+        "acao": "verificar",
+        "aplicado_novo": 0,
+        "pendente_novo": 0,
+        "baixas_novas": 0,
+        "saldo_depois": 130000,
+        "declaracoes_novas": 0
+      },
+      "verificar": "Nenhuma entrada de caixa presumida."
+    },
+    {
+      "id": "VE25",
+      "caso": "Valor confirmado negativo",
+      "entrada": {
+        "canal": "pix",
+        "finalidade": "quitacao",
+        "saldo_antes": 130000,
+        "devido": 130000,
+        "emitido": 130000,
+        "amount": 130000,
+        "paid_amount": -1,
+        "condicao": "dado_invalido"
+      },
+      "esperado": {
+        "acao": "verificar",
+        "aplicado_novo": 0,
+        "pendente_novo": 0,
+        "baixas_novas": 0,
+        "saldo_depois": 130000,
+        "declaracoes_novas": 0
+      },
+      "verificar": "Nenhuma entrada de caixa presumida."
+    },
+    {
+      "id": "VE26",
+      "caso": "Consulta indisponível",
+      "entrada": {
+        "canal": "pix",
+        "finalidade": "quitacao",
+        "saldo_antes": 130000,
+        "devido": 130000,
+        "emitido": 130000,
+        "amount": null,
+        "paid_amount": null,
+        "condicao": "timeout"
+      },
+      "esperado": {
+        "acao": "verificar",
+        "aplicado_novo": 0,
+        "pendente_novo": 0,
+        "baixas_novas": 0,
+        "saldo_depois": 130000,
+        "declaracoes_novas": 0
+      },
+      "verificar": "Nenhuma entrada de caixa presumida."
+    },
+    {
+      "id": "VE27",
+      "caso": "Retorno do navegador sem verificação",
+      "entrada": {
+        "canal": "pix",
+        "finalidade": "quitacao",
+        "saldo_antes": 130000,
+        "devido": 130000,
+        "emitido": 130000,
+        "amount": null,
+        "paid_amount": null,
+        "condicao": "sem_confirmacao"
+      },
+      "esperado": {
+        "acao": "verificar",
+        "aplicado_novo": 0,
+        "pendente_novo": 0,
+        "baixas_novas": 0,
+        "saldo_depois": 130000,
+        "declaracoes_novas": 0
+      },
+      "verificar": "Nenhuma entrada de caixa presumida."
+    },
+    {
+      "id": "VE28",
+      "caso": "Webhook ainda sem consulta independente",
+      "entrada": {
+        "canal": "pix",
+        "finalidade": "quitacao",
+        "saldo_antes": 130000,
+        "devido": 130000,
+        "emitido": 130000,
+        "amount": null,
+        "paid_amount": null,
+        "condicao": "sem_confirmacao"
+      },
+      "esperado": {
+        "acao": "verificar",
+        "aplicado_novo": 0,
+        "pendente_novo": 0,
+        "baixas_novas": 0,
+        "saldo_depois": 130000,
+        "declaracoes_novas": 0
+      },
+      "verificar": "Nenhuma entrada de caixa presumida."
+    },
+    {
+      "id": "VE29",
+      "caso": "Resposta sem confirmação de pagamento",
+      "entrada": {
+        "canal": "pix",
+        "finalidade": "quitacao",
+        "saldo_antes": 130000,
+        "devido": 130000,
+        "emitido": 130000,
+        "amount": 130000,
+        "paid_amount": null,
+        "condicao": "paid_false"
+      },
+      "esperado": {
+        "acao": "verificar",
+        "aplicado_novo": 0,
+        "pendente_novo": 0,
+        "baixas_novas": 0,
+        "saldo_depois": 130000,
+        "declaracoes_novas": 0
+      },
+      "verificar": "Nenhuma entrada de caixa presumida."
+    },
+    {
+      "id": "VE30",
+      "caso": "Valor recebido comprovado, mas amount ausente",
+      "entrada": {
+        "canal": "pix",
+        "finalidade": "quitacao",
+        "saldo_antes": 130000,
+        "devido": 130000,
+        "emitido": 130000,
+        "amount": null,
+        "paid_amount": 130000,
+        "condicao": "recebimento_comprovado_valor_nominal_ausente"
+      },
+      "esperado": {
+        "acao": "conciliar",
+        "aplicado_novo": 0,
+        "pendente_novo": 130000,
+        "baixas_novas": 0,
+        "saldo_depois": 130000,
+        "declaracoes_novas": 0
+      }
+    },
+    {
+      "id": "VE31",
+      "caso": "Transação vinculada a outro contrato",
+      "entrada": {
+        "canal": "pix",
+        "finalidade": "quitacao",
+        "saldo_antes": 130000,
+        "devido": 130000,
+        "emitido": 130000,
+        "amount": 130000,
+        "paid_amount": 130000,
+        "condicao": "nsu_de_outro_pedido"
+      },
+      "esperado": {
+        "acao": "recusar",
+        "aplicado_novo": 0,
+        "pendente_novo": 0,
+        "baixas_novas": 0,
+        "saldo_depois": 130000,
+        "declaracoes_novas": 0
+      },
+      "verificar": "Sem realocação de valores. Preservar o histórico da transação de origem."
+    },
+    {
+      "id": "VE32",
+      "caso": "Transação já estornada",
+      "entrada": {
+        "canal": "pix",
+        "finalidade": "quitacao",
+        "saldo_antes": 130000,
+        "devido": 130000,
+        "emitido": 130000,
+        "amount": 130000,
+        "paid_amount": 130000,
+        "condicao": "estorno_conhecido"
+      },
+      "esperado": {
+        "acao": "recusar",
+        "aplicado_novo": 0,
+        "pendente_novo": 0,
+        "baixas_novas": 0,
+        "saldo_depois": 130000,
+        "declaracoes_novas": 0
+      },
+      "verificar": "Sem realocação de valores. Preservar o histórico da transação de origem."
+    },
+    {
+      "id": "VE33",
+      "caso": "Pagamento feito após substituição da cotação",
+      "entrada": {
+        "canal": "pix",
+        "finalidade": "quitacao",
+        "saldo_antes": 130000,
+        "devido": 130000,
+        "emitido": 130000,
+        "amount": 130000,
+        "paid_amount": 130000,
+        "condicao": "cotacao_substituida_antes_do_pagamento"
+      },
+      "esperado": {
+        "acao": "conciliar",
+        "aplicado_novo": 0,
+        "pendente_novo": 130000,
+        "baixas_novas": 0,
+        "saldo_depois": 130000,
+        "declaracoes_novas": 0
+      }
+    },
+    {
+      "id": "VE34",
+      "caso": "Aviso atrasado de pagamento dentro da validade",
+      "entrada": {
+        "canal": "pix",
+        "finalidade": "quitacao",
+        "saldo_antes": 130000,
+        "devido": 130000,
+        "emitido": 130000,
+        "amount": 130000,
+        "paid_amount": 130000,
+        "condicao": "cotacao_valida_ao_pagar_obrigacao_aberta"
+      },
+      "esperado": {
+        "acao": "quitar",
+        "aplicado_novo": 130000,
+        "pendente_novo": 0,
+        "baixas_novas": 1,
+        "saldo_depois": 0,
+        "declaracoes_novas": 1
+      }
+    },
+    {
+      "id": "VE35",
+      "caso": "Consulta indisponível e nova consulta bem-sucedida",
+      "entrada": {
+        "canal": "pix",
+        "finalidade": "quitacao",
+        "saldo_antes": 130000,
+        "devido": 130000,
+        "emitido": 130000,
+        "amount": 130000,
+        "paid_amount": 130000,
+        "condicao": "timeout_depois_confirmado"
+      },
+      "esperado": {
+        "acao": "quitar",
+        "aplicado_novo": 130000,
+        "pendente_novo": 0,
+        "baixas_novas": 1,
+        "saldo_depois": 0,
+        "declaracoes_novas": 1
+      },
+      "verificar": "Nenhuma baixa antes da confirmação."
+    },
+    {
+      "id": "VE36",
+      "caso": "Dois webhooks, retorno e tarefa concorrentes",
+      "entrada": {
+        "canal": "pix",
+        "finalidade": "quitacao",
+        "saldo_antes": 130000,
+        "devido": 130000,
+        "emitido": 130000,
+        "amount": 130000,
+        "paid_amount": 130000,
+        "condicao": "uma_transacao_quatro_eventos"
+      },
+      "esperado": {
+        "acao": "quitar",
+        "aplicado_novo": 130000,
+        "pendente_novo": 0,
+        "baixas_novas": 1,
+        "saldo_depois": 0,
+        "declaracoes_novas": 1
+      }
+    },
+    {
+      "id": "VE37",
+      "caso": "Recuperação após falha entre baixa e documento",
+      "entrada": {
+        "canal": "pix",
+        "finalidade": "quitacao",
+        "saldo_antes": 130000,
+        "devido": 130000,
+        "emitido": 130000,
+        "amount": 130000,
+        "paid_amount": 130000,
+        "condicao": "falha_depois_do_commit_e_retomada"
+      },
+      "esperado": {
+        "acao": "quitar",
+        "aplicado_novo": 130000,
+        "pendente_novo": 0,
+        "baixas_novas": 1,
+        "saldo_depois": 0,
+        "declaracoes_novas": 1
+      }
+    },
+    {
+      "id": "VE38",
+      "caso": "Segunda transação real de igual valor em dívida já quitada",
+      "entrada": {
+        "canal": "pix",
+        "finalidade": "quitacao",
+        "saldo_antes": 0,
+        "devido": 130000,
+        "emitido": 130000,
+        "amount": 130000,
+        "paid_amount": 130000,
+        "condicao": "outro_nsu_obrigacao_ja_baixada"
+      },
+      "esperado": {
+        "acao": "conciliar",
+        "aplicado_novo": 0,
+        "pendente_novo": 130000,
+        "baixas_novas": 0,
+        "saldo_depois": 0,
+        "declaracoes_novas": 0
+      },
+      "verificar": "A primeira transação já foi aplicada. A segunda aguarda conciliação."
+    },
+    {
+      "id": "VE39",
+      "caso": "Repetição da mesma transação já aplicada",
+      "entrada": {
+        "canal": "pix",
+        "finalidade": "quitacao",
+        "saldo_antes": 0,
+        "devido": 130000,
+        "emitido": 130000,
+        "amount": 130000,
+        "paid_amount": 130000,
+        "condicao": "mesmo_nsu_ja_aplicado"
+      },
+      "esperado": {
+        "acao": "ignorar_repeticao",
+        "aplicado_novo": 0,
+        "pendente_novo": 0,
+        "baixas_novas": 0,
+        "saldo_depois": 0,
+        "declaracoes_novas": 0
+      }
+    },
+    {
+      "id": "VE40",
+      "caso": "Pagamento insuficiente após outro parcial já pendente",
+      "entrada": {
+        "canal": "pix",
+        "finalidade": "quitacao",
+        "saldo_antes": 130000,
+        "devido": 130000,
+        "emitido": 130000,
+        "amount": 130000,
+        "paid_amount": 80000,
+        "condicao": "50000_anteriores_ja_pendentes"
+      },
+      "esperado": {
+        "acao": "conciliar",
+        "aplicado_novo": 0,
+        "pendente_novo": 80000,
+        "baixas_novas": 0,
+        "saldo_depois": 130000,
+        "declaracoes_novas": 0
+      },
+      "verificar": "Não somar os dois parciais para quitar. Total pendente de 130000 em duas referências distintas."
+    },
+    {
+      "id": "VE41",
+      "caso": "N07, botão Quitar considera apenas juros",
+      "entrada": {
+        "canal": "painel",
+        "finalidade": "quitacao",
+        "saldo_antes": 130000,
+        "devido": 130000,
+        "emitido": 130000,
+        "amount": null,
+        "paid_amount": null,
+        "condicao": "atalho_30000_sem_pagamento"
+      },
+      "esperado": {
+        "acao": "recusar",
+        "aplicado_novo": 0,
+        "pendente_novo": 0,
+        "baixas_novas": 0,
+        "saldo_depois": 130000,
+        "declaracoes_novas": 0
+      },
+      "verificar": "Recusar baixa. Preservar eventual comprovante para conferência."
+    },
+    {
+      "id": "VE42",
+      "caso": "Vídeo 13, comprovante de R$ 500",
+      "entrada": {
+        "canal": "comprovante",
+        "finalidade": "quitacao",
+        "saldo_antes": 130000,
+        "devido": 130000,
+        "emitido": 130000,
+        "amount": null,
+        "paid_amount": null,
+        "condicao": "informado_50000_sem_confirmacao"
+      },
+      "esperado": {
+        "acao": "recusar",
+        "aplicado_novo": 0,
+        "pendente_novo": 0,
+        "baixas_novas": 0,
+        "saldo_depois": 130000,
+        "declaracoes_novas": 0
+      },
+      "verificar": "Recusar baixa. Preservar eventual comprovante para conferência."
+    },
+    {
+      "id": "VE43",
+      "caso": "Administrador digita o valor exato sem pagamento",
+      "entrada": {
+        "canal": "painel",
+        "finalidade": "quitacao",
+        "saldo_antes": 130000,
+        "devido": 130000,
+        "emitido": 130000,
+        "amount": null,
+        "paid_amount": null,
+        "condicao": "informado_130000_sem_confirmacao"
+      },
+      "esperado": {
+        "acao": "recusar",
+        "aplicado_novo": 0,
+        "pendente_novo": 0,
+        "baixas_novas": 0,
+        "saldo_depois": 130000,
+        "declaracoes_novas": 0
+      },
+      "verificar": "Recusar baixa. Preservar eventual comprovante para conferência."
+    },
+    {
+      "id": "VE44",
+      "caso": "Avulso de R$ 0,01 sem prova",
+      "entrada": {
+        "canal": "avulso",
+        "finalidade": "quitacao",
+        "saldo_antes": 130000,
+        "devido": 130000,
+        "emitido": 130000,
+        "amount": null,
+        "paid_amount": null,
+        "condicao": "informado_1_sem_confirmacao"
+      },
+      "esperado": {
+        "acao": "recusar",
+        "aplicado_novo": 0,
+        "pendente_novo": 0,
+        "baixas_novas": 0,
+        "saldo_depois": 130000,
+        "declaracoes_novas": 0
+      },
+      "verificar": "Recusar baixa. Preservar eventual comprovante para conferência."
+    },
+    {
+      "id": "VE45",
+      "caso": "Preço alterado na requisição do cliente",
+      "entrada": {
+        "canal": "emissao",
+        "finalidade": "quitacao",
+        "saldo_antes": 130000,
+        "devido": 130000,
+        "emitido": null,
+        "amount": null,
+        "paid_amount": null,
+        "condicao": "tentativa_129999"
+      },
+      "esperado": {
+        "acao": "nao_emitir",
+        "aplicado_novo": 0,
+        "pendente_novo": 0,
+        "baixas_novas": 0,
+        "saldo_depois": 130000,
+        "declaracoes_novas": 0
+      },
+      "verificar": "Nenhum checkout disponível para esta tentativa. Sem alteração dos demais pedidos."
+    },
+    {
+      "id": "VE46",
+      "caso": "Preço alterado para cima",
+      "entrada": {
+        "canal": "emissao",
+        "finalidade": "quitacao",
+        "saldo_antes": 130000,
+        "devido": 130000,
+        "emitido": null,
+        "amount": null,
+        "paid_amount": null,
+        "condicao": "tentativa_130001"
+      },
+      "esperado": {
+        "acao": "nao_emitir",
+        "aplicado_novo": 0,
+        "pendente_novo": 0,
+        "baixas_novas": 0,
+        "saldo_depois": 130000,
+        "declaracoes_novas": 0
+      },
+      "verificar": "Nenhum checkout disponível para esta tentativa. Sem alteração dos demais pedidos."
+    },
+    {
+      "id": "VE47",
+      "caso": "Preço zero na requisição",
+      "entrada": {
+        "canal": "emissao",
+        "finalidade": "quitacao",
+        "saldo_antes": 130000,
+        "devido": 130000,
+        "emitido": null,
+        "amount": null,
+        "paid_amount": null,
+        "condicao": "tentativa_0"
+      },
+      "esperado": {
+        "acao": "nao_emitir",
+        "aplicado_novo": 0,
+        "pendente_novo": 0,
+        "baixas_novas": 0,
+        "saldo_depois": 130000,
+        "declaracoes_novas": 0
+      },
+      "verificar": "Nenhum checkout disponível para esta tentativa. Sem alteração dos demais pedidos."
+    },
+    {
+      "id": "VE48",
+      "caso": "Identificador de outro titular",
+      "entrada": {
+        "canal": "emissao",
+        "finalidade": "quitacao",
+        "saldo_antes": 130000,
+        "devido": 130000,
+        "emitido": null,
+        "amount": null,
+        "paid_amount": null,
+        "condicao": "titular_incorreto"
+      },
+      "esperado": {
+        "acao": "nao_emitir",
+        "aplicado_novo": 0,
+        "pendente_novo": 0,
+        "baixas_novas": 0,
+        "saldo_depois": 130000,
+        "declaracoes_novas": 0
+      },
+      "verificar": "Nenhum checkout disponível para esta tentativa. Sem alteração dos demais pedidos."
+    },
+    {
+      "id": "VE49",
+      "caso": "Quantidade alterada no PWA antigo",
+      "entrada": {
+        "canal": "emissao",
+        "finalidade": "quitacao",
+        "saldo_antes": 130000,
+        "devido": 130000,
+        "emitido": null,
+        "amount": null,
+        "paid_amount": null,
+        "condicao": "quantidade_2"
+      },
+      "esperado": {
+        "acao": "nao_emitir",
+        "aplicado_novo": 0,
+        "pendente_novo": 0,
+        "baixas_novas": 0,
+        "saldo_depois": 130000,
+        "declaracoes_novas": 0
+      },
+      "verificar": "Nenhum checkout disponível para esta tentativa. Sem alteração dos demais pedidos."
+    },
+    {
+      "id": "VE50",
+      "caso": "N09, taxa ambígua ou ausente",
+      "entrada": {
+        "canal": "emissao",
+        "finalidade": "quitacao",
+        "saldo_antes": 130000,
+        "devido": null,
+        "emitido": null,
+        "amount": null,
+        "paid_amount": null,
+        "condicao": "unidade_nao_comprovada"
+      },
+      "esperado": {
+        "acao": "nao_emitir",
+        "aplicado_novo": 0,
+        "pendente_novo": 0,
+        "baixas_novas": 0,
+        "saldo_depois": 130000,
+        "declaracoes_novas": 0
+      },
+      "verificar": "Nenhum checkout disponível para esta tentativa. Sem alteração dos demais pedidos."
+    },
+    {
+      "id": "VE51",
+      "caso": "Preço exibido incompatível com contrato",
+      "entrada": {
+        "canal": "emissao",
+        "finalidade": "quitacao",
+        "saldo_antes": 130000,
+        "devido": null,
+        "emitido": null,
+        "amount": null,
+        "paid_amount": null,
+        "condicao": "origens_divergentes"
+      },
+      "esperado": {
+        "acao": "nao_emitir",
+        "aplicado_novo": 0,
+        "pendente_novo": 0,
+        "baixas_novas": 0,
+        "saldo_depois": 130000,
+        "declaracoes_novas": 0
+      },
+      "verificar": "Nenhum checkout disponível para esta tentativa. Sem alteração dos demais pedidos."
+    },
+    {
+      "id": "VE52",
+      "caso": "Opção do link permite digitar valor",
+      "entrada": {
+        "canal": "emissao",
+        "finalidade": "quitacao",
+        "saldo_antes": 130000,
+        "devido": 130000,
+        "emitido": null,
+        "amount": null,
+        "paid_amount": null,
+        "condicao": "valor_editavel"
+      },
+      "esperado": {
+        "acao": "nao_emitir",
+        "aplicado_novo": 0,
+        "pendente_novo": 0,
+        "baixas_novas": 0,
+        "saldo_depois": 130000,
+        "declaracoes_novas": 0
+      },
+      "verificar": "Nenhum checkout disponível para esta tentativa. Sem alteração dos demais pedidos."
+    }
+  ]
+}

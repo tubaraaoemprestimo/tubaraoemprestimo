@@ -167,7 +167,7 @@ export const GUIDES: TourGuide[] = [
       step('duvida', 'Algo não confere', 'Se um valor parecer errado, use o pedido de conferência do próprio contrato antes de pagar.'),
     ],
     windows: [
-      win('tipo-pagamento', 'Tipo de pagamento', 'Pagar só os juros mantém o valor emprestado em aberto. A quitação encerra a dívida. Confira qual opção está marcada antes de gerar.'),
+      win('tipo-pagamento', 'Tipo de pagamento', 'Cada botão mostra o valor fechado da cobrança. Pagar só os juros mantém o valor emprestado em aberto. A quitação encerra a dívida.'),
       win('cobranca-gerada', 'Cobrança gerada', 'Mostra o valor e a forma de pagar. Se o pagamento for on-line, a confirmação é automática. Em Pix com chave, confira o nome de quem recebe.'),
       win('pix', 'Pagamento por Pix', 'Traz o código e a opção de enviar o comprovante. O comprovante passa por conferência antes de a cobrança mudar de situação.'),
       win('recibo', 'Recibo de pagamento', 'Aparece nas cobranças já pagas. Confira contrato, data e valor antes de guardar ou compartilhar.'),

@@ -98,7 +98,7 @@ describe('Atendimento por assunto', () => {
         await say({ conversation: 'paguei ontem' });
         expect(db.receipts).toHaveLength(0);
         await say({ imageMessage: { mimetype: 'image/jpeg' } }, MON_10H, { mimetype: 'image/jpeg', data: Buffer.from('x').toString('base64') });
-        expect(db.receipts).toEqual([{ installmentId: 'I1', customerId: 'c1', receiptUrl: 'https://r2.test/comprovante.jpg', amount: 300, status: 'PENDING' }]);
+        expect(db.receipts).toEqual([{ installmentId: 'I1', customerId: 'c1', receiptUrl: 'https://r2.test/comprovante.jpg', amount: null /* foto não informa quanto entrou */, status: 'PENDING' }]);
         expect(out.some(c => /Comprovante recebido/.test(c.text))).toBe(true);
     });
 });

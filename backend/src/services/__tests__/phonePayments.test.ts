@@ -50,10 +50,11 @@ function makeDb() {
         auditLog: { create: async () => ({}) },
     };
     prisma.$transaction = async (fn: any) => fn(prisma);
+    prisma.$queryRaw = async () => [];
     return { prisma, t };
 }
 
-function setup(check: { paid: boolean; amount?: number } = { paid: true }) {
+function setup(check: { paid: boolean; amount?: number; paid_amount?: number } = { paid: true }) {
     const { prisma, t } = makeDb();
     t.customer.set('cust-1', { id: 'cust-1', name: 'Ana', email: 'a@x.com', phone: '11999998888' });
     t.phoneSale.set('sale-1', { id: 'sale-1', customerId: 'cust-1', status: 'active' });
@@ -62,7 +63,7 @@ function setup(check: { paid: boolean; amount?: number } = { paid: true }) {
     const calls = { links: 0, checks: 0, notify: 0 };
     const client: any = {
         createCheckoutLink: async (_: any) => { calls.links++; return { url: 'https://checkout.infinitepay.io/x' }; },
-        paymentCheck: async () => { calls.checks++; return { success: true, ...check, amount: check.amount ?? 10000 }; },
+        paymentCheck: async () => { calls.checks++; return { success: true, paid_amount: 10000, ...check, amount: check.amount ?? 10000 }; },
     };
     const svc = createPhonePaymentService({
         prisma, client,
@@ -146,20 +147,34 @@ describe('pagamento InfinitePay de parcela de celular', () => {
     });
 });
 
-describe('baixa manual com segunda conferência', () => {
-    it('acima do limite aguarda outro admin; o mesmo admin não aprova', async () => {
-        const { svc, t } = setup();
-        const { result, payment } = await svc.recordManual({ saleId: 'sale-1', installmentId: 'i1', amountCents: 10000, receiptUrl: 'https://r/x.jpg', note: 'pix', adminId: 'adm-1', secondApprovalCents: 5000 });
-        expect(result).toBe('AWAITING_SECOND_APPROVAL');
-        expect(t.phoneSaleInstallment.get('i1').status).toBe('OPEN');
-        await expect(svc.approveManual(payment.id, 'adm-1')).rejects.toBeInstanceOf(PhonePaymentError);
-        expect(await svc.approveManual(payment.id, 'adm-2')).toBe('CONFIRMED');
-        expect(t.phoneSaleInstallment.get('i1').status).toBe('PAID');
+describe('valor exato na parcela de celular', () => {
+    it.each([[10000, 9999], [10000, 10001], [9999, 10000], [10000, 4000]])('nominal %i e pago %i: registra a diferença e não aloca nada', async (amount, paid_amount) => {
+        const ctx = setup({ paid: true, amount, paid_amount }), c = await ctx.svc.createCharge('cust-1', 'i1');
+        expect(await ctx.svc.processWebhook({ order_nsu: `PH-${c.id}`, transaction_nsu: 't1', amount })).toBe('NEEDS_REVIEW');
+        expect(ctx.t.phoneSalePayment.get(c.id)).toMatchObject({ status: 'NEEDS_REVIEW', paidAmountCents: paid_amount });
+        expect(ctx.t.phoneSaleInstallment.get('i1')).toMatchObject({ status: 'OPEN', paidCents: 0 }); expect(ctx.t.phonePaymentAllocation.size).toBe(0);
     });
-    it('pagamento parcial manual deixa a parcela PARTIAL', async () => {
+    it('sem o valor pago não baixa nem registra dinheiro', async () => {
+        const ctx = setup({ paid: true, paid_amount: undefined }), c = await ctx.svc.createCharge('cust-1', 'i1');
+        expect(await ctx.svc.processWebhook({ order_nsu: `PH-${c.id}`, transaction_nsu: 't1', amount: 10000 })).toBe('INCOMPLETE');
+        expect(ctx.t.phoneSalePayment.get(c.id)).toMatchObject({ status: 'PAYMENT_LINK_CREATED' });
+    });
+});
+
+describe('comprovante registrado pelo painel', () => {
+    // Regra de 29/12/2026: comprovante e valor digitado não pagam parcela, com um ou dois administradores.
+    it.each([10000, 4000])('valor informado de %i centavos fica guardado para conferência e a parcela continua aberta', async amountCents => {
         const { svc, t } = setup();
-        await svc.recordManual({ saleId: 'sale-1', installmentId: 'i1', amountCents: 4000, receiptUrl: 'https://r', note: '', adminId: 'adm-1', secondApprovalCents: 50000 });
-        expect(t.phoneSaleInstallment.get('i1')).toMatchObject({ status: 'PARTIAL', paidCents: 4000 });
+        const { result, payment } = await svc.recordManual({ saleId: 'sale-1', installmentId: 'i1', amountCents, receiptUrl: 'https://r/x.jpg', note: 'pix', adminId: 'adm-1', secondApprovalCents: 5000 });
+        expect(result).toBe('NEEDS_REVIEW');
+        await expect(svc.approveManual(payment.id, 'adm-2')).rejects.toBeInstanceOf(PhonePaymentError);
+        expect(t.phoneSaleInstallment.get('i1')).toMatchObject({ status: 'OPEN', paidCents: 0 });
+    });
+    it('registro antigo à espera da segunda aprovação também não paga a parcela', async () => {
+        const { svc, t } = setup();
+        t.phoneSalePayment.set('velho', { id: 'velho', saleId: 'sale-1', installmentId: 'i1', amountCents: 10000, status: 'AWAITING_SECOND_APPROVAL', recordedBy: 'adm-1' });
+        expect(await svc.approveManual('velho', 'adm-2')).toBe('NEEDS_REVIEW');
+        expect(t.phoneSaleInstallment.get('i1').status).toBe('OPEN');
     });
     it('sem comprovante é recusado', async () => {
         const { svc } = setup();

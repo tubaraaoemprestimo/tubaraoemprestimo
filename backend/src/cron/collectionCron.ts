@@ -32,7 +32,30 @@ export async function withCollectionLock<T>(fn: () => Promise<T>, db: any = pris
 
 let isRunning = false;
 
+/**
+ * Pagamentos que avisaram e ainda não foram confirmados, e recibos que não
+ * saíram por queda. Consulta limitada; aplicar e emitir são idempotentes.
+ */
+let reconferindo = false;
+export async function reconferirPagamentos() {
+  if (reconferindo) return null;
+  reconferindo = true;
+  try {
+    const { getInfinitePayService } = require('../services/infinitepay/infinitepayService');
+    const r = await getInfinitePayService().reconferir();
+    if (r.consultadas || r.documentos) console.log(`[InfinitePay] Nova consulta: ${r.consultadas} avisos, ${r.aplicadas} baixas, ${r.documentos} documentos`);
+    return r;
+  } catch (error: any) {
+    console.error('[InfinitePay] Nova consulta falhou:', error?.message);
+    return null;
+  } finally {
+    reconferindo = false;
+  }
+}
+
 export function startCollectionCron() {
+  cron.schedule('*/5 * * * *', reconferirPagamentos);
+
   // Confere toda hora cheia; roda 1×/dia na hora definida no painel (padrão 9h, Brasília).
   cron.schedule('0 * * * *', async () => {
     if (isRunning) {

@@ -52,8 +52,6 @@ const WINDOWS: Record<string, string[]> = {
   'pages/admin/Contracts.tsx#receiptPreview': ['admin.contratos/aprovar-comprovante'],
   'pages/admin/Contracts.tsx#editOpen && selected': ['admin.contratos/editar'],
   'pages/admin/Contracts.tsx#proofPreview': ['admin.contratos/validar-comprovante'],
-  'pages/admin/Contracts.tsx#partialPaymentOpen && selected': ['admin.contratos/parcial'],
-  'pages/admin/Contracts.tsx#paymentOpen && selected && selectedInstallment': ['admin.contratos/pagamento'],
   'pages/admin/CursoAdmin.tsx#LessonModal': ['admin.curso/aula'],
   'pages/admin/CursoAdmin.tsx#ModuleModal': ['admin.curso/modulo'],
   'pages/admin/Customers.tsx#msgModalOpen && selectedCustomer': ['admin.clientes/mensagem'],
@@ -106,7 +104,8 @@ const WINDOWS: Record<string, string[]> = {
   'pages/client/ClientDashboard.tsx#isCampaignsModalOpen': ['cliente.inicio/campanhas'],
   'pages/client/ClientDashboard.tsx#isPixReceiptOpen && pixReceiptUrl': ['cliente.inicio/comprovante-pix'],
   'pages/client/ClientWelcome.tsx#ClientWelcome': ['-'], // desenho de fundo, sem interação
-  'pages/client/Contracts.tsx#isPaymentChoiceOpen && selectedLoan': ['cliente.contratos/tipo-pagamento'],
+  'pages/client/Contracts.tsx#isPaymentChoiceOpen && selectedLoan && !onlinePaymentEnabled': ['cliente.contratos/tipo-pagamento'],
+  'components/PagamentoExato.tsx#PagamentoExato': ['cliente.contratos/tipo-pagamento'],
   'pages/client/Contracts.tsx#generatedPayment': ['cliente.contratos/cobranca-gerada'],
   'pages/client/MyDocuments.tsx#isSigningOpen && selectedDoc': ['cliente.documentos-todos/assinar'],
   'pages/client/MyDocuments.tsx#isPreviewOpen && selectedDoc': ['cliente.documentos-todos/visualizar'],

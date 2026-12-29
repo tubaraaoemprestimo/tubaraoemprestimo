@@ -502,10 +502,6 @@ const SaleDetail: React.FC<{ id: string; onClose: () => void }> = ({ id, onClose
                             <span className="text-z-apagado">{p.method} · {formatDateTime(p.createdAt)}</span>
                             <Badge status={p.status}>{p.status}</Badge>
                             {p.receiptUrl && <a href={p.receiptUrl} target="_blank" rel="noopener noreferrer" className="text-acento-ouro hover:underline">Comprovante</a>}
-                            {(p.needsSecondApproval || /second|awaiting/i.test(p.status)) && (
-                                <Button size="sm" variant="outline" className="ml-auto" isLoading={busy === `pa-${p.id}`}
-                                    onClick={() => act(`pa-${p.id}`, () => svc.admin.secondApprovePayment(p.id), 'Baixa efetivada.')}>2ª aprovação</Button>
-                            )}
                         </li>
                     ))}</ul>
                 )}
@@ -515,14 +511,15 @@ const SaleDetail: React.FC<{ id: string; onClose: () => void }> = ({ id, onClose
                 e.preventDefault();
                 if (!manual.installmentId || !manualCents || !manual.receiptUrl || !manual.note.trim()) return;
                 act('manual', () => svc.admin.manualPayment(sale.id, { installmentId: manual.installmentId, amountCents: manualCents, receiptUrl: manual.receiptUrl, note: manual.note.trim() }),
-                    'Baixa manual registrada. Acima do limite, exige 2ª aprovação por outro admin.').then(() => setManual({ installmentId: '', amount: '', receiptUrl: '', note: '' }));
+                    'Comprovante guardado para conferência. A recorrência só é paga pela confirmação da InfinitePay.').then(() => setManual({ installmentId: '', amount: '', receiptUrl: '', note: '' }));
             }}>
-                <h3 className="text-sm font-semibold text-z-tinta-300">Baixa manual</h3>
+                <h3 className="text-sm font-semibold text-z-tinta-300">Guardar comprovante</h3>
+                <p className="text-xs text-z-secundario">O arquivo fica para conferência e não paga a recorrência. O pagamento é confirmado pela InfinitePay no valor exato.</p>
                 <div className="grid sm:grid-cols-2 gap-2">
                     <Field id="m-inst" label="Recorrência"><select id="m-inst" className={inputCls} value={manual.installmentId} onChange={e => setManual({ ...manual, installmentId: e.target.value })}>
                         <option value="">Selecione</option>{(sale.installments ?? []).filter(i => i.status.toLowerCase() !== 'paid').map(i => <option key={i.id} value={i.id}>{i.number}ª · {formatDate(i.dueDate)} · {formatCents(i.amountCents - i.paidCents)}</option>)}
                     </select></Field>
-                    <Field id="m-amount" label="Valor (R$)"><input id="m-amount" inputMode="decimal" className={inputCls} value={manual.amount} onChange={e => setManual({ ...manual, amount: e.target.value })} /></Field>
+                    <Field id="m-amount" label="Valor escrito no comprovante (R$)"><input id="m-amount" inputMode="decimal" className={inputCls} value={manual.amount} onChange={e => setManual({ ...manual, amount: e.target.value })} /></Field>
                     <Field id="m-note" label="Observação (obrigatória)"><input id="m-note" className={inputCls} value={manual.note} onChange={e => setManual({ ...manual, note: e.target.value })} /></Field>
                     <div className="space-y-1">
                         <span className="block text-sm font-medium text-z-tinta-300">Comprovante (obrigatório)</span>
@@ -533,7 +530,7 @@ const SaleDetail: React.FC<{ id: string; onClose: () => void }> = ({ id, onClose
                         </label>
                     </div>
                 </div>
-                <Button type="submit" size="sm" variant="gold" isLoading={busy === 'manual'} disabled={uploadingReceipt || !manual.installmentId || !manualCents || !manual.receiptUrl || !manual.note.trim()}>Registrar baixa</Button>
+                <Button type="submit" size="sm" variant="gold" isLoading={busy === 'manual'} disabled={uploadingReceipt || !manual.installmentId || !manualCents || !manual.receiptUrl || !manual.note.trim()}>Guardar comprovante</Button>
             </form>
 
             <div className="space-y-2 pt-3 border-t border-z-divisoria">

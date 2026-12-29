@@ -1,6 +1,7 @@
 import { recurrenceCount } from '../services/recurrence';
 import { Router, Request, Response } from 'express';
 import { prisma } from '../services/prisma';
+import { pagamentoAutomaticoAtivo } from '../services/baixaPeloPainel';
 import { authenticate, requireAdmin } from '../middleware/auth';
 import { emailService } from '../services/email';
 import { sendWhatsAppMessage, sendWhatsAppImage } from '../services/whatsapp';
@@ -821,7 +822,8 @@ loanRequestsRouter.put('/:id/approve', requireAdmin, async (req: Request, res: R
         const amountFormatted = request.amount.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 
         // Buscar chave PIX para incluir nas notificações
-        const pixSetting = await prisma.systemSetting.findUnique({
+        // Com a cobrança online ligada, o cliente paga pelo link de valor fechado; a chave solta aceitaria qualquer valor.
+        const pixSetting = pagamentoAutomaticoAtivo() ? null : await prisma.systemSetting.findUnique({
             where: { key: 'pix_key' }
         });
 

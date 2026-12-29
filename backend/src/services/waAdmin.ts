@@ -115,7 +115,7 @@ async function showReceipt(c: AdminCtx, i: number) {
     if (!r) return listReceipts(c);
     c.st.step = 'ADM_RCP_ONE'; c.st.data = { ...c.st.data, id: r.id, cur: r };
     await c.say(`🧾 *${r.name || 'Cliente'}* — ${money(r.amount)}\nEnviado em ${date(r.at)}${r.url ? `\nVer no painel: ${APP_URL}/#/admin/finance-hub?tab=receipts` : ''}`);
-    await c.ask('Como aprovar?', [{ id: 'rcp:ok', title: '✅ Aprovar recorrência' }, { id: 'rcp:int', title: '💰 Só juros' }, { id: 'rcp:dis', title: '🏁 Quitação' }, { id: 'rcp:no', title: '❌ Recusar' }, { id: 'adm:rcp', title: '⬅️ Voltar' }]);
+    await c.ask('A baixa só sai com o pagamento confirmado pela InfinitePay no valor exato. O que conferir?', [{ id: 'rcp:ok', title: '🔎 Conferir recorrência' }, { id: 'rcp:dis', title: '🔎 Conferir quitação' }, { id: 'rcp:no', title: '❌ Recusar' }, { id: 'adm:rcp', title: '⬅️ Voltar' }]);
 }
 
 async function dashboard(c: AdminCtx) {
@@ -158,7 +158,7 @@ async function showLoan(c: AdminCtx, loanId: string) {
     c.st.step = 'ADM_LOAN'; c.st.data = { ...c.st.data, loanId };
     await c.say(`📄 *${l.customer?.name}* — ${money(l.amount)}\nSaldo: ${money(l.remainingAmount)} · ${l.status} · início ${date(l.startDate)}\n\n${inst.join('\n')}`);
     c.st.data.installments = l.installments.filter((i: any) => i.status !== 'PAID').slice(0, 9).map((i: any) => ({ id: i.id, amount: i.amount, due: i.dueDate }));
-    await c.ask('Ação:', [{ id: 'ln:link', title: '🔗 Link pagamento' }, { id: 'ln:manual', title: '💵 Dar baixa manual' }, { id: 'ln:msgoff', title: '🔕 Pausar mensagens' }, { id: 'ln:msgon', title: '🔔 Retomar mensagens' }, { id: 'ln:pause', title: '⏸️ Pausar/retomar' }, { id: 'adm:menu', title: '⬅️ Menu' }]);
+    await c.ask('Ação:', [{ id: 'ln:link', title: '🔗 Link pagamento' }, { id: 'ln:manual', title: '🔎 Conferir pagamento' }, { id: 'ln:msgoff', title: '🔕 Pausar mensagens' }, { id: 'ln:msgon', title: '🔔 Retomar mensagens' }, { id: 'ln:pause', title: '⏸️ Pausar/retomar' }, { id: 'adm:menu', title: '⬅️ Menu' }]);
 }
 
 async function lateList(c: AdminCtx) {
@@ -429,9 +429,9 @@ export async function handleAdmin(ev: BotEvent, ctx: Ctx, st: St, admin: Admin, 
         if (st.step === 'ADM_RCP' && /^rcp:\d+$/.test(id)) return await showReceipt(c, Number(id.slice(4)));
         if (st.step === 'ADM_RCP_ONE') {
             const r = st.data.cur;
-            if (id === 'rcp:ok') return await sensitive('put', `/payment-receipts/${r.id}/approve`, {}, `Aprovar comprovante ${money(r.amount)} de ${r.name}`, 'rcp');
-            if (id === 'rcp:int') return await sensitive('put', `/payment-receipts/${r.id}/approve`, { isInterestOnly: true }, `Aprovar comprovante (só juros) ${money(r.amount)} de ${r.name}`, 'rcp');
-            if (id === 'rcp:dis') return await sensitive('put', `/payment-receipts/${r.id}/approve`, { isDischarge: true }, `Aprovar QUITAÇÃO ${money(r.amount)} de ${r.name}`, 'rcp');
+            if (id === 'rcp:ok') return await sensitive('put', `/payment-receipts/${r.id}/approve`, {}, `Conferir na InfinitePay o pagamento de ${r.name}`, 'rcp');
+            if (id === 'rcp:int') return await sensitive('put', `/payment-receipts/${r.id}/approve`, { isInterestOnly: true }, `Conferir na InfinitePay o pagamento de ${r.name}`, 'rcp');
+            if (id === 'rcp:dis') return await sensitive('put', `/payment-receipts/${r.id}/approve`, { isDischarge: true }, `Conferir na InfinitePay a QUITAÇÃO de ${r.name}`, 'rcp');
             if (id === 'rcp:no') { st.step = 'ADM_RCP_NO'; return void (await say('Motivo da recusa (o cliente verá):')); }
         }
         if (st.step === 'ADM_RCP_NO' && text) return await sensitive('put', `/payment-receipts/${st.data.cur.id}/reject`, { notes: text }, `Recusar comprovante de ${st.data.cur.name}`, 'rcp');
@@ -465,14 +465,7 @@ export async function handleAdmin(ev: BotEvent, ctx: Ctx, st: St, admin: Admin, 
                 return await sensitive('put', `/loan-requests/${l.requestId}/${l.status === 'PAUSED' ? 'resume' : 'pause'}`, l.status === 'PAUSED' ? {} : { reason: 'Pausado pelo WhatsApp (admin)' }, l.status === 'PAUSED' ? 'Retomar contrato' : 'Pausar contrato');
             }
         }
-        if (st.step === 'ADM_LOAN_INST' && /^in:\d$/.test(id)) { st.data.inst = st.data.installments[Number(id.slice(3))]; st.step = 'ADM_LOAN_AMT'; return void (await ask(`Valor recebido? (recorrência ${money(st.data.inst.amount)})`, [{ id: 'amt:full', title: `✅ ${money(st.data.inst.amount)}` }])); }
-        if (st.step === 'ADM_LOAN_AMT' && (id === 'amt:full' || text)) {
-            const amount = id === 'amt:full' ? Number(st.data.inst.amount) : Number(text.replace(/r\$/i, '').trim().replace(/\./g, '').replace(',', '.'));
-            if (!(amount > 0)) return void (await say('Valor inválido.'));
-            st.data.amount = amount; st.step = 'ADM_LOAN_METHOD';
-            return void (await ask('Forma de pagamento:', [{ id: 'pm:PIX', title: 'PIX' }, { id: 'pm:DINHEIRO', title: 'Dinheiro' }, { id: 'pm:MANUAL', title: 'Outro' }]));
-        }
-        if (st.step === 'ADM_LOAN_METHOD' && /^pm:(PIX|DINHEIRO|MANUAL)$/.test(id)) return await sensitive('post', `/loans/${st.data.loanId}/manual-payment`, { installmentId: st.data.inst.id, amount: st.data.amount, paymentMethod: id.slice(3), notes: 'Baixa pelo WhatsApp (admin)' }, `Baixa manual de ${money(st.data.amount)} (${id.slice(3)})`);
+        if (st.step === 'ADM_LOAN_INST' && /^in:\d$/.test(id)) { const inst = st.data.installments[Number(id.slice(3))]; return await sensitive('post', `/loans/${st.data.loanId}/manual-payment`, { installmentId: inst.id }, `Conferir na InfinitePay a recorrência de ${money(inst.amount)}`); }
         if (st.step === 'ADM_CUST_ONE' && id === 'cus:block') return await sensitive('put', `/customers/${st.data.id}/status`, { status: 'BLOCKED' }, 'Bloquear cliente');
         if (st.step === 'ADM_CUST_ONE' && id === 'cus:unblock') return await sensitive('put', `/customers/${st.data.id}/status`, { status: 'ACTIVE' }, 'Desbloquear cliente');
         if (st.step === 'ADM_BL_ADD' && text) {

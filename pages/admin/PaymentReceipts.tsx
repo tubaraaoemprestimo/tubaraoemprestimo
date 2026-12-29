@@ -31,8 +31,6 @@ export const PaymentReceipts: React.FC = () => {
     const [selectedReceipt, setSelectedReceipt] = useState<PaymentReceipt | null>(null);
     const [rejectionReason, setRejectionReason] = useState('');
     const [processing, setProcessing] = useState<string | null>(null);
-    const [isDischarge, setIsDischarge] = useState(false);
-    const [approvalAmount, setApprovalAmount] = useState('');
     const [receiptImgFailed, setReceiptImgFailed] = useState(false);
 
     useEffect(() => {
@@ -69,35 +67,15 @@ export const PaymentReceipts: React.FC = () => {
         setLoading(false);
     };
 
-    const handleApprove = async (receipt: PaymentReceipt) => {
-        const amount = Number(approvalAmount || receipt.amount || 0);
-        if (!Number.isFinite(amount) || amount <= 0) {
-            addToast('Informe o valor pago antes de aprovar', 'warning');
-            return;
-        }
-
+    // O servidor procura o pagamento na InfinitePay. Sem confirmação no valor exato, nada muda.
+    const handleCheck = async (receipt: PaymentReceipt, quitacao: boolean) => {
         setProcessing(receipt.id);
-        try {
-            await api.put(`/payment-receipts/${receipt.id}/approve`, { isDischarge, amount });
-
-            // Enviar notificação e atualizar score
-            try {
-                await autoNotificationService.onPaymentConfirmed(
-                    '',
-                    amount,
-                    true,
-                    false
-                );
-            } catch { /* notification optional */ }
-
-            addToast(isDischarge ? 'Contrato quitado com sucesso!' : 'Pagamento aprovado! Recorrência baixada.', 'success');
+        const { data, error } = await api.put<{ amount: number }>(`/payment-receipts/${receipt.id}/approve`, { isDischarge: quitacao });
+        if (error) addToast(error.error || 'Não foi possível consultar o pagamento', 'warning');
+        else {
+            addToast(`Pagamento de R$ ${Number(data?.amount).toLocaleString('pt-BR', { minimumFractionDigits: 2 })} confirmado pela InfinitePay e baixado.`, 'success');
             setSelectedReceipt(null);
-            setIsDischarge(false);
-            setApprovalAmount('');
             loadReceipts();
-        } catch (err) {
-            console.error('Error approving:', err);
-            addToast('Erro ao aprovar pagamento', 'error');
         }
         setProcessing(null);
     };
@@ -285,7 +263,7 @@ export const PaymentReceipts: React.FC = () => {
                     <div className="bg-z-cartao border border-z-divisoria rounded-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
                         <div className="p-6 border-b border-z-divisoria flex justify-between items-center">
                             <h2 className="text-xl font-bold text-tinta">Analisar Comprovante</h2>
-                            <button onClick={() => { setSelectedReceipt(null); setApprovalAmount(''); }} className="text-z-apagado hover:text-tinta">
+                            <button onClick={() => { setSelectedReceipt(null); }} className="text-z-apagado hover:text-tinta">
                                 <X size={24} />
                             </button>
                         </div>
@@ -336,21 +314,9 @@ export const PaymentReceipts: React.FC = () => {
                             {/* Actions */}
                             {selectedReceipt.status === 'PENDING' && (
                                 <div className="space-y-4">
-                                    <div>
-                                        <label className="block text-sm text-z-secundario mb-2">
-                                            Valor pago confirmado pelo comprovante
-                                        </label>
-                                        <input
-                                            type="number"
-                                            min="0"
-                                            step="0.01"
-                                            value={approvalAmount}
-                                            onChange={(e) => setApprovalAmount(e.target.value)}
-                                            placeholder="Ex: 300.00"
-                                            className="w-full bg-base-campo border border-z-campo-700 rounded-lg p-3 text-tinta focus:border-acento-foco outline-none"
-                                        />
-                                        <p className="text-xs text-z-apagado mt-1">Obrigatório para comprovantes recebidos via WhatsApp.</p>
-                                    </div>
+                                    <p className="bg-sinal-blue-900/20 border border-sinal-blue-700/40 rounded-lg p-3 text-xs text-sinal-blue-300">
+                                        <strong>O comprovante não dá baixa.</strong> Ao conferir, o sistema procura este pagamento na InfinitePay. Se ele existir no valor exato da cobrança, a baixa sai na hora. Se não, nada muda e o arquivo continua guardado.
+                                    </p>
 
                                     <div>
                                         <label className="block text-sm text-z-secundario mb-2">
@@ -364,23 +330,7 @@ export const PaymentReceipts: React.FC = () => {
                                         />
                                     </div>
 
-                                    {/* Checkbox Quitação Total */}
-                                    <div className="bg-base-poco border border-z-borda rounded-lg p-4">
-                                        <label className="flex items-center gap-3 cursor-pointer">
-                                            <input
-                                                type="checkbox"
-                                                checked={isDischarge}
-                                                onChange={(e) => setIsDischarge(e.target.checked)}
-                                                className="w-5 h-5 rounded border-z-campo-600 text-acento-ouro focus:ring-acento-foco focus:ring-offset-0 bg-z-apoio"
-                                            />
-                                            <div>
-                                                <p className="text-tinta font-semibold">✅ Quitação Total</p>
-                                                <p className="text-xs text-z-secundario">Marque se este pagamento quita o contrato completamente</p>
-                                            </div>
-                                        </label>
-                                    </div>
-
-                                    <div className="flex gap-4">
+                                    <div className="flex flex-col sm:flex-row gap-3">
                                         <Button
                                             variant="danger"
                                             className="flex-1"
@@ -391,10 +341,18 @@ export const PaymentReceipts: React.FC = () => {
                                         </Button>
                                         <Button
                                             className="flex-1 bg-sinal-green-600 hover:bg-sinal-green-700"
-                                            onClick={() => handleApprove(selectedReceipt)}
+                                            onClick={() => handleCheck(selectedReceipt, false)}
                                             isLoading={processing === selectedReceipt.id}
                                         >
-                                            <Check size={18} /> {isDischarge ? 'Quitar Contrato' : 'Aprovar Pagamento'}
+                                            <Check size={18} /> Conferir recorrência
+                                        </Button>
+                                        <Button
+                                            variant="secondary"
+                                            className="flex-1"
+                                            onClick={() => handleCheck(selectedReceipt, true)}
+                                            isLoading={processing === selectedReceipt.id}
+                                        >
+                                            Conferir quitação
                                         </Button>
                                     </div>
                                 </div>

@@ -26,6 +26,9 @@ const HTTP_BY_CODE: Record<ChargeError['code'], number> = {
     IN_PROGRESS: 409,
     ALREADY_PAID: 409,
     PROVIDER_ERROR: 502,
+    QUOTE_REVIEW: 409,
+    PRICE_CHANGED: 409,
+    FIELD_NOT_ALLOWED: 400,
 };
 
 function sendError(res: Response, error: any, tag: string) {
@@ -42,7 +45,17 @@ paymentsRouter.get('/infinitepay/enabled', (_req: Request, res: Response) => {
     res.json({ enabled: getInfinitePayService().isEnabled() });
 });
 
+// GET /api/payments/infinitepay/options/:loanId — o que dá para pagar agora, com o valor fechado
+paymentsRouter.get('/infinitepay/options/:loanId', async (req: Request, res: Response) => {
+    try {
+        res.json({ success: true, ...(await getInfinitePayService().getOptions(req.user!.id, req.user!.role === 'ADMIN', String(req.params.loanId))) });
+    } catch (error: any) {
+        sendError(res, error, 'Opções de pagamento');
+    }
+});
+
 // POST /api/payments/infinitepay/charges — { loanId, type: 'interest_only' | 'full' }
+// Valor, quantidade, desconto e destinatário são do servidor. `expectedAmount` só confere se a tela está atualizada.
 paymentsRouter.post('/infinitepay/charges', async (req: Request, res: Response) => {
     try {
         const { loanId, type } = req.body || {};
@@ -54,7 +67,7 @@ paymentsRouter.post('/infinitepay/charges', async (req: Request, res: Response) 
             res.status(400).json({ error: 'Tipo inválido. Use: interest_only ou full' });
             return;
         }
-        const charge = await getInfinitePayService().createCharge(req.user!.id, loanId, type);
+        const charge = await getInfinitePayService().createCharge(req.user!.id, loanId, type, req.body);
         res.json({ success: true, charge });
     } catch (error: any) {
         sendError(res, error, 'Criar cobrança');
@@ -90,9 +103,10 @@ infinitePayWebhookRouter.post('/', async (req: Request, res: Response) => {
             : await getInfinitePayService().processWebhook(req.body || {});
         console.log(`[InfinitePay] Webhook ${req.body?.order_nsu || '-'}: ${result}`);
     } catch (error: any) {
-        // Nunca devolver 5xx por erro nosso após gravar a auditoria: a
-        // InfinitePay reenviaria sem fim. A reconciliação cobre o que faltar.
-        console.error('[InfinitePay] Erro no webhook:', error?.message);
+        // Só chega aqui quando o aviso não pôde ser guardado (banco fora). Sem o 200, a InfinitePay manda de novo.
+        console.error('[InfinitePay] Aviso não registrado:', error?.message);
+        res.status(400).json({ received: false });
+        return;
     }
     res.status(200).json({ received: true });
 });

@@ -147,12 +147,15 @@ export function createInfinitePayClient(config = getInfinitePayConfig(), http?: 
                 if (!data || typeof data !== 'object') {
                     throw new InfinitePayError('Resposta inválida do payment_check', 'INVALID_RESPONSE');
                 }
+                // Os valores saem como vieram, e só se forem números. Ausente continua
+                // ausente: um campo não substitui o outro e null não vira zero.
+                const numero = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : undefined);
                 return {
-                    success: data.success !== false,
+                    success: data.success === true,
                     paid: data.paid === true,
-                    amount: Number.isFinite(Number(data.amount)) ? Number(data.amount) : undefined,
-                    paid_amount: Number.isFinite(Number(data.paid_amount)) ? Number(data.paid_amount) : undefined,
-                    installments: Number.isFinite(Number(data.installments)) ? Number(data.installments) : undefined,
+                    amount: numero(data.amount),
+                    paid_amount: numero(data.paid_amount),
+                    installments: numero(data.installments),
                     capture_method: typeof data.capture_method === 'string' ? data.capture_method : undefined,
                 };
             } catch (err) {
