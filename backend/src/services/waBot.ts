@@ -317,7 +317,9 @@ export async function debtText(db: any, userId: string, loanId: string) {
         lines.push('', `Juros do mês (${Math.round(interest.monthlyRate * 100)}%): ${brl(interest.interestAmount)}`);
         if (interest.daysOverdue > 0) lines.push(`⚠️ Em atraso há *${interest.daysOverdue} dia(s)*`, `Multa e juros de atraso: ${brl(interest.lateFeeAmount)}`);
     }
-    lines.push('', `💰 *Para pagar só os juros:* ${brl(interest.paymentAmount)}`, `✅ *Para quitar tudo:* ${brl(full.paymentAmount)}`);
+    // Preço com origem divergente não é mostrado: o link também não sai (ver impedimentoDoPreco).
+    const preco = (q: any) => (q.impedimento ? 'em conferência com a equipe' : brl(q.paymentAmount));
+    lines.push('', `💰 *Para pagar só os juros:* ${preco(interest)}`, `✅ *Para quitar tudo:* ${preco(full)}`);
     if (interest.daysOverdue > 0) lines.push('', '_O valor aumenta a cada dia de atraso._');
     return lines.join('\n');
 }

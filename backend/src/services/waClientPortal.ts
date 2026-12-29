@@ -391,7 +391,7 @@ export async function portalStatementAndDocs(owner: VerifiedOwner, s: any, db: a
 
     if (receipts.length) {
         const rMap: Record<string, string> = { PENDING: '⏳ Em conferência', APPROVED: '✅ Aprovado', REJECTED: '❌ Recusado' };
-        blocks.push('*Seus comprovantes enviados:*\n' + receipts.map((r: any) => `• ${dt(r.createdAt || new Date())} — ${brl(r.amount)} (${rMap[r.status] || r.status})`).join('\n'));
+        blocks.push('*Seus comprovantes enviados:*\n' + receipts.map((r: any) => `• ${dt(r.createdAt || new Date())} — ${r.amount == null ? 'valor em conferência' : brl(r.amount)} (${rMap[r.status] || r.status})`).join('\n'));
     }
 
     const docLines: string[] = [];
