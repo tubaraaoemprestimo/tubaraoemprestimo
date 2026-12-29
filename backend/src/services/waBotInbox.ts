@@ -37,9 +37,10 @@ export async function recordInbound(phone: string, messageId: string, ev: BotEve
 export function inboxSender(phone: string, origin: 'AUTOMACAO' | 'IA', engine: 'evolution' = 'evolution') {
     const send = evoButtonsSend;
     const instance = evoButtonsInstanceKey();
-    return async (card: Card) => {
+    return async (card: Card & { registro?: string }) => {
         const r = await send(phone, card);
-        const text = card.text.slice(0, 8000);
+        // `registro`: o que a pessoa viu, com as opções da lista, para a equipe ler na Central.
+        const text = (card.registro || card.text).slice(0, 8000);
         await ingestMessage({
             externalId: String(r.messageId), remoteJid: `${phone}@s.whatsapp.net`, phone, fromMe: true, pushName: null, type: 'text', text,
             mediaMime: null, mediaName: null, quotedExternalId: null, timestamp: new Date(), source: 'api', statusRaw: 'SENT',

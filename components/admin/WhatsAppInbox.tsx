@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom';
 import { Search, Send, Paperclip, Mic, Square, X, ChevronLeft, User, Bot, UserCheck, ArrowRightLeft, CheckCheck, Check, Clock, AlertTriangle, Archive, RotateCcw, PanelRightOpen, PanelRightClose, Zap, Smile, RefreshCw, Wifi, WifiOff, FileText, Play, Download, Link2, Reply, Tag, MousePointerClick, CalendarClock } from 'lucide-react';
 import {EvolutionPilot} from './EvolutionPilot';
+import { FichaAtendimento, IndicadoresAtendimento } from './AtendimentoWhatsApp';
 import { api } from '../../services/apiClient';
 import { connectInbox } from '../../services/inboxRealtime';
 import { getApiBaseUrl } from '../../services/runtimeConfig';
@@ -516,6 +517,7 @@ function ContactPanel({ conv, onBack, onLinked, onJanela }: { conv: Conv; onBack
     <div className="min-h-0 flex-1 overflow-y-auto p-3 text-sm space-y-3" style={{ paddingBottom: 'max(1rem, env(safe-area-inset-bottom))' }}>
       <button onClick={onBack} className={`${onJanela ? 'min-[1360px]:hidden' : 'lg:hidden'} inline-flex min-h-[44px] items-center gap-1 rounded-lg bg-z-cartao px-3`}><ChevronLeft size={18} /> Voltar à conversa</button>
       <div className="flex items-center gap-3"><Avatar c={conv} /><div><p className="font-semibold">{conv.name || 'Contato'}</p><p className="text-z-secundario">{fmtPhone(conv.phone) || 'Número oculto pelo WhatsApp (LID)'}</p></div></div>
+      <FichaAtendimento conversaId={conv.id} versao={conv.version} marca={conv.lastMessageAt} />
       {ficha}
       {!c ? (
         <div className="space-y-2 rounded-xl border border-z-divisoria p-3">
@@ -567,6 +569,7 @@ export function InboxSettingsPanel() {
   const imp = health?.import;
   return (
     <div className="space-y-4 text-sm">
+      <IndicadoresAtendimento />
       <section data-tb-tour="admin.central.historico" className="space-y-2 rounded-xl border border-z-divisoria bg-z-cartao p-4">
         <h3 className="font-bold">Sincronizar histórico</h3>
         <p className="text-z-secundario">Importa conversas guardadas pela Evolution (só leitura). Mensagens importadas não acionam a IA, não geram cobrança e não contam como não lidas. Mensagens anteriores à conexão do WhatsApp na Evolution não existem lá e não podem ser recuperadas.</p>

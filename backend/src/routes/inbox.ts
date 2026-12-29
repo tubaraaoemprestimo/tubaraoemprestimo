@@ -10,6 +10,7 @@ import { capacidadesDe } from '../services/operacao360/capacidades';
 import { conversasPorFiltro } from '../services/operacao360/central';
 import { configurePilot, connectPilot, guardNormal, readPilot, sendPilot, pilotOverview, recordEvidence, revertAllPilots } from '../services/inboxPilot';
 import { PilotError } from '../services/pilotDto';
+import { fichaDaConversa, relatorio } from '../services/atendimento/indicadores';
 
 import { tabelaAusente } from '../utils/tabelaAusente';
 import { AVISO_ENVIO, classificarEnvio } from '../services/resultadoEnvio';
@@ -227,12 +228,18 @@ inboxRouter.post('/conversations/:id/send', async (req, res) => {
     const type = media ? media.kind : 'text';
     let pending: Awaited<ReturnType<typeof prisma.waMessage.create>>;
     try {
-        pending = await prisma.$transaction(async tx => {
+        const feita = await prisma.$transaction(async tx => {
             await guardNormal(tx,conv.id,clientRequestId);
-            return tx.waMessage.create({ data: { conversationId: conv.id, instance: conv.instance, externalId: `local:${clientRequestId}`, fromMe: true, origin: 'HUMANO', senderUserId: req.user!.id, type,
+            // Com a conversa travada, confere de novo: o primeiro pedido pode ter terminado depois da checagem lá de cima,
+            // e aí `local:<chave>` já virou o ID do WhatsApp e não barra mais a repetição.
+            const antes = await tx.waMessage.findFirst({ where: { conversationId: conv.id, clientRequestId, senderUserId: req.user!.id } });
+            if (antes) return { antes };
+            return { nova: await tx.waMessage.create({ data: { conversationId: conv.id, instance: conv.instance, externalId: `local:${clientRequestId}`, fromMe: true, origin: 'HUMANO', senderUserId: req.user!.id, type,
                 text: media ? (text || null) : text, mediaMime: media?.mimetype || null, mediaName: media?.fileName || null, quotedExternalId: quoted,
-                status: 'PENDING', statusRank: 1, clientRequestId, timestamp: new Date() } });
+                status: 'PENDING', statusRank: 1, clientRequestId, timestamp: new Date() } }) };
         });
+        if (feita.antes) { res.json({ message: feita.antes, duplicate: true }); return; }
+        pending = feita.nova!;
     } catch (e) {
         if ((e as {code?:string}).code === 'P2002') { res.status(409).json({error:'Chave de envio já utilizada'}); return; }
         pilotFailure(res,e); return;
@@ -393,6 +400,21 @@ inboxRouter.post('/conversations/:id/close', async (req, res) => { try { res.jso
 inboxRouter.post('/conversations/:id/reopen', async (req, res) => { try { res.json({ conversation: await reopen(String(req.params.id), actor(req), ver(req)) }); } catch (e) { handle(res, e); } });
 inboxRouter.post('/conversations/:id/transfer', async (req, res) => { try { res.json({ conversation: await transfer(String(req.params.id), actor(req), str(req.body?.toUserId, 60), ver(req)) }); } catch (e) { handle(res, e); } });
 inboxRouter.get('/operators', async (_req, res) => { res.json({ items: await prisma.user.findMany({ where: { role: 'ADMIN' }, select: { id: true, name: true }, orderBy: { name: 'asc' } }) }); });
+
+/** Ficha do atendimento: assunto, motivo do encaminhamento, identificação e últimos passos. Só leitura. */
+inboxRouter.get('/conversations/:id/atendimento', async (req, res) => {
+    const conv = await prisma.waConversation.findUnique({ where: { id: String(req.params.id) } });
+    if (!conv) { res.status(404).json({ error: 'Conversa não encontrada' }); return; }
+    try { res.json({ ficha: await fichaDaConversa(prisma, conv) }); } catch (e) { handle(res, e); }
+});
+
+/** Indicadores por período, assunto e motivo. Conta demandas, sem texto, documento ou telefone. */
+inboxRouter.get('/indicadores', async (req, res) => {
+    const data = (v: unknown, fim: boolean) => (typeof v === 'string' && /^\d{4}-\d\d-\d\d$/.test(v) ? new Date(+new Date(`${v}T00:00:00-03:00`) + (fim ? 864e5 : 0)) : null);
+    const de = data(req.query.de, false), ate = data(req.query.ate, true), horas = Number(req.query.recontatoHoras ?? 72);
+    if (!de || !ate || !(ate > de) || !(horas >= 1 && horas <= 720)) { res.status(400).json({ error: 'Informe o período e uma janela de recontato de 1 a 720 horas.' }); return; }
+    try { res.json(await relatorio(prisma, { de, ate, assunto: str(req.query.assunto, 20) || undefined, motivo: str(req.query.motivo, 40) || undefined, recontatoHoras: horas })); } catch (e) { handle(res, e); }
+});
 
 /** Vincula conversa a cliente após conferência do operador (nunca automático). */
 inboxRouter.post('/conversations/:id/link', async (req, res) => {

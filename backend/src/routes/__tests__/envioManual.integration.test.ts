@@ -42,6 +42,13 @@ describe.skipIf(!URL_TESTE)('Envio manual — PostgreSQL descartável e Evolutio
         evo.estado.antesDeResponder = null; expect((await enviar('Eco antes', 'e1')).j.duplicate).toBe(true); expect(evo.chamadas.length).toBe(1);
     });
     it('clique repetido e pedidos simultâneos com a mesma chave: uma chamada', async () => { evo.estado.atraso = 60; const r = await Promise.all(Array.from({ length: 6 }, () => enviar('Seis cliques', 'seis'))); expect(evo.chamadas.length).toBe(1); expect((await linhas('Seis cliques')).length).toBe(1); expect(r.filter(x => x.s === 200 && !x.j.duplicate).length).toBe(1); expect(r.every(x => [200, 409].includes(x.s))).toBe(true); });
+    it('repetição que passa pela primeira checagem antes de o envio terminar: não sai de novo', async () => {
+        // Segura só a segunda ordem depois da checagem inicial, até a primeira já ter o ID do WhatsApp.
+        const original = db.waConversation.findUnique.bind(db.waConversation); let vez = 0, soltar: () => void = () => {}; const espera = new Promise<void>(ok => { soltar = ok; });
+        const espiao = vi.spyOn(db.waConversation, 'findUnique').mockImplementation(((a: any) => (a?.where?.id === CONV && !a.select && ++vez === 1 ? espera.then(() => original(a)) : original(a))) as any);
+        try { const lenta = enviar('Lenta', 'lenta'); while (!vez) await new Promise(ok => setTimeout(ok, 10)); const rapida = await enviar('Lenta', 'lenta'); expect(rapida.j.message.externalId).toBe('EVO-1'); soltar(); expect((await lenta).j).toMatchObject({ duplicate: true, message: { externalId: 'EVO-1' } }); } finally { espiao.mockRestore(); }
+        expect(evo.chamadas.length).toBe(1); expect((await linhas('Lenta')).length).toBe(1);
+    });
     it('dois atendentes ao mesmo tempo: só um assume e envia', async () => { evo.estado.atraso = 60; const r = await Promise.all([enviar('De Ana', 'a', 'op-ana'), enviar('De Beto', 'b', 'op-beto')]); expect(r.map(x => x.s).sort()).toEqual([200, 409]); expect(evo.chamadas.length).toBe(1); expect((await db.waConversation.findUnique({ where: { id: CONV } })).assignedTo).toBe(r[0].s === 200 ? 'op-ana' : 'op-beto'); });
     it('reinício no meio: a mensagem fica pendente, e repetir a mesma ordem não envia de novo', async () => {
         await db.waMessage.create({ data: { conversationId: CONV, instance: INSTANCIA, externalId: 'local:rei', fromMe: true, origin: 'HUMANO', senderUserId: 'op-ana', type: 'text', text: 'Reinício', status: 'PENDING', statusRank: 1, clientRequestId: 'rei', timestamp: new Date(Date.now() - 300000) } });

@@ -10,8 +10,12 @@ import { botSender, handleBotMessage, viaCep } from '../services/waBot';
 import { aiAnswer, aiEnabledFor, inboxSender, recordInbound } from '../services/waBotInbox';
 import { alertFromMessage } from '../services/waAlert';
 import { evoButtonsDownloadMedia, evoButtonsInstance, evoButtonsInstanceKey } from '../services/evoButtons';
-import { directChatPhone, inboundVerdict, markReplied } from '../services/waInboundGuard';
+import { automatedSignal, directChatPhone, inboundVerdict, markReplied } from '../services/waInboundGuard';
 import { nextStep } from '../services/waBotSteps';
+import { selectionOf } from '../services/pilotInbound';
+import { atendimentoAtivo } from '../services/atendimento/estado';
+import { atender, completarFicha } from '../services/atendimento/atender';
+import { entender } from '../services/atendimento/entender';
 
 /**
  * Webhook da instância Evolution V2 de botões (tubarao-tecnico-v2).
@@ -43,6 +47,9 @@ export async function dispatchEvoButtonsInbound(body: any) {
     try { await current; }
     finally { if (pendingByPhone.get(phone) === current) pendingByPhone.delete(phone); }
 }
+
+/** Espera terminar o que já chegou deste número. Usado pelos testes para ler o resultado sem adivinhar tempo. */
+export const ociosa = async (phone?: string) => { while (phone && pendingByPhone.has(phone)) await pendingByPhone.get(phone)!.catch(() => {}); };
 
 async function processInbound(d: any, phone: string) {
     const k = d.key;
@@ -84,11 +91,25 @@ async function processInbound(d: any, phone: string) {
         session.step === 'PORTAL_SUPP' || session.step === 'RECEIPT' ||
         (session.step === 'FLOW' && !!form?.profile && nextStep(form.profile, form)?.kind === 'file')
     );
+    const novo = !!conv && atendimentoAtivo({ phone, convId: conv.id });
     const verdict = await inboundVerdict(phone, d.message, ev.kind, ev.kind === 'text' ? ev.text : '', Date.now(), prisma, requestedUpload);
-    if (verdict !== 'reply') return;
+    // Pedido de pessoa não se perde por ter vindo colado em outra mensagem, nem porque a pessoa repetiu a frase e o portão
+    // a tomou por robô. Texto com cara de atendimento automático continua barrado.
+    const pedePessoa = novo && verdict !== 'reply' && ev.kind === 'text' && ev.text.length <= 120 && !automatedSignal(d.message) && entender(ev.text).intencao === 'PESSOA';
+    if (verdict !== 'reply' && !pedePessoa) return;
     void alertFromMessage(ev, phone, undefined, undefined, { pushName });
-    if (conv && (conv.mode === 'HUMAN_ACTIVE' || conv.mode === 'WAITING_HUMAN')) return;
+    if (conv && (conv.mode === 'HUMAN_ACTIVE' || conv.mode === 'WAITING_HUMAN')) {
+        if (novo && conv.mode === 'WAITING_HUMAN' && ev.kind === 'text') await completarFicha(prisma, conv.id, ev.text).catch((e: any) => console.error('[Atendimento] ficha:', e?.message));
+        return;
+    }
     markReplied(phone);
+    if (novo && conv) {
+        // Atendimento com quatro assuntos (desligado por padrão). Dono único desta conversa: o fluxo antigo não responde junto.
+        const sel = selectionOf(d);
+        await atender({ phone, messageId: id, mensagem: d.message, conv, selecao: sel && { id: sel.id, quoted: sel.quoted }, enviar: inboxSender(phone, 'AUTOMACAO', 'evolution'), baixar: async () => download(), cep: viaCep });
+        markReplied(phone);
+        return;
+    }
     if (conv && conv.mode === 'AI_ACTIVE' && ev.kind === 'text' && await aiEnabledFor(conv.id)) {
         if (await aiAnswer(conv.id, phone, ev.text, prisma, 'evolution')) return;
     }

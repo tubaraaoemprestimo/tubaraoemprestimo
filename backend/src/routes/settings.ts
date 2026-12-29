@@ -14,7 +14,8 @@ const DO_CLIENTE = ['monthlyInterestRate', 'lateFeeRate', 'lateInterestMonthlyTy
 // GET /api/settings — Configurações do sistema
 settingsRouter.get('/', authenticate, async (req: Request, res: Response) => {
     try {
-        const settings = await prisma.systemSetting.findMany(req.user!.role === 'ADMIN' ? undefined : { where: { key: { in: DO_CLIENTE } } });
+        // Estado de conversa do WhatsApp não é configuração: se fosse e voltasse no "Salvar", desfaria o atendimento em curso.
+        const settings = await prisma.systemSetting.findMany(req.user!.role === 'ADMIN' ? { where: { NOT: { key: { startsWith: 'wa_atendimento:' } } } } : { where: { key: { in: DO_CLIENTE } } });
         const result: Record<string, string> = {};
         settings.forEach(s => { result[s.key] = s.value; });
         res.json(result);

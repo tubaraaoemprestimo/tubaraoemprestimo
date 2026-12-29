@@ -42,9 +42,17 @@ const OTP_MIN = 10;
 const MAX_MEDIA = 30 * 1024 * 1024; // igual ao limite de vídeo do motor
 const MIME: Record<string, RegExp> = { image: /^image\/(jpeg|png|webp|heic|heif)$/, video: /^video\/(mp4|3gpp|quicktime|webm)$/, document: /^application\/pdf$|^image\/(jpeg|png)$/ };
 
-type Session = { phone: string; userId: string | null; step: string; data: Answers; options: Button[]; verified: boolean; otpHash: string | null; otpTries: number; otpExpires: Date | null; signHash?: string | null; signExpires?: Date | null };
+export type Session = { phone: string; userId: string | null; step: string; data: Answers; options: Button[]; verified: boolean; otpHash: string | null; otpTries: number; otpExpires: Date | null; signHash?: string | null; signExpires?: Date | null };
 export type Send = (card: Card) => Promise<unknown>;
-export type Ctx = { phone: string; messageId: string; media?: { mimetype: string; data: string }; send: Send; db?: any; cep?: CepLookup; now?: Date; channel?: 'evolution' };
+/** Atendimento com quatro assuntos: pontos em que ele troca o comportamento do fluxo antigo. Sem isso, nada muda aqui. */
+export type GanchosV2 = {
+    menu: (ctx: Ctx, s: Session, inicio: boolean) => Promise<unknown>;
+    continuar: (acao: string, dono: VerifiedOwner, s: Session) => Promise<{ seguirCom: string } | void>;
+    pessoa: (s: Session) => Promise<unknown>;
+    pedidoEnviado: (id: string) => Promise<unknown>;
+};
+export type Sessao = Session;
+export type Ctx = { v2?: GanchosV2; phone: string; messageId: string; media?: { mimetype: string; data: string }; send: Send; db?: any; cep?: CepLookup; now?: Date; channel?: 'evolution' };
 
 const MENU_WORDS = /^(menu|inicio|início|oi|ola|olá|bom dia|boa tarde|boa noite|0|voltar)$/i;
 const CANCEL_WORDS = /^(cancelar|sair|parar)$/i;
@@ -73,7 +81,10 @@ async function ask(ctx: Ctx, s: Session, text: string, opts: Button[] = [], list
     return ctx.send({ text: body, buttonText: 'Ver opções', sections: [{ title: listTitle, rows: opts.slice(0, 10).map(o => ({ id: o.id, title: o.title.slice(0, 24), description: (o as any).description })) }] });
 }
 
+export { load as carregarSessao, save as gravarSessao };
+
 async function menu(ctx: Ctx, s: Session, greet = true) {
+    if (ctx.v2) { const r = s.data.__rascunho; s.data = { phone: s.data.phone, ...(s.data.__verifiedAt && { __verifiedAt: s.data.__verifiedAt }), ...(r && { __rascunho: r }) }; return ctx.v2.menu(ctx, s, greet); }
     s.step = 'MENU'; s.data = { phone: s.data.phone };
     const opts: Button[] = [
         { id: 'req:new', title: '📝 Nova solicitação', description: 'Empréstimo, moto, limpa nome, investir' } as Button,
@@ -378,8 +389,9 @@ async function submit(ctx: Ctx, s: Session, db: any) {
     const r = await submitLoanRequest(payload, { id: user.id, email: user.email, name });
     if (r.status === 201) {
         await db.auditLog.create({ data: { userId: user.id, userName: name, action: 'WA_BOT_REQUEST_SUBMITTED', entity: 'LOAN_REQUEST', entityId: r.body.id, details: `${p} via WhatsApp (botões)` } }).catch(() => {});
-        s.step = 'MENU'; s.data = { phone: s.data.phone };
-        await ctx.send({ text: `✅ *Solicitação enviada!*\n\nSua solicitação de *${PROFILE_LABEL[p]}* está em análise. Avisaremos por aqui e pelo app.\n\nPara acompanhar, digite *menu* › Minhas solicitações.` });
+        s.step = 'MENU'; s.data = { phone: s.data.phone, ...(ctx.v2 && s.data.__verifiedAt && { __verifiedAt: s.data.__verifiedAt }) };
+        await ctx.v2?.pedidoEnviado(r.body.id);
+        await ctx.send({ text: ctx.v2 ? `✅ *Solicitação registrada.*\n\nSua solicitação de *${PROFILE_LABEL[p]}* está em análise. Registrar não é aprovar: a resposta chega por aqui e pelo app.` : `✅ *Solicitação enviada!*\n\nSua solicitação de *${PROFILE_LABEL[p]}* está em análise. Avisaremos por aqui e pelo app.\n\nPara acompanhar, digite *menu* › Minhas solicitações.` });
         return;
     }
     s.step = 'CONFIRM';
@@ -398,6 +410,7 @@ async function newRequestMenu(ctx: Ctx, s: Session) {
 }
 
 async function humanStart(ctx: Ctx, s: Session) {
+    if (ctx.v2) return ctx.v2.pessoa(s);
     s.step = 'HUMAN_TOPIC'; s.data = { phone: s.data.phone };
     await ask(ctx, s, '👤 *Falar com atendente*\nQual é o assunto? Assim a pessoa certa já te responde.', HUMAN_TOPICS, 'Assuntos');
 }
@@ -485,7 +498,7 @@ async function helpStep(ev: BotEvent, ctx: Ctx, s: Session, db: any) {
         await db.paymentReceipt.create({ data: { installmentId: inst.id, customerId: customer.id, receiptUrl: url, amount: null /* o valor pago só o provedor informa */, status: 'PENDING' } });
         await db.notification.create({ data: { title: '💳 Comprovante Recebido', message: `${customer.name} enviou comprovante pelo WhatsApp (botões)`, type: 'INFO' } }).catch(() => {});
         try { const { sendPushToRole } = await import('../routes/push'); await sendPushToRole('ADMIN', '💳 Comprovante Recebido', `${customer.name} enviou comprovante pelo WhatsApp`); } catch { /* ok */ }
-        await ctx.send({ text: '✅ *Comprovante recebido!* Ele foi para conferência da equipe. Assim que for confirmado, a recorrência é baixada e você recebe o aviso.' });
+        await ctx.send({ text: ctx.v2 ? 'Recebi o comprovante para conferência. Ele ainda não confirma o pagamento. Não pague novamente enquanto conferimos.' : '✅ *Comprovante recebido!* Ele foi para conferência da equipe. Assim que for confirmado, a recorrência é baixada e você recebe o aviso.' });
         return menu(ctx, s, false);
     }
 
@@ -636,7 +649,7 @@ export async function handleBotMessage(ev: BotEvent, ctx: Ctx) {
             s.step = 'MENU';
         }
         if (s.step === 'MENU' || s.step.startsWith('ID_')) {
-            const choice = ev.kind === 'action' && ev.id.startsWith('svc:') ? ev.id.slice(4) : ev.kind === 'action' && ev.id === 'pay:receipt' ? ev.id : s.data.pendingService;
+            let choice = ev.kind === 'action' && ev.id.startsWith('svc:') ? ev.id.slice(4) : ev.kind === 'action' && ev.id === 'pay:receipt' ? ev.id : s.data.pendingService;
             if (!choice) { await menu(ctx, s); return; }
             s.data.pendingService = choice;
             if (!(await identify(ev, ctx, s, db))) return;
@@ -652,6 +665,11 @@ export async function handleBotMessage(ev: BotEvent, ctx: Ctx) {
                 delete s.data.__resumeOwner;
                 s.step = 'FLOW';
                 return await advance(ctx, s);
+            }
+            if (ctx.v2 && String(choice).startsWith('v2:')) {
+                const r = await ctx.v2.continuar(String(choice).slice(3), owner, s);
+                if (!r) return;
+                choice = r.seguirCom;
             }
             const askFn = (t: string, o?: Button[], lt?: string) => ask(ctx, s, t, o, lt);
             if (choice === 'STATUS') return await myRequests(ctx, s, db, true, owner);

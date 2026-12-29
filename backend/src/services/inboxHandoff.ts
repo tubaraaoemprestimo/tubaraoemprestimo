@@ -1,5 +1,6 @@
 import { prisma } from './prisma';
 import { publish, Mode, instanceName } from './inbox';
+import { aoMudarAtendimento } from './atendimento/estado';
 
 /**
  * Mudanças de modo de atendimento. Todas condicionais à versão lida (concorrência otimista):
@@ -23,6 +24,7 @@ async function transition(convId: string, expectedVersion: number | undefined, g
     if (r.count !== 1) throw new HandoffConflict('Outro operador agiu nesta conversa ao mesmo tempo. Atualize e tente de novo.');
     const updated = await prisma.waConversation.findUnique({ where: { id: convId } });
     await audit(actor, action, convId, { from: { mode: conv.mode, assignedTo: conv.assignedTo }, to: { mode: updated!.mode, assignedTo: updated!.assignedTo } });
+    await aoMudarAtendimento(prisma, convId, action, actor.id).catch((e: any) => console.error('[Atendimento] painel:', e?.message));
     publish('conversation.updated', { conversation: updated });
     return updated!;
 }
