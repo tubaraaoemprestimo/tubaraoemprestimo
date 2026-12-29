@@ -41,6 +41,7 @@ GET /api/payment-receipts
 GET /api/payments/infinitepay/charges/:id
 GET /api/payments/infinitepay/enabled
 GET /api/payments/infinitepay/open/:id/:signature
+GET /api/payments/infinitepay/options/:loanId
 GET /api/phone-financing/my-applications
 GET /api/phone-financing/my-contracts
 GET /api/phone-financing/my-installments
