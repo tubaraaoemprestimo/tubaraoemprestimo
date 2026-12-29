@@ -39,7 +39,7 @@ function Abas({ atual, itens, onMudar }: { atual: string; itens: [string, string
   </div>;
 }
 const Lista = ({ titulo, itens }: { titulo: string; itens?: string[] }) => (itens?.length ? <section><h3 className="mb-1 font-semibold">{titulo}</h3><ul className={`list-disc space-y-1 pl-5 text-sm ${LEVE}`}>{itens.map(i => <li key={i}>{i}</li>)}</ul></section> : null);
-const Campos = ({ itens }: { itens: [string, React.ReactNode][] }) => <dl className="divide-y divide-z-linha">{itens.map(([k, v], i) => <div key={i} className="flex items-baseline justify-between gap-4 py-2 text-sm"><dt className={`shrink-0 ${LEVE}`}>{k}</dt><dd className="min-w-0 break-words text-right font-medium">{v}</dd></div>)}</dl>;
+const Campos = ({ itens }: { itens: [string, React.ReactNode][] }) => <dl className="divide-y divide-z-linha">{itens.map(([k, v], i) => <div key={i} className="flex items-baseline justify-between gap-4 py-2 text-sm"><dt className={`max-w-[60%] shrink-0 break-words ${LEVE}`}>{k}</dt><dd className="min-w-0 break-words text-right font-medium">{v}</dd></div>)}</dl>;
 
 function Linha({ titulo, detalhe, quando, situacao, valor, sinal, onAbrir }: { titulo: string; detalhe?: string; quando?: string; situacao?: string; valor?: string; sinal?: number | null; onAbrir?: () => void }) {
   const dentro = <>
@@ -215,7 +215,7 @@ export function Investigacao() {
   }, [aberta, pilha.length, terminar]);
   useEffect(() => { if (aberta) document.getElementById(`${id}-${topo?.n}`)?.focus({ preventScroll: true }); }, [topo?.n, aberta]);
 
-  if (guardada && pilha.length) return <div className="fixed bottom-4 left-1/2 z-40 flex -translate-x-1/2 items-center rounded-xl border border-acento-ouro/60 bg-z-poco-suave shadow-lg" style={{ marginBottom: 'env(safe-area-inset-bottom)' }}><button type="button" onClick={() => investigacao.retomar()} className={`${botao} whitespace-nowrap text-acento-ouro`}><ArrowLeft size={16} aria-hidden="true" /> Voltar à investigação</button><button type="button" aria-label="Encerrar investigação" onClick={() => investigacao.fechar()} className="flex h-11 w-11 items-center justify-center text-z-secundario hover:text-tinta"><X size={18} /></button></div>;
+  if (guardada && pilha.length) return <div className="fixed bottom-4 left-1/2 z-[65] flex -translate-x-1/2 items-center rounded-xl border border-acento-ouro/60 bg-z-poco-suave shadow-lg" style={{ marginBottom: 'env(safe-area-inset-bottom)' }}><button type="button" onClick={() => investigacao.retomar()} className={`${botao} whitespace-nowrap text-acento-ouro`}><ArrowLeft size={16} aria-hidden="true" /> Voltar à investigação</button><button type="button" aria-label="Encerrar investigação" onClick={() => investigacao.fechar()} className="flex h-11 w-11 items-center justify-center text-z-secundario hover:text-tinta"><X size={18} /></button></div>;
   if (!aberta) return null;
   const ficha = (para: string) => sair(() => { investigacao.guardar(); navigate(para); });
   return (
