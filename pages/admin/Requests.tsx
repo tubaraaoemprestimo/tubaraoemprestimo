@@ -383,7 +383,7 @@ export const Requests: React.FC = () => {
         }
     };
 
-    const taxaNegociada = (r: any) => { const t = Number(r.monthlyRate ?? r.monthly_rate); return r.profileType !== 'INVESTIDOR' && t > 0 ? String(t > 1 ? t : Math.round(t * 10000) / 100) : ''; };
+    const taxaNegociada = (r: any) => { const t = Number(r.monthlyRate ?? r.monthly_rate); return r.profileType !== 'INVESTIDOR' && t > 0 ? String(t >= 1 ? t : Math.round(t * 10000) / 100) : ''; };
 
     // FASE 2: Abrir modal de ativação de contrato
     const openActivationModal = () => {
@@ -391,18 +391,21 @@ export const Requests: React.FC = () => {
 
         // Pré-preencher com dados da solicitação
         const firstPayment = new Date();
-        firstPayment.setDate(firstPayment.getDate() + 7); // 7 dias após hoje
+        firstPayment.setDate(firstPayment.getDate() + 7); // 7 dias após hoje, no dia que o cliente prefere
+        const preferido = Number(selectedRequest.preferredDueDay) || 0;
+        for (let i = 0; preferido && i < 62 && firstPayment.getDate() !== preferido; i++) firstPayment.setDate(firstPayment.getDate() + 1);
+        const primeiro = `${firstPayment.getFullYear()}-${String(firstPayment.getMonth() + 1).padStart(2, '0')}-${String(firstPayment.getDate()).padStart(2, '0')}`;
 
         setContractData({
             principalAmount: selectedRequest.amount.toString(),
             dailyInstallmentAmount: selectedRequest.profileType === 'AUTONOMO' ? '' : '',
             totalInstallments: selectedRequest.installments.toString(),
-            firstPaymentDate: firstPayment.toISOString().split('T')[0],
+            firstPaymentDate: primeiro,
             pixReceiptUrl: '',
             // A taxa negociada na proposta vale; sem ela, CLT usa 30%.
             interestRate: taxaNegociada(selectedRequest) || (selectedRequest.profileType === 'CLT' ? '30' : ''),
             paymentFrequency: selectedRequest.profileType === 'AUTONOMO' ? 'DAILY' : 'MONTHLY',
-            dueDay: selectedRequest.preferredDueDay?.toString() || '10',
+            dueDay: String(firstPayment.getDate()),
             adminNotes: ''
         });
 
@@ -2737,7 +2740,7 @@ export const Requests: React.FC = () => {
                                 <input
                                     type="date"
                                     value={contractData.firstPaymentDate}
-                                    onChange={(e) => setContractData(prev => ({ ...prev, firstPaymentDate: e.target.value }))}
+                                    onChange={(e) => setContractData(prev => ({ ...prev, firstPaymentDate: e.target.value, ...(e.target.value && { dueDay: String(Number(e.target.value.slice(8, 10))) }) }))}
                                     className="w-full bg-base-campo border border-z-campo-700 rounded-lg p-3 text-tinta focus:border-acento-foco outline-none"
                                 />
                             </div>

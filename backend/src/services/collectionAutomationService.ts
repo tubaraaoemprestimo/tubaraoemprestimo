@@ -344,7 +344,8 @@ export async function catchUpInterestOnlyRolloverInstallments(today = new Date()
         select: { dueDate: true },
       });
       const existingDueDates = existingInstallments.map((inst: any) => new Date(inst.dueDate));
-      const missingDueDates = dueDates.filter((dueDate) => !existingDueDates.some((existing) => sameDay(existing, dueDate)));
+      // Um juro por mês: a recorrência criada no pagamento pode cair em outro dia do mesmo mês.
+      const missingDueDates = dueDates.filter((dueDate) => !existingDueDates.some((existing) => existing.getFullYear() === dueDate.getFullYear() && existing.getMonth() === dueDate.getMonth()));
 
       for (const dueDate of missingDueDates) {
         await tx.installment.create({

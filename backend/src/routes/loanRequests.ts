@@ -1143,6 +1143,8 @@ loanRequestsRouter.put('/:id/approve-with-counteroffer', requireAdmin, async (re
         if (billingType) updateData.billingType = billingType;
         if (installments !== undefined) updateData.installments = installments;
 
+        const taxaProposta = interestRate ? parseFloat(interestRate) : 0;
+        if (taxaProposta > 0 && taxaProposta <= 1 || taxaProposta > 100) return res.status(400).json({ error: 'Informe a taxa em % ao mês, até 100. Exemplo: 30 para 30%.' });
         // Salvar taxa de juros negociada, se informada
         if (interestRate && parseFloat(interestRate) > 0) {
             updateData.monthlyRate = parseFloat(interestRate);

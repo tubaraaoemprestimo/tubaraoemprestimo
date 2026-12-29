@@ -104,8 +104,7 @@ export async function ativarContrato(id: string, a: Ativacao): Promise<{ repetid
 
         const perfil = request.profileType || '', fracao = await taxaDaContratacao(perfil, a.taxa || (perfil !== 'INVESTIDOR' && request.monthlyRate) || null, request.customer, tx), datas = vencimentos(a.primeiroPagamento, a.quantidade, a.frequencia, a.dia);
         const valor = valorDaRecorrencia({ perfil, principal: a.principal, quantidade: a.quantidade, fracao, fixo: a.fixo, diaria: a.diaria });
-        const proxima = new Date(a.primeiroPagamento);
-        if (a.frequencia === 'DAILY') proxima.setDate(proxima.getDate() + 1); else if (a.frequencia === 'WEEKLY') proxima.setDate(proxima.getDate() + 7); else proxima.setMonth(proxima.getMonth() + 1);
+        const proxima = vencimentos(a.primeiroPagamento, 2, a.frequencia, a.dia)[1];
         const dados = {
             amount: a.principal, principalAmount: a.principal, remainingAmount: a.principal, dailyInstallmentAmount: a.diaria || null, totalInstallments: a.quantidade, installmentsCount: a.quantidade,
             firstPaymentDate: new Date(a.primeiroPagamento), pixReceiptUrl: a.pixReceiptUrl, interestRate: fracao > 0 ? Math.round(fracao * 1e8) / 1e6 : null, paymentFrequency: a.frequencia, dueDay: a.dia || null,
@@ -122,7 +121,7 @@ export async function ativarContrato(id: string, a: Ativacao): Promise<{ repetid
             await tx.paymentCharge.updateMany({ where: { loanId: existente.id, status: { in: ['PENDING', 'PAYMENT_LINK_CREATED', 'EXPIRED'] } }, data: { status: 'CANCELLED' } });
             const diferenca = Math.round((a.principal - Number(existente.amount)) * 100) / 100;
             if (diferenca) {
-                const saida = await tx.transaction.findFirst({ where: { type: 'OUT', category: 'LOAN', amount: existente.amount, description: `Empréstimo aprovado - ${request.clientName}`, createdAt: { gte: new Date(new Date(existente.createdAt).getTime() - 60000) } }, orderBy: { createdAt: 'asc' } });
+                const saida = await tx.transaction.findFirst({ where: { type: 'OUT', category: 'LOAN', amount: existente.amount, description: { startsWith: 'Empréstimo aprovado', endsWith: request.clientName }, createdAt: { gte: new Date(new Date(existente.createdAt).getTime() - 60000) } }, orderBy: { createdAt: 'asc' } });
                 if (saida) await tx.transaction.update({ where: { id: saida.id }, data: { amount: a.principal } });
                 await tx.customer.update({ where: { id: request.customerId }, data: { totalDebt: { increment: diferenca } } });
             }
