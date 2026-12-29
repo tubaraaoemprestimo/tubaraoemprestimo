@@ -34,6 +34,12 @@ describe('envio de WhatsApp pelo número de botões', () => {
         for (let i = 1; i < sent.length; i++) expect(sent[i].at - sent[i - 1].at).toBeGreaterThanOrEqual(35);
     });
 
+    it('relógio que volta um dia não prende a fila', async () => {
+        vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + 86400000 });
+        try { await sendWhatsAppMessage('11987577050', 'antes'); } finally { vi.useRealTimers(); }
+        const t = Date.now(); await sendWhatsAppMessage('11987577050', 'depois'); expect(Date.now() - t).toBeLessThan(2000);
+    }, 5000);
+
     it('envia botões (até 3) junto com o texto', async () => {
         await sendWhatsAppMessage('11987577050', 'Escolha', { buttons: [1, 2, 3, 4].map(i => ({ id: `b${i}`, title: `Op ${i}` })) });
         expect(sent[0].card.buttons).toHaveLength(3);

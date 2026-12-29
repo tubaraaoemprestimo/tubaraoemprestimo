@@ -40,7 +40,8 @@ const MAX_PENDING = 2000; // proteção de memória se o motor ficar fora do ar 
 function enqueue<T>(job: () => Promise<T>): Promise<T> {
     pending++;
     const run = queue.then(async () => {
-        const wait = lastSentAt ? Math.max(0, lastSentAt + jitter() - Date.now()) : 0;
+        // Nunca além do próprio intervalo: se o relógio do servidor voltar, a fila não fica presa.
+        const gap = jitter(), wait = lastSentAt ? Math.min(gap, Math.max(0, lastSentAt + gap - Date.now())) : 0;
         if (wait) await new Promise(r => setTimeout(r, wait));
         try { return await job(); } finally { lastSentAt = Date.now(); pending--; }
     });
