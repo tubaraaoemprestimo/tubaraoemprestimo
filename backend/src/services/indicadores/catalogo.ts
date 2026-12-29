@@ -28,12 +28,13 @@ export const FAMILIAS: Record<Familia, (hoje: string) => Prisma.Sql> = {
                  WHEN t.description LIKE 'Pagamento manual%' THEN 'Painel: baixa manual' WHEN t.description LIKE 'Quitação total%' THEN 'Painel: quitar tudo'
                  WHEN t.description LIKE 'Pagamento da recorrência%' THEN 'Painel: comprovante anexado' WHEN t.description LIKE 'Empréstimo%' THEN 'Liberação de contrato'
                  WHEN t.description LIKE 'Repasse ao investidor%' THEN 'Repasse a investidor' WHEN t.description LIKE 'Estorno%' THEN 'Estorno' ELSE 'Lançamento avulso' END AS origem,
-            CASE WHEN l.id IS NOT NULL THEN 'Vínculo comprovado' ELSE 'Vínculo não comprovado' END AS situacao,
+            CASE WHEN t.conflito THEN 'Vínculo em conflito' WHEN l.id IS NOT NULL THEN 'Vínculo comprovado' ELSE 'Vínculo não comprovado' END AS situacao,
             c.id AS cliente_id, c.name AS cliente, c.cpf, l.id AS contrato_id, lr.profile_type AS modalidade, t.description AS texto,
-            jsonb_build_object('encargos', ${parte('fees')}, 'juros', ${parte('interest')}, 'capital', ${parte('principal')}, 'comprovante', r.id, 'gravado', t.created_at) AS extra
-        FROM (SELECT *, ${u('contrato:')} AS cid, ${u('comprovante:')} AS rid FROM transactions) t
-        LEFT JOIN payment_receipts r ON r.id = t.rid LEFT JOIN installments ri ON ri.id = r.installment_id
-        LEFT JOIN loans l ON l.id = COALESCE(t.cid, ri.loan_id) LEFT JOIN customers c ON c.id = COALESCE(l.customer_id, r.customer_id) LEFT JOIN loan_requests lr ON lr.id = l.request_id`,
+            jsonb_build_object('encargos', ${parte('fees')}, 'juros', ${parte('interest')}, 'capital', ${parte('principal')}, 'comprovante', t.rid, 'gravado', t.created_at) AS extra
+        FROM (SELECT m.*, r.id AS rid, r.customer_id AS dono, ri.loan_id AS rcid, (m.cid IS NOT NULL AND ri.loan_id IS NOT NULL AND m.cid <> ri.loan_id) AS conflito
+              FROM (SELECT *, ${u('contrato:')} AS cid, ${u('comprovante:')} AS rref FROM transactions) m
+              LEFT JOIN payment_receipts r ON r.id = m.rref LEFT JOIN installments ri ON ri.id = r.installment_id) t
+        LEFT JOIN loans l ON l.id = COALESCE(t.cid, t.rcid) AND NOT t.conflito LEFT JOIN customers c ON c.id = CASE WHEN t.conflito THEN NULL ELSE COALESCE(l.customer_id, t.dono) END LEFT JOIN loan_requests lr ON lr.id = l.request_id`,
     parcelas: hoje => sql`
         SELECT i.id, (${VENCIMENTO}::timestamp + interval '3 hours') AS quando, ${cents('i.amount')} AS cents,
             CASE WHEN i.status = 'PAID' THEN 'PAGA' WHEN l.status IN ('COMPLETED', 'CANCELLED', 'PAID') OR i.status NOT IN ('OPEN', 'LATE', 'AWAITING_CONFIRMATION') THEN 'ENCERRADA'
@@ -68,7 +69,7 @@ export const FAMILIAS: Record<Familia, (hoje: string) => Prisma.Sql> = {
             jsonb_build_object('enviado_em', p.created_at, 'revisado_em', p.reviewed_at, 'vencimento', ${VENCIMENTO}, 'sem_valor', p.amount IS NULL, 'parcela', i.id, 'em_dia', (COALESCE(p.reviewed_at, p.created_at) AT TIME ZONE 'UTC' AT TIME ZONE 'America/Sao_Paulo')::date <= ${VENCIMENTO}) AS extra
         FROM payment_receipts p LEFT JOIN installments i ON i.id = p.installment_id LEFT JOIN loans l ON l.id = i.loan_id LEFT JOIN customers c ON c.id = p.customer_id LEFT JOIN loan_requests lr ON lr.id = l.request_id`,
     cobrancas: () => sql`
-        SELECT p.id, COALESCE(p.paid_at, p.created_at) AS quando, COALESCE(p.paid_amount_cents, p.amount_cents)::bigint AS cents, p.status AS classe, COALESCE(CASE p.payment_method WHEN 'pix' THEN 'Pix' WHEN 'credit_card' THEN 'Cartão' ELSE p.payment_method END, 'Sem pagamento') AS origem, p.status AS situacao,
+        SELECT p.id, COALESCE(p.paid_at, p.created_at) AS quando, (CASE WHEN p.status = 'PAID' THEN p.paid_amount_cents ELSE COALESCE(p.paid_amount_cents, p.amount_cents) END)::bigint AS cents, p.status AS classe, COALESCE(CASE p.payment_method WHEN 'pix' THEN 'Pix' WHEN 'credit_card' THEN 'Cartão' ELSE p.payment_method END, 'Sem pagamento') AS origem, p.status AS situacao,
             c.id AS cliente_id, c.name AS cliente, c.cpf, p.loan_id AS contrato_id, lr.profile_type AS modalidade, p.error_message AS texto,
             jsonb_build_object('cobrado', p.amount_cents, 'criada_em', p.created_at, 'paga_em', p.paid_at, 'tipo', p.charge_type, 'parcela', p.installment_id) AS extra
         FROM payment_charges p LEFT JOIN customers c ON c.id = p.customer_id LEFT JOIN loans l ON l.id = p.loan_id LEFT JOIN loan_requests lr ON lr.id = l.request_id`,
@@ -86,7 +87,7 @@ const COMPOSTO = Prisma.raw(`(extra->>'juros') IS NOT NULL`);
 const PAGO_PELO_CLIENTE = 'Entradas do caixa com a categoria pagamento: Pix confirmado, comprovante aprovado e baixas do painel, uma linha por ingresso.';
 
 export const CATALOGO: Record<string, Indicador> = {
-    recebido_bruto: dir('movimentos', classe('RECEBIMENTO'), 'soma', true, { titulo: 'Recebido de clientes', definicao: 'Dinheiro que entrou de clientes no período, antes de devoluções. Inclui capital, juros e encargos.', inclui: [PAGO_PELO_CLIENTE, 'Contratos já encerrados.'], exclui: ['Comprovante ou parcela contados de novo.', 'Pix em conferência e cobrança só gerada.', 'Aportes, correções e lançamentos sem classificação.'], data: 'Data e hora em que a entrada foi registrada no caixa' }),
+    recebido_bruto: dir('movimentos', classe('RECEBIMENTO'), 'soma', true, { titulo: 'Recebido de clientes', definicao: 'Entradas de clientes registradas no caixa no período, antes de devoluções. Inclui capital, juros e encargos. Não é extrato do banco: baixa antiga do painel pode não ter prova.', inclui: [PAGO_PELO_CLIENTE, 'Contratos já encerrados.'], exclui: ['Comprovante ou parcela contados de novo.', 'Pix em conferência e cobrança só gerada.', 'Aportes, correções e lançamentos sem classificação.'], data: 'Data e hora em que a entrada foi registrada no caixa' }),
     devolucoes: dir('movimentos', classe('DEVOLUCAO'), 'soma', true, { titulo: 'Devolvido a clientes', definicao: 'Estornos registrados no período em que saíram, mesmo que o pagamento seja de outro mês.', inclui: ['Saídas do caixa com a categoria pagamento.'], exclui: ['Aviso de estorno ainda sem lançamento.'], data: 'Data da saída' }),
     recebido_liquido: dir('movimentos', classe('RECEBIMENTO', 'DEVOLUCAO'), 'soma', true, { titulo: 'Recebido após devoluções', definicao: 'Recebido de clientes menos o que foi devolvido no mesmo período.', inclui: ['Recebimentos com sinal positivo e devoluções com sinal negativo.'], exclui: ['Taxa da operadora: o sistema não a registra.'], data: 'Data de cada movimento' }, Prisma.raw(`CASE classe WHEN 'DEVOLUCAO' THEN -cents ELSE cents END`)),
     despesas: dir('movimentos', classe('DESPESA'), 'soma', true, { titulo: 'Despesas registradas', definicao: 'Saídas lançadas como despesa. O sistema não estima despesa.', inclui: ['Lançamentos de saída com a categoria despesa.'], exclui: ['Empréstimos liberados, devoluções e repasses.'], data: 'Data do lançamento' }),

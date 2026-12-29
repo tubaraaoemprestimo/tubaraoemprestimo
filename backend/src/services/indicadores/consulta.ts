@@ -187,7 +187,12 @@ export async function evento(familia: unknown, id: string, agora = new Date()) {
     if (typeof familia !== 'string' || !Object.prototype.hasOwnProperty.call(FAMILIAS, familia)) throw new Pedido('Registro desconhecido', 404);
     const fam = familia as Familia, hoje = diaCivil(agora), chave = curto(id, 80);
     return lendo(async tx => {
-        const buscar = (f: Familia, onde: Prisma.Sql, limite = 60, ordem = 'DESC') => tx.$queryRaw(sql`SELECT f.*, ${f} AS familia, cents AS parcela FROM (${FAMILIAS[f](hoje)}) f WHERE ${onde} ORDER BY quando ${Prisma.raw(ordem)} NULLS LAST, id LIMIT ${limite}`);
+        const cortados: string[] = [], NOMES: Record<Familia, string> = { movimentos: 'movimentos', parcelas: 'parcelas', contratos: 'contratos', pedidos: 'solicitações', clientes: 'clientes', comprovantes: 'comprovantes', cobrancas: 'cobranças' };
+        const buscar = async (f: Familia, onde: Prisma.Sql, limite = 60, ordem = 'DESC') => {
+            const linhas = await tx.$queryRaw(sql`SELECT f.*, ${f} AS familia, cents AS parcela, count(*) OVER () AS total FROM (${FAMILIAS[f](hoje)}) f WHERE ${onde} ORDER BY quando ${Prisma.raw(ordem)} NULLS LAST, id LIMIT ${limite}`);
+            if (limite > 1 && Number(linhas[0]?.total || 0) > limite) cortados.push(`Mostrando ${limite} de ${linhas[0].total} ${NOMES[f]}.`);
+            return linhas;
+        };
         const [r] = await buscar(fam, sql`id = ${chave}`, 1);
         if (!r) throw new Pedido('Registro não encontrado', 404);
         const x = r.extra || {}, campos: any[] = [], vinculos: any[] = [], indicios: any[] = [], avisos: string[] = [], historico: any[] = [];
@@ -197,7 +202,8 @@ export async function evento(familia: unknown, id: string, agora = new Date()) {
             campos.push(...campo('Data e hora no caixa', r.quando, 'data'), ...campo('Origem', r.origem), ...campo('Descrição gravada', r.texto), ...campo('Capital', x.capital, 'dinheiro'), ...campo('Juros', x.juros, 'dinheiro'), ...campo('Encargos', x.encargos, 'dinheiro'));
             cliente(); await contrato(r.contrato_id);
             if (x.comprovante) vinculos.push(...vinc('comprovantes', x.comprovante, `Comprovante final ${x.comprovante.slice(-4)}`));
-            if (!r.contrato_id && r.classe !== 'DESPESA') {
+            if (r.situacao === 'Vínculo em conflito') avisos.push('O contrato escrito no lançamento é diferente do contrato do comprovante. Nenhum contrato é aberto daqui até a conferência.');
+            else if (!r.contrato_id && r.classe !== 'DESPESA') {
                 avisos.push('Vínculo não comprovado: o sistema não gravou a qual contrato este lançamento pertence.');
                 // Só indício, fora de qualquer total. Quem decide é a pessoa que confere.
                 if (r.classe === 'RECEBIMENTO') for (const c of await buscar('comprovantes', sql`classe = 'APPROVED' AND cents = ${r.cents}::bigint AND quando BETWEEN ${sqlUtc(new Date(+r.quando - 60000))}::timestamp AND ${sqlUtc(new Date(+r.quando + 60000))}::timestamp`, 5)) indicios.push(...vinc('comprovantes', c.id, `${c.cliente}, contrato final ${String(c.contrato_id || '').slice(-4)}`, 'Mesmo valor e mesmo minuto. É indício, não prova.', n(c.cents)));
@@ -241,6 +247,7 @@ export async function evento(familia: unknown, id: string, agora = new Date()) {
             const l = r.contrato_id;
             for (const t of await tx.$queryRaw(sql`SELECT timestamp, action, user_name, entity_id FROM audit_logs WHERE (entity_id = ${l} OR entity_id LIKE ${`%/loans/${l}/%`}) ORDER BY timestamp DESC LIMIT 40`)) historico.push({ quando: t.timestamp, texto: t.action === 'ACAO_ADMINISTRATIVA' ? String(t.entity_id).replace(/\/api\/loans\/[^/]+\//, 'Contrato: ') : t.action, quem: t.user_name });
         }
+        avisos.push(...cortados);
         return { ...linha({ ...r, parcela: null }), campos, vinculos, indicios, avisos, historico, corte: agora, fuso: FUSO };
     });
 }
