@@ -91,7 +91,8 @@ async function processInbound(d: any, phone: string) {
         session.step === 'PORTAL_SUPP' || session.step === 'RECEIPT' ||
         (session.step === 'FLOW' && !!form?.profile && nextStep(form.profile, form)?.kind === 'file')
     );
-    const novo = !!conv && atendimentoAtivo({ phone, convId: conv.id });
+    // Se a equipe ligou a IA nesta conversa pela Central, vale a escolha dela: o fluxo de hoje continua dono.
+    const novo = !!conv && atendimentoAtivo({ phone, convId: conv.id }) && !(await aiEnabledFor(conv.id));
     const verdict = await inboundVerdict(phone, d.message, ev.kind, ev.kind === 'text' ? ev.text : '', Date.now(), prisma, requestedUpload);
     // Pedido de pessoa não se perde por ter vindo colado em outra mensagem, nem porque a pessoa repetiu a frase e o portão
     // a tomou por robô. Texto com cara de atendimento automático continua barrado.
