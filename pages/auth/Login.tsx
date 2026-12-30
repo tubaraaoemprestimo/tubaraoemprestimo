@@ -442,7 +442,7 @@ export const Login: React.FC = () => {
           </button>
         )}
 
-        {!IS_DEMO && <div data-tb-tour="acesso.entrar.google"><EntradaGoogle texto="signin_with" onErro={setError} onEsqueci={email => { setResetEmail(email); setForgotPasswordOpen(true); }} onEntrou={(user, local) => concluirEntrada(user, 'GOOGLE', local)} /></div>}
+        {!IS_DEMO && <div data-tb-tour="acesso.entrar.google"><EntradaGoogle texto="signin_with" onErro={m => { setLocationBlocked(null); setError(m); }} onEsqueci={email => { setResetEmail(email); setForgotPasswordOpen(true); }} onEntrou={(user, local) => concluirEntrada(user, 'GOOGLE', local)} /></div>}
 
         <div data-tb-tour="acesso.entrar.cadastro" className="mt-8 text-center">
           <p className="text-z-secundario text-base">

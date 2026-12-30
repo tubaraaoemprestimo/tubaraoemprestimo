@@ -6,10 +6,12 @@ import { authenticate, optionalAuth } from '../middleware/auth';
 import { allowRequest } from '../services/passwordReset';
 import { enforceLoginLocation, exigeLocalizacao, temLocalizacao } from '../services/loginLocation';
 import { registrarIndicacao } from '../services/indicacao';
+import { garantirFicha } from '../services/fichaDoUsuario';
+import { phonesMatch } from '../services/waClientPortal';
 import { sendPushToRole } from './push';
 import { isValidCpf, normalizePhoneBR } from './legacyClients';
 import {
-    assinarPendente, autenticarGoogle, contaBloqueada, criarDesafio, ehRepetido, FINALIDADES, Finalidade, GoogleErro, guardarRascunho, ipDe, lerPendente, mascararEmail, modoGoogle, PROVEDOR, registrar, semSenha, sessaoDe, temSenha,
+    assinarPendente, autenticarGoogle, contaBloqueada, criarDesafio, ehRepetido, FINALIDADES, Finalidade, GoogleErro, guardarRascunho, ipDe, lerPendente, limparVencidos, mascararEmail, modoGoogle, PROVEDOR, registrar, semSenha, sessaoDe, temSenha,
 } from '../services/googleIdentidade';
 
 /**
@@ -19,7 +21,7 @@ import {
 export const googleAuthRouter = Router();
 
 const RECUSA = 'Esta conta não pode entrar com o Google. Use e-mail e senha ou fale com o atendimento.';
-const CONFERENCIA = 'Não foi possível concluir seu cadastro automaticamente. Nossa equipe vai conferir seus dados. Se você já é cliente, peça ao atendimento o link de ativação.';
+const CONFERENCIA = 'Não foi possível concluir o cadastro automaticamente, e nossa equipe vai conferir. Se você já tem conta com outro e-mail, entre com ele e a senha e depois vincule o Google em Perfil. Se já era cliente antes do aplicativo, peça ao atendimento o link de ativação.';
 const texto = (v: unknown, max: number) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
 const porSub = (sub: string) => ({ provider_providerSubject: { provider: PROVEDOR, providerSubject: sub } });
 const porUsuario = (userId: string) => ({ userId_provider: { userId, provider: PROVEDOR } });
@@ -46,7 +48,7 @@ const limitePessoa = (chave: string, max: number) => { if (!allowRequest(`google
 
 // Operadoras de celular põem muita gente no mesmo endereço: o limite por endereço é folgado e o que protege a conta é o limite por pessoa.
 /** O aplicativo pergunta antes de mostrar o botão. Desligado aqui, o botão some sem nova publicação. */
-googleAuthRouter.get('/config', (_req, res) => { const modo = modoGoogle(); res.json({ modo, clientId: modo === 'desligado' ? null : process.env.GOOGLE_CLIENT_ID }); });
+googleAuthRouter.get('/config', (_req, res) => { const modo = modoGoogle(); limparVencidos().catch(() => { /* tenta na próxima */ }); res.json({ modo, clientId: modo === 'desligado' ? null : process.env.GOOGLE_CLIENT_ID, exigeLocalizacao: exigeLocalizacao() }); });
 
 googleAuthRouter.use((req, res, next) => {
     if (modoGoogle() === 'desligado' && req.method !== 'GET' && req.path !== '/desvincular') { res.status(503).json({ error: 'Entrada com Google indisponível. Use e-mail e senha.', code: 'GOOGLE_DESLIGADO' }); return; }
@@ -83,6 +85,7 @@ googleAuthRouter.post('/entrar', limite('entrar', 100), rota(async (req, res) =>
         res.json({ situacao: 'CONTA_EXISTENTE', pendente: assinarPendente('VINCULO', g), email: g.email }); return;
     }
     if (await prisma.customer.findFirst({ where: { email: { equals: g.email, mode: 'insensitive' } }, select: { id: true } })) { await conferencia(req, g, { name: g.nome }, 'e-mail já cadastrado'); res.json({ situacao: 'CONFERENCIA', mensagem: CONFERENCIA }); return; }
+    if (await emConferencia(g.sub)) { res.json({ situacao: 'CONFERENCIA', mensagem: CONFERENCIA }); return; }
     const r = await guardarRascunho(g);
     res.json({ situacao: 'CADASTRO', pendente: assinarPendente('CADASTRO', g), email: g.email, nome: r.name || g.nome, telefone: r.phone || '' });
 }));
@@ -96,6 +99,7 @@ googleAuthRouter.post('/vincular-existente', limite('vincular', 60), rota(async 
     if (await contaBloqueada(user.id)) throw new GoogleErro(403, 'NAO_PERMITIDO', RECUSA);
     if (exigeLocalizacao() && !temLocalizacao(req.body)) { await enforceLoginLocation(req, res, user, 'GOOGLE'); return; }
     await criarVinculo(req, user, p);
+    await garantirFicha(user);
     await abrirSessao(req, res, user, { vinculado: true });
 }));
 
@@ -114,12 +118,15 @@ async function criarVinculo(req: Request, user: { id: string; name: string }, g:
     await registrar(req, user, 'GOOGLE_VINCULADO', { email: mascararEmail(g.email) });
 }
 
+/** Depois de uma conferência, a mesma conta Google espera um dia: assim ninguém usa o cadastro para testar CPF ou telefone de outras pessoas. */
+const emConferencia = async (sub: string) => !!(await prisma.externalSignup.findFirst({ where: { provider: PROVEDOR, providerSubject: sub, status: 'CONFERENCIA', updatedAt: { gt: new Date(Date.now() - 864e5) } }, select: { id: true } }));
+
 /** Dados que batem com cadastro existente: ninguém é ligado nem criado. A equipe recebe um aviso, uma vez por pessoa. */
 async function conferencia(req: Request, p: { sub: string; email: string; nome?: string }, dados: { name?: string; phone?: string }, motivo: string) {
     const antes = await prisma.externalSignup.findUnique({ where: porSub(p.sub), select: { status: true } });
     await guardarRascunho(p, { ...dados, status: 'CONFERENCIA' });
     if (antes?.status === 'CONFERENCIA') return;
-    await prisma.notification.create({ data: { title: 'Cadastro com Google para conferir', message: `${dados.name || 'Uma pessoa'} (${mascararEmail(p.email)}) tentou se cadastrar com Google. Motivo: ${motivo}. Se já é cliente, envie o link de ativação em Clientes Antigos.`, type: 'WARNING' } }).catch(() => { /* aviso não derruba */ });
+    await prisma.notification.create({ data: { title: 'Cadastro com Google para conferir', message: `${dados.name || 'Uma pessoa'} (${mascararEmail(p.email)}) tentou se cadastrar com Google. Motivo: ${motivo}. Se já tem conta, oriente a entrar com o e-mail dela e vincular o Google em Perfil. Se é cliente antigo sem conta, envie o link de ativação.`, type: 'WARNING' } }).catch(() => { /* aviso não derruba */ });
     await registrar(req, { id: `google:${p.sub.slice(-6)}`, name: dados.name || 'Cadastro com Google' }, 'GOOGLE_CONFERENCIA', { motivo });
 }
 
@@ -138,35 +145,44 @@ googleAuthRouter.post('/cadastro/concluir', limite('cadastro', 60), rota(async (
     if (req.body?.acceptTerms !== true) throw new GoogleErro(400, 'TERMOS', 'É preciso aceitar os termos de uso e a política de privacidade.');
     if (exigeLocalizacao() && !temLocalizacao(req.body)) throw new GoogleErro(403, 'LOCATION_REQUIRED', 'Para entrar, ligue a Localização (GPS) do celular e permita a localização para o app.');
 
+    // A conta já é desta pessoa: a resposta anterior se perdeu no caminho.
+    const jaExiste = async () => { const m = await prisma.externalIdentity.findUnique({ where: porSub(p.sub), include: { user: true } }); if (m) await abrirSessao(req, res, m.user); return !!m; };
+    if (await jaExiste()) return;
+    const recusar = async (motivo?: string) => { if (motivo) await conferencia(req, p, { name, phone }, motivo); res.status(409).json({ error: CONFERENCIA, code: 'CONFERENCIA' }); };
+    if (await emConferencia(p.sub)) { await recusar(); return; }
+
     // A mesma resposta para CPF, telefone ou e-mail repetido: quem testa dados de outra pessoa não descobre qual deles tem cadastro.
     const repetido = async (): Promise<string | null> => {
-        if (await prisma.customer.findUnique({ where: { cpf }, select: { id: true } })) return 'CPF já cadastrado';
-        const mesmos: { phone: string }[] = await prisma.$queryRaw`SELECT phone FROM customers WHERE right(regexp_replace(phone, '\\D', '', 'g'), 8) = ${phone.slice(-8)} LIMIT 50`;
-        if (mesmos.some(c => normalizePhoneBR(c.phone) === phone)) return 'telefone já cadastrado';
+        const [porCpf] = await prisma.$queryRaw`SELECT 1 FROM customers WHERE cpf = ${cpf} UNION ALL SELECT 1 FROM external_identities WHERE declared_cpf = ${cpf} UNION ALL SELECT 1 FROM loan_requests WHERE regexp_replace(cpf, '\\D', '', 'g') = ${cpf} LIMIT 1`;
+        if (porCpf) return 'CPF já cadastrado';
+        const mesmos: { phone: string }[] = await prisma.$queryRaw`SELECT phone FROM customers WHERE right(regexp_replace(phone, '\\D', '', 'g'), 8) = ${phone.slice(-8)} LIMIT 200`;
+        if (mesmos.some(c => phonesMatch(phone, c.phone))) return 'telefone já cadastrado';
         if (await prisma.user.findUnique({ where: { email: p.email }, select: { id: true } }) || await prisma.customer.findFirst({ where: { email: { equals: p.email, mode: 'insensitive' } }, select: { id: true } })) return 'e-mail já cadastrado';
         return null;
     };
     const motivo = await repetido();
-    if (motivo) { await conferencia(req, p, { name, phone }, motivo); res.status(409).json({ error: CONFERENCIA, code: 'CONFERENCIA' }); return; }
+    if (motivo) { await recusar(motivo); return; }
 
     let user: any, customerId = '';
-    try {
-        [user, customerId] = await prisma.$transaction(async (tx: any) => {
-            // Dois envios ao mesmo tempo com o mesmo telefone: o segundo espera e encontra o cadastro do primeiro.
-            await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`cadastro-google:${phone}`}))`;
-            if ((await tx.customer.findFirst({ where: { phone }, select: { id: true } }))) throw Object.assign(new Error('repetido'), { code: 'P2002' });
-            const u = await tx.user.create({ data: { name, email: p.email, password: semSenha(), role: 'CLIENT', phone, authId: null } });
-            const c = await tx.customer.create({ data: { userId: u.id, name, email: p.email, phone, cpf, status: 'ACTIVE', source: 'MANUAL', source_detail: 'Google', contractTermsAccepted: true, referralCode: `${name.split(' ')[0].toUpperCase().replace(/[^A-Z]/g, '')}${randomInt(1000, 10000)}` } });
-            await tx.externalIdentity.create({ data: { userId: u.id, provider: PROVEDOR, providerSubject: p.sub, providerEmail: p.email } });
-            await tx.externalSignup.deleteMany({ where: { provider: PROVEDOR, providerSubject: p.sub } });
-            return [u, c.id];
-        });
-    } catch (e) {
-        if (!ehRepetido(e)) throw e;
-        // Toque duplo no botão: a conta já é desta pessoa.
-        const minha = await prisma.externalIdentity.findUnique({ where: porSub(p.sub), include: { user: true } });
-        if (minha) { await abrirSessao(req, res, minha.user); return; }
-        await conferencia(req, p, { name, phone }, 'dados já cadastrados'); res.status(409).json({ error: CONFERENCIA, code: 'CONFERENCIA' }); return;
+    const criar = () => prisma.$transaction(async (tx: any) => {
+        // Dois envios ao mesmo tempo com o mesmo telefone: o segundo espera e encontra o cadastro do primeiro.
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`cadastro-google:${phone}`}))`;
+        if ((await tx.customer.findFirst({ where: { phone }, select: { id: true } }))) throw Object.assign(new Error('repetido'), { code: 'P2002' });
+        const u = await tx.user.create({ data: { name, email: p.email, password: semSenha(), role: 'CLIENT', phone, authId: null } });
+        // O CPF só foi digitado, não conferido. Em customers.cpf ele serve para achar a ficha da pessoa; ali fica o provisório de sempre até a análise do pedido.
+        const c = await tx.customer.create({ data: { userId: u.id, name, email: p.email, phone, cpf: `REG_${u.id.substring(0, 8)}_${randomInt(1000, 10000)}`, status: 'ACTIVE', source: 'MANUAL', source_detail: 'Google', contractTermsAccepted: true, referralCode: `${name.split(' ')[0].toUpperCase().replace(/[^A-Z]/g, '')}${randomInt(1000, 10000)}` } });
+        await tx.externalIdentity.create({ data: { userId: u.id, provider: PROVEDOR, providerSubject: p.sub, providerEmail: p.email, declaredCpf: cpf } });
+        await tx.externalSignup.deleteMany({ where: { provider: PROVEDOR, providerSubject: p.sub } });
+        return [u, c.id];
+    });
+    for (let vez = 1; !user; vez++) {
+        try { [user, customerId] = await criar(); }
+        catch (e: any) {
+            if (!ehRepetido(e)) throw e;
+            if (vez < 4 && String(e?.meta?.target).includes('referral_code')) continue; // código de indicação sorteado já existia
+            if (await jaExiste()) return;
+            await recusar('dados já cadastrados'); return;
+        }
     }
     await registrar(req, user, 'GOOGLE_CADASTRO', { customerId, termos: true });
     if (codigo) await registrarIndicacao(codigo, customerId, user).catch((e: any) => console.error('[Google] indicação:', e?.message));

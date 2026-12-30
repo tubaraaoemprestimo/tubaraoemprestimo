@@ -12,6 +12,7 @@ import { enforceLoginLocation } from '../services/loginLocation';
 import { capacidadesDaSessao } from '../services/operacao360/capacidades';
 import { segredo } from '../services/segredos';
 import { registrarIndicacao } from '../services/indicacao';
+import { garantirFicha } from '../services/fichaDoUsuario';
 
 export const authRouter = Router();
 
@@ -208,24 +209,7 @@ authRouter.post('/login', async (req: Request, res: Response) => {
         // Backfill de customer para contas antigas migradas sem registro em customers
         if ((user.role || '').toUpperCase() === 'CLIENT') {
             try {
-                const existingCustomer = await prisma.customer.findFirst({ where: { OR: [{ userId: user.id }, { email: user.email }] } });
-                if (!existingCustomer) {
-                    await prisma.customer.create({
-                        data: {
-                            userId: user.id,
-                            name: user.name,
-                            email: user.email,
-                            phone: user.phone || '',
-                            // Fix: Add random suffix
-                            cpf: `MIG_${user.id.substring(0, 8)}_${Date.now().toString().slice(-4)}`,
-                            status: 'ACTIVE',
-                            source: 'MANUAL'
-                        }
-                    });
-                } else if (!existingCustomer.userId || existingCustomer.userId !== user.id) {
-                    // Link correct userId if missing or different
-                    await prisma.customer.update({ where: { id: existingCustomer.id }, data: { userId: user.id } });
-                }
+                await garantirFicha(user);
             } catch (err) {
                 console.error('Failed to backfill customer in login:', err);
                 // Continue login even if backfill fails

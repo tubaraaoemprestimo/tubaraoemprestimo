@@ -20,7 +20,7 @@ type Message = { id: string; conversationId: string; fromMe: boolean; origin: st
 type Event = { date: string; type: string; title: string; detail?: string | null; loanId?: string | null };
 type Overview = { summary: Summary; payments: Payment[]; conversations: Conversation[]; recentMessages: Message[]; timeline: Event[]; acesso?: Acesso | null };
 /** Como o cliente entra. O servidor manda só situação, datas e o e-mail mascarado. */
-type Acesso = { conta: boolean; metodo: string; google: null | { email: string; emailVerificado: boolean; desde: string; ultimaEntrada: string | null }; senha: boolean; ultimoAcesso: string | null; completo: boolean; faltam: string[] };
+type Acesso = { conta: boolean; metodo: string; google: null | { email: string; emailVerificado: boolean; desde: string; ultimaEntrada: string | null }; senha: boolean; ultimoAcesso: string | null; completo: boolean; faltam: string[]; cpfInformado?: string | null };
 
 const brl = (v: number | null | undefined) => `R$ ${Number(v || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const dt = (d?: string | null) => (d ? new Date(d).toLocaleDateString('pt-BR') : '—');
@@ -137,12 +137,13 @@ export const CustomerOverview: React.FC<{ customerId: string; /** Contratos e so
 
       {data.acesso && (() => { const a = data.acesso, origem = (): Origem => ({
         titulo: 'Acesso ao aplicativo', valor: a.conta ? (a.google ? 'Com Google' : 'Com senha') : 'Sem conta', definicao: 'Como este cliente entra no aplicativo e o que falta no cadastro.', fonte: 'Resumo da ficha (GET /customers/:id/overview)', periodo: 'Posição de agora', aviso: 'Vincular ou desvincular o Google é feito só pelo próprio cliente, no perfil dele.',
-        campos: [['Método de cadastro', a.metodo], ['Google', a.google ? `Vinculado (${a.google.email})` : 'Não vinculado'], ['E-mail verificado pelo Google', a.google ? 'Sim' : 'Não'], ['Vinculado em', a.google ? dtt(a.google.desde) : null], ['Última entrada com Google', a.google?.ultimaEntrada ? dtt(a.google.ultimaEntrada) : null], ['Tem senha', a.senha ? 'Sim' : 'Não'], ['Último acesso', a.ultimoAcesso ? dtt(a.ultimoAcesso) : 'Não registrado'], ['Cadastro', a.completo ? 'Completo' : `Falta ${a.faltam.join(', ')}`]],
+        campos: [['Método de cadastro', a.metodo], ['Google', a.google ? `Vinculado (${a.google.email})` : 'Não vinculado'], ['E-mail verificado pelo Google', a.google ? 'Sim' : 'Não'], ['Vinculado em', a.google ? dtt(a.google.desde) : null], ['Última entrada com Google', a.google?.ultimaEntrada ? dtt(a.google.ultimaEntrada) : null], ['Tem senha', a.senha ? 'Sim' : 'Não'], ['Último acesso', a.ultimoAcesso ? dtt(a.ultimoAcesso) : 'Não registrado'], ['CPF informado, a conferir', a.cpfInformado], ['Cadastro', a.completo ? 'Completo' : `Falta ${a.faltam.join(', ')}`]],
       }); return (
         <p {...cartao('admin.clientes.acesso', origem)} className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-z-secundario">
           <KeyRound size={14} className="text-acento-marca" aria-hidden="true" /> <span className="text-tinta">{a.metodo}</span>
           <span>{a.google ? `Google vinculado (${a.google.email})` : 'Google não vinculado'}</span>
           <span className={a.completo ? '' : 'text-sinal-amber-300'}>{a.completo ? 'Cadastro completo' : `Falta ${a.faltam.join(', ')}`}</span>
+          {a.cpfInformado && <span className="text-sinal-amber-300">CPF a conferir: {a.cpfInformado}</span>}
           {a.ultimoAcesso && <span>Último acesso em {dtt(a.ultimoAcesso)}</span>}
         </p>); })()}
 

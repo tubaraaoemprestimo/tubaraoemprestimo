@@ -10,6 +10,7 @@ CREATE TABLE IF NOT EXISTS external_identities (
     provider         TEXT NOT NULL DEFAULT 'GOOGLE',
     provider_subject TEXT NOT NULL,
     provider_email   TEXT NOT NULL,
+    declared_cpf     TEXT, -- informado no cadastro e ainda não conferido: não entra em customers.cpf
     created_at       TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at       TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     last_login_at    TIMESTAMP(3),

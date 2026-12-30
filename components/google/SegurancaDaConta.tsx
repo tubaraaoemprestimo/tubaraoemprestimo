@@ -3,7 +3,7 @@ import { CheckCircle2, KeyRound, Link2, Link2Off, Lock, X } from 'lucide-react';
 import { Button } from '../Button';
 import { useToast } from '../Toast';
 import { apiService } from '../../services/apiService';
-import { google, mensagemDe, Prova } from '../../services/googleAuth';
+import { clienteGoogle, google, mensagemDe, Prova } from '../../services/googleAuth';
 import { BotaoGoogle } from './BotaoGoogle';
 
 type Conta = { disponivel: boolean; vinculado: boolean; email: string | null; desde: string | null; temSenha: boolean };
@@ -15,7 +15,7 @@ const TITULO = { alterar: 'Alterar senha', criar: 'Criar uma senha', vincular: '
 export function SegurancaDaConta() {
   const { addToast } = useToast();
   const [conta, setConta] = useState<Conta | null>(null), [janela, setJanela] = useState<Janela>(null), [erro, setErro] = useState(''), [ocupado, setOcupado] = useState(false), [s, setS] = useState({ atual: '', nova: '', repetir: '' }), dlg = useRef<HTMLDialogElement>(null);
-  const ler = async () => { const { data } = await google.minhaConta(); if (data && typeof data.temSenha === 'boolean') setConta(data); };
+  const ler = async () => { const [{ data }, liberado] = await Promise.all([google.minhaConta(), clienteGoogle()]); if (data && typeof data.temSenha === 'boolean') setConta({ ...data, disponivel: data.disponivel && !!liberado }); };
   useEffect(() => { void ler(); }, []);
   useEffect(() => { const d = dlg.current; if (!d) return; if (janela && !d.open) d.showModal(); if (!janela && d.open) d.close(); }, [janela]);
   const abrir = (j: Janela) => { setS({ atual: '', nova: '', repetir: '' }); setErro(''); setJanela(j); }, fechar = () => { if (!ocupado) abrir(null); };

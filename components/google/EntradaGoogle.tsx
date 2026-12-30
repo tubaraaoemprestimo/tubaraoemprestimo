@@ -4,7 +4,7 @@ import { Button } from '../Button';
 import { BotaoGoogle } from './BotaoGoogle';
 import { apiService } from '../../services/apiService';
 import { antifraudService } from '../../services/antifraudService';
-import { google, Local, mensagemDe, Prova } from '../../services/googleAuth';
+import { exigeLocal, google, Local, mensagemDe, Prova } from '../../services/googleAuth';
 
 type Etapa = { tipo: 'cadastro'; pendente: string; email: string } | { tipo: 'conta'; pendente: string; email: string } | { tipo: 'conferencia'; mensagem: string } | { tipo: 'local'; prova: Prova };
 const campo = 'w-full rounded-lg border border-z-campo-700 bg-base-campo px-3 py-3 text-base text-tinta outline-none focus:border-acento-foco';
@@ -37,11 +37,11 @@ export function EntradaGoogle({ texto, divisor = 'antes', onEntrou, onErro, onEs
     else if (d.situacao === 'CONFERENCIA') setEtapa({ tipo: 'conferencia', mensagem: d.mensagem });
     return false;
   };
-  const receber = async (prova: Prova) => { onErro(null); setOcupado(true); const local = await localizar(); if (!local) { setOcupado(false); setEtapa({ tipo: 'local', prova }); return; } await tratar(await google.entrar(prova, local), local); setOcupado(false); };
+  const receber = async (prova: Prova) => { onErro(null); setOcupado(true); const local = await localizar(); if (!local && await exigeLocal()) { setOcupado(false); setEtapa({ tipo: 'local', prova }); return; } await tratar(await google.entrar(prova, local), local); setOcupado(false); };
   const fechar = () => { setEtapa(null); setErro(''); setSenha(''); };
   const comLocal = async (enviar: (l: Local) => Promise<{ data: any; error: any }>) => {
     if (ocupado) return; setErro(''); setOcupado(true); const local = await localizar();
-    if (!local) { setErro('Para entrar, ligue a Localização (GPS) do aparelho e permita a localização para este site.'); setOcupado(false); return; }
+    if (!local && await exigeLocal()) { setErro('Para entrar, ligue a Localização (GPS) do aparelho e permita a localização para este site.'); setOcupado(false); return; }
     await tratar(await enviar(local), local); setOcupado(false);
   };
   const concluir = (e: React.FormEvent) => { e.preventDefault(); if (etapa?.tipo === 'cadastro') void comLocal(l => google.concluir(etapa.pendente, f, l)); };
@@ -82,7 +82,7 @@ export function EntradaGoogle({ texto, divisor = 'antes', onEntrou, onErro, onEs
             <Button type="submit" variant="gold" isLoading={ocupado} disabled={ocupado || !senha} className="w-full">{ocupado ? 'Conferindo…' : 'Ligar ao Google e entrar'}</Button>
             {onEsqueci && <button type="button" onClick={() => { const e = etapa.email; fechar(); onEsqueci(e); }} className="min-h-[44px] w-full text-sm text-z-secundario hover:text-tinta">Esqueci minha senha</button>}
           </form>}
-          {etapa.tipo === 'conferencia' && <div className="space-y-4"><p className="text-sm">{etapa.mensagem}</p><p className="text-sm text-z-secundario">Nenhum dado de outro cadastro foi mostrado ou alterado. Se você tem senha, pode entrar com e-mail e senha normalmente.</p><Button type="button" variant="secondary" onClick={fechar} className="w-full">Entendi</Button></div>}
+          {etapa.tipo === 'conferencia' && <div className="space-y-4"><p className="text-sm">{etapa.mensagem}</p><p className="text-sm text-z-secundario">Nenhum cadastro foi alterado. Esqueceu com qual e-mail se cadastrou? O atendimento ajuda.</p><Button type="button" variant="secondary" onClick={fechar} className="w-full">Entendi</Button></div>}
           {etapa.tipo === 'local' && <div className="space-y-4">
             <p className="flex gap-2 text-sm"><MapPin size={18} className="mt-0.5 shrink-0 text-acento-ouro" aria-hidden="true" /> Sua conta Google foi confirmada, mas o aplicativo precisa da localização para abrir sua conta, como na entrada com senha.</p>
             <p className="text-sm text-z-secundario">Ligue a Localização (GPS) e permita para este site. No Android, toque no cadeado ao lado do endereço. No iPhone, em "aA", Ajustes do Site.</p>

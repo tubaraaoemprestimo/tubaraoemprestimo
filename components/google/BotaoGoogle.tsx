@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Copy, ExternalLink, Loader2 } from 'lucide-react';
-import { carregarGoogle, clienteGoogle, Finalidade, navegadorInterno, pedirDesafio, Prova } from '../../services/googleAuth';
+import { appInstalado, carregarGoogle, clienteGoogle, Finalidade, navegadorInterno, pedirDesafio, Prova } from '../../services/googleAuth';
 import { useTema } from '../../tema/controlador';
 
 type Texto = 'signin_with' | 'signup_with' | 'continue_with';
@@ -28,8 +28,9 @@ export function BotaoGoogle({ finalidade, texto = 'continue_with', onProva, onDi
   const area = useRef<HTMLDivElement>(null), vivos = useRef({ onProva, onDisponivel }); vivos.current = { onProva, onDisponivel };
 
   useEffect(() => {
-    let vivo = true, relogio: ReturnType<typeof setTimeout> | undefined, vence = 0;
-    const renovar = () => { if (vivo) setVez(v => v + 1); }, voltou = () => { if (document.visibilityState === 'visible' && vence && Date.now() > vence) renovar(); };
+    let vivo = true, relogio: ReturnType<typeof setTimeout> | undefined, vence = 0, janelaAberta = false;
+    // Com a janela do Google aberta, trocar o desafio jogaria fora a resposta que está para chegar.
+    const renovar = () => { if (!vivo) return; if (janelaAberta && Date.now() < vence + 60000) { relogio = setTimeout(renovar, 15000); return; } setVez(v => v + 1); }, voltou = () => { if (document.visibilityState === 'visible' && vence && Date.now() > vence) renovar(); };
     (async () => {
       const clientId = await clienteGoogle(); if (!vivo) return;
       vivos.current.onDisponivel?.(!!clientId);
@@ -42,11 +43,11 @@ export function BotaoGoogle({ finalidade, texto = 'continue_with', onProva, onDi
           client_id: clientId, nonce: d.nonce, auto_select: false, cancel_on_tap_outside: true, itp_support: true, ux_mode: 'popup', context: finalidade === 'ENTRAR' && texto === 'signup_with' ? 'signup' : 'signin',
           callback: async (r: { credential?: string }) => {
             if (!vivo || !r?.credential) return;
-            setEstado('pronto'); await vivos.current.onProva({ credential: r.credential, desafio: d.desafio, verificador: d.verificador }); renovar();
+            janelaAberta = false; setEstado('pronto'); await vivos.current.onProva({ credential: r.credential, desafio: d.desafio, verificador: d.verificador }); renovar();
           },
         });
         area.current.replaceChildren();
-        id.renderButton(area.current, { type: 'standard', theme: tema === 'branco' ? 'outline' : 'filled_black', size: 'large', shape: 'rectangular', text: texto, logo_alignment: 'left', locale: 'pt-BR', width: Math.max(200, Math.min(400, Math.floor(area.current.clientWidth))), click_listener: () => vivo && setEstado('aberto') });
+        id.renderButton(area.current, { type: 'standard', theme: tema === 'branco' ? 'outline' : 'filled_black', size: 'large', shape: 'rectangular', text: texto, logo_alignment: 'left', locale: 'pt-BR', width: Math.max(200, Math.min(400, Math.floor(area.current.clientWidth))), click_listener: () => { if (vivo) { janelaAberta = true; setEstado('aberto'); } } });
         vence = Date.now() + d.validoPorMs - 60000; relogio = setTimeout(renovar, d.validoPorMs - 60000); document.addEventListener('visibilitychange', voltou);
         setEstado(e => (e === 'aberto' ? e : 'pronto'));
       } catch { if (vivo) setEstado('falhou'); }
@@ -61,7 +62,7 @@ export function BotaoGoogle({ finalidade, texto = 'continue_with', onProva, onDi
       {travado && estado !== 'falhou' && <p className="mb-2 text-sm text-z-secundario">{travado}</p>}
       <div className={ocupado || travado ? 'pointer-events-none opacity-50' : ''} {...(ocupado || travado ? { inert: '' } as object : {})}><div ref={area} className={`flex justify-center [color-scheme:light] ${estado === 'falhou' ? 'hidden' : 'min-h-[44px]'}`} /></div>
       {ocupado && <p role="status" className="mt-2 flex items-center justify-center gap-2 text-sm text-z-secundario"><Loader2 size={16} className="animate-spin motion-reduce:animate-none" /> Conferindo com o servidor…</p>}
-      {estado === 'aberto' && !ocupado && <p role="status" className="mt-2 text-center text-sm text-z-secundario">Continue na janela do Google. Se fechou ou nada abriu, libere janelas pop-up e toque de novo.</p>}
+      {estado === 'aberto' && !ocupado && <p role="status" className="mt-2 text-center text-sm text-z-secundario">Continue na janela do Google. Se fechou ou nada abriu, libere janelas pop-up e toque de novo.{appInstalado() && /iPhone|iPad/i.test(navigator.userAgent) ? ' Se ela não voltar para o aplicativo, abra o site no Safari.' : ''}</p>}
       {estado === 'falhou' && <p role="alert" className="text-center text-sm text-z-secundario">O Google não respondeu. Use e-mail e senha ou <button type="button" onClick={() => { setEstado('consultando'); setVez(v => v + 1); }} className="min-h-[44px] font-semibold text-tinta underline underline-offset-2">tente de novo</button>.</p>}
     </div>
   );

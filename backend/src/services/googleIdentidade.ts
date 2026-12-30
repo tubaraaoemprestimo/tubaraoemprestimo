@@ -47,10 +47,17 @@ export async function conferirToken(credential: unknown): Promise<PessoaGoogle> 
     return { sub: p.sub, email: String(p.email).trim().toLowerCase(), emailVerificado: p.email_verified === true, nome: String(p.name || '').trim().slice(0, 120), nonce: p.nonce };
 }
 
+/** Desafio vencido há um dia e cadastro parado há 30 dias saem do banco. Roda quando o aplicativo consulta a configuração, mesmo com o Google desligado. */
+let ultimaLimpeza = 0;
+export async function limparVencidos(agora = Date.now()) {
+    if (agora - ultimaLimpeza < 3600_000) return; ultimaLimpeza = agora;
+    await prisma.externalAuthChallenge.deleteMany({ where: { expiresAt: { lt: new Date(agora - 864e5) } } });
+    await prisma.externalSignup.deleteMany({ where: { updatedAt: { lt: new Date(agora - RASCUNHO_DIAS * 864e5) } } });
+}
+
 /** O `verificador` fica só na memória da página que pediu; o banco guarda os resumos. */
 export async function criarDesafio(finalidade: Finalidade, userId: string | null) {
     const nonce = randomBytes(32).toString('base64url'), verificador = randomBytes(32).toString('base64url'), agora = Date.now();
-    await prisma.externalAuthChallenge.deleteMany({ where: { expiresAt: { lt: new Date(agora - 864e5) } } });
     const d = await prisma.externalAuthChallenge.create({ data: { purpose: finalidade, userId, nonceHash: resumo(nonce), verifierHash: resumo(verificador), expiresAt: new Date(agora + DESAFIO_MS) } });
     return { desafio: d.id as string, nonce, verificador, validoPorMs: DESAFIO_MS };
 }
@@ -101,7 +108,6 @@ export function sessaoDe(u: any) {
 
 /** Começo de cadastro guardado para continuar depois. CPF não é guardado antes de concluir. */
 export async function guardarRascunho(p: { sub: string; email: string; nome?: string }, dados: { name?: string; phone?: string; status?: 'PENDENTE' | 'CONFERENCIA' } = {}) {
-    await prisma.externalSignup.deleteMany({ where: { updatedAt: { lt: new Date(Date.now() - RASCUNHO_DIAS * 864e5) } } });
     const mudar = { providerEmail: p.email, ...(dados.name && { name: dados.name }), ...(dados.phone && { phone: dados.phone }), ...(dados.status && { status: dados.status }) };
     return prisma.externalSignup.upsert({ where: { provider_providerSubject: { provider: PROVEDOR, providerSubject: p.sub } }, create: { provider: PROVEDOR, providerSubject: p.sub, name: p.nome || null, ...mudar }, update: mudar });
 }

@@ -18,7 +18,7 @@ function emPiloto(): boolean {
   try { if (/[?&]google=piloto\b/.test(location.hash)) sessionStorage.setItem(PILOTO, '1'); return sessionStorage.getItem(PILOTO) === '1'; } catch { return /[?&]google=piloto\b/.test(location.hash); }
 }
 
-let consulta: Promise<{ modo?: string; clientId?: string | null } | null> | null = null;
+let consulta: Promise<{ modo?: string; clientId?: string | null; exigeLocalizacao?: boolean } | null> | null = null;
 /** Client ID quando a entrada com Google está liberada para esta pessoa; null esconde o botão. */
 export async function clienteGoogle(): Promise<string | null> {
   consulta ??= api.get<any>('/auth/google/config').then(({ data }) => { if (!data?.modo) consulta = null; return data; });
@@ -28,6 +28,9 @@ export async function clienteGoogle(): Promise<string | null> {
   // O servidor só aceita comprovante do Client ID dele. Se a publicação tiver outro, o botão não aparece em vez de falhar no fim.
   return c.clientId && (!local || local === c.clientId) ? c.clientId : null;
 }
+
+/** A equipe pode dispensar a localização em emergência; a tela segue o que o servidor exige. */
+export const exigeLocal = async () => (await consulta)?.exigeLocalizacao !== false;
 
 let carga: Promise<any> | null = null;
 export function carregarGoogle(): Promise<any> {
@@ -54,7 +57,7 @@ export const mensagemDe = (e: any, padrao = 'Não foi possível concluir agora. 
 export const google = {
   entrar: (p: Prova, l: Local) => api.post<any>('/auth/google/entrar', { ...p, ...l }),
   vincularExistente: (pendente: string, password: string, l: Local) => api.post<any>('/auth/google/vincular-existente', { pendente, password, confirmo: true, ...l }),
-  salvar: (pendente: string, d: { name: string; phone: string }) => api.post<any>('/auth/google/cadastro/salvar', { pendente, ...d }),
+  salvar: (pendente: string, d: { name: string; phone: string }) => api.post<any>('/auth/google/cadastro/salvar', { pendente, name: d.name, phone: d.phone }),
   concluir: (pendente: string, d: { name: string; phone: string; cpf: string; acceptTerms: boolean; referralCode?: string }, l: Local) => api.post<any>('/auth/google/cadastro/concluir', { pendente, ...d, ...l }),
   minhaConta: () => api.get<{ disponivel: boolean; vinculado: boolean; email: string | null; desde: string | null; temSenha: boolean }>('/auth/google/minha-conta'),
   vincular: (p: Prova, password: string) => api.post<any>('/auth/google/vincular', { ...p, password }),

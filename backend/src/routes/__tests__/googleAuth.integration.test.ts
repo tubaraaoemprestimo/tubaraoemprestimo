@@ -66,7 +66,7 @@ describe.skipIf(!URL_TESTE)('Entrar com Google — PostgreSQL descartável', () 
         it('cadastro: cria um usuário, um cliente e um vínculo, sem contrato, e já entra', async () => {
             const antes = await foto(), r = await cadastrar(); expect(r.s, r.x).toBe(200); expect(r.j).toMatchObject({ situacao: 'ENTROU', novo: true, user: { role: 'CLIENT', email: 'nova@exemplo.invalid' } });
             const u = await db.user.findUnique({ where: { email: 'nova@exemplo.invalid' }, include: { customers: true, externalIdentities: true } });
-            expect(u.customers).toHaveLength(1); expect(u.customers[0]).toMatchObject({ cpf: CPF_NOVO, phone: '5511955557777', contractTermsAccepted: true, source_detail: 'Google' }); expect(u.externalIdentities[0]).toMatchObject({ provider: 'GOOGLE', providerSubject: `pessoa-${ip}` });
+            expect(u.customers).toHaveLength(1); expect(u.customers[0]).toMatchObject({ phone: '5511955557777', contractTermsAccepted: true, source_detail: 'Google' }); expect(u.customers[0].cpf).toMatch(/^REG_/); expect(u.externalIdentities[0]).toMatchObject({ provider: 'GOOGLE', providerSubject: `pessoa-${ip}`, declaredCpf: CPF_NOVO });
             expect(await foto()).toEqual(antes); expect(await db.externalSignup.count()).toBe(0); expect((await pedir('/api/auth/me', undefined, { t: r.j.accessToken })).j.user.id).toBe(u.id);
             expect((await entrar()).j.situacao).toBe('ENTROU'); expect(evo.chamadas).toHaveLength(0);
         });
@@ -75,17 +75,21 @@ describe.skipIf(!URL_TESTE)('Entrar com Google — PostgreSQL descartável', () 
             const r = await pedir('/api/auth/google/cadastro/concluir', { pendente: e.j.pendente, ...DADOS, cpf: '' }); expect(r.s).toBe(400); expect(await db.user.count()).toBe(antes);
             expect(JSON.stringify(await db.externalSignup.findMany())).not.toContain(CPF_NOVO); expect((await entrar()).j).toMatchObject({ situacao: 'CADASTRO', nome: 'Nome Guardado Aqui', telefone: '5511955557777' });
         });
-        it.each([['CPF', { cpf: CPF_ANTIGO }], ['telefone', { phone: '11955554321' }], ['telefone em outro formato', { phone: '(11) 95555-0002' }]])('%s de outro cadastro: não liga, não cria, resposta neutra e um só aviso à equipe', async (_n, d) => {
+        it.each([['CPF', { cpf: CPF_ANTIGO }], ['telefone', { phone: '11955554321' }], ['telefone em outro formato', { phone: '(11) 95555-0002' }], ['telefone sem o nono dígito', { phone: '(11) 5555-4321' }]])('%s de outro cadastro: não liga, não cria, resposta neutra e um só aviso à equipe', async (_n, d) => {
             const u = await db.user.count(), c = await db.customer.count(), r = await cadastrar({}, d); expect([r.s, r.j.code]).toEqual([409, 'CONFERENCIA']); expect(r.j.error).not.toMatch(/CPF|telefone/i);
-            await cadastrar({}, d); expect([await db.user.count(), await db.customer.count(), await db.externalIdentity.count(), await db.notification.count()]).toEqual([u, c, 0, 1]);
+            expect((await entrar()).j.situacao).toBe('CONFERENCIA'); expect([await db.user.count(), await db.customer.count(), await db.externalIdentity.count(), await db.notification.count()]).toEqual([u, c, 0, 1]);
         });
         it('e-mail que já está em um cadastro sem conta vai para conferência', async () => {
             await db.customer.update({ where: { id: 'c-antigo' }, data: { email: 'Nova@Exemplo.invalid' } }); expect((await entrar()).j.situacao).toBe('CONFERENCIA'); expect((await db.customer.findUnique({ where: { id: 'c-antigo' } })).userId).toBeNull();
         });
         it('dez envios ao mesmo tempo: um cadastro só', async () => {
             const e = await entrar(), rs = await Promise.all([...Array(10)].map((_, i) => pedir('/api/auth/google/cadastro/concluir', { pendente: e.j.pendente, ...DADOS }, { ip: `10.9.0.${i}` })));
-            expect(await db.customer.count({ where: { cpf: CPF_NOVO } })).toBe(1); expect(await db.externalIdentity.count()).toBe(1); expect(rs.some(r => r.s === 200)).toBe(true); expect(rs.map(r => r.s).filter(s => ![200, 409, 429].includes(s))).toEqual([]);
+            expect(await db.customer.count({ where: { email: 'nova@exemplo.invalid' } })).toBe(1); expect(await db.externalIdentity.count()).toBe(1); expect(rs.some(r => r.s === 200)).toBe(true); expect(rs.map(r => r.s).filter(s => ![200, 409, 429].includes(s))).toEqual([]);
         });
+        it('concluir de novo, um depois do outro: entra na mesma conta, sem alerta à equipe', async () => { const e = await entrar(), c = () => pedir('/api/auth/google/cadastro/concluir', { pendente: e.j.pendente, ...DADOS }), a = await c(), b = await c(); expect([a.j.situacao, b.j.situacao]).toEqual(['ENTROU', 'ENTROU']); expect(b.j.user.id).toBe(a.j.user.id); expect(await db.externalSignup.count()).toBe(0); });
+        it('CPF digitado não vira o CPF da ficha: não atrai o contrato de quem é dono dele', async () => { await cadastrar(); expect(await db.customer.count({ where: { cpf: CPF_NOVO } })).toBe(0); });
+        it('CPF que só aparece em um pedido, com pontuação, também vai para conferência', async () => { await db.loanRequest.update({ where: { id: 'req-a' }, data: { cpf: '529.982.247-25' } }); expect((await cadastrar()).j.code).toBe('CONFERENCIA'); });
+        it('depois de uma conferência a mesma conta Google não testa outros dados por um dia', async () => { await cadastrar({}, { cpf: CPF_ANTIGO }); const e = await entrar(); expect(e.j.situacao).toBe('CONFERENCIA'); await db.$executeRaw`UPDATE external_signups SET updated_at = now() - interval '25 hours'`; expect((await entrar()).j.situacao).toBe('CADASTRO'); });
         it('sem localização não cria conta pela metade', async () => { const r = await cadastrar({}, { latitude: undefined }); expect([r.s, r.j.code]).toEqual([403, 'LOCATION_REQUIRED']); expect(await db.user.count()).toBe(3); });
         it('indicação vale no cadastro com Google', async () => {
             await db.customer.update({ where: { id: 'c-outro' }, data: { referralCode: 'AMIGO1', email: '', phone: '' } }); await cadastrar({}, { referralCode: 'amigo1' }); expect(await db.referral.count({ where: { referrerCustomerId: 'c-outro' } })).toBe(1);
@@ -117,7 +121,7 @@ describe.skipIf(!URL_TESTE)('Entrar com Google — PostgreSQL descartável', () 
             expect((await pedir('/api/auth/login', { identifier: 'titular@exemplo.invalid', password: 'senha-antiga-1', ...GPS })).s).toBe(200);
         });
         it('desligado: a configuração avisa, nada entra e o login com senha segue', async () => {
-            process.env.GOOGLE_AUTH_ENABLED = 'false'; expect((await pedir('/api/auth/google/config')).j).toEqual({ modo: 'desligado', clientId: null }); expect((await pedir('/api/auth/google/desafio', { finalidade: 'ENTRAR' })).s).toBe(503);
+            process.env.GOOGLE_AUTH_ENABLED = 'false'; expect((await pedir('/api/auth/google/config')).j).toMatchObject({ modo: 'desligado', clientId: null }); expect((await pedir('/api/auth/google/desafio', { finalidade: 'ENTRAR' })).s).toBe(503);
             expect((await pedir('/api/auth/login', { identifier: 'titular@exemplo.invalid', password: 'senha-antiga-1', ...GPS })).s).toBe(200);
         });
         it('limite de tentativas por endereço', async () => { let u = 0; for (let i = 0; i < 105; i++) u = (await pedir('/api/auth/google/entrar', {}, { ip: '10.200.0.1' })).s; expect(u).toBe(429); });
@@ -137,6 +141,8 @@ describe.skipIf(!URL_TESTE)('Entrar com Google — PostgreSQL descartável', () 
             expect(await db.auditLog.count({ where: { action: 'GOOGLE_VINCULADO', userId: 'titular' } })).toBe(1); expect((await pend()).user.id).toBe('titular');
             expect((await pedir('/api/auth/login', { identifier: 'titular@exemplo.invalid', password: 'senha-antiga-1', ...GPS })).s).toBe(200);
         });
+        it('ficha migrada ligada só por e-mail aparece também para quem liga o Google', async () => { await db.customer.update({ where: { id: 'c-titular' }, data: { userId: null } }); await ligar({ pendente: (await pend()).pendente }); expect((await db.customer.findUnique({ where: { id: 'c-titular' } })).userId).toBe('titular'); });
+        it('login com senha não toma a ficha que já é de outra pessoa', async () => { await db.customer.update({ where: { id: 'c-outro' }, data: { email: 'titular@exemplo.invalid' } }); await db.customer.delete({ where: { id: 'c-titular' } }); expect((await pedir('/api/auth/login', { identifier: 'titular@exemplo.invalid', password: 'senha-antiga-1', ...GPS })).s).toBe(200); expect((await db.customer.findUnique({ where: { id: 'c-outro' } })).userId).toBe('outro'); expect(await db.customer.count({ where: { userId: 'titular' } })).toBe(1); });
         it('o e-mail do Google pode mudar: quem vale é o identificador', async () => { await ligar({ pendente: (await pend()).pendente }); expect((await entrar({ sub: 'sub-t', email: 'outro@exemplo.invalid' })).j.user.id).toBe('titular'); });
         it('administrador não entra nem vincula', async () => {
             const p = { email: 'adm@exemplo.invalid', sub: 'sub-adm' }; expect((await entrar(p)).s).toBe(403);
@@ -205,6 +211,7 @@ describe.skipIf(!URL_TESTE)('Entrar com Google — PostgreSQL descartável', () 
             const t = await convite(); expect((await ativar(t, {}, { sub: 's', email: 'titular@exemplo.invalid' })).j.code).toBe('EMAIL_IN_USE'); await db.externalIdentity.create({ data: { userId: 'outro', providerSubject: 'sub-o', providerEmail: 'x' } });
             expect((await ativar(t, {}, { sub: 'sub-o', email: 'livre@exemplo.invalid' })).s).toBe(409); expect((await ativar(t)).s).toBe(201);
         });
+        it('cliente bloqueado não ativa, nem com Google nem com senha', async () => { const t = await convite(); await db.customer.update({ where: { id: 'c-antigo' }, data: { status: 'BLOCKED' } }); expect((await ativar(t)).s).toBe(403); expect((await pedir('/api/activation/complete', { token: t, ...ID, email: 'x@exemplo.invalid', password: 'senha-forte-1' })).s).toBe(403); expect(await dono()).toBeNull(); });
         it('sem aceite, com desafio de outra finalidade ou convite vencido não ativa', async () => {
             const t = await convite(); expect((await ativar(t, { acceptTerms: false })).s).toBe(400); expect((await pedir('/api/activation/google', { token: t, ...ID, ...(await prova({ sub: 'sub-a' }, 'ENTRAR')) })).j.code).toBe('DESAFIO_INVALIDO');
             await db.activationInvite.updateMany({ data: { expiresAt: new Date(Date.now() - 1000) } }); expect((await ativar(t)).s).toBe(404); expect(await dono()).toBeNull();
@@ -218,8 +225,8 @@ describe.skipIf(!URL_TESTE)('Entrar com Google — PostgreSQL descartável', () 
     });
 
     it('ficha administrativa mostra o método e o e-mail mascarado, sem identificador técnico', async () => {
-        const t = jwt.sign({ id: 'adm' }, process.env.JWT_SECRET!), r = await cadastrar(), c = await db.customer.findFirst({ where: { cpf: CPF_NOVO } }), f = await pedir(`/api/customers/${c.id}/overview`, undefined, { t });
-        expect(f.j.acesso).toMatchObject({ conta: true, senha: false, completo: true, google: { email: 'no••@exemplo.invalid', emailVerificado: true } }); expect(f.x).not.toMatch(/pessoa-\d|!google/);
+        const t = jwt.sign({ id: 'adm' }, process.env.JWT_SECRET!), r = await cadastrar(), c = await db.customer.findFirst({ where: { email: 'nova@exemplo.invalid' } }), f = await pedir(`/api/customers/${c.id}/overview`, undefined, { t });
+        expect(f.j.acesso).toMatchObject({ conta: true, senha: false, completo: true, cpfInformado: '***.982.***-25', google: { email: 'no••@exemplo.invalid', emailVerificado: true } }); expect(f.x).not.toMatch(/pessoa-\d|!google/);
         expect((await pedir('/api/customers/c-antigo/overview', undefined, { t })).j.acesso).toMatchObject({ conta: false, google: null }); expect((await pedir(`/api/customers/${c.id}/overview`, undefined, { t: r.j.accessToken })).s).toBe(403);
     });
     it('nada de token, verificador ou nonce em claro no log, na trilha e no banco', async () => {

@@ -380,6 +380,7 @@ async function conferirAtivacao(req: Request, res: Response) {
         res.status(403).json({ error: 'Dados não conferem com o cadastro.', attemptsLeft: Math.max(0, MAX_ATTEMPTS - inv.attempts - 1) });
         return null;
     }
+    if (c.status === 'BLOCKED') { res.status(403).json({ error: 'Não foi possível ativar por aqui. Fale com o atendimento.', code: 'NAO_PERMITIDO' }); return null; }
     const newCpf = digits(req.body?.newCpf);
     if (req.body?.acceptTerms !== true) { res.status(400).json({ error: 'É preciso aceitar os termos' }); return null; }
     if (!/^\d{11}$/.test(c.cpf) && newCpf && !isValidCpf(newCpf)) { res.status(400).json({ error: 'CPF inválido' }); return null; }

@@ -2104,6 +2104,7 @@ model ExternalIdentity {
   provider        String    @default("GOOGLE")
   providerSubject String    @map("provider_subject")
   providerEmail   String    @map("provider_email")
+  declaredCpf     String?   @map("declared_cpf") // informado no cadastro, a conferir
   createdAt       DateTime  @default(now()) @map("created_at")
   updatedAt       DateTime  @default(now()) @updatedAt @map("updated_at")
   lastLoginAt     DateTime? @map("last_login_at")
