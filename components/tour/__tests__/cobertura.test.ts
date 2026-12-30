@@ -42,6 +42,7 @@ const WINDOWS: Record<string, string[]> = {
   'components/PermissionGate.tsx#PermissionGate': ['acesso.entrar/bloqueio-permissao'],
   'components/PixModal.tsx#PixModal': ['cliente.contratos/pix'],
   'components/ReceiptModal.tsx#ReceiptModal': ['cliente.contratos/recibo'],
+  'components/admin/central/comum.tsx#Flutuante': ['-'], // menu preso ao botão, explicado nos passos da conversa
   'components/SplashScreen.tsx#SplashScreen': ['-'], // abertura do aplicativo, sem interação
   'pages/admin/AntiFraudMonitor.tsx#selectedLog': ['admin.antifraude/acesso'],
   'pages/admin/CommunicationHub.tsx#isTemplateModalOpen': ['admin.templates/modelo'],

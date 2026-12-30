@@ -321,10 +321,13 @@ const AdminLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
           isActive={isActive}
           onItemClick={() => setIsMobileMenuOpen(false)}
           items={[
-            { to: '/admin/ai-hub', label: 'Configurar', icon: <SettingsIcon size={14} /> },
-            { to: '/admin/ai-hub?tab=conversations', label: 'Conversas', icon: <MessageSquare size={14} /> },
-            { to: '/admin/ai-hub?tab=logs', label: 'Logs', icon: <FileText size={14} /> },
-            { to: '/admin/ai-hub?tab=test', label: 'Testar', icon: <Bot size={14} /> },
+            { to: '/admin/ai-hub?tab=conversations', label: 'WhatsApp ao vivo', icon: <MessageSquare size={14} /> },
+            { to: '/admin/ai-hub?tab=quick-replies', label: 'Respostas rápidas', icon: <FileText size={14} /> },
+            { to: '/admin/ai-hub?tab=indicators', label: 'Indicadores', icon: <BarChart3 size={14} /> },
+            { to: '/admin/ai-hub?tab=inbox-settings', label: 'Configurações', icon: <SettingsIcon size={14} /> },
+            { to: '/admin/ai-hub', label: 'Assistente de IA', icon: <Bot size={14} /> },
+            { to: '/admin/ai-hub?tab=logs', label: 'Logs e diagnóstico', icon: <FileText size={14} /> },
+            { to: '/admin/ai-hub?tab=test', label: 'Testar IA', icon: <Bot size={14} /> },
           ]}
         />
         {/* Curso */}

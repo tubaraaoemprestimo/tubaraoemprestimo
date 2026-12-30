@@ -5,19 +5,22 @@ import {
     Bot, Save, MessageSquare, Settings2, Brain, Clock, TestTube,
     Send, History, User, Trash2, RefreshCw, Search, Phone, Calendar,
     ChevronDown, ChevronUp, ExternalLink, Terminal, Zap, AlertCircle,
-    CheckCircle, Filter, Download, Eye, X, ToggleLeft, ToggleRight
+    CheckCircle, Filter, Download, Eye, X, ToggleLeft, ToggleRight, UserCheck, BarChart3
 } from 'lucide-react';
 import { Button } from '../../components/Button';
 import { aiChatbotService } from '../../services/aiChatbotService';
 import { apiService } from '../../services/apiService';
 import { useToast } from '../../components/Toast';
-import { WhatsAppInbox, InboxSettingsPanel } from '../../components/admin/WhatsAppInbox';
+import { Central } from '../../components/admin/central/Central';
+import { AjustesDaCentral, IndicadoresDaCentral, RespostasRapidas } from '../../components/admin/central/Ajustes';
+import { Opcao } from '../../components/admin/central/comum';
 import { api } from '../../services/apiClient';
 import { InteractionLog } from '../../types';
 import { cartao, corpo, dataHora, type DaTela } from '../../components/admin/investigacao/loja';
 import { VerDetalhes } from '../../components/admin/investigacao/Investigacao';
 
-type TabType = 'config' | 'conversations' | 'inbox-settings' | 'logs' | 'test';
+const ABAS = ['conversations', 'quick-replies', 'indicators', 'inbox-settings', 'config', 'logs', 'test'] as const;
+type TabType = typeof ABAS[number];
 
 interface ChatbotConfig {
   id: string;
@@ -94,8 +97,8 @@ const inputStyle = "w-full bg-base-campo border border-z-campo-700 rounded-lg p-
 
 export const AIHub: React.FC = () => {
     const { addToast } = useToast();
-    const [searchParams] = useSearchParams();
-    const [activeTab, setActiveTab] = useState<TabType>('config');
+    const [searchParams, setSearchParams] = useSearchParams();
+    const [activeTab, setActiveTab] = useState<TabType>(() => (ABAS.includes(searchParams.get('tab') as TabType) ? searchParams.get('tab') as TabType : 'config'));
     const [loading, setLoading] = useState(true);
 
     // Config
@@ -119,14 +122,14 @@ export const AIHub: React.FC = () => {
     // Read tab from URL on mount and when URL changes
     useEffect(() => {
         const tabParam = searchParams.get('tab');
-        if (tabParam === 'config' || tabParam === 'conversations' || tabParam === 'inbox-settings' || tabParam === 'logs' || tabParam === 'test') {
-            setActiveTab(tabParam);
-        }
+        setActiveTab(ABAS.includes(tabParam as TabType) ? tabParam as TabType : 'config');
     }, [searchParams]);
 
+    // Dados do assistente: só quando uma área dele é aberta. A conversa não espera nem paga por eles.
+    const precisaDaIA = ['config', 'logs', 'test'].includes(activeTab), carregou = React.useRef(false);
     useEffect(() => {
-        loadAllData();
-    }, []);
+        if (precisaDaIA && !carregou.current) { carregou.current = true; loadAllData(); }
+    }, [precisaDaIA]);
 
     const loadAllData = async () => {
         setLoading(true);
@@ -282,12 +285,27 @@ export const AIHub: React.FC = () => {
     });
 
     const tabs = [
-        { id: 'config', label: 'Configurar', icon: <Settings2 size={18} /> },
-        { id: 'conversations', label: 'Conversas', icon: <MessageSquare size={18} /> },
-        { id: 'inbox-settings', label: 'Central WhatsApp', icon: <Settings2 size={18} /> },
-        { id: 'logs', label: 'Logs', icon: <Terminal size={18} />, badge: stats.logCount },
-        { id: 'test', label: 'Testar', icon: <TestTube size={18} /> },
+        { id: 'conversations', label: 'WhatsApp ao vivo', icon: <MessageSquare size={18} /> },
+        { id: 'quick-replies', label: 'Respostas rápidas', icon: <Zap size={18} /> },
+        { id: 'indicators', label: 'Indicadores', icon: <BarChart3 size={18} /> },
+        { id: 'inbox-settings', label: 'Configurações', icon: <Settings2 size={18} /> },
+        { id: 'config', label: 'Assistente de IA', icon: <Bot size={18} /> },
+        { id: 'logs', label: 'Logs e diagnóstico', icon: <Terminal size={18} />, badge: stats.logCount },
+        { id: 'test', label: 'Testar IA', icon: <TestTube size={18} /> },
     ] as const;
+    const daIA = precisaDaIA;
+    const irPara = (tab: TabType, filtro?: string) => setSearchParams({ tab, ...(filtro && { filtro }) });
+    /** Áreas da Central no menu da conversa: fila e meus atendimentos são a mesma tela, já filtrada. */
+    const areas = ({ fechar, aguardando }: { fechar: () => void; aguardando?: number }) => {
+        const op = (rotulo: React.ReactNode, icone: React.ReactNode, tab: TabType, filtro?: string) => <Opcao icone={icone} onClick={() => { fechar(); irPara(tab, filtro); }}>{rotulo}</Opcao>;
+        return <>
+            {op('WhatsApp ao vivo', <MessageSquare size={17} />, 'conversations', 'all')}
+            {op(aguardando ? `Fila de atendimento (${aguardando})` : 'Fila de atendimento', <Clock size={17} />, 'conversations', 'waiting')}
+            {op('Meus atendimentos', <UserCheck size={17} />, 'conversations', 'mine')}
+            <hr className="my-1 border-z-divisoria" />
+            {tabs.slice(1).map(t => <React.Fragment key={t.id}>{op(t.label, t.icon, t.id)}</React.Fragment>)}
+        </>;
+    };
 
     const filteredConversations = conversations.filter(c =>
         c.phone.includes(conversationSearch) ||
@@ -300,24 +318,25 @@ export const AIHub: React.FC = () => {
     );
 
     return (
-        <div data-tb-ctx={`admin.ia.${activeTab}`} data-ui="module" className={activeTab === 'conversations' ? 'flex h-full min-h-0 flex-col overflow-hidden p-2 md:p-4 bg-base-fundo text-tinta' : 'p-4 md:p-8 bg-base-fundo min-h-screen text-tinta pb-32'}>
+        activeTab === 'conversations' ? <div data-tb-ctx={`admin.ia.${activeTab}`} data-ui="module" className="flex h-full min-h-0 flex-col overflow-hidden bg-base-fundo text-tinta"><Central secoes={areas} /></div> :
+        <div data-tb-ctx={`admin.ia.${activeTab}`} data-ui="module" className="p-4 md:p-8 bg-base-fundo min-h-screen text-tinta pb-32">
             {/* Header */}
-            <div data-ui="page-heading" className={`${activeTab === 'conversations' ? 'hidden md:flex mb-3' : 'flex mb-8'} flex-col md:flex-row justify-between items-start md:items-center gap-4`}>
+            <div data-ui="page-heading" className="flex mb-6 flex-col md:flex-row justify-between items-start md:items-center gap-4">
                 <div>
                     <h1 className="text-3xl font-bold text-acento-ouro flex items-center gap-2">
                         <Bot size={32} /> Central de IA
                     </h1>
-                    <p className="text-z-apagado mt-1">Chatbot, Conversas e Logs de Interação</p>
+                    <p className="text-z-apagado mt-1">Atendimento no WhatsApp, assistente e registros</p>
                 </div>
-                <div className="flex gap-2">
+                {daIA && <div className="flex gap-2">
                     <Button variant="secondary" onClick={loadAllData}>
                         <RefreshCw size={18} className={loading ? 'animate-spin' : ''} /> Atualizar
                     </Button>
-                </div>
+                </div>}
             </div>
 
             {/* KPIs */}
-            <div className={`${activeTab === 'conversations' ? 'hidden' : 'grid'} grid-cols-2 md:grid-cols-4 gap-4 mb-6`}>
+            {daIA && <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
                 <div {...cartao('admin.ia.conversas', () => ({
                     titulo: 'Conversas', valor: String(stats.totalConversations), definicao: 'Telefones diferentes que falaram com o chatbot.', fonte: FONTE_IA, periodo: 'As 500 mensagens mais recentes', aviso: AVISO_IA, total: stats.totalConversations,
                     registros: conversations.map(c => ({ id: c.phone, titulo: telefoneFinal(c.phone), detalhe: `${c.messages.length} mensagem(ns)`, quando: c.messages[c.messages.length - 1]?.created_at, soma: 1 }))
@@ -354,14 +373,14 @@ export const AIHub: React.FC = () => {
                         {config.enabled ? 'Ativo' : 'Inativo'}
                     </p>
                 </div>
-            </div>
+            </div>}
 
             {/* Tabs */}
-            <div data-tb-tour="admin.ia.abas" data-ui="tabs" className={`flex gap-2 ${activeTab === 'conversations' ? 'mb-2' : 'mb-6'} overflow-x-auto pb-2`}>
+            <div data-tb-tour="admin.ia.abas" data-ui="tabs" className="flex gap-2 mb-6 overflow-x-auto pb-2">
                 {tabs.map(tab => (
                     <button
                         key={tab.id}
-                        onClick={() => setActiveTab(tab.id as TabType)}
+                        onClick={() => irPara(tab.id)}
                         className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold transition-all whitespace-nowrap ${activeTab === tab.id
                             ? 'bg-acento text-base-sobre-destaque'
                             : 'bg-z-cartao text-z-secundario hover:bg-z-apoio'
@@ -370,7 +389,7 @@ export const AIHub: React.FC = () => {
                         {tab.icon}
                         {tab.label}
                         {tab.badge !== undefined && tab.badge > 0 && (
-                            <span className={`ml-1 px-2 py-0.5 text-xs rounded-full ${activeTab === tab.id ? 'bg-base-rebaixo/20 text-black' : 'bg-z-apoio text-z-tinta-300'}`}>
+                            <span className={`ml-1 px-2 py-0.5 text-xs rounded-full ${activeTab === tab.id ? 'bg-z-trilho text-tinta' : 'bg-z-apoio text-z-tinta-300'}`}>
                                 {tab.badge}
                             </span>
                         )}
@@ -394,6 +413,7 @@ export const AIHub: React.FC = () => {
                                     <p className="text-xs text-z-apagado">Ativar respostas automáticas</p>
                                 </div>
                                 <button
+                                    type="button" aria-label="Respostas automáticas da IA" aria-pressed={config.enabled}
                                     onClick={() => setConfig(prev => ({ ...prev, enabled: !prev.enabled }))}
                                     className={`p-2 rounded-lg transition-colors ${config.enabled ? 'bg-sinal-green-600 text-white' : 'bg-z-trilho'}`}
                                 >
@@ -405,7 +425,7 @@ export const AIHub: React.FC = () => {
         <div>
           <label className="block text-sm text-z-secundario mb-1">Provedor de IA</label>
           <select
-            value={config.provider}
+            aria-label="Provedor de IA" value={config.provider}
             onChange={e => setConfig(prev => ({ ...prev, provider: e.target.value as any }))}
             className={inputStyle}
           >
@@ -472,6 +492,7 @@ export const AIHub: React.FC = () => {
                                     <p className="text-xs text-z-apagado">{config.workingHoursStart} - {config.workingHoursEnd}</p>
                                 </div>
                                 <button
+                                    type="button" aria-label="Responder só no horário comercial" aria-pressed={config.workingHoursOnly}
                                     onClick={() => setConfig(prev => ({ ...prev, workingHoursOnly: !prev.workingHoursOnly }))}
                                     className={`p-2 rounded-lg transition-colors ${config.workingHoursOnly ? 'bg-blue-600 text-white' : 'bg-z-trilho'}`}
                                 >
@@ -490,7 +511,7 @@ export const AIHub: React.FC = () => {
                             <div>
                                 <label className="block text-sm text-z-secundario mb-1">Mensagem de Boas-vindas</label>
                                 <textarea
-                                    value={config.welcomeMessage}
+                                    aria-label="Mensagem de boas-vindas" value={config.welcomeMessage}
                                     onChange={e => setConfig(prev => ({ ...prev, welcomeMessage: e.target.value }))}
                                     className={`${inputStyle} h-20 resize-none`}
                                 />
@@ -498,7 +519,7 @@ export const AIHub: React.FC = () => {
                             <div>
                                 <label className="block text-sm text-z-secundario mb-1">Mensagem de Fallback</label>
                                 <textarea
-                                    value={config.fallbackMessage}
+                                    aria-label="Mensagem de fallback" value={config.fallbackMessage}
                                     onChange={e => setConfig(prev => ({ ...prev, fallbackMessage: e.target.value }))}
                                     className={`${inputStyle} h-20 resize-none`}
                                 />
@@ -537,9 +558,9 @@ export const AIHub: React.FC = () => {
                 </div>
             )}
 
-            {/* Conversations Tab — Central WhatsApp em tempo real */}
-            {activeTab === 'conversations' && <WhatsAppInbox />}
-            {activeTab === 'inbox-settings' && <InboxSettingsPanel />}
+            {activeTab === 'inbox-settings' && <AjustesDaCentral />}
+            {activeTab === 'quick-replies' && <RespostasRapidas />}
+            {activeTab === 'indicators' && <IndicadoresDaCentral />}
 
             {/* Logs Tab */}
             {activeTab === 'logs' && (
@@ -558,7 +579,7 @@ export const AIHub: React.FC = () => {
                         <VerDetalhes chave="admin.ia.logs" origem={dosLogs} rotulo="Logs" />
                     </div>
 
-                    <div data-tb-tour="admin.ia.registros" className="bg-z-cartao border border-z-divisoria rounded-2xl overflow-hidden">
+                    <div data-tb-tour="admin.ia.registros" className="bg-z-cartao border border-z-divisoria rounded-2xl overflow-x-auto" tabIndex={0} role="region" aria-label="Registros da IA">
                         <table className="w-full">
                             <thead className="bg-z-poco-suave border-b border-z-divisoria">
                                 <tr>

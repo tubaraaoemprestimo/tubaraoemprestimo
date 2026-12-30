@@ -56,8 +56,9 @@ type Comprovante = { token: string; clienteId: string };
 export type EnvioIncerto = { clientRequestId: string; payload: any; emCurso?: boolean; naoRecebido?: boolean };
 const memoria = { rascunhos: new Map<string, string>(), formularios: new Map<string, any>(), comprovantes: new Map<string, Comprovante>(), envios: new Map<string, EnvioIncerto>(), inbox: null as EstadoInbox | null, central: { busca: '', rolagem: 0 } };
 export const rascunho = {
-  ler: (conversaId: string) => (capacidades.whatsapp ? memoria.rascunhos.get(conversaId) || '' : ''),
-  guardar: (conversaId: string, texto: string) => { if (!capacidades.whatsapp) return; if (texto) memoria.rascunhos.set(conversaId, texto); else memoria.rascunhos.delete(conversaId); },
+  // Vale para toda a equipe: só memória desta aba, apagada ao sair.
+  ler: (conversaId: string) => memoria.rascunhos.get(conversaId) || '',
+  guardar: (conversaId: string, texto: string) => { if (texto) memoria.rascunhos.set(conversaId, texto); else memoria.rascunhos.delete(conversaId); },
 };
 export const estadoInbox = { ler: () => (capacidades.whatsapp ? memoria.inbox : null), guardar: (e: EstadoInbox) => { if (capacidades.whatsapp) memoria.inbox = e; } };
 export const formulario = { ler: (k: string) => memoria.formularios.get(k), guardar: (k: string, v: any) => { if (v) memoria.formularios.set(k, v); else memoria.formularios.delete(k); } };

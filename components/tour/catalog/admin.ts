@@ -404,43 +404,48 @@ const SEGURANCA: TourGuide[] = [
 ];
 
 const IA: TourGuide[] = [
-  guide('admin.ia-config', 'Central de IA', 'Configurar o assistente', 'Menu, Central de IA, Configurar', ['admin.ia.config'], [
-    must('admin.ia.abas', 'abas', 'Configurar, conversar e testar', 'Conversas é o atendimento do dia a dia. Central WhatsApp guarda as regras dele. Logs e Testar servem para revisar a IA.'),
+  guide('admin.ia-config', 'Central de IA', 'Configurar o assistente', 'Menu, Central de IA, Assistente de IA', ['admin.ia.config'], [
+    must('admin.ia.abas', 'abas', 'Configurar, conversar e testar', 'WhatsApp ao vivo é o atendimento do dia a dia. Configurações guarda as regras dele. Logs e Testar servem para revisar a IA.'),
     must('admin.ia.geral', 'geral', 'Estado e provedor', 'Confira se as respostas automáticas estão ativas e qual serviço de IA é usado. Chaves ficam protegidas.'),
     must('admin.ia.mensagens', 'mensagens', 'Mensagens fixas', 'Boas-vindas, resposta padrão e as palavras que chamam uma pessoa da equipe.'),
     must('admin.ia.instrucoes', 'instrucoes', 'Instruções da IA', 'Este texto orienta todas as respostas. Uma mudança pequena pode alterar muito o atendimento.'),
   ]),
-  guide('admin.conversas', 'Central de IA', 'Conversas', 'Menu, Central de IA, Conversas', ['admin.ia.conversations', 'admin.ia.conversations.lista'], [
-    when('admin.conversas.filtros', 'filtros', 'Encontre a conversa', 'Use a busca, a situação e as etiquetas. O guia não abre conversas nem marca mensagens como lidas.', { keepScroll: true }),
+  guide('admin.conversas', 'Central de IA', 'WhatsApp ao vivo', 'Menu, Central de IA, WhatsApp ao vivo', ['admin.ia.conversations', 'admin.ia.conversations.lista'], [
+    when('admin.conversas.filtros', 'filtros', 'Encontre a conversa', 'Busque por nome, telefone ou mensagem. O botão ao lado tem etiqueta, responsável, número e período. O guia não abre conversas nem marca mensagens como lidas.', { keepScroll: true }),
     step('abrir', 'Ao abrir uma conversa', 'Abrir uma conversa marca as mensagens dela como lidas. Confira o nome antes de tocar.'),
-    step('regra', 'IA ou pessoa', 'A etiqueta de cada conversa diz quem está atendendo: a IA, alguém da equipe ou a fila.'),
+    step('regra', 'IA ou pessoa', 'O ícone de cada conversa diz quem está atendendo: o bot, a IA, alguém da equipe ou a fila.'),
   ]),
-  guide('admin.conversas-atendimento', 'Central de IA', 'Conversa em atendimento', 'Menu, Central de IA, Conversas, com uma conversa aberta', ['admin.ia.conversations.atendimento', 'admin.ia.conversations.atendimento-360'], [
-    when('admin.conversas.modo', 'modo', 'Confira quem está atendendo', 'Assumir tira a IA da conversa. Devolver para IA, transferir e finalizar mudam o responsável. Esta explicação não muda o atendente.', { keepScroll: true }),
+  guide('admin.conversas-atendimento', 'Central de IA', 'Conversa em atendimento', 'Menu, Central de IA, WhatsApp ao vivo, com uma conversa aberta', ['admin.ia.conversations.atendimento', 'admin.ia.conversations.atendimento-360'], [
+    when('admin.conversas.modo', 'modo', 'Confira quem está atendendo', 'Assumir tira o bot e a IA da conversa. Depois, o mesmo botão abre transferir, devolver e finalizar. Esta explicação não muda o atendente.', { keepScroll: true }),
     step('resposta', 'Antes de responder', 'Confira o destinatário e o modo da conversa. Ao enviar, você assume o atendimento e a IA para.'),
-    step('ficha', 'Ficha ao lado', 'Mostra contratos e preferências do cliente vinculado. Pagamentos e ajustes são feitos nas telas próprias.'),
+    step('ficha', 'Detalhes do cliente', 'Toque no nome para abrir. Mostra contratos e preferências do cliente vinculado. Pagamentos e ajustes são feitos nas telas próprias.'),
   ], [
     win('transferir', 'Transferir atendimento', 'Escolha a pessoa da equipe que vai continuar. Ela passa a ser responsável pela conversa.'),
-    win('audio', 'Enviar áudio e arquivos', 'O navegador pede acesso ao microfone. Você pode ouvir antes de enviar.'),
-    win('teste', 'Recursos em teste', 'Alguns números têm um painel de testes técnicos. Use só se souber qual conexão está ativa.'),
+    win('audio', 'Enviar áudio e arquivos', 'Arquivo e áudio aparecem para conferir antes de enviar. O navegador pede acesso ao microfone.'),
+    win('teste', 'Recursos em teste', 'Teste técnico fica no menu de três pontos da conversa. Use só se souber qual conexão está ativa.'),
   ]),
-  guide('admin.conversas-360', 'Central de IA', 'Cliente 360 e promessas na conversa', 'Menu, Central de IA, Conversas, com uma conversa aberta', ['admin.ia.conversations.atendimento-360'], [
+  guide('admin.conversas-360', 'Central de IA', 'Cliente 360 e promessas na conversa', 'Menu, Central de IA, WhatsApp ao vivo, com uma conversa aberta', ['admin.ia.conversations.atendimento-360'], [
     when('admin.cliente360', 'ficha', 'Cliente 360', 'Reúne contratos, atrasos, pagamentos confirmados e promessas. É consulta: nada aqui recalcula, cobra ou dá baixa.', { keepScroll: true, recurso: ['cliente'] }),
     step('identidade', 'Confirme quem é', 'Sem vínculo, escolha o cadastro e confira os quatro últimos números do CPF com o cliente. Telefone igual não basta.'),
-    step('promessa', 'Registrar uma promessa', 'Use o botão da ficha ou o calendário ao lado da mensagem. A mensagem sozinha não cria nada: você escolhe contrato, valor e data.', undefined, { recurso: ['promessas'] }),
+    step('promessa', 'Registrar uma promessa', 'Use o botão da ficha ou o menu da mensagem. A mensagem sozinha não cria nada: você escolhe contrato, valor e data.', undefined, { recurso: ['promessas'] }),
   ], [
     win('promessa', 'Registrar e acompanhar promessa', 'Mostra um resumo antes de salvar. Salvar não envia mensagem ao cliente e não muda contrato, vencimento nem cobrança.', { recurso: ['promessas'] }),
   ], { recurso: ['cliente', 'promessas'], nomeCom: { cliente: 'Cliente 360 na conversa', promessas: 'Promessas na conversa' } }),
-  guide('admin.whatsapp', 'Central de IA', 'Central WhatsApp', 'Menu, Central de IA, aba Central WhatsApp', ['admin.ia.inbox-settings'], [
+  guide('admin.whatsapp', 'Central de IA', 'Configurações do atendimento', 'Menu, Central de IA, Configurações', ['admin.ia.inbox-settings'], [
     when('admin.central.historico', 'historico', 'Sincronizar histórico', 'Traz conversas guardadas dos últimos dias. Não envia mensagens.'),
     when('admin.central.atendimento', 'atendimento', 'Regras do atendimento', 'Define para onde vai uma conversa reaberta e se os lembretes pausam durante o atendimento. A mensagem de espera salva ao sair do campo.'),
-    when('admin.central.respostas', 'respostas', 'Respostas rápidas', 'Textos prontos para a equipe. Não coloque valores, saldo nem CPF neles.'),
   ]),
-  guide('admin.ia-logs', 'Central de IA', 'Logs', 'Menu, Central de IA, Logs', ['admin.ia.logs'], [
+  guide('admin.whatsapp-respostas', 'Central de IA', 'Respostas rápidas', 'Menu, Central de IA, Respostas rápidas', ['admin.ia.quick-replies'], [
+    when('admin.central.respostas', 'respostas', 'Textos prontos', 'Na conversa, digite uma barra para procurar. O texto entra no campo e só sai quando você envia. Não coloque valores, saldo nem CPF neles.'),
+  ]),
+  guide('admin.whatsapp-indicadores', 'Central de IA', 'Indicadores do WhatsApp', 'Menu, Central de IA, Indicadores', ['admin.ia.indicators'], [
+    when('admin.central.indicadores', 'indicadores', 'Hoje e por período', 'O primeiro bloco mostra o dia. O segundo conta cada demanda uma vez, no dia em que começou.'),
+  ]),
+  guide('admin.ia-logs', 'Central de IA', 'Logs', 'Menu, Central de IA, Logs e diagnóstico', ['admin.ia.logs'], [
     must('admin.ia.busca', 'busca', 'Procure um registro', 'Filtre por texto para chegar a uma interação específica.'),
     must('admin.ia.registros', 'registros', 'Mensagem, intenção e resposta', 'Mostra como a IA entendeu cada mensagem. O conteúdo é privado e não deve sair daqui.'),
   ]),
-  guide('admin.ia-teste', 'Central de IA', 'Testar a IA', 'Menu, Central de IA, Testar', ['admin.ia.test'], [
+  guide('admin.ia-teste', 'Central de IA', 'Testar a IA', 'Menu, Central de IA, Testar IA', ['admin.ia.test'], [
     must('admin.ia.teste', 'teste', 'Teste sem cliente', 'A resposta usa a configuração salva e aparece só aqui. Cada teste consome o serviço de IA. O guia não envia testes.'),
   ]),
 ];
