@@ -16,7 +16,7 @@ export const Termos = () => <>Li e aceito os <a href="/termos.html" target="_bla
  * Botão do Google e o que vem depois dele: entrar, ligar a uma conta que já existe ou terminar o cadastro.
  * Usado na entrada e no cadastro. `onEntrou` recebe a pessoa já com a sessão aberta.
  */
-export function EntradaGoogle({ texto, divisor = 'antes', onEntrou, onErro, onEsqueci }: { texto: 'signin_with' | 'signup_with'; divisor?: 'antes' | 'depois'; onEntrou: (user: any, local: Local, novo: boolean) => void | Promise<void>; onErro: (m: string | null) => void; onEsqueci?: (email: string) => void }) {
+export function EntradaGoogle({ texto, divisor = 'antes', divisorClasse, branco, onEntrou, onErro, onEsqueci }: { texto: 'signin_with' | 'signup_with' | 'continue_with'; divisor?: 'antes' | 'depois'; /** Desenho próprio da linha "ou". */ divisorClasse?: string; branco?: boolean; onEntrou: (user: any, local: Local, novo: boolean) => void | Promise<void>; onErro: (m: string | null) => void; onEsqueci?: (email: string) => void }) {
   const [disponivel, setDisponivel] = useState(false), [ocupado, setOcupado] = useState(false), [etapa, setEtapa] = useState<Etapa | null>(null), [erro, setErro] = useState('');
   const [f, setF] = useState({ name: '', phone: '', cpf: '', referralCode: '', acceptTerms: false }), [senha, setSenha] = useState(''), janela = useRef<HTMLDialogElement>(null), salvo = useRef('');
   useEffect(() => { const d = janela.current; if (!d) return; if (etapa && !d.open) d.showModal(); if (!etapa && d.open) d.close(); }, [etapa]);
@@ -50,12 +50,12 @@ export function EntradaGoogle({ texto, divisor = 'antes', onEntrou, onErro, onEs
   const salvar = () => { const k = `${f.name}|${f.phone}`; if (etapa?.tipo === 'cadastro' && k !== salvo.current) { salvo.current = k; void google.salvar(etapa.pendente, f); } };
   const sair = () => { salvar(); fechar(); };
 
-  const linha = disponivel && <div className="my-5 flex items-center gap-3 text-sm text-z-secundario" aria-hidden="true"><span className="h-px flex-1 bg-z-trilho" />{divisor === 'antes' ? 'ou' : 'ou preencha os dados'}<span className="h-px flex-1 bg-z-trilho" /></div>;
+  const linha = disponivel && (divisorClasse ? <div className={divisorClasse} aria-hidden="true">ou</div> : <div className="my-5 flex items-center gap-3 text-sm text-z-secundario" aria-hidden="true"><span className="h-px flex-1 bg-z-trilho" />{divisor === 'antes' ? 'ou' : 'ou preencha os dados'}<span className="h-px flex-1 bg-z-trilho" /></div>);
 
   return (
     <>
       {divisor === 'antes' && linha}
-      <BotaoGoogle finalidade="ENTRAR" texto={texto} onProva={receber} onDisponivel={setDisponivel} ocupado={ocupado && !etapa} />
+      <BotaoGoogle finalidade="ENTRAR" texto={texto} onProva={receber} onDisponivel={setDisponivel} ocupado={ocupado && !etapa} branco={branco} />
       {divisor === 'depois' && linha}
       <dialog ref={janela} onCancel={e => { e.preventDefault(); if (!ocupado) sair(); }} aria-labelledby="google-titulo" data-ui="google-janela" className="m-0 h-[100dvh] max-h-none w-full max-w-none bg-transparent p-0 text-tinta backdrop:bg-black/80 sm:m-auto sm:h-fit sm:max-h-[94dvh] sm:max-w-md">
         {etapa && <div className="flex min-h-full flex-col bg-z-cartao p-5 text-left sm:rounded-2xl sm:border sm:border-z-divisoria sm:p-6" style={{ paddingTop: 'max(1.25rem, env(safe-area-inset-top))', paddingBottom: 'max(1.25rem, env(safe-area-inset-bottom))' }}>

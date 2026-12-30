@@ -1,8 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { User, Lock, ArrowRight, ShieldCheck, ScanFace, AlertCircle, Smartphone, Mail, Loader2, CheckCircle2, X, Fingerprint, MapPin } from 'lucide-react';
+import { ShieldCheck, ScanFace, AlertCircle, Mail, Loader2, CheckCircle2, X, Fingerprint, MapPin } from 'lucide-react';
 import { Button } from '../../components/Button';
-import { Logo } from '../../components/Logo';
 import { apiService } from '../../services/apiService';
 import { memoria } from '../../services/conexao';
 import { destino } from '../../services/destino';
@@ -11,14 +10,21 @@ import { biometricService } from '../../services/biometricService';
 import { antifraudService } from '../../services/antifraudService';
 import { locationTrackingService } from '../../services/locationTrackingService';
 import { TourHelpButton } from '../../components/tour';
-import { SeletorDeTema } from '../../components/SeletorDeTema';
+import { escolherTema, useTema } from '../../tema/controlador';
 import { EntradaGoogle } from '../../components/google/EntradaGoogle';
 import { RodapePublico } from '../../components/RodapePublico';
+import { Icone } from './iconesLogin';
+import './login.css';
+
+const fotografia = new URL('../../assets/login/tubarao-rubi.png', import.meta.url).href;
+const marca = new URL('../../assets/login/logo-original.png', import.meta.url).href;
 
 export const Login: React.FC = () => {
   const navigate = useNavigate();
   const IS_DEMO = import.meta.env.VITE_DEMO_MODE === 'true';
   const [formData, setFormData] = useState({ identifier: '', password: '' });
+  const [mostrarSenha, setMostrarSenha] = useState(false);
+  const claro = useTema() === 'branco';
   const [loading, setLoading] = useState(false);
   const [isScanning, setIsScanning] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -287,10 +293,7 @@ export const Login: React.FC = () => {
   };
 
   return (
-    <div data-ui="access" data-tela="entrada" className="min-h-screen bg-base-fundo flex flex-col items-center justify-center p-4 relative overflow-hidden">
-      {/* Background Ambience */}
-      <div className="absolute top-0 left-0 w-full h-full bg-[radial-gradient(circle_at_50%_0,rgba(255,0,0,0.1),transparent_70%)] pointer-events-none"></div>
-
+    <div data-ui="access" className={claro ? 'tbl tbl-claro' : 'tbl'}>
       {isScanning && (
         <div className="fixed inset-0 z-50 bg-black/95 flex flex-col items-center justify-center animate-in fade-in">
           <div className="relative w-64 h-64 border-2 border-z-divisoria rounded-full flex items-center justify-center overflow-hidden mb-8">
@@ -319,139 +322,95 @@ export const Login: React.FC = () => {
         </div>
       )}
 
-      <div data-ui="access-card" className="w-full max-w-md z-10">
-        {/* Logo */}
-        <div data-ui="access-brand" className="flex flex-col items-center justify-center gap-3 mb-8">
-          <Logo size="lg" />
-          <h1 className="text-z-apagado uppercase tracking-widest text-xs mt-2"><span className="sr-only">Tubarão Empréstimos: </span>Portal de Acesso</h1>
-
-          {/* Install App Button */}
-          <div data-tb-tour="acesso.entrar.instalar" className="mt-2">
-            <InstallPwaButton />
-          </div>
-          <TourHelpButton text />
-          <SeletorDeTema className="tbr-canto" />
-        </div>
-
-        {/* Login Form */}
-        {/* Banner de Email Confirmado */}
-        {emailConfirmed && (
-          <div className="flex items-center gap-3 p-4 bg-sinal-green-900/20 border border-green-500/30 rounded-xl mb-4 animate-in fade-in">
-            <CheckCircle2 size={20} className="text-sinal-green-400 flex-shrink-0" />
-            <p className="text-sinal-green-300 text-sm font-medium">Email confirmado com sucesso! Agora faça login para acessar os serviços.</p>
-          </div>
-        )}
-
-        {/* Banner de Erro */}
-        {error && !locationBlocked && (
-          <div className="flex items-center gap-3 p-4 bg-sinal-red-900/20 border border-red-500/30 rounded-xl mb-4">
-            <AlertCircle size={20} className="text-sinal-red-400 flex-shrink-0" />
-            <p className="text-sinal-red-300 text-sm">{error}</p>
-          </div>
-        )}
-
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="space-y-4">
-            <div className="relative group">
-              <div className="absolute left-4 top-1/2 -translate-y-1/2 text-z-apagado group-focus-within:text-shark transition-colors">
-                <User size={20} />
-              </div>
-              <input
-                type="email"
-                autoComplete="username"
-                placeholder="Email"
-                className="w-full bg-z-cartao border border-z-campo-800 rounded-xl py-4 pl-12 pr-4 text-tinta placeholder:text-z-sutil focus:outline-none focus:border-shark focus:ring-1 focus:ring-shark transition-all"
-                value={formData.identifier}
-                onChange={(e) => setFormData({ ...formData, identifier: e.target.value })}
-              />
+      <div className="tbl-tela">
+        <div className="tbl-mar" aria-hidden="true"><img src={fotografia} alt="" width={1942} height={809} draggable={false} /></div>
+        <header className="tbl-topo">
+          <svg className="tbl-marca" viewBox="43 79 550 269" role="img" aria-label="Tubarão Empréstimo"><image href={marca} width="632" height="395" /></svg>
+          <nav className="tbl-atalhos" aria-label="Atalhos">
+            <div data-tb-tour="acesso.entrar.instalar">
+              <InstallPwaButton className="tbl-b tbl-instalar"><Icone nome="baixar" /><span>Instalar<span className="tbl-app"> app</span></span></InstallPwaButton>
             </div>
-
-            <div className="relative group">
-              <div className="absolute left-4 top-1/2 -translate-y-1/2 text-z-apagado group-focus-within:text-shark transition-colors">
-                <Lock size={20} />
-              </div>
-              <input
-                type="password"
-                autoComplete="current-password"
-                placeholder="Senha"
-                className="w-full bg-z-cartao border border-z-campo-800 rounded-xl py-4 pl-12 pr-4 text-tinta placeholder:text-z-sutil focus:outline-none focus:border-shark focus:ring-1 focus:ring-shark transition-all"
-                value={formData.password}
-                onChange={(e) => setFormData({ ...formData, password: e.target.value })}
-              />
-            </div>
-          </div>
-
-          {locationBlocked && (
-            <div className="p-4 rounded-xl border border-blue-500/40 bg-sinal-blue-900/15 space-y-2">
-              <p className="text-sinal-blue-300 font-bold text-sm flex items-center gap-2">
-                <MapPin size={16} /> Localização obrigatória para entrar
-              </p>
-              <p className="text-z-tinta-300 text-sm">{LOCATION_MESSAGES[locationBlocked]}</p>
-              <div className="text-z-secundario text-xs space-y-1">
-                <p><strong className="text-z-tinta-300">Android:</strong> ligue a Localização no painel de cima do celular. No Chrome, toque no cadeado 🔒 ao lado do endereço → Permissões → Localização.</p>
-                <p><strong className="text-z-tinta-300">iPhone:</strong> Ajustes → Privacidade e Segurança → Serviços de Localização → ligado. No Safari, toque em "aA" → Ajustes do Site → Localização → Permitir.</p>
-              </div>
-            </div>
-          )}
-
-          {error && !locationBlocked && (
-            <div className="flex items-center gap-2 text-sinal-red-500 text-sm bg-sinal-red-900/10 p-3 rounded-lg border border-sinal-red-900/50">
-              <AlertCircle size={16} /> {error}
-            </div>
-          )}
-
-          <div data-tb-tour="acesso.entrar.senha" className="flex justify-end">
-            <button type="button" onClick={() => setForgotPasswordOpen(true)} className="text-sm text-z-apagado hover:text-shark transition-colors">
-              Esqueceu sua senha?
+            <TourHelpButton className="tbl-b tbl-utilidade tbl-ajuda"><Icone nome="ajuda" /><span>Ajuda</span></TourHelpButton>
+            <span className="tbl-risco" />
+            <button type="button" className="tbl-b tbl-utilidade tbl-tema" title={claro ? 'Usar tema escuro' : 'Usar tema claro'} aria-label={claro ? 'Usar tema escuro' : 'Usar tema claro'} onMouseDown={e => e.preventDefault()} onClick={() => escolherTema(claro ? 'preto' : 'branco')}>
+              <Icone nome={claro ? 'lua' : 'sol'} />
             </button>
-          </div>
+          </nav>
+        </header>
 
-          <div className="flex gap-4">
-            <Button
-              variant="primary"
-              className="flex-1 py-4 text-lg uppercase tracking-wide"
-              isLoading={loading}
-            >
-              ENTRAR <ArrowRight size={20} />
-            </Button>
+        <main className="tbl-centro">
+          <section data-ui="access-card" className="tbl-cartao" aria-labelledby="entrada-titulo">
+            <div className="tbl-abertura">
+              <h1 id="entrada-titulo" className="tbl-titulo">Acesse sua conta</h1>
+              <p>Consulte seus contratos, parcelas e pagamentos.</p>
+            </div>
 
-            {biometricAvailable && (
-              <button
-                type="button"
-                onClick={handleFaceIDLogin}
-                className={`bg-z-cartao border rounded-xl px-4 flex items-center justify-center transition-all shadow-lg ${biometricHasCredential
-                  ? 'border-acento-ouro/50 text-acento-ouro hover:border-acento-ouro hover:bg-z-apoio/80'
-                  : 'border-z-borda text-acento-ouro hover:border-acento-ouro/50 hover:bg-z-apoio/80'
-                  }`}
-                title="Entrar com biometria" aria-label="Entrar com biometria"
-              >
-                <Fingerprint size={24} />
-              </button>
-            )}
-          </div>
-        </form>
+            {(emailConfirmed || error || locationBlocked) && <div className="tbl-aviso">
+              {emailConfirmed && (
+                <div className="flex items-center gap-3 p-4 bg-sinal-green-900/20 border border-green-500/30 rounded-xl animate-in fade-in">
+                  <CheckCircle2 size={20} className="text-sinal-green-400 flex-shrink-0" />
+                  <p className="text-sinal-green-300 text-sm font-medium">Email confirmado com sucesso! Agora faça login para acessar os serviços.</p>
+                </div>
+              )}
+              {locationBlocked ? (
+                <div className="p-4 rounded-xl border border-blue-500/40 bg-sinal-blue-900/15 space-y-2">
+                  <p className="text-sinal-blue-300 font-bold text-sm flex items-center gap-2">
+                    <MapPin size={16} /> Localização obrigatória para entrar
+                  </p>
+                  <p className="text-z-tinta-300 text-sm">{LOCATION_MESSAGES[locationBlocked]}</p>
+                  <div className="text-z-secundario text-xs space-y-1">
+                    <p><strong className="text-z-tinta-300">Android:</strong> ligue a Localização no painel de cima do celular. No Chrome, toque no cadeado 🔒 ao lado do endereço → Permissões → Localização.</p>
+                    <p><strong className="text-z-tinta-300">iPhone:</strong> Ajustes → Privacidade e Segurança → Serviços de Localização → ligado. No Safari, toque em "aA" → Ajustes do Site → Localização → Permitir.</p>
+                  </div>
+                </div>
+              ) : error && (
+                <div role="alert" className="flex items-center gap-2 text-sinal-red-500 text-sm bg-sinal-red-900/10 p-3 rounded-lg border border-sinal-red-900/50">
+                  <AlertCircle size={16} className="flex-shrink-0" /> {error}
+                </div>
+              )}
+            </div>}
 
-        {/* Biometria já ativada neste aparelho: entrada principal em um toque */}
-        {biometricAvailable && biometricHasCredential && (
-          <button
-            type="button"
-            onClick={handleFaceIDLogin}
-            className="mt-4 w-full py-4 rounded-xl border border-acento-ouro/50 bg-acento-ouro/10 text-acento-ouro font-bold flex items-center justify-center gap-3 hover:bg-acento-ouro/20 active:scale-[0.98] transition-all"
-          >
-            {/iPhone|iPad|Mac/i.test(navigator.userAgent) ? <ScanFace size={24} /> : <Fingerprint size={24} />}
-            Entrar com {/iPhone|iPad/i.test(navigator.userAgent) ? 'Face ID / Touch ID' : 'biometria'}
-          </button>
-        )}
+            <form onSubmit={handleSubmit} className="tbl-campos">
+              <div className="tbl-grupo">
+                <label className="tbl-rotulo" htmlFor="entrada-email">E-mail</label>
+                <div className="tbl-caixa">
+                  <Icone nome="envelope" />
+                  <input id="entrada-email" className="tbl-campo" type="email" autoComplete="username" placeholder="seu@email.com" value={formData.identifier} onChange={(e) => setFormData({ ...formData, identifier: e.target.value })} />
+                </div>
+              </div>
+              <div className="tbl-grupo">
+                <div className="tbl-linha">
+                  <label className="tbl-rotulo" htmlFor="entrada-senha">Senha</label>
+                  <button type="button" data-tb-tour="acesso.entrar.senha" onClick={() => setForgotPasswordOpen(true)} className="tbl-b tbl-link tbl-esqueci">Esqueci minha senha</button>
+                </div>
+                <div className="tbl-caixa">
+                  <Icone nome="cadeado" />
+                  <input id="entrada-senha" className="tbl-campo" type={mostrarSenha ? 'text' : 'password'} autoComplete="current-password" autoCapitalize="none" autoCorrect="off" spellCheck={false} placeholder="Digite sua senha" value={formData.password} onChange={(e) => setFormData({ ...formData, password: e.target.value })} />
+                  <button type="button" className="tbl-b tbl-olho" title={mostrarSenha ? 'Ocultar senha' : 'Mostrar senha'} aria-label={mostrarSenha ? 'Ocultar senha' : 'Mostrar senha'} onMouseDown={e => e.preventDefault()} onClick={() => setMostrarSenha(v => !v)}>
+                    <Icone nome={mostrarSenha ? 'olhoFechado' : 'olho'} />
+                  </button>
+                </div>
+              </div>
+              <div className="tbl-acoes">
+                <button type="submit" className="tbl-b tbl-entrar" disabled={loading} aria-busy={loading}>
+                  {loading ? <><Loader2 size={20} className="animate-spin" aria-hidden="true" /><span className="sr-only">Entrando</span></> : 'Entrar'}
+                </button>
+                {/* Um toque para quem já ativou a biometria neste aparelho; para os outros, explica como ativar. */}
+                {biometricAvailable && (
+                  <button type="button" onClick={handleFaceIDLogin} className="tbl-b tbl-digital" title="Entrar com biometria" aria-label="Entrar com biometria"><Icone nome="digital" /></button>
+                )}
+              </div>
+            </form>
 
-        {!IS_DEMO && <div data-tb-tour="acesso.entrar.google"><EntradaGoogle texto="signin_with" onErro={m => { setLocationBlocked(null); setError(m); }} onEsqueci={email => { setResetEmail(email); setForgotPasswordOpen(true); }} onEntrou={(user, local) => concluirEntrada(user, 'GOOGLE', local)} /></div>}
+            {!IS_DEMO && <div data-tb-tour="acesso.entrar.google" className="tbl-google"><EntradaGoogle texto="continue_with" branco divisorClasse="tbl-divisor" onErro={m => { setLocationBlocked(null); setError(m); }} onEsqueci={email => { setResetEmail(email); setForgotPasswordOpen(true); }} onEntrou={(user, local) => concluirEntrada(user, 'GOOGLE', local)} /></div>}
 
-        <div data-tb-tour="acesso.entrar.cadastro" className="mt-6 text-center">
-          <p className="text-z-secundario text-base">
-            Não tem uma conta? <button onClick={() => navigate('/register')} className="text-acento-ouro-ffd700 hover:text-acento-ouro-fff176 transition-colors font-bold text-lg underline underline-offset-4">Cadastre-se</button>
-          </p>
-        </div>
+            <p data-tb-tour="acesso.entrar.cadastro" className="tbl-cadastro">
+              Ainda não tem conta? <button type="button" onClick={() => navigate('/register')} className="tbl-b tbl-link">Cadastre-se</button>
+            </p>
+          </section>
+        </main>
+        <RodapePublico />
       </div>
-      <RodapePublico descricao />
 
       <style>{`
         @keyframes scan {

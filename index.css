@@ -207,23 +207,12 @@ body {
     background: var(--rail);
     box-shadow: 0 18px 64px #0003;
   }
-  [data-ui="rodape-publico"] { position: relative; display: flex; flex-wrap: wrap; justify-content: center; gap: 0 24px; max-width: 44rem; margin-top: 24px; color: var(--muted, #a1a1aa); font-size: .9375rem; }
-  [data-ui="rodape-publico"] > p { flex-basis: 100%; text-align: center; font-size: .875rem; line-height: 1.5; text-wrap: balance; }
-  [data-ui="rodape-publico"] > :not(p) { display: inline-flex; align-items: center; min-height: 44px; }
+  [data-ui="rodape-publico"] { position: relative; display: flex; flex-wrap: wrap; justify-content: center; gap: 0 24px; margin-top: 32px; color: var(--muted, #a1a1aa); font-size: .9375rem; }
+  [data-ui="rodape-publico"] > * { display: inline-flex; align-items: center; min-height: 44px; }
   [data-ui="rodape-publico"] > a { text-decoration: underline; text-underline-offset: 3px; }
   [data-ui="rodape-publico"] > a:hover { color: var(--ink); }
   [data-ui="access-brand"] { gap: 8px; margin-bottom: 24px; }
   [data-ui="access-brand"] > img { max-height: 136px; max-width: 100%; }
-  /* Entrada: a marca oficial traz margem transparente no arquivo; aqui ela não empurra o formulário para baixo. */
-  [data-tela="entrada"] [data-ui="access-brand"] > img:is([src="/logo-transparent.png"], [src*="logo-fundo-claro"]) { margin-block: -20px -24px; }
-  [data-tela="entrada"] [data-ui="access-brand"] button img { max-height: 56px; }
-  @media (min-width: 768px) and (max-height: 900px) {
-    [data-ui="access"][data-tela="entrada"] { padding-block: 16px; }
-    [data-tela="entrada"] [data-ui="access-card"] { padding-block: 22px; }
-    [data-tela="entrada"] [data-ui="access-brand"] { gap: 4px; margin-bottom: 14px; }
-    [data-tela="entrada"] [data-ui="access-card"] form :is(input, .flex > button) { padding-block: 11px; }
-    [data-tela="entrada"] [data-ui="rodape-publico"] { margin-top: 14px; }
-  }
   [data-ui="access-card"] :is(:is(.text-zinc-500,.text-z-apagado), :is(.text-zinc-600,.text-z-sutil)) { color: var(--muted); }
   [data-ui="access-card"] form input { min-height: 48px; border-radius: 10px; background: var(--panel); font-size: 16px; }
   [data-ui="access-card"] form input::placeholder { color: var(--muted); }

@@ -3,7 +3,7 @@ import { Download, Share } from 'lucide-react';
 import { Logo } from './Logo';
 import { Button } from './Button';
 
-export const InstallPwaButton: React.FC<{ className?: string }> = ({ className = '' }) => {
+export const InstallPwaButton: React.FC<{ className?: string; /** Conteúdo próprio no lugar do cartão com a marca. */ children?: React.ReactNode }> = ({ className = '', children }) => {
   const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
   const [isIOS, setIsIOS] = useState(false);
   const [isStandalone, setIsStandalone] = useState(false);
@@ -47,6 +47,7 @@ export const InstallPwaButton: React.FC<{ className?: string }> = ({ className =
 
   // Don't show if already running as app
   if (isStandalone) return null;
+  if (children) return <button type="button" onClick={handleInstall} aria-label="Instalar app" className={className}>{children}</button>;
 
   return (
     <button 
