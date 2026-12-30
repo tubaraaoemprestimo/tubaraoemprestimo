@@ -15,7 +15,7 @@ import { UserRole } from '../../types';
 import { TourHelpButton } from '../../components/tour';
 import { SeletorDeTema } from '../../components/SeletorDeTema';
 import { EntradaGoogle } from '../../components/google/EntradaGoogle';
-import { RodapePublico } from '../../components/SobreOTubarao';
+import { RodapePublico } from '../../components/RodapePublico';
 
 const Register: React.FC = () => {
     const navigate = useNavigate();

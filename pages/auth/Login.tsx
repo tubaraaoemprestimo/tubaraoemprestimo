@@ -13,7 +13,7 @@ import { locationTrackingService } from '../../services/locationTrackingService'
 import { TourHelpButton } from '../../components/tour';
 import { SeletorDeTema } from '../../components/SeletorDeTema';
 import { EntradaGoogle } from '../../components/google/EntradaGoogle';
-import { RodapePublico, SobreOTubarao } from '../../components/SobreOTubarao';
+import { RodapePublico } from '../../components/RodapePublico';
 
 export const Login: React.FC = () => {
   const navigate = useNavigate();
@@ -287,7 +287,7 @@ export const Login: React.FC = () => {
   };
 
   return (
-    <div data-ui="access" className="min-h-screen bg-base-fundo flex flex-col items-center justify-center p-4 relative overflow-hidden">
+    <div data-ui="access" data-tela="entrada" className="min-h-screen bg-base-fundo flex flex-col items-center justify-center p-4 relative overflow-hidden">
       {/* Background Ambience */}
       <div className="absolute top-0 left-0 w-full h-full bg-[radial-gradient(circle_at_50%_0,rgba(255,0,0,0.1),transparent_70%)] pointer-events-none"></div>
 
@@ -319,12 +319,11 @@ export const Login: React.FC = () => {
         </div>
       )}
 
-      <div data-ui="access-duo">
       <div data-ui="access-card" className="w-full max-w-md z-10">
         {/* Logo */}
         <div data-ui="access-brand" className="flex flex-col items-center justify-center gap-3 mb-8">
           <Logo size="lg" />
-          <p className="text-z-apagado uppercase tracking-widest text-xs mt-2">Portal de Acesso</p>
+          <h1 className="text-z-apagado uppercase tracking-widest text-xs mt-2"><span className="sr-only">Tubarão Empréstimos: </span>Portal de Acesso</h1>
 
           {/* Install App Button */}
           <div data-tb-tour="acesso.entrar.instalar" className="mt-2">
@@ -351,7 +350,7 @@ export const Login: React.FC = () => {
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="space-y-6">
+        <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-4">
             <div className="relative group">
               <div className="absolute left-4 top-1/2 -translate-y-1/2 text-z-apagado group-focus-within:text-shark transition-colors">
@@ -446,15 +445,13 @@ export const Login: React.FC = () => {
 
         {!IS_DEMO && <div data-tb-tour="acesso.entrar.google"><EntradaGoogle texto="signin_with" onErro={m => { setLocationBlocked(null); setError(m); }} onEsqueci={email => { setResetEmail(email); setForgotPasswordOpen(true); }} onEntrou={(user, local) => concluirEntrada(user, 'GOOGLE', local)} /></div>}
 
-        <div data-tb-tour="acesso.entrar.cadastro" className="mt-8 text-center">
+        <div data-tb-tour="acesso.entrar.cadastro" className="mt-6 text-center">
           <p className="text-z-secundario text-base">
             Não tem uma conta? <button onClick={() => navigate('/register')} className="text-acento-ouro-ffd700 hover:text-acento-ouro-fff176 transition-colors font-bold text-lg underline underline-offset-4">Cadastre-se</button>
           </p>
         </div>
       </div>
-      <SobreOTubarao />
-      </div>
-      <RodapePublico />
+      <RodapePublico descricao />
 
       <style>{`
         @keyframes scan {

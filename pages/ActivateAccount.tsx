@@ -6,7 +6,7 @@ import { antifraudService } from '../services/antifraudService';
 import { mensagemDe, Prova } from '../services/googleAuth';
 import { BotaoGoogle } from '../components/google/BotaoGoogle';
 import { Termos } from '../components/google/EntradaGoogle';
-import { RodapePublico } from '../components/SobreOTubarao';
+import { RodapePublico } from '../components/RodapePublico';
 import { TourHelpButton } from '../components/tour';
 
 // Ativação de conta de cliente antigo pelo link do convite (/#/ativar?c=TOKEN).
