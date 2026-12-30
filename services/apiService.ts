@@ -2,6 +2,7 @@
 // Todas as funções têm a MESMA interface do supabaseService
 // mas usam a API REST (apiClient) ao invés do Supabase direto
 
+import { limparFotos } from './foto';
 import { api as realApi } from './apiClient';
 import { api as mockApi } from './mockApiClient';
 import { definirCapacidades, limparOperacao360 } from './operacao360';
@@ -186,17 +187,6 @@ export const apiService = {
         return { data, error };
     },
 
-    async updateUserAvatar(avatarUrl: string) {
-        // Atualiza localStorage
-        const user = loadFromStorage(STORAGE_KEYS.USER, null);
-        if (user) {
-            user.avatarUrl = avatarUrl;
-            saveToStorage(STORAGE_KEYS.USER, user);
-        }
-        const { data, error } = await api.put('/auth/me', { avatarUrl });
-        return { data, error };
-    },
-
     async getUsers() {
         const { data, error } = await api.get('/users');
         if (error) return [];
@@ -285,6 +275,7 @@ export const apiService = {
             localStorage.removeItem(STORAGE_KEYS.USER);
             localStorage.removeItem(STORAGE_KEYS.SESSION);
             limparOperacao360();
+            limparFotos();
             // Restos da conta que saiu: nome e valor de comprovante e buscas por cliente. Preferências do aparelho ficam.
             localStorage.removeItem('tubarao_payment_receipts');
             try { Object.keys(sessionStorage).filter(k => k.startsWith('tubarao.admin.')).forEach(k => sessionStorage.removeItem(k)); } catch { /* modo privado */ }
@@ -843,6 +834,11 @@ export const apiService = {
         const { data, error } = await api.get('/customers');
         if (error) return [];
         return data || [];
+    },
+
+    /** Só as versões das fotos de perfil, por cadastro. null: o servidor não respondeu e a lista fica como está. */
+    async getFotosDosClientes(): Promise<Record<string, string> | null> {
+        return (await api.get<Record<string, string>>('/customers/fotos')).data;
     },
 
     async getCustomer(id: string) {

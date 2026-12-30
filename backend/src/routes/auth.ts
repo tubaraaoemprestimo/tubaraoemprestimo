@@ -13,6 +13,7 @@ import { capacidadesDaSessao } from '../services/operacao360/capacidades';
 import { segredo } from '../services/segredos';
 import { registrarIndicacao } from '../services/indicacao';
 import { garantirFicha } from '../services/fichaDoUsuario';
+import { fotoDoAplicativoAntigo, responderErro, versaoDaFoto } from '../services/fotoPerfil';
 
 export const authRouter = Router();
 
@@ -234,7 +235,7 @@ authRouter.post('/login', async (req: Request, res: Response) => {
                 email: user.email,
                 role: user.role,
                 phone: user.phone,
-                avatarUrl: user.avatarUrl
+                foto: versaoDaFoto(user.avatarUrl)
             },
             accessToken,
             refreshToken
@@ -442,7 +443,8 @@ authRouter.get('/me', authenticate, async (req: Request, res: Response) => {
             return;
         }
 
-        res.json({ user });
+        const { avatarUrl, ...dados } = user;
+        res.json({ user: { ...dados, foto: versaoDaFoto(avatarUrl) } });
 
     } catch (error: any) {
         console.error('[Auth] Me error:', error);
@@ -451,20 +453,13 @@ authRouter.get('/me', authenticate, async (req: Request, res: Response) => {
 });
 
 // ============================================
-// PUT /api/auth/avatar — Atualizar avatar
+// PUT /api/auth/avatar — Aplicativo antigo. O atual usa /api/auth/foto; os dois gravam pelo mesmo serviço.
 // ============================================
 authRouter.put('/avatar', authenticate, async (req: Request, res: Response) => {
     try {
-        const { avatarUrl } = req.body;
-
-        await prisma.user.update({
-            where: { id: req.user!.id },
-            data: { avatarUrl }
-        });
-
-        res.json({ success: true });
+        res.json({ success: true, foto: await fotoDoAplicativoAntigo(req.user!.id, req.body?.avatarUrl) });
     } catch (error: any) {
-        res.status(500).json({ error: 'Erro ao atualizar avatar' });
+        responderErro(res, error);
     }
 });
 
@@ -475,14 +470,14 @@ authRouter.put('/me', authenticate, async (req: Request, res: Response) => {
     try {
         const { avatarUrl, name, phone, address, city, neighborhood } = req.body;
         const data: any = {};
-        if (avatarUrl !== undefined) data.avatarUrl = avatarUrl;
         if (name !== undefined) data.name = name;
         if (phone !== undefined) data.phone = phone;
         if (address !== undefined) data.address = address;
         if (city !== undefined) data.city = city;
         if (neighborhood !== undefined) data.neighborhood = neighborhood;
 
-        await prisma.user.update({ where: { id: req.user!.id }, data });
+        if (Object.keys(data).length) await prisma.user.update({ where: { id: req.user!.id }, data });
+        if (avatarUrl !== undefined) { try { await fotoDoAplicativoAntigo(req.user!.id, avatarUrl); } catch (e) { responderErro(res, e); return; } }
         res.json({ success: true });
     } catch (error: any) {
         res.status(500).json({ error: 'Erro ao atualizar perfil' });

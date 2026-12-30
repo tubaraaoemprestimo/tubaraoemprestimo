@@ -27,6 +27,7 @@ export const GUIDES: TourGuide[] = [
     ...base, id: 'acesso.cadastro', name: 'Criar uma conta', path: 'Tela inicial, opção Cadastre-se', contexts: ['acesso.cadastro'],
     steps: [
       step('google', 'Cadastro com o Google', 'O Google confirma seu e-mail e o aplicativo pede só o que falta: nome, WhatsApp e CPF.', 'acesso.cadastro.google', { missing: 'omit' }),
+      step('foto', 'Foto de perfil', 'É opcional. Dá para tirar ou escolher uma foto, ajustar o recorte ou seguir sem ela. Você pode trocar ou remover depois, em Meu Perfil.', 'acesso.cadastro.foto', { missing: 'omit' }),
       step('dados', 'Dados da conta', 'Use um e-mail e um WhatsApp aos quais você tenha acesso. É por eles que chegam os avisos da sua conta.'),
       must('acesso.cadastro.indicacao', 'indicacao', 'Código de indicação', 'Este campo é opcional. Preencha só se alguém tiver passado um código para você.'),
       must('acesso.cadastro.privacidade', 'privacidade', 'Antes de criar', 'Leia o aviso sobre seus dados. Criar uma conta não solicita crédito.'),

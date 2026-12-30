@@ -16,6 +16,8 @@ import { TourHelpButton } from '../../components/tour';
 import { SeletorDeTema } from '../../components/SeletorDeTema';
 import { EntradaGoogle } from '../../components/google/EntradaGoogle';
 import { RodapePublico } from '../../components/RodapePublico';
+import { FotoEscolhida, FotoNoCadastro } from '../../components/foto/FotoNoCadastro';
+import { enviarFoto, FOTO_NAO_SALVA } from '../../services/foto';
 
 const Register: React.FC = () => {
     const navigate = useNavigate();
@@ -29,6 +31,7 @@ const Register: React.FC = () => {
     const [referralCode, setReferralCode] = useState('');
     const [showPassword, setShowPassword] = useState(false);
     const [loading, setLoading] = useState(false);
+    const [foto, setFoto] = useState<FotoEscolhida>(null); // só na memória até a conta existir e a sessão abrir
 
     const formatPhone = (value: string) => {
         const digits = value.replace(/\D/g, '');
@@ -100,6 +103,7 @@ const Register: React.FC = () => {
                     locationError: loc.ok === true ? undefined : loc.reason,
                 }) as any;
                 if (loginResult.user) {
+                    if (foto && await enviarFoto(foto.recorte, loginResult.user.id)) addToast(FOTO_NAO_SALVA, 'warning');
                     navigate('/client/dashboard');
                     return;
                 }
@@ -108,6 +112,7 @@ const Register: React.FC = () => {
             }
 
             // Fallback: redireciona para login
+            if (foto) addToast('Entre na sua conta e adicione a foto em Meu Perfil.', 'info');
             navigate('/login');
         } catch (error: any) {
             addToast('Erro ao criar conta. Tente novamente.', 'error');
@@ -141,6 +146,8 @@ const Register: React.FC = () => {
 
                 {/* Formulário */}
                 <form onSubmit={handleRegister} className="space-y-4">
+                    <div data-tb-tour="acesso.cadastro.foto"><FotoNoCadastro nome={name} foto={foto} onMudar={setFoto} /></div>
+
                     {/* Nome */}
                     <div>
                         <label className="block text-sm font-bold text-z-secundario mb-1">Nome Completo *</label>

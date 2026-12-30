@@ -40,7 +40,7 @@ export type Contrato = {
 };
 export type Secao<T> = { ok: true; origem: string; dados: T } | { ok: false; origem: string };
 export type Ficha = {
-  cliente: { id: string; nome: string; contato: string | null; situacao: string; score: number | null; antigo: boolean; contaNoApp: boolean }; geradaEm: string;
+  cliente: { id: string; nome: string; contato: string | null; situacao: string; score: number | null; antigo: boolean; contaNoApp: boolean; /** Versão da foto de perfil, só com a permissão de cliente. */ foto?: string | null }; geradaEm: string;
   atendimento: Secao<{ conversaId: string; em: string; modo: string; responsavel: string | null } | null>; contratos: Secao<Contrato[]>;
   pagamentos: Secao<{ id: string; contratoRef: string; tipo: string; valorCentavos: number | null; em: string }[]>;
   comprovantes: Secao<{ id: string; valorCentavos: number | null; em: string }[]>; promessas?: Secao<{ itens: Promessa[]; haMais: boolean }>;

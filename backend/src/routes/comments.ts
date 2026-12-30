@@ -24,7 +24,6 @@ commentsRouter.get('/lesson/:lessonId', requireAuth, async (req: Request, res: R
           select: {
             id: true,
             name: true,
-            avatarUrl: true,
             role: true
           }
         },
@@ -34,7 +33,6 @@ commentsRouter.get('/lesson/:lessonId', requireAuth, async (req: Request, res: R
               select: {
                 id: true,
                 name: true,
-                avatarUrl: true,
                 role: true
               }
             }
@@ -106,7 +104,6 @@ commentsRouter.post('/lesson/:lessonId', requireAuth, async (req: Request, res: 
           select: {
             id: true,
             name: true,
-            avatarUrl: true,
             role: true
           }
         }
@@ -159,7 +156,6 @@ commentsRouter.put('/:id', requireAuth, async (req: Request, res: Response) => {
           select: {
             id: true,
             name: true,
-            avatarUrl: true,
             role: true
           }
         }
@@ -233,8 +229,7 @@ commentsRouter.get('/pending', requireAuth, async (req: Request, res: Response) 
         user: {
           select: {
             id: true,
-            name: true,
-            avatarUrl: true
+            name: true
           }
         }
       },

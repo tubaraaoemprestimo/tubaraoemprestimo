@@ -44,7 +44,7 @@ describe.skipIf(!URL_TESTE)('Leituras administrativas — PostgreSQL descartáve
         try {
             await db.lessonComment.create({ data: { id: 'pend', lessonId: 'aula-t', userId: autor, content: 'dúvida', createdAt: new Date('2027-01-02') } }); await db.lessonComment.create({ data: { id: 'orfao', lessonId: 'aula-apagada', userId: autor, content: 'antiga', createdAt: new Date('2027-01-01') } });
             await db.lessonComment.create({ data: { id: 'resp', lessonId: 'aula-t', userId: autor, content: 'respondida', replies: { create: { lessonId: 'aula-t', userId: 'op-ana', content: 'ok', isAdminReply: true } } } });
-            const r = await ler('op-ana', '/comments/pending'); expect(r.s).toBe(200); expect(r.j.map((c: any) => [c.id, c.lesson, Object.keys(c.user)])).toEqual([['pend', { id: 'aula-t', title: 'Aula 1', module: { title: 'Módulo 1' } }, ['id', 'name', 'avatarUrl']], ['orfao', null, ['id', 'name', 'avatarUrl']]]);
+            const r = await ler('op-ana', '/comments/pending'); expect(r.s).toBe(200); expect(r.j.map((c: any) => [c.id, c.lesson, Object.keys(c.user)])).toEqual([['pend', { id: 'aula-t', title: 'Aula 1', module: { title: 'Módulo 1' } }, ['id', 'name']], ['orfao', null, ['id', 'name']]]);
         } finally { await db.lessonComment.deleteMany({}); await db.course.delete({ where: { id: 'curso-t' } }); }
     });
     it('clientes antigos (fluxo substituído): diz que foi substituído, nunca lista vazia, e outro erro continua erro', async () => {

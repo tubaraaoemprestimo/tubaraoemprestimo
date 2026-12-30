@@ -1,13 +1,15 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Aparencia } from '../../components/SeletorDeTema';
-import { ChevronLeft, User, Shield, FileText, LogOut, Camera, Loader2, X, Gift, Copy, CheckCircle2 } from 'lucide-react';
+import { ChevronLeft, User, Shield, FileText, LogOut, Loader2, X, Gift, Copy, CheckCircle2 } from 'lucide-react';
 import { Button } from '../../components/Button';
 import { apiService } from '../../services/apiService';
 import { ScoreGauge } from '../../components/ScoreGauge';
 import { useToast } from '../../components/Toast';
 import { api } from '../../services/apiClient';
 import { SegurancaDaConta } from '../../components/google/SegurancaDaConta';
+import { FotoDoPerfil } from '../../components/foto/FotoDoPerfil';
+import { sincronizarFoto } from '../../services/foto';
 
 export const Profile: React.FC = () => {
   const navigate = useNavigate();
@@ -30,6 +32,7 @@ export const Profile: React.FC = () => {
     const u = apiService.auth.getUser();
     if (u) {
       setUser(u);
+      void api.get<any>('/auth/me').then(({ data }) => sincronizarFoto(data?.user)); // a foto pode ter mudado em outro aparelho
 
       // Buscar dados reais do cliente
       try {
@@ -57,20 +60,6 @@ export const Profile: React.FC = () => {
     navigate('/login');
   };
 
-  const handleAvatarUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      const reader = new FileReader();
-      reader.onloadend = async () => {
-        const result = reader.result as string;
-        await apiService.updateUserAvatar(result);
-        setUser((prev: any) => ({ ...prev, avatarUrl: result }));
-        addToast("Foto de perfil atualizada!", 'success');
-      };
-      reader.readAsDataURL(file);
-    }
-  };
-
   // Função para mascarar CPF (ex: 123.***.***-00)
   const maskCPF = (cpf: string): string => {
     if (!cpf) return '---';
@@ -90,8 +79,6 @@ export const Profile: React.FC = () => {
 
   if (!user) return null;
 
-  const userInitials = (user.name || 'CL').substring(0, 2).toUpperCase();
-
   return (
     <div data-ui="profile" className="min-h-screen bg-base-fundo text-tinta p-6 pb-24">
       <div className="max-w-xl mx-auto">
@@ -106,31 +93,7 @@ export const Profile: React.FC = () => {
 
           {/* User Info Card */}
           <div data-ui="personal" className="bg-z-cartao border border-z-divisoria rounded-3xl p-6 flex flex-col items-center">
-            <div className="relative group cursor-pointer">
-              {user.avatarUrl ? (
-                <img
-                  src={user.avatarUrl}
-                  alt="Profile"
-                  className="w-24 h-24 rounded-full object-cover border-2 border-acento-ouro shadow-[0_0_20px_rgba(212,175,55,0.2)]"
-                />
-              ) : (
-                <div className="w-24 h-24 rounded-full bg-base-poco border-2 border-acento-ouro flex items-center justify-center text-acento-ouro text-3xl font-bold shadow-[0_0_20px_rgba(212,175,55,0.2)]">
-                  {userInitials}
-                </div>
-              )}
-
-              <div className="absolute inset-0 bg-black/60 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
-                <Camera size={24} className="text-white" />
-              </div>
-
-              <input
-                type="file"
-                accept="image/*"
-                aria-label="Trocar foto do perfil"
-                className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
-                onChange={handleAvatarUpload}
-              />
-            </div>
+            <FotoDoPerfil user={user} />
 
             <h2 className="text-xl font-bold text-tinta mt-4">{user.name || 'Cliente'}</h2>
             <p className="text-z-apagado text-sm mb-6">{customerData?.status === 'ACTIVE' ? 'Cliente Ativo' : 'Cliente'}</p>

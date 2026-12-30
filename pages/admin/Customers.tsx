@@ -20,6 +20,8 @@ import { CustomerQuickAccess } from '../../components/admin/CustomerQuickAccess'
 import { brl, cartao, corpo, evento, type Origem, type Registro } from '../../components/admin/investigacao/loja';
 import { VerDetalhes } from '../../components/admin/investigacao/Investigacao';
 import { CommunicationPreferences } from './LegacyClients';
+import { Avatar } from '../../components/foto/Avatar';
+import { fotoDoCliente } from '../../services/foto';
 import {
   getProfileType,
   getDisplayMode,
@@ -221,6 +223,22 @@ export const Customers: React.FC = () => {
     setCustomers(data);
     setLoading(false);
   };
+
+  // Voltou para esta tela: uma consulta só diz quais fotos mudaram ou saíram. A lista, os filtros e a seleção ficam como estão.
+  useEffect(() => {
+    let ultima = Date.now();
+    const voltou = async () => {
+      if (document.visibilityState !== 'visible' || Date.now() - ultima < 10000) return;
+      ultima = Date.now();
+      const fotos = await apiService.getFotosDosClientes(); if (!fotos) return;
+      const atual = <T extends { id: string; foto?: string | null }>(c: T): T => ((fotos[c.id] || null) === (c.foto || null) ? c : { ...c, foto: fotos[c.id] || null });
+      setCustomers(cs => cs.map(atual)); setHistoryCustomer((c: any) => c && atual(c));
+    };
+    document.addEventListener('visibilitychange', voltou);
+    return () => document.removeEventListener('visibilitychange', voltou);
+  }, []);
+  /** A foto não existia mais ao abrir: a lista passa a mostrar as iniciais. */
+  const fotoSumiu = (id: string) => { setCustomers(cs => cs.map(c => (c.id === id ? { ...c, foto: null } : c))); setHistoryCustomer((c: any) => (c?.id === id ? { ...c, foto: null } : c)); };
 
   const loadGlobalSettings = async () => {
     const settings = await apiService.getSettings();
@@ -839,6 +857,7 @@ export const Customers: React.FC = () => {
                     <input type="checkbox" checked={selectedIds.includes(cust.id)} onChange={() => toggleSelectOne(cust.id)}
                       aria-label={`Selecionar ${cust.name}`} className="block h-5 w-5 rounded bg-z-apoio border-z-campo-700 text-acento-ouro" />
                   </label>
+                  <span className="ml-1 shrink-0"><Avatar ampliar nome={cust.name} versao={cust.foto} fonte={fotoDoCliente(cust.id)} onSumiu={() => fotoSumiu(cust.id)} className="h-10 w-10 bg-z-apoio text-sm font-bold text-acento-ouro" /></span>
                   <div className="min-w-0 flex-1">
                     <p className="font-bold text-tinta break-words">{cust.name}</p>
                     <p className="text-xs text-z-apagado break-all">{cust.cpf} • {formatPhone(cust.phone)}</p>
@@ -945,9 +964,7 @@ export const Customers: React.FC = () => {
                     </td>
                     <td className="p-4 sticky left-0 bg-z-cartao z-[1]">
                       <div className="font-bold text-tinta flex items-center gap-2">
-                        <div className="w-8 h-8 rounded-full bg-z-apoio flex items-center justify-center text-acento-ouro text-xs">
-                          {cust.name.substring(0, 2).toUpperCase()}
-                        </div>
+                        <Avatar ampliar nome={cust.name} versao={cust.foto} fonte={fotoDoCliente(cust.id)} onSumiu={() => fotoSumiu(cust.id)} className="w-8 h-8 bg-z-apoio text-acento-ouro text-xs" />
                         {cust.name}
                       </div>
                       <div className="text-xs text-z-apagado pl-10">{cust.cpf} • {formatPhone(cust.phone)}</div>
@@ -1529,6 +1546,7 @@ export const Customers: React.FC = () => {
           customer={historyCustomer}
           loading={historyLoading}
           onClose={closeHistoryModal}
+          onFotoSumiu={fotoSumiu}
         />
       )}
       {/* ===== MODAL: ONBOARDING VIA WHATSAPP ===== */}
@@ -2009,7 +2027,7 @@ const CapivaraPanel: React.FC<{ cpf: string }> = ({ cpf }) => {
 };
 
 const Cliente360NoCadastro = React.lazy(() => import('../../components/admin/operacao/Cliente360').then(m => ({ default: m.Cliente360NoCadastro })));
-const HistoryModal: React.FC<{ customer: any; loading: boolean; onClose: () => void }> = ({ customer, loading, onClose }) => {
+const HistoryModal: React.FC<{ customer: any; loading: boolean; onClose: () => void; onFotoSumiu: (id: string) => void }> = ({ customer, loading, onClose, onFotoSumiu }) => {
   const caps360 = useCapacidades();
   const fmt = (v: number) => `R$ ${(v || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`;
   const fmtDate = (d: string) => d ? new Date(d).toLocaleDateString('pt-BR') : '-';
@@ -2062,6 +2080,7 @@ const HistoryModal: React.FC<{ customer: any; loading: boolean; onClose: () => v
           <button onClick={onClose} aria-label="Voltar para a lista" className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center gap-1 rounded-lg bg-z-apoio px-3 text-sm text-tinta md:hidden">
             ← Voltar
           </button>
+          {customer && <Avatar key={customer.id} ampliar nome={customer.name} versao={customer.foto} fonte={fotoDoCliente(customer.id)} onSumiu={() => onFotoSumiu(customer.id)} className="h-10 w-10 bg-z-apoio text-sm font-bold text-acento-ouro" />}
           <div className="min-w-0 flex-1">
             <h3 className="text-base md:text-xl font-bold text-acento-ouro flex items-center gap-2">
               <BarChart2 size={20} aria-hidden="true" className="hidden md:block" /> Ficha completa

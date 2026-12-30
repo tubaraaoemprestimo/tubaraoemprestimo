@@ -5,6 +5,7 @@ import { OAuth2Client } from 'google-auth-library';
 import { prisma } from './prisma';
 import { segredo } from './segredos';
 import { generateAccessToken, generateRefreshToken } from '../middleware/auth';
+import { enderecoGoogle, versaoDaFoto } from './fotoPerfil';
 
 /**
  * Entrar com Google: o navegador entrega o ID token e o servidor confere tudo aqui.
@@ -31,7 +32,7 @@ const texto = (v: unknown, max: number) => (typeof v === 'string' && v.length > 
 /** Trocável nos testes por um cliente com certificados próprios. */
 export const conferidor: { cliente: Pick<OAuth2Client, 'verifyIdToken'> } = { cliente: new OAuth2Client() };
 
-export interface PessoaGoogle { sub: string; email: string; emailVerificado: boolean; nome: string; nonce: string }
+export interface PessoaGoogle { sub: string; email: string; emailVerificado: boolean; nome: string; nonce: string; /** Endereço da foto no Google, se houver. Nunca é gravado nem sai do servidor. */ foto: string | null }
 
 export async function conferirToken(credential: unknown): Promise<PessoaGoogle> {
     const idToken = texto(credential, 8192), invalido = () => new GoogleErro(401, 'GOOGLE_INVALIDO', 'Não foi possível confirmar sua conta Google. Tente de novo.');
@@ -44,7 +45,7 @@ export async function conferirToken(credential: unknown): Promise<PessoaGoogle> 
         throw invalido();
     }
     if (!texto(p?.sub, 255) || !texto(p?.email, 254) || !texto(p?.nonce, 200)) throw invalido();
-    return { sub: p.sub, email: String(p.email).trim().toLowerCase(), emailVerificado: p.email_verified === true, nome: String(p.name || '').trim().slice(0, 120), nonce: p.nonce };
+    return { sub: p.sub, email: String(p.email).trim().toLowerCase(), emailVerificado: p.email_verified === true, nome: String(p.name || '').trim().slice(0, 120), nonce: p.nonce, foto: enderecoGoogle(p.picture) };
 }
 
 /** Desafio vencido há um dia e cadastro parado há 30 dias saem do banco. Roda quando o aplicativo consulta a configuração, mesmo com o Google desligado. */
@@ -103,7 +104,7 @@ export async function registrar(req: Request, user: { id: string; name: string }
 /** A mesma sessão do login com senha. */
 export function sessaoDe(u: any) {
     const a = { id: u.id, email: u.email, name: u.name, role: u.role };
-    return { user: { ...a, phone: u.phone, avatarUrl: u.avatarUrl }, accessToken: generateAccessToken(a), refreshToken: generateRefreshToken(a) };
+    return { user: { ...a, phone: u.phone, foto: versaoDaFoto(u.avatarUrl) }, accessToken: generateAccessToken(a), refreshToken: generateRefreshToken(a) };
 }
 
 /** Começo de cadastro guardado para continuar depois. CPF não é guardado antes de concluir. */

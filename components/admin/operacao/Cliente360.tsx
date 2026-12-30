@@ -6,6 +6,8 @@ import { Aviso, Botao, campo, Janela } from './Janela';
 import { Origem, PromessaDetalhe, PromessaForm } from './PromessaForm';
 import { cartao, corpo, dataHora, evento, type DaTela } from '../investigacao/loja';
 import { VerDetalhes } from '../investigacao/Investigacao';
+import { Avatar } from '../../foto/Avatar';
+import { fotoDaFicha } from '../../../services/foto';
 
 /** Promessa não é pagamento: o detalhe mostra o combinado e a conferência que o servidor já fez. */
 export const origemPromessa = (p: Promessa): DaTela => ({
@@ -106,6 +108,9 @@ export function Cliente360({ alvo, versao, onJanela, semAtalho, onContratos, con
   const { ficha, carregando, erro, identidade, recarregar } = useFicha(alvo, versao);
   const contratos360: Contratos360 = ficha ? (ficha.contratos.ok ? 'mostrando' : 'fora') : carregando ? 'carregando' : 'fora';
   useEffect(() => { onContratos?.(contratos360); }, [contratos360]);
+  // Voltou para a tela: relê a ficha, com a foto e a permissão de agora.
+  const reler = useRef(recarregar); reler.current = recarregar;
+  useEffect(() => { let ultima = Date.now(); const voltou = () => { if (document.visibilityState === 'visible' && Date.now() - ultima > 10000) { ultima = Date.now(); reler.current(); } }; document.addEventListener('visibilitychange', voltou); return () => document.removeEventListener('visibilitychange', voltou); }, []);
   if (erro && !ficha) return <Aviso tom="erro">{erro} <button type="button" onClick={recarregar} className="ml-1 min-h-[36px] font-semibold underline">Tentar de novo</button></Aviso>;
   if (!ficha) return carregando ? <p role="status" className="p-3 text-sm text-z-secundario">Carregando a ficha…</p> : null;
   const { cliente: c } = ficha, contratos = ficha.contratos.ok ? ficha.contratos.dados : [];
@@ -115,7 +120,7 @@ export function Cliente360({ alvo, versao, onJanela, semAtalho, onContratos, con
     <div className="space-y-3" aria-busy={carregando} data-tb-tour="admin.cliente360">
       {identidade === 'CONFERENCIA' && <Aviso><ShieldCheck size={14} className="mr-1 inline" aria-hidden="true" />Identidade conferida só para este atendimento, por 30 minutos. Nenhum vínculo foi gravado.</Aviso>}
       {caps.cliente && <section {...corpo('admin.cliente360.cliente', evento('clientes', c.id, c.nome))} className="rounded-xl border border-z-divisoria p-3 text-sm">
-        <div className="flex items-start justify-between gap-2"><p className="min-w-0 break-words text-base font-semibold text-acento-ouro">{c.nome}</p>
+        <div className="mb-2 flex items-center gap-3"><Avatar key={c.id} ampliar nome={c.nome} versao={c.foto} fonte={fotoDaFicha(alvo, c.id)} onSumiu={recarregar} className="h-[60px] w-[60px] bg-z-apoio text-xl font-bold text-acento-ouro" /><p className="min-w-0 flex-1 break-words text-base font-semibold text-acento-ouro">{c.nome}</p>
           <button type="button" onClick={recarregar} disabled={carregando} aria-label="Atualizar ficha" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-z-secundario hover:bg-z-apoio"><RefreshCw size={15} className={carregando ? 'animate-spin motion-reduce:animate-none' : ''} /></button></div>
         <p className="text-z-secundario">{c.contato || 'Sem telefone válido'} · cadastro {c.situacao === 'ACTIVE' ? 'ativo' : c.situacao === 'BLOCKED' ? 'bloqueado' : c.situacao} · score {c.score || 'indisponível'}</p>
         <p className="text-z-secundario">{!ficha.atendimento.ok ? 'Último atendimento indisponível' : ficha.atendimento.dados ? `Último atendimento em ${momento(ficha.atendimento.dados.em)}${ficha.atendimento.dados.responsavel ? `, com ${ficha.atendimento.dados.responsavel}` : ''}` : 'Sem atendimento vinculado'}</p>

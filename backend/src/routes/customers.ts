@@ -2,6 +2,10 @@ import { Router, Request, Response } from 'express';
 import { prisma } from '../services/prisma';
 import { authenticate, requireAdmin } from '../middleware/auth';
 import { acessoDoCliente } from '../services/acessoDoCliente';
+import { enviarImagem, lerFoto, refDoCliente, responderErro, tamanhoDe, versoesPorCliente } from '../services/fotoPerfil';
+
+/** Sem a foto a lista e a ficha continuam: ficam as iniciais. */
+const semFotos = (e: any) => { console.error('[Foto] versões:', e?.code || e?.name); return {} as Record<string, string>; };
 
 export const customersRouter = Router();
 customersRouter.use(authenticate);
@@ -9,6 +13,7 @@ customersRouter.use(authenticate);
 // GET /api/customers — Listar clientes (só admin: lista CPF/telefone de todos)
 customersRouter.get('/', requireAdmin, async (_req: Request, res: Response) => {
     try {
+        const fotos = await versoesPorCliente().catch(semFotos);
         const customers = await prisma.customer.findMany({
             orderBy: { joinedAt: 'desc' },
             include: {
@@ -21,7 +26,7 @@ customersRouter.get('/', requireAdmin, async (_req: Request, res: Response) => {
         res.json(customers.map(({ _count, loanRequests, ...c }) => {
             const own = c.name.trim().toLowerCase();
             const aliases = [...new Set((loanRequests ?? []).map(r => (r.clientName || '').trim()).filter(n => n && n.toLowerCase() !== own))];
-            return { ...c, loanRequestsCount: _count.loanRequests, searchAliases: aliases };
+            return { ...c, loanRequestsCount: _count.loanRequests, searchAliases: aliases, foto: fotos[c.id] || null };
         }));
     } catch (error) {
         console.error('[Customers] list error:', error);
@@ -29,6 +34,11 @@ customersRouter.get('/', requireAdmin, async (_req: Request, res: Response) => {
     }
 });
 
+
+// GET /api/customers/fotos — Só as versões, para a lista perceber troca ou remoção sem recarregar tudo
+customersRouter.get('/fotos', requireAdmin, async (_req: Request, res: Response) => { try { res.set('Cache-Control', 'private, no-store').json(await versoesPorCliente()); } catch (e) { responderErro(res, e); } });
+// GET /api/customers/:id/foto?t=p|g — Foto de perfil da conta ligada a este cadastro. Só consulta.
+customersRouter.get('/:id/foto', requireAdmin, async (req: Request, res: Response) => { try { enviarImagem(res, await lerFoto(await refDoCliente(String(req.params.id)), tamanhoDe(req.query.t))); } catch (e) { responderErro(res, e); } });
 
 // PUT /api/customers/location — Salvar localizacao do usuario atual (chamado em cada acesso)
 customersRouter.put('/location', async (req: Request, res: Response) => {
@@ -143,7 +153,7 @@ customersRouter.get('/:id', requireAdmin, async (req: Request, res: Response) =>
             res.status(404).json({ error: 'Cliente não encontrado' });
             return;
         }
-        res.json(customer);
+        res.json({ ...customer, foto: (await versoesPorCliente(customer.id).catch(semFotos))[customer.id] || null });
     } catch (error) {
         res.status(500).json({ error: 'Erro ao buscar cliente' });
     }

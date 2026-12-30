@@ -4,6 +4,8 @@ import { prisma } from '../services/prisma';
 import { authenticate, requireAdmin } from '../middleware/auth';
 import { diferencas, registrarMudanca } from '../services/trilhaAdministrativa';
 
+import { apagarArquivos, refDoUsuario } from '../services/fotoPerfil';
+
 export const usersRouter = Router();
 
 // Todas as rotas requerem autenticação
@@ -15,7 +17,7 @@ usersRouter.get('/', requireAdmin, async (_req: Request, res: Response) => {
         const users = await prisma.user.findMany({
             select: {
                 id: true, name: true, email: true, role: true,
-                phone: true, avatarUrl: true, createdAt: true,
+                phone: true, createdAt: true,
                 address: true, city: true, neighborhood: true
             },
             orderBy: { createdAt: 'desc' }
@@ -106,7 +108,9 @@ usersRouter.put('/:id', requireAdmin, async (req: Request, res: Response) => {
 usersRouter.delete('/:id', requireAdmin, async (req: Request, res: Response) => {
     try {
         const id = req.params.id as string;
+        const foto = await refDoUsuario(id);
         await prisma.user.delete({ where: { id } });
+        await apagarArquivos(foto);
         res.json({ success: true });
     } catch (error) {
         res.status(500).json({ error: 'Erro ao deletar usuário' });

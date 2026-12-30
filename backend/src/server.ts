@@ -11,6 +11,7 @@ exigirSegredos(); // antes de abrir a porta e de iniciar qualquer tarefa agendad
 // Import routes
 import { authRouter } from './routes/auth';
 import { webauthnRouter } from './routes/webauthn';
+import { fotoPerfilRouter } from './routes/fotoPerfil';
 import { googleAuthRouter } from './routes/googleAuth';
 import { usersRouter } from './routes/users';
 import { customersRouter } from './routes/customers';
@@ -145,6 +146,7 @@ app.use('/uploads', express.static(path.join(__dirname, '..', 'uploads'), { cach
 app.use('/api/arquivos', arquivosRouter);
 app.use('/api/auth/biometric', webauthnRouter);
 app.use('/api/auth/google', googleAuthRouter);
+app.use('/api/auth/foto', fotoPerfilRouter);
 app.use('/api/auth', authRouter);
 app.use('/api/users', usersRouter);
 app.use('/api/customers', customersRouter);

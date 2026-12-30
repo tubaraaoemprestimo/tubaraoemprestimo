@@ -8,6 +8,7 @@ import { ErroOperacao } from '../services/operacao360/erro';
 import { montarFicha } from '../services/operacao360/ficha';
 import { buscarCandidatos, clienteDaConversa, conferirCpf, conversaAutorizada } from '../services/operacao360/identidade';
 import { dataValida, diasEntre } from '../services/operacao360/tempo';
+import { enviarImagem, lerFoto, refDoCliente, responderErro, tamanhoDe } from '../services/fotoPerfil';
 
 /**
  * Operação 360 (admin): Cliente 360, promessas de pagamento e Central do dia. Contratos em docs/operacao-360/README.md.
@@ -58,6 +59,14 @@ operacaoRouter.post('/conversas/:id/ficha', exige('cliente', 'promessas'), rota(
     return dono ? { identidade: dono.via, ficha: await montarFicha(dono.id, caps(req)) } : { identidade: 'PENDENTE', ficha: null };
 }));
 operacaoRouter.post('/clientes/:id/ficha', exige('cliente', 'promessas'), rota(async req => ({ identidade: 'CADASTRO', ficha: await montarFicha(p(req, 'id'), caps(req)) })));
+
+/** Foto de perfil na ficha: mesma identidade confirmada e só para quem vê os dados do cliente. Permissão de promessas não basta. */
+const foto = (dono: (req: Request) => Promise<string | null>) => async (req: Request, res: Response) => {
+    try { const id = await dono(req); enviarImagem(res, id ? await lerFoto(await refDoCliente(id), tamanhoDe(req.body?.t)) : null); }
+    catch (e: any) { if (e instanceof ErroOperacao) res.status(e.status).json({ error: e.message, codigo: e.codigo }); else responderErro(res, e); }
+};
+operacaoRouter.post('/conversas/:id/foto', exige('cliente'), foto(async req => clienteDaConversa(await conversaAutorizada(p(req, 'id')), req.user!.id, req.body?.comprovante)?.id || null));
+operacaoRouter.post('/clientes/:id/foto', exige('cliente'), foto(async req => p(req, 'id')));
 
 // ───────── Equipe ─────────
 operacaoRouter.post('/equipe', exige('promessas', 'central'), rota(async () => ({

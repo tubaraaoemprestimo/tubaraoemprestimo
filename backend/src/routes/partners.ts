@@ -9,7 +9,7 @@ import { generateUniqueCode } from '../utils/generateUniqueCode';
 export const partnersRouter = Router();
 
 // Só o que a tela de parceiros mostra. Senha, identificador de login e endereço nunca saem daqui.
-const CAMPOS_DO_PARCEIRO = { id: true, name: true, email: true, phone: true, city: true, avatarUrl: true, role: true, referralCode: true, createdAt: true, isPartner: true, partnerScore: true } as const;
+const CAMPOS_DO_PARCEIRO = { id: true, name: true, email: true, phone: true, city: true, role: true, referralCode: true, createdAt: true, isPartner: true, partnerScore: true } as const;
 const INDICACOES = { select: { loanRequests: { where: { isPartnerReferral: true } } } } as const;
 
 // Middleware de autenticação para todas as rotas

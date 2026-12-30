@@ -9,6 +9,7 @@ import { registrarIndicacao } from '../services/indicacao';
 import { garantirFicha } from '../services/fichaDoUsuario';
 import { phonesMatch } from '../services/waClientPortal';
 import { sendPushToRole } from './push';
+import { enviarImagem, FotoErro, fotoDoGoogle, responderErro, sugestaoGoogle } from '../services/fotoPerfil';
 import { isValidCpf, normalizePhoneBR } from './legacyClients';
 import {
     assinarPendente, autenticarGoogle, contaBloqueada, criarDesafio, ehRepetido, FINALIDADES, Finalidade, GoogleErro, guardarRascunho, ipDe, lerPendente, limparVencidos, mascararEmail, modoGoogle, PROVEDOR, registrar, semSenha, sessaoDe, temSenha,
@@ -89,7 +90,8 @@ googleAuthRouter.post('/entrar', limite('entrar', 100), rota(async (req, res) =>
     const antes = await rascunhoDe(g.sub);
     if (recente(antes) && antes.attempts >= TENTATIVAS) { res.json({ situacao: 'CONFERENCIA', mensagem: `${CONFERENCIA} ${ESPERE}` }); return; }
     const r = await guardarRascunho(g, antes && !recente(antes) ? { status: 'PENDENTE', attempts: 0 } : {}); // passou um dia: recomeça
-    res.json({ situacao: 'CADASTRO', pendente: assinarPendente('CADASTRO', g), email: g.email, nome: r.name || g.nome, telefone: r.phone || '' });
+    sugestaoGoogle.guardar(g.sub, g.foto);
+    res.json({ situacao: 'CADASTRO', pendente: assinarPendente('CADASTRO', g), email: g.email, nome: r.name || g.nome, telefone: r.phone || '', temFoto: !!g.foto });
 }));
 
 /** Conta tradicional com o mesmo e-mail: só liga com a senha dela, digitada agora. */
@@ -142,6 +144,10 @@ googleAuthRouter.post('/cadastro/salvar', limite('rascunho', 100), rota(async (r
     await guardarRascunho(p, { name: texto(req.body?.name, 120), phone: normalizePhoneBR(req.body?.phone) || undefined });
     res.json({ ok: true });
 }));
+
+/** A foto da conta Google só para mostrar: nada é gravado aqui. Quem confirma manda a imagem recortada em /api/auth/foto, já com a conta aberta. */
+const comFoto = (f: (req: Request) => Promise<Buffer>) => rota(async (req, res) => { try { enviarImagem(res, await f(req)); } catch (e) { if (e instanceof FotoErro) responderErro(res, e); else throw e; } });
+googleAuthRouter.post('/cadastro/foto', limite('foto', 60), comFoto(async req => { const p = lerPendente(req.body?.pendente, 'CADASTRO'); limitePessoa(`foto:${p.sub}`, 10); return fotoDoGoogle(sugestaoGoogle.ler(p.sub)); }));
 
 /** Um pedido por pessoa de cada vez: toque duplo não gera alerta falso, e ninguém testa vários dados em paralelo. */
 const concluindo = new Set<string>();
@@ -198,6 +204,7 @@ async function concluirCadastro(req: Request, res: Response, p: { sub: string; e
             await recusar('dados já cadastrados'); return;
         }
     }
+    sugestaoGoogle.esquecer(p.sub);
     await registrar(req, user, 'GOOGLE_CADASTRO', { customerId, termos: true });
     if (codigo) await registrarIndicacao(codigo, customerId, user).catch((e: any) => console.error('[Google] indicação:', e?.message));
     await prisma.notification.create({ data: { title: '👤 Novo Cliente Cadastrado', message: `${name} acabou de se cadastrar com a conta Google.`, type: 'INFO' } }).catch(() => { /* aviso não derruba */ });
@@ -230,6 +237,14 @@ googleAuthRouter.post('/desvincular', limite('desvincular', 60), authenticate, r
     const user = await exigirSenha(req), r = await prisma.externalIdentity.deleteMany({ where: { userId: user.id, provider: PROVEDOR } });
     if (r.count) await registrar(req, user, 'GOOGLE_DESVINCULADO');
     res.json({ ok: true });
+}));
+
+/** Usar ou atualizar a foto do Google no Perfil: prova nova, da mesma conta Google já ligada a este cadastro. */
+googleAuthRouter.post('/foto', limite('foto', 60), authenticate, comFoto(async req => {
+    limitePessoa(`foto:${req.user!.id}`, 10);
+    const g = await autenticarGoogle(req.body, 'CONFIRMAR', req.user!.id), v = await prisma.externalIdentity.findUnique({ where: porUsuario(req.user!.id), select: { providerSubject: true } });
+    if (!v || v.providerSubject !== g.sub) throw new GoogleErro(403, 'OUTRA_CONTA', 'Escolha a mesma conta Google ligada a este cadastro.');
+    return fotoDoGoogle(g.foto);
 }));
 
 /** Primeira senha de uma conta criada com Google: confirma com a mesma conta Google, agora. */

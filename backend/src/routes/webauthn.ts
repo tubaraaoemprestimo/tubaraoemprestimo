@@ -2,6 +2,7 @@ import { Router, Request, Response } from 'express';
 import { prisma } from '../services/prisma';
 import { authenticate, generateAccessToken, generateRefreshToken } from '../middleware/auth';
 import { allowRequest } from '../services/passwordReset';
+import { versaoDaFoto } from '../services/fotoPerfil';
 import { newChallenge, verifyAssertion, verifyRegistration, WebAuthnError } from '../services/webauthn';
 import { enforceLoginLocation } from '../services/loginLocation';
 
@@ -33,7 +34,7 @@ webauthnRouter.post('/login', async (req: Request, res: Response) => {
         if (!(await enforceLoginLocation(req, res, u, 'BIOMETRIC'))) return;
         const authUser = { id: u.id, email: u.email, name: u.name, role: u.role };
         res.json({
-            user: { id: u.id, name: u.name, email: u.email, role: u.role, phone: u.phone, avatarUrl: u.avatarUrl },
+            user: { id: u.id, name: u.name, email: u.email, role: u.role, phone: u.phone, foto: versaoDaFoto(u.avatarUrl) },
             accessToken: generateAccessToken(authUser),
             refreshToken: generateRefreshToken(authUser),
         });

@@ -220,6 +220,7 @@ export const GUIDES: TourGuide[] = [
   {
     ...base, id: 'cliente.perfil', module: 'Conta', name: 'Meu perfil', path: 'Perfil', contexts: ['cliente.perfil'],
     steps: [
+      must('cliente.perfil.foto', 'foto', 'Foto de perfil', 'Toque na foto para ver, ajustar, trocar ou remover. É opcional e serve só para personalizar seu perfil. A equipe autorizada pode vê-la no atendimento.'),
       must('cliente.perfil.pontuacao', 'pontuacao', 'Sua pontuação', 'A pontuação resume seu histórico aqui dentro. Ela não aprova nem recusa um pedido sozinha.'),
       must('cliente.perfil.conta', 'conta', 'Acesso e termos', 'Aqui você troca a senha e vincula ou desvincula o Google. Termos de Uso mostra as regras aceitas no cadastro.'),
       must('cliente.perfil.sair', 'sair', 'Sair do aplicativo', 'Encerra a sessão neste aparelho. Use em celulares emprestados ou compartilhados.'),

@@ -4,6 +4,9 @@ import { Button } from '../Button';
 import { BotaoGoogle } from './BotaoGoogle';
 import { apiService } from '../../services/apiService';
 import { antifraudService } from '../../services/antifraudService';
+import { enviarFoto, FOTO_NAO_SALVA } from '../../services/foto';
+import { FotoEscolhida, FotoNoCadastro } from '../foto/FotoNoCadastro';
+import { useToast } from '../Toast';
 import { exigeLocal, google, Local, mensagemDe, Prova } from '../../services/googleAuth';
 
 type Etapa = { tipo: 'cadastro'; pendente: string; email: string } | { tipo: 'conta'; pendente: string; email: string } | { tipo: 'conferencia'; mensagem: string; voltar?: Etapa } | { tipo: 'local'; prova: Prova };
@@ -18,33 +21,50 @@ export const Termos = () => <>Li e aceito os <a href="/termos.html" target="_bla
  */
 export function EntradaGoogle({ texto, divisor = 'antes', divisorClasse, branco, onEntrou, onErro, onEsqueci }: { texto: 'signin_with' | 'signup_with' | 'continue_with'; divisor?: 'antes' | 'depois'; /** Desenho próprio da linha "ou". */ divisorClasse?: string; branco?: boolean; onEntrou: (user: any, local: Local, novo: boolean) => void | Promise<void>; onErro: (m: string | null) => void; onEsqueci?: (email: string) => void }) {
   const [disponivel, setDisponivel] = useState(false), [ocupado, setOcupado] = useState(false), [etapa, setEtapa] = useState<Etapa | null>(null), [erro, setErro] = useState('');
-  const [f, setF] = useState({ name: '', phone: '', cpf: '', referralCode: '', acceptTerms: false }), [senha, setSenha] = useState(''), janela = useRef<HTMLDialogElement>(null), salvo = useRef('');
+  const [f, setF] = useState({ name: '', phone: '', cpf: '', referralCode: '', acceptTerms: false }), [senha, setSenha] = useState(''), janela = useRef<HTMLDialogElement>(null), salvo = useRef(''), { addToast } = useToast();
+  // Foto só desta tentativa: outra conta Google ou outra entrada começa sem nada. `decidiu`: a pessoa já escolheu, e a sugestão atrasada não muda isso.
+  const [foto, setFoto] = useState<FotoEscolhida>(null), [doGoogle, setDoGoogle] = useState<Blob | null>(null), [buscandoFoto, setBuscandoFoto] = useState(false), tentativa = useRef(''), decidiu = useRef(false);
+  const escolher = (f: FotoEscolhida) => { decidiu.current = true; setFoto(f); };
+  const sugerirFoto = async (pendente: string, tem: boolean) => {
+    tentativa.current = pendente; decidiu.current = false; setFoto(null); setDoGoogle(null); setBuscandoFoto(tem); if (!tem) return;
+    const { data } = await google.fotoDoCadastro(pendente); if (tentativa.current !== pendente) return;
+    setBuscandoFoto(false); if (!(data instanceof Blob) || !data.size) return;
+    setDoGoogle(data); if (!decidiu.current) setFoto({ recorte: data, original: data });
+  };
   useEffect(() => { const d = janela.current; if (!d) return; if (etapa && !d.open) d.showModal(); if (!etapa && d.open) d.close(); }, [etapa]);
 
   /** Mesma regra do login com senha: cliente informa a localização antes de entrar. */
   const localizar = async (): Promise<Local> => { const r = await antifraudService.requireLocation(); return r.ok ? r.location : null; };
-  const tratar = async (r: { data: any; error: any }, local: Local): Promise<boolean> => {
+  const tratar = async (r: { data: any; error: any }, local: Local, comFoto: FotoEscolhida = null): Promise<boolean> => {
     if (r.error) {
       const m = mensagemDe(r.error); if (r.error?.code === 'CONFERENCIA') { setEtapa({ tipo: 'conferencia', mensagem: m, voltar: r.error.podeCorrigir && etapa ? etapa : undefined }); return false; }
       if (r.error?.code === 'PENDENTE_INVALIDO') { fechar(); onErro(m); return false; }
       if (etapa && etapa.tipo !== 'local') setErro(m); else { fechar(); onErro(m); } return false;
     }
     const d = r.data;
-    if (d.situacao === 'ENTROU') { apiService.auth.abrirSessao(d); fechar(); await onEntrou(d.user, local, !!d.novo); return true; }
+    if (d.situacao === 'ENTROU') {
+      apiService.auth.abrirSessao(d);
+      // A conta já existe: a foto é enviada com a sessão dela e nunca impede a entrada.
+      if (d.novo && comFoto && await enviarFoto(comFoto.recorte, d.user.id)) addToast(FOTO_NAO_SALVA, 'warning');
+      fechar(); await onEntrou(d.user, local, !!d.novo); return true;
+    }
     setErro(''); setSenha('');
-    if (d.situacao === 'CADASTRO') { setF(x => ({ ...x, name: d.nome || '', phone: mostrarTelefone(d.telefone || '') })); setEtapa({ tipo: 'cadastro', pendente: d.pendente, email: d.email }); }
+    if (d.situacao === 'CADASTRO') { setF(x => ({ ...x, name: d.nome || '', phone: mostrarTelefone(d.telefone || '') })); setEtapa({ tipo: 'cadastro', pendente: d.pendente, email: d.email }); void sugerirFoto(d.pendente, !!d.temFoto); }
     else if (d.situacao === 'CONTA_EXISTENTE') setEtapa({ tipo: 'conta', pendente: d.pendente, email: d.email });
     else if (d.situacao === 'CONFERENCIA') setEtapa({ tipo: 'conferencia', mensagem: d.mensagem });
     return false;
   };
   const receber = async (prova: Prova) => { onErro(null); setOcupado(true); const local = await localizar(); if (!local && await exigeLocal()) { setOcupado(false); setEtapa({ tipo: 'local', prova }); return; } await tratar(await google.entrar(prova, local), local); setOcupado(false); };
-  const fechar = () => { setEtapa(null); setErro(''); setSenha(''); };
-  const comLocal = async (enviar: (l: Local) => Promise<{ data: any; error: any }>) => {
+  const fechar = () => { setEtapa(null); setErro(''); setSenha(''); tentativa.current = ''; setFoto(null); setDoGoogle(null); setBuscandoFoto(false); };
+  const comLocal = async (enviar: (l: Local) => Promise<{ data: any; error: any }>, comFoto: FotoEscolhida = null) => {
     if (ocupado) return; setErro(''); setOcupado(true); const local = await localizar();
     if (!local && await exigeLocal()) { setErro('Para entrar, ligue a Localização (GPS) do aparelho e permita a localização para este site.'); setOcupado(false); return; }
-    await tratar(await enviar(local), local); setOcupado(false);
+    await tratar(await enviar(local), local, comFoto); setOcupado(false);
   };
-  const concluir = (e: React.FormEvent) => { e.preventDefault(); if (etapa?.tipo === 'cadastro') void comLocal(l => google.concluir(etapa.pendente, f, l)); };
+  const concluir = (e: React.FormEvent) => { e.preventDefault(); if (etapa?.tipo !== 'cadastro') return;
+    decidiu.current = true; // vale o que está na tela agora; a sugestão que chegar depois não entra
+    void comLocal(l => google.concluir(etapa.pendente, f, l), foto);
+  };
   const ligar = (e: React.FormEvent) => { e.preventDefault(); if (etapa?.tipo === 'conta') void comLocal(l => google.vincularExistente(etapa.pendente, senha, l)); };
   /** Guarda nome e telefone para continuar outro dia. CPF não é guardado antes de concluir. */
   const salvar = () => { const k = `${f.name}|${f.phone}`; if (etapa?.tipo === 'cadastro' && k !== salvo.current) { salvo.current = k; void google.salvar(etapa.pendente, f); } };
@@ -65,6 +85,7 @@ export function EntradaGoogle({ texto, divisor = 'antes', divisorClasse, branco,
           </div>
           {etapa.tipo === 'cadastro' && <form onSubmit={concluir} className="space-y-4">
             <p className="text-sm text-z-secundario">Sua conta Google (<span className="break-all text-tinta">{etapa.email}</span>) já foi confirmada. Faltam estes dados. O cadastro não pede crédito nem cria contrato.</p>
+            <FotoNoCadastro nome={f.name} foto={foto} onMudar={escolher} google={doGoogle} carregando={buscandoFoto && !foto} />
             <label className="block text-sm font-medium">Nome completo<input required autoComplete="name" className={`${campo} mt-1`} value={f.name} onChange={e => setF({ ...f, name: e.target.value })} onBlur={salvar} data-tb-blur="" /></label>
             <label className="block text-sm font-medium">WhatsApp com DDD<input required type="tel" inputMode="tel" autoComplete="tel-national" placeholder="(00) 00000-0000" className={`${campo} mt-1`} value={f.phone} onChange={e => setF({ ...f, phone: mostrarTelefone(e.target.value) })} onBlur={salvar} data-tb-blur="" /></label>
             <label className="block text-sm font-medium">CPF<input required inputMode="numeric" autoComplete="off" placeholder="000.000.000-00" className={`${campo} mt-1`} value={f.cpf} onChange={e => setF({ ...f, cpf: mostrarCpf(e.target.value) })} /></label>

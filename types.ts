@@ -175,6 +175,8 @@ export interface BrandSettings {
 
 export interface Customer {
   id: string;
+  /** Versão da foto de perfil da conta ligada a este cadastro, ou null. */
+  foto?: string | null;
   name: string;
   cpf: string;
   email: string;

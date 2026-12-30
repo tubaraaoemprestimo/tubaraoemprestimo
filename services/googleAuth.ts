@@ -59,6 +59,9 @@ export const google = {
   vincularExistente: (pendente: string, password: string, l: Local) => api.post<any>('/auth/google/vincular-existente', { pendente, password, confirmo: true, ...l }),
   salvar: (pendente: string, d: { name: string; phone: string }) => api.post<any>('/auth/google/cadastro/salvar', { pendente, name: d.name, phone: d.phone }),
   concluir: (pendente: string, d: { name: string; phone: string; cpf: string; acceptTerms: boolean; referralCode?: string }, l: Local) => api.post<any>('/auth/google/cadastro/concluir', { pendente, ...d, ...l }),
+  /** Foto da conta Google que acabou de ser conferida, só para mostrar. */
+  fotoDoCadastro: (pendente: string) => api.post<Blob>('/auth/google/cadastro/foto', { pendente }, { responseType: 'blob', timeout: 15000 }),
+  foto: (p: Prova) => api.post<Blob>('/auth/google/foto', p, { responseType: 'blob', timeout: 20000 }),
   minhaConta: () => api.get<{ disponivel: boolean; vinculado: boolean; email: string | null; desde: string | null; temSenha: boolean }>('/auth/google/minha-conta'),
   vincular: (p: Prova, password: string) => api.post<any>('/auth/google/vincular', { ...p, password }),
   desvincular: (password: string) => api.post<any>('/auth/google/desvincular', { password }),

@@ -19,6 +19,8 @@ import { conexao } from '../../services/conexao';
 import { MyInvestments } from '../../components/MyInvestments';
 import { TourHelpButton, TourInviteSlot } from '../../components/tour';
 import { SeletorDeTema } from '../../components/SeletorDeTema';
+import { Avatar } from '../../components/foto/Avatar';
+import { minhaFoto, sincronizarFoto, useMinhaFoto } from '../../services/foto';
 
 export const ClientDashboard: React.FC = () => {
   const navigate = useNavigate();
@@ -84,6 +86,7 @@ const [isHistoryModalOpen, setIsHistoryModalOpen] = useState(false);
     nextInstallmentValue: 0
   });
   const [hasCourseAccess, setHasCourseAccess] = useState(false);
+  const foto = useMinhaFoto();
 
   useEffect(() => {
     loadDashboardData();
@@ -117,6 +120,7 @@ const [isHistoryModalOpen, setIsHistoryModalOpen] = useState(false);
     try {
       const { data: freshUser } = await api.get('/auth/me');
       const courseAccess = !!(freshUser as any)?.user?.hasCourseAccess;
+      sincronizarFoto((freshUser as any)?.user);
       console.log('[ClientDashboard] hasCourseAccess:', courseAccess);
       setHasCourseAccess(courseAccess);
     } catch (err) {
@@ -380,12 +384,14 @@ if (user) {
             )}
           </div>
 
-          <div
+          <button
+            type="button"
+            aria-label="Abrir Meu Perfil"
             onClick={() => navigate('/client/profile')}
-            className="w-10 h-10 rounded-full bg-z-apoio border border-z-borda flex items-center justify-center text-gold font-bold shadow-inner cursor-pointer"
+            className="alvo-toque shrink-0 rounded-full"
           >
-            {loading ? <Skeleton className="w-full h-full rounded-full" /> : userData.name.split(' ').map(n => n[0]).join('')}
-          </div>
+            {loading ? <Skeleton className="w-10 h-10 rounded-full" /> : <Avatar decorativo nome={userData.name} versao={foto} fonte={minhaFoto(apiService.auth.getUser()?.id)} className="w-10 h-10 bg-z-apoio border border-z-borda text-gold font-bold shadow-inner" />}
+          </button>
         </div>
       </header>
       <TourInviteSlot />

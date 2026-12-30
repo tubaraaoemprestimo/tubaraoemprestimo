@@ -4,6 +4,7 @@ import { ErroOperacao } from './erro';
 import { abertoDaParcela, centavos, CONTRATO_VIVO, ehJuros, nomeProduto, parcelaSelect, PENDENTES, refCurta, saldosOficiais, VENDA_VIVA } from './financeiro';
 import { mascararTelefone } from './identidade';
 import { listarDoCliente } from './promessas';
+import { versoesPorCliente } from '../fotoPerfil';
 import { diaDoInstante, diaDoVencimento, diasEntre } from './tempo';
 
 /** Resumo de consulta do cliente. Cada seção falha sozinha; valor ausente vira null, nunca R$ 0,00. */
@@ -83,6 +84,8 @@ async function pagamentos(clienteId: string) {
 export async function montarFicha(clienteId: string, caps: Capacidades) {
     const c = await prisma.customer.findUnique({ where: { id: clienteId }, select: { id: true, name: true, phone: true, status: true, internalScore: true, isLegacy: true, userId: true } });
     if (!c) throw new ErroOperacao(404, 'CLIENTE_NAO_ENCONTRADO', 'Cliente não encontrado.');
+    // Só a versão, e só para quem vê os dados do cliente. Falhou: a ficha continua, com as iniciais.
+    const foto = caps.cliente && c.userId ? await versoesPorCliente(c.id).then(v => v[c.id] || null, () => null) : null;
     const [atendimento, contratos, ultimos, comprovantes, promessas] = await Promise.all([
         secao('Central WhatsApp', async () => {
             // Só conversa com vínculo confirmado; telefone igual não basta.
@@ -99,7 +102,7 @@ export async function montarFicha(clienteId: string, caps: Capacidades) {
         caps.promessas ? secao('Acompanhamento de promessas', () => listarDoCliente(clienteId)) : Promise.resolve(undefined),
     ]);
     return {
-        cliente: { id: c.id, nome: c.name, contato: mascararTelefone(c.phone), situacao: c.status, score: c.internalScore, antigo: c.isLegacy, contaNoApp: !!c.userId },
+        cliente: { id: c.id, nome: c.name, contato: mascararTelefone(c.phone), situacao: c.status, score: c.internalScore, antigo: c.isLegacy, contaNoApp: !!c.userId, foto },
         geradaEm: new Date(), atendimento, contratos, pagamentos: ultimos, comprovantes, ...(promessas ? { promessas } : {}),
     };
 }
