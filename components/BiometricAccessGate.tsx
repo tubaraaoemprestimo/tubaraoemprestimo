@@ -1,9 +1,11 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Fingerprint, Loader2, ScanFace, AlertCircle } from 'lucide-react';
+import { Loader2, AlertCircle } from 'lucide-react';
 import { Button } from './Button';
+import { Icone } from '../pages/auth/iconesLogin';
 import { biometricService } from '../services/biometricService';
 import { apiService } from '../services/apiService';
+import { antifraudService } from '../services/antifraudService';
 
 /**
  * Desbloqueio do app com a biometria do aparelho.
@@ -14,7 +16,6 @@ import { apiService } from '../services/apiService';
  */
 const verifiedKey = (id: string) => `biometric_verified_${id}`;
 const IS_DEMO = import.meta.env.VITE_DEMO_MODE === 'true';
-const isApple = () => /iPhone|iPad|Mac/i.test(navigator.userAgent);
 
 export const BiometricAccessGate: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const navigate = useNavigate();
@@ -34,7 +35,9 @@ export const BiometricAccessGate: React.FC<{ children: React.ReactNode }> = ({ c
 
   const unlock = async () => {
     setBusy(true); setError(null);
-    const r = await biometricService.login();
+    // Mesma regra da entrada: o servidor só abre a sessão do cliente com a localização.
+    const local = await antifraudService.requireLocation();
+    const r = await biometricService.login(local.ok === true ? local.location : null, local.ok === true ? undefined : local.reason);
     setBusy(false);
     if (r.success && r.user?.id === user.id) { sessionStorage.setItem(verifiedKey(user.id), new Date().toISOString()); setState('open'); return; }
     if (r.success) { window.location.reload(); return; } // entrou em outra conta deste aparelho
@@ -54,19 +57,19 @@ export const BiometricAccessGate: React.FC<{ children: React.ReactNode }> = ({ c
   return (
     <div className="min-h-screen bg-base-fundo flex items-center justify-center p-6">
       <div className="w-full max-w-sm text-center">
-        <button onClick={unlock} disabled={busy} aria-label="Desbloquear com biometria"
+        <button onClick={unlock} disabled={busy} aria-label="Desbloquear com digital, reconhecimento facial ou PIN do aparelho"
           className="w-28 h-28 rounded-full bg-acento-ouro/10 border border-acento-ouro/40 flex items-center justify-center mx-auto mb-6 active:scale-95 transition-transform">
-          {busy ? <Loader2 size={44} className="text-acento-marca animate-spin" /> : isApple() ? <ScanFace size={52} className="text-acento-marca" /> : <Fingerprint size={52} className="text-acento-marca" />}
+          {busy ? <Loader2 size={44} className="text-acento-marca animate-spin" /> : <Icone nome="biometria" tamanho={52} className="text-acento-marca" />}
         </button>
         <h2 className="text-tinta text-2xl font-bold mb-2">Olá{user?.name ? `, ${String(user.name).split(' ')[0]}` : ''}!</h2>
-        <p className="text-z-secundario text-sm mb-6">Toque para entrar com {isApple() ? 'Face ID ou Touch ID' : 'a digital ou o rosto'}.</p>
+        <p className="text-z-secundario text-sm mb-6">Toque e confirme com a digital, o reconhecimento facial ou o PIN do aparelho.</p>
         {error && (
           <div className="flex items-center gap-2 text-sinal-red-400 text-sm bg-sinal-red-900/10 p-3 rounded-lg border border-sinal-red-900/50 mb-4 text-left">
             <AlertCircle size={16} className="flex-shrink-0" /> {error}
           </div>
         )}
         <Button className="w-full py-4 font-bold" onClick={unlock} isLoading={busy}>
-          {isApple() ? <ScanFace size={20} /> : <Fingerprint size={20} />} Desbloquear
+          <Icone nome="biometria" tamanho={20} className="" /> Desbloquear
         </Button>
         <button onClick={usePassword} className="w-full text-z-apagado hover:text-tinta text-sm py-3 mt-2">Entrar com senha</button>
       </div>

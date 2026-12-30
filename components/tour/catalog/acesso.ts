@@ -18,9 +18,9 @@ export const GUIDES: TourGuide[] = [
     windows: [
       win('recuperar-senha', 'Recuperar senha', 'Informe o e-mail da conta para receber o link. A tela confirma o envio, mas não informa se o e-mail tem cadastro.'),
       win('google', 'Depois do Google', 'Se já existe um cadastro com o seu e-mail, a tela pede a senha dele uma vez para ligar os dois. Se é seu primeiro acesso, pede nome, WhatsApp e CPF. Dá para fechar e continuar depois, entrando com o Google de novo.'),
-      win('biometria', 'Entrar com biometria', 'Depois do primeiro acesso, alguns aparelhos oferecem entrar com a digital ou o rosto. A verificação é feita pelo próprio aparelho, e a senha continua funcionando.'),
+      win('biometria', 'Entrar com biometria', 'Depois do primeiro acesso, o ícone ao lado de Entrar abre a conta com a digital, o reconhecimento facial ou o PIN do aparelho, conforme o que ele oferece. A verificação é feita pelo próprio aparelho, e a senha continua funcionando.'),
       win('bloqueio-permissao', 'Permissão bloqueada', 'Se você negou a localização ou as notificações, libere nas configurações do navegador ou do aparelho. A tela mostra o passo a passo e confere sozinha quando você voltar.'),
-      win('bloqueio-biometria', 'Aplicativo bloqueado', 'Ao reabrir o aplicativo, ele pode pedir a digital ou o rosto antes de mostrar seus dados. Há sempre a opção de entrar com a senha.'),
+      win('bloqueio-biometria', 'Aplicativo bloqueado', 'Ao reabrir o aplicativo, ele pode pedir a digital, o reconhecimento facial ou o PIN do aparelho antes de mostrar seus dados. Há sempre a opção de entrar com a senha.'),
     ],
   },
   {

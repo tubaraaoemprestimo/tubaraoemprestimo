@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ShieldCheck, ScanFace, AlertCircle, Mail, Loader2, CheckCircle2, X, Fingerprint, MapPin } from 'lucide-react';
+import { ShieldCheck, AlertCircle, Mail, Loader2, CheckCircle2, X, MapPin } from 'lucide-react';
 import { Button } from '../../components/Button';
 import { apiService } from '../../services/apiService';
 import { memoria } from '../../services/conexao';
@@ -194,9 +194,9 @@ export const Login: React.FC = () => {
 
 
   // Entrar com a biometria do aparelho: o servidor confere a assinatura e devolve a sessão.
-  const handleFaceIDLogin = async () => {
+  const handleDeviceLogin = async () => {
     if (!biometricAvailable) {
-      setError('Este aparelho não tem digital ou rosto configurado. Ative nos ajustes do celular ou entre com a senha.');
+      setError('O acesso rápido está indisponível neste aparelho. Entre com a senha.');
       return;
     }
     setIsScanning(true);
@@ -213,8 +213,8 @@ export const Login: React.FC = () => {
       if (!IS_DEMO) antifraudService.logRiskEvent('BIOMETRIC_FAILED', undefined, { flow: 'LOGIN_BIOMETRIC_BUTTON', reason: result.error || 'auth_failed' }).catch(() => { });
       setBiometricHasCredential(biometricService.hasLocalCredential());
       setError(result.needsPassword
-        ? 'Biometria ainda não ativada neste aparelho. Entre com email e senha uma vez — depois é só a digital ou o rosto.'
-        : result.error || 'Não foi possível entrar com a biometria. Use a senha.');
+        ? 'Entre com e-mail e senha para ativar o acesso rápido neste aparelho.'
+        : result.error || 'Não foi possível confirmar sua identidade. Use a senha.');
       return;
     }
     const user = result.user;
@@ -296,26 +296,14 @@ export const Login: React.FC = () => {
     <div data-ui="access" className={claro ? 'tbl tbl-claro' : 'tbl'}>
       {isScanning && (
         <div className="fixed inset-0 z-50 bg-black/95 flex flex-col items-center justify-center animate-in fade-in">
-          <div className="relative w-64 h-64 border-2 border-z-divisoria rounded-full flex items-center justify-center overflow-hidden mb-8">
-            {/* Scanning Laser */}
-            <div className="absolute top-0 left-0 w-full h-1 bg-acento shadow-[0_0_15px_#D4AF37] animate-[scan_2s_ease-in-out_infinite]"></div>
-
-            {/* Grid Overlay */}
-            <div className="absolute inset-0 bg-[linear-gradient(rgba(212,175,55,0.1)_1px,transparent_1px),linear-gradient(90deg,rgba(212,175,55,0.1)_1px,transparent_1px)] bg-[size:20px_20px]"></div>
-
-            <Fingerprint size={120} className="text-[#D4AF37]/50 animate-pulse" />
-
-            {/* Face Corners */}
-            <div className="absolute top-8 left-8 w-8 h-8 border-t-2 border-l-2 border-acento-ouro rounded-tl-xl"></div>
-            <div className="absolute top-8 right-8 w-8 h-8 border-t-2 border-r-2 border-acento-ouro rounded-tr-xl"></div>
-            <div className="absolute bottom-8 left-8 w-8 h-8 border-b-2 border-l-2 border-acento-ouro rounded-bl-xl"></div>
-            <div className="absolute bottom-8 right-8 w-8 h-8 border-b-2 border-r-2 border-acento-ouro rounded-br-xl"></div>
+          <div role="status" className="flex flex-col items-center px-5 text-center">
+            <Icone nome="biometria" tamanho={76} className="mb-6 text-[#D4AF37]" />
+            <h2 className="text-xl font-bold text-white">Confirme no seu aparelho</h2>
+            <p className="text-zinc-300 text-sm mt-3">Use uma das opções de desbloqueio disponíveis.</p>
           </div>
-          <h2 className="text-xl font-bold text-[#D4AF37] tracking-widest animate-pulse">VERIFICANDO BIOMETRIA...</h2>
-          <p className="text-zinc-500 text-sm mt-3">Use Face ID ou impressão digital</p>
           <button
             onClick={() => setIsScanning(false)}
-            className="mt-6 text-zinc-500 hover:text-white text-sm"
+            className="mt-6 min-h-[44px] px-4 text-zinc-300 hover:text-white text-sm"
           >
             Cancelar
           </button>
@@ -397,7 +385,17 @@ export const Login: React.FC = () => {
                 </button>
                 {/* Um toque para quem já ativou a biometria neste aparelho; para os outros, explica como ativar. */}
                 {biometricAvailable && (
-                  <button type="button" onClick={handleFaceIDLogin} className="tbl-b tbl-digital" title="Entrar com biometria" aria-label="Entrar com biometria"><Icone nome="digital" /></button>
+                  <button
+                    type="button"
+                    onClick={handleDeviceLogin}
+                    className="tbl-b tbl-digital"
+                    title="Entrar com digital, reconhecimento facial ou PIN do aparelho"
+                    aria-label="Entrar com digital, reconhecimento facial ou PIN do aparelho"
+                    disabled={loading || isScanning}
+                    aria-busy={isScanning}
+                  >
+                    <Icone nome="biometria" />
+                  </button>
                 )}
               </div>
             </form>
@@ -411,14 +409,6 @@ export const Login: React.FC = () => {
         </main>
         <RodapePublico />
       </div>
-
-      <style>{`
-        @keyframes scan {
-            0% { top: 0%; opacity: 0.5; }
-            50% { top: 100%; opacity: 1; }
-            100% { top: 0%; opacity: 0.5; }
-        }
-      `}</style>
 
       {/* Modal Esqueceu Senha */}
       {forgotPasswordOpen && (
@@ -506,12 +496,12 @@ export const Login: React.FC = () => {
           <div className="bg-z-cartao border border-z-divisoria rounded-3xl w-full max-w-md p-6 shadow-2xl animate-in slide-in-from-bottom-4 duration-300">
             <div className="text-center">
               <div className="w-20 h-20 rounded-full bg-acento-ouro/10 border border-acento-ouro/30 flex items-center justify-center mx-auto mb-4">
-                {/iPhone|iPad|Mac/i.test(navigator.userAgent) ? <ScanFace size={40} className="text-acento-marca" /> : <Fingerprint size={40} className="text-acento-marca" />}
+                <Icone nome="biometria" tamanho={40} className="text-acento-marca" />
               </div>
-              <h2 className="text-xl font-bold text-tinta mb-2">Entrar só com a biometria?</h2>
+              <h2 className="text-xl font-bold text-tinta mb-2">Ativar acesso rápido?</h2>
               <p className="text-z-secundario text-sm mb-6">
-                Use a mesma digital ou o rosto que você já usa para desbloquear o celular.
-                Nas próximas vezes é só tocar no ícone — sem digitar senha.
+                Na próxima vez, toque no ícone ao lado de Entrar. Seu aparelho pode pedir a digital,
+                o reconhecimento facial ou o PIN, conforme as opções disponíveis.
               </p>
             </div>
             {bioActivateError && (
@@ -520,7 +510,7 @@ export const Login: React.FC = () => {
               </div>
             )}
             <Button onClick={activateBio} isLoading={bioActivating} className="w-full py-4 bg-acento hover:bg-acento-fff176 text-base-sobre-destaque font-bold">
-              {bioActivating ? <><Loader2 className="animate-spin mr-2" size={20} /> Aguardando o celular...</> : <><ShieldCheck size={20} className="mr-2" /> Ativar biometria</>}
+              {bioActivating ? <><Loader2 className="animate-spin mr-2" size={20} /> Aguardando o aparelho...</> : <><ShieldCheck size={20} className="mr-2" /> Ativar acesso rápido</>}
             </Button>
             <button onClick={() => finishBioOffer(false)} className="w-full text-z-apagado hover:text-tinta text-sm py-3 mt-1 transition-colors">
               Agora não

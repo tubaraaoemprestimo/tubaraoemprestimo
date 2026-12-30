@@ -10,9 +10,17 @@ const TRACOS = {
   cadeado: <><rect x="4.4" y="10" width="15.2" height="11.7" rx="3.2"/><path d="M7.3 10V6.9a4.7 4.7 0 0 1 9.4 0V10M12 14.7v2.2"/></>,
   olho: <><path d="M1.8 12s3.7-7 10.2-7 10.2 7 10.2 7-3.7 7-10.2 7S1.8 12 1.8 12Z"/><circle cx="12" cy="12" r="3"/></>,
   olhoFechado: <><path d="M3 3l18 18M9.7 5.2a12.1 12.1 0 0 1 12.5 6.8A16.8 16.8 0 0 1 19 16M6.1 6.9A18.4 18.4 0 0 0 1.8 12s3.7 7 10.2 7c1.5 0 3-.4 4.2-1M10 10a3 3 0 1 0 4 4"/></>,
-  digital: <><g strokeWidth="1.52"><path d="M5.2 4A10.3 10.3 0 0 1 22 11.8v2.4M2 12c.05-1.99.5-3.69 1.25-5M5.3 11.8c.05-3.75 3-6.65 6.71-6.65 3.75 0 6.71 2.9 6.71 6.65 0 3.2-.22 5.4-.77 7.1M5.3 14.9a19 19 0 0 1-.92 4.1M2.05 14.7 1.75 16M15.25 14.6c-.03 2.32-.43 4.83-1.26 6.94M8.5 11.93c0-1.86 1.52-3.48 3.5-3.48a3.4 3.4 0 0 1 3.35 3.13M8.5 12q.05 5.8-1.22 8.7M12 11.9c.05 4.34-.4 7.92-1.26 10.35"/></g></>,
+  biometria: (
+    <>
+      <path d="M2.5 8V5.5a3 3 0 0 1 3-3H8m8 0h2.5a3 3 0 0 1 3 3V8m0 8v2.5a3 3 0 0 1-3 3H16m-8 0H5.5a3 3 0 0 1-3-3V16" />
+      <circle cx="12" cy="9" r="3" />
+      <path d="M6.8 17.8c.5-2.3 2.4-3.6 5.2-3.6s4.7 1.3 5.2 3.6" />
+    </>
+  ),
 };
 
-export const Icone: React.FC<{ nome: keyof typeof TRACOS }> = ({ nome }) => (
-  <svg className="tbl-icone" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{TRACOS[nome]}</svg>
+export const Icone: React.FC<{ nome: keyof typeof TRACOS; tamanho?: number; className?: string }> = ({
+  nome, tamanho = 24, className = 'tbl-icone',
+}) => (
+  <svg className={className} width={tamanho} height={tamanho} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{TRACOS[nome]}</svg>
 );

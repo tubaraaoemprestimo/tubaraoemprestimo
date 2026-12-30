@@ -23,13 +23,13 @@ const fromB64 = (s: string) => {
 };
 
 const FRIENDLY: Record<string, string> = {
-    NotAllowedError: 'Biometria cancelada ou não reconhecida. Toque de novo ou entre com a senha.',
-    InvalidStateError: 'A biometria já está ativada neste aparelho.',
-    NotSupportedError: 'Este navegador não aceita biometria. Use Chrome ou Safari atualizado.',
-    SecurityError: 'Abra o app pelo endereço oficial para usar a biometria.',
-    AbortError: 'Biometria cancelada. Tente de novo.',
+    NotAllowedError: 'Confirmação cancelada ou não reconhecida. Toque de novo ou entre com a senha.',
+    InvalidStateError: 'O acesso rápido já está ativado neste aparelho.',
+    NotSupportedError: 'Este navegador não aceita o acesso rápido. Use Chrome, Edge ou Safari atualizado.',
+    SecurityError: 'Abra o app pelo endereço oficial para usar o acesso rápido.',
+    AbortError: 'Confirmação cancelada. Tente de novo.',
 };
-const friendly = (e: any) => FRIENDLY[e?.name] || e?.error || 'Não foi possível usar a biometria agora. Entre com a senha.';
+const friendly = (e: any) => FRIENDLY[e?.name] || e?.error || 'Não foi possível usar o acesso rápido agora. Entre com a senha.';
 
 function deviceName(): string {
     const ua = navigator.userAgent;
@@ -119,7 +119,7 @@ export const biometricService = {
     /** Ativa a biometria do aparelho para a conta logada (uma vez, logo depois do login com senha). */
     async activate(user: { id: string; email: string; name?: string }): Promise<{ success: boolean; error?: string }> {
         try {
-            if (!(await biometricService.isPlatformAuthenticatorAvailable())) return { success: false, error: 'Configure a digital ou o rosto nos ajustes do celular.' };
+            if (!(await biometricService.isPlatformAuthenticatorAvailable())) return { success: false, error: 'Configure a digital, o reconhecimento facial ou o PIN nos ajustes do aparelho.' };
             const { data: opt, error: optErr } = await api.post<any>('/auth/biometric/register-options', {});
             if (optErr || !opt?.challenge) return { success: false, error: (optErr as any)?.error || 'Sem conexão. Tente de novo.' };
             const cred = await navigator.credentials.create({ publicKey: {
