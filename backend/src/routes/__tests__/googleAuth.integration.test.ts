@@ -77,7 +77,7 @@ describe.skipIf(!URL_TESTE)('Entrar com Google — PostgreSQL descartável', () 
         });
         it.each([['CPF', { cpf: CPF_ANTIGO }], ['telefone', { phone: '11955554321' }], ['telefone em outro formato', { phone: '(11) 95555-0002' }], ['telefone sem o nono dígito', { phone: '(11) 5555-4321' }]])('%s de outro cadastro: não liga, não cria, resposta neutra e um só aviso à equipe', async (_n, d) => {
             const u = await db.user.count(), c = await db.customer.count(), r = await cadastrar({}, d); expect([r.s, r.j.code]).toEqual([409, 'CONFERENCIA']); expect(r.j.error).not.toMatch(/CPF|telefone/i);
-            expect((await entrar()).j.situacao).toBe('CONFERENCIA'); expect([await db.user.count(), await db.customer.count(), await db.externalIdentity.count(), await db.notification.count()]).toEqual([u, c, 0, 1]);
+            expect(r.j.podeCorrigir).toBe(true); await cadastrar({}, d); expect([await db.user.count(), await db.customer.count(), await db.externalIdentity.count(), await db.notification.count()]).toEqual([u, c, 0, 1]);
         });
         it('e-mail que já está em um cadastro sem conta vai para conferência', async () => {
             await db.customer.update({ where: { id: 'c-antigo' }, data: { email: 'Nova@Exemplo.invalid' } }); expect((await entrar()).j.situacao).toBe('CONFERENCIA'); expect((await db.customer.findUnique({ where: { id: 'c-antigo' } })).userId).toBeNull();
@@ -89,7 +89,11 @@ describe.skipIf(!URL_TESTE)('Entrar com Google — PostgreSQL descartável', () 
         it('concluir de novo, um depois do outro: entra na mesma conta, sem alerta à equipe', async () => { const e = await entrar(), c = () => pedir('/api/auth/google/cadastro/concluir', { pendente: e.j.pendente, ...DADOS }), a = await c(), b = await c(); expect([a.j.situacao, b.j.situacao]).toEqual(['ENTROU', 'ENTROU']); expect(b.j.user.id).toBe(a.j.user.id); expect(await db.externalSignup.count()).toBe(0); });
         it('CPF digitado não vira o CPF da ficha: não atrai o contrato de quem é dono dele', async () => { await cadastrar(); expect(await db.customer.count({ where: { cpf: CPF_NOVO } })).toBe(0); });
         it('CPF que só aparece em um pedido, com pontuação, também vai para conferência', async () => { await db.loanRequest.update({ where: { id: 'req-a' }, data: { cpf: '529.982.247-25' } }); expect((await cadastrar()).j.code).toBe('CONFERENCIA'); });
-        it('depois de uma conferência a mesma conta Google não testa outros dados por um dia', async () => { await cadastrar({}, { cpf: CPF_ANTIGO }); const e = await entrar(); expect(e.j.situacao).toBe('CONFERENCIA'); await db.$executeRaw`UPDATE external_signups SET updated_at = now() - interval '25 hours'`; expect((await entrar()).j.situacao).toBe('CADASTRO'); });
+        it('errou e corrigiu: conclui na hora', async () => { expect((await cadastrar({}, { phone: '11955554321' })).j.podeCorrigir).toBe(true); expect((await cadastrar()).j.situacao).toBe('ENTROU'); });
+        it('três coincidências: espera um dia, avisa na tela, e depois conclui normalmente', async () => {
+            await cadastrar({}, { cpf: CPF_ANTIGO }); await cadastrar({}, { cpf: CPF_ANTIGO }); const x = await cadastrar({}, { cpf: CPF_ANTIGO }); expect(x.j.podeCorrigir).toBe(false); expect(x.j.error).toMatch(/24 horas/);
+            const e = await entrar(); expect(e.j.situacao).toBe('CONFERENCIA'); expect(e.j.mensagem).toMatch(/24 horas/); await db.$executeRaw`UPDATE external_signups SET updated_at = now() - interval '25 hours'`; expect((await cadastrar()).j.situacao).toBe('ENTROU');
+        });
         it('sem localização não cria conta pela metade', async () => { const r = await cadastrar({}, { latitude: undefined }); expect([r.s, r.j.code]).toEqual([403, 'LOCATION_REQUIRED']); expect(await db.user.count()).toBe(3); });
         it('indicação vale no cadastro com Google', async () => {
             await db.customer.update({ where: { id: 'c-outro' }, data: { referralCode: 'AMIGO1', email: '', phone: '' } }); await cadastrar({}, { referralCode: 'amigo1' }); expect(await db.referral.count({ where: { referrerCustomerId: 'c-outro' } })).toBe(1);

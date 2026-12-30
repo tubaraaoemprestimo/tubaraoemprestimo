@@ -6,7 +6,7 @@ import { apiService } from '../../services/apiService';
 import { antifraudService } from '../../services/antifraudService';
 import { exigeLocal, google, Local, mensagemDe, Prova } from '../../services/googleAuth';
 
-type Etapa = { tipo: 'cadastro'; pendente: string; email: string } | { tipo: 'conta'; pendente: string; email: string } | { tipo: 'conferencia'; mensagem: string } | { tipo: 'local'; prova: Prova };
+type Etapa = { tipo: 'cadastro'; pendente: string; email: string } | { tipo: 'conta'; pendente: string; email: string } | { tipo: 'conferencia'; mensagem: string; voltar?: Etapa } | { tipo: 'local'; prova: Prova };
 const campo = 'w-full rounded-lg border border-z-campo-700 bg-base-campo px-3 py-3 text-base text-tinta outline-none focus:border-acento-foco';
 export const mostrarTelefone = (v: string) => { const d = v.replace(/\D/g, '').replace(/^55(?=\d{10,11}$)/, '').slice(0, 11); return d.length <= 2 ? d : d.length <= 6 ? `(${d.slice(0, 2)}) ${d.slice(2)}` : `(${d.slice(0, 2)}) ${d.slice(2, d.length - 4)}-${d.slice(-4)}`; };
 const mostrarCpf = (v: string) => v.replace(/\D/g, '').slice(0, 11).replace(/(\d{3})(\d)/, '$1.$2').replace(/(\d{3})(\d)/, '$1.$2').replace(/(\d{3})(\d{1,2})$/, '$1-$2');
@@ -25,7 +25,7 @@ export function EntradaGoogle({ texto, divisor = 'antes', onEntrou, onErro, onEs
   const localizar = async (): Promise<Local> => { const r = await antifraudService.requireLocation(); return r.ok ? r.location : null; };
   const tratar = async (r: { data: any; error: any }, local: Local): Promise<boolean> => {
     if (r.error) {
-      const m = mensagemDe(r.error); if (r.error?.code === 'CONFERENCIA') { setEtapa({ tipo: 'conferencia', mensagem: m }); return false; }
+      const m = mensagemDe(r.error); if (r.error?.code === 'CONFERENCIA') { setEtapa({ tipo: 'conferencia', mensagem: m, voltar: r.error.podeCorrigir && etapa ? etapa : undefined }); return false; }
       if (r.error?.code === 'PENDENTE_INVALIDO') { fechar(); onErro(m); return false; }
       if (etapa && etapa.tipo !== 'local') setErro(m); else { fechar(); onErro(m); } return false;
     }
@@ -82,7 +82,7 @@ export function EntradaGoogle({ texto, divisor = 'antes', onEntrou, onErro, onEs
             <Button type="submit" variant="gold" isLoading={ocupado} disabled={ocupado || !senha} className="w-full">{ocupado ? 'Conferindo…' : 'Ligar ao Google e entrar'}</Button>
             {onEsqueci && <button type="button" onClick={() => { const e = etapa.email; fechar(); onEsqueci(e); }} className="min-h-[44px] w-full text-sm text-z-secundario hover:text-tinta">Esqueci minha senha</button>}
           </form>}
-          {etapa.tipo === 'conferencia' && <div className="space-y-4"><p className="text-sm">{etapa.mensagem}</p><p className="text-sm text-z-secundario">Nenhum cadastro foi alterado. Esqueceu com qual e-mail se cadastrou? O atendimento ajuda.</p><Button type="button" variant="secondary" onClick={fechar} className="w-full">Entendi</Button></div>}
+          {etapa.tipo === 'conferencia' && <div className="space-y-4"><p className="text-sm">{etapa.mensagem}</p><p className="text-sm text-z-secundario">Nenhum cadastro foi alterado. Esqueceu com qual e-mail se cadastrou? O atendimento ajuda.</p>{etapa.voltar && <Button type="button" variant="gold" onClick={() => setEtapa(etapa.voltar!)} className="w-full">Corrigir meus dados</Button>}<Button type="button" variant="secondary" onClick={fechar} className="w-full">Entendi</Button></div>}
           {etapa.tipo === 'local' && <div className="space-y-4">
             <p className="flex gap-2 text-sm"><MapPin size={18} className="mt-0.5 shrink-0 text-acento-ouro" aria-hidden="true" /> Sua conta Google foi confirmada, mas o aplicativo precisa da localização para abrir sua conta, como na entrada com senha.</p>
             <p className="text-sm text-z-secundario">Ligue a Localização (GPS) e permita para este site. No Android, toque no cadeado ao lado do endereço. No iPhone, em "aA", Ajustes do Site.</p>

@@ -15,6 +15,7 @@ A ativação não toca em contrato, parcela, saldo, pagamento, comprovante ou co
 |---|---|
 | Conta Google ou e-mail já em outro cadastro | Não ativa; o convite continua valendo; fala com o atendimento |
 | Pessoa antiga usa "Cadastre-se" com Google | CPF ou telefone batem, nada é criado e a equipe recebe um aviso para enviar o convite |
+| Cliente marcado como bloqueado | Não ativa; orienta a falar com o atendimento |
 | Link aberto dentro do WhatsApp | O Google não aceita esse navegador; a tela orienta a abrir no Chrome ou Safari e copia o endereço |
 
 Nenhum convite foi enviado na implantação.

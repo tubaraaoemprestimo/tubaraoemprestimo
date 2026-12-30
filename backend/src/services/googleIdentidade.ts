@@ -107,8 +107,8 @@ export function sessaoDe(u: any) {
 }
 
 /** Começo de cadastro guardado para continuar depois. CPF não é guardado antes de concluir. */
-export async function guardarRascunho(p: { sub: string; email: string; nome?: string }, dados: { name?: string; phone?: string; status?: 'PENDENTE' | 'CONFERENCIA' } = {}) {
-    const mudar = { providerEmail: p.email, ...(dados.name && { name: dados.name }), ...(dados.phone && { phone: dados.phone }), ...(dados.status && { status: dados.status }) };
+export async function guardarRascunho(p: { sub: string; email: string; nome?: string }, dados: { name?: string; phone?: string; status?: 'PENDENTE' | 'CONFERENCIA'; attempts?: number } = {}) {
+    const mudar = { providerEmail: p.email, ...(dados.name && { name: dados.name }), ...(dados.phone && { phone: dados.phone }), ...(dados.status && { status: dados.status }), ...(dados.attempts !== undefined && { attempts: dados.attempts }) };
     return prisma.externalSignup.upsert({ where: { provider_providerSubject: { provider: PROVEDOR, providerSubject: p.sub } }, create: { provider: PROVEDOR, providerSubject: p.sub, name: p.nome || null, ...mudar }, update: mudar });
 }
 export const ehRepetido = (e: any) => e?.code === 'P2002';

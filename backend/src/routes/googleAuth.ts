@@ -22,6 +22,7 @@ export const googleAuthRouter = Router();
 
 const RECUSA = 'Esta conta não pode entrar com o Google. Use e-mail e senha ou fale com o atendimento.';
 const CONFERENCIA = 'Não foi possível concluir o cadastro automaticamente, e nossa equipe vai conferir. Se você já tem conta com outro e-mail, entre com ele e a senha e depois vincule o Google em Perfil. Se já era cliente antes do aplicativo, peça ao atendimento o link de ativação.';
+const ESPERE = 'Para tentar outro cadastro com esta conta Google, espere 24 horas.';
 const texto = (v: unknown, max: number) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
 const porSub = (sub: string) => ({ provider_providerSubject: { provider: PROVEDOR, providerSubject: sub } });
 const porUsuario = (userId: string) => ({ userId_provider: { userId, provider: PROVEDOR } });
@@ -85,8 +86,9 @@ googleAuthRouter.post('/entrar', limite('entrar', 100), rota(async (req, res) =>
         res.json({ situacao: 'CONTA_EXISTENTE', pendente: assinarPendente('VINCULO', g), email: g.email }); return;
     }
     if (await prisma.customer.findFirst({ where: { email: { equals: g.email, mode: 'insensitive' } }, select: { id: true } })) { await conferencia(req, g, { name: g.nome }, 'e-mail já cadastrado'); res.json({ situacao: 'CONFERENCIA', mensagem: CONFERENCIA }); return; }
-    if (await emConferencia(g.sub)) { res.json({ situacao: 'CONFERENCIA', mensagem: CONFERENCIA }); return; }
-    const r = await guardarRascunho(g);
+    const antes = await rascunhoDe(g.sub);
+    if (recente(antes) && antes.attempts >= TENTATIVAS) { res.json({ situacao: 'CONFERENCIA', mensagem: `${CONFERENCIA} ${ESPERE}` }); return; }
+    const r = await guardarRascunho(g, antes && !recente(antes) ? { status: 'PENDENTE', attempts: 0 } : {}); // passou um dia: recomeça
     res.json({ situacao: 'CADASTRO', pendente: assinarPendente('CADASTRO', g), email: g.email, nome: r.name || g.nome, telefone: r.phone || '' });
 }));
 
@@ -99,7 +101,7 @@ googleAuthRouter.post('/vincular-existente', limite('vincular', 60), rota(async 
     if (await contaBloqueada(user.id)) throw new GoogleErro(403, 'NAO_PERMITIDO', RECUSA);
     if (exigeLocalizacao() && !temLocalizacao(req.body)) { await enforceLoginLocation(req, res, user, 'GOOGLE'); return; }
     await criarVinculo(req, user, p);
-    await garantirFicha(user);
+    await garantirFicha(user).catch((e: any) => console.error('[Google] ficha:', e?.message)); // o vínculo já foi feito
     await abrirSessao(req, res, user, { vinculado: true });
 }));
 
@@ -118,16 +120,21 @@ async function criarVinculo(req: Request, user: { id: string; name: string }, g:
     await registrar(req, user, 'GOOGLE_VINCULADO', { email: mascararEmail(g.email) });
 }
 
-/** Depois de uma conferência, a mesma conta Google espera um dia: assim ninguém usa o cadastro para testar CPF ou telefone de outras pessoas. */
-const emConferencia = async (sub: string) => !!(await prisma.externalSignup.findFirst({ where: { provider: PROVEDOR, providerSubject: sub, status: 'CONFERENCIA', updatedAt: { gt: new Date(Date.now() - 864e5) } }, select: { id: true } }));
+const TENTATIVAS = 3, ESPERA_MS = 864e5;
+const rascunhoDe = (sub: string) => prisma.externalSignup.findUnique({ where: porSub(sub), select: { status: true, attempts: true, updatedAt: true } });
+const recente = (r: { updatedAt: Date } | null) => !!r && Date.now() - +r.updatedAt < ESPERA_MS;
+/** Três coincidências com outros cadastros e a mesma conta Google espera um dia: dá para corrigir um erro de digitação, não para testar CPF ou telefone de outras pessoas. */
+const emEspera = async (sub: string) => { const r = await rascunhoDe(sub); return recente(r) && r.attempts >= TENTATIVAS; };
 
-/** Dados que batem com cadastro existente: ninguém é ligado nem criado. A equipe recebe um aviso, uma vez por pessoa. */
-async function conferencia(req: Request, p: { sub: string; email: string; nome?: string }, dados: { name?: string; phone?: string }, motivo: string) {
-    const antes = await prisma.externalSignup.findUnique({ where: porSub(p.sub), select: { status: true } });
-    await guardarRascunho(p, { ...dados, status: 'CONFERENCIA' });
-    if (antes?.status === 'CONFERENCIA') return;
-    await prisma.notification.create({ data: { title: 'Cadastro com Google para conferir', message: `${dados.name || 'Uma pessoa'} (${mascararEmail(p.email)}) tentou se cadastrar com Google. Motivo: ${motivo}. Se já tem conta, oriente a entrar com o e-mail dela e vincular o Google em Perfil. Se é cliente antigo sem conta, envie o link de ativação.`, type: 'WARNING' } }).catch(() => { /* aviso não derruba */ });
-    await registrar(req, { id: `google:${p.sub.slice(-6)}`, name: dados.name || 'Cadastro com Google' }, 'GOOGLE_CONFERENCIA', { motivo });
+/** Dados que batem com cadastro existente: ninguém é ligado nem criado. A equipe recebe um aviso por dia. Devolve se a pessoa ainda pode corrigir. */
+async function conferencia(req: Request, p: { sub: string; email: string; nome?: string }, dados: { name?: string; phone?: string }, motivo: string): Promise<boolean> {
+    const antes = await rascunhoDe(p.sub), vale = recente(antes), attempts = (vale ? antes.attempts : 0) + 1;
+    await guardarRascunho(p, { ...dados, status: 'CONFERENCIA', attempts });
+    if (!(vale && antes.status === 'CONFERENCIA')) {
+        await prisma.notification.create({ data: { title: 'Cadastro com Google para conferir', message: `${dados.name || 'Uma pessoa'} (${mascararEmail(p.email)}) tentou se cadastrar com Google. Motivo: ${motivo}. Se já tem conta, oriente a entrar com o e-mail dela e vincular o Google em Perfil. Se é cliente antigo sem conta, envie o link de ativação.`, type: 'WARNING' } }).catch(() => { /* aviso não derruba */ });
+        await registrar(req, { id: `google:${p.sub.slice(-6)}`, name: dados.name || 'Cadastro com Google' }, 'GOOGLE_CONFERENCIA', { motivo });
+    }
+    return attempts < TENTATIVAS;
 }
 
 googleAuthRouter.post('/cadastro/salvar', limite('rascunho', 100), rota(async (req, res) => {
@@ -136,8 +143,15 @@ googleAuthRouter.post('/cadastro/salvar', limite('rascunho', 100), rota(async (r
     res.json({ ok: true });
 }));
 
+/** Um pedido por pessoa de cada vez: toque duplo não gera alerta falso, e ninguém testa vários dados em paralelo. */
+const concluindo = new Set<string>();
 googleAuthRouter.post('/cadastro/concluir', limite('cadastro', 60), rota(async (req, res) => {
-    const p = lerPendente(req.body?.pendente, 'CADASTRO'); limitePessoa(`cadastro:${p.sub}`, 8);
+    const p = lerPendente(req.body?.pendente, 'CADASTRO'); limitePessoa(`cadastro:${p.sub}`, 12);
+    if (concluindo.has(p.sub)) throw new GoogleErro(429, 'EM_ANDAMENTO', 'Seu cadastro já está sendo concluído. Aguarde um instante.');
+    concluindo.add(p.sub); try { await concluirCadastro(req, res, p); } finally { concluindo.delete(p.sub); }
+}));
+
+async function concluirCadastro(req: Request, res: Response, p: { sub: string; email: string; nome: string }) {
     const name = texto(req.body?.name, 120), phone = normalizePhoneBR(req.body?.phone), cpf = String(req.body?.cpf || '').replace(/\D/g, ''), codigo = texto(req.body?.referralCode, 40).toUpperCase();
     if (name.split(/\s+/).length < 2) throw new GoogleErro(400, 'NOME', 'Informe seu nome completo.');
     if (!phone) throw new GoogleErro(400, 'TELEFONE', 'Informe um telefone válido, com DDD.');
@@ -148,8 +162,8 @@ googleAuthRouter.post('/cadastro/concluir', limite('cadastro', 60), rota(async (
     // A conta já é desta pessoa: a resposta anterior se perdeu no caminho.
     const jaExiste = async () => { const m = await prisma.externalIdentity.findUnique({ where: porSub(p.sub), include: { user: true } }); if (m) await abrirSessao(req, res, m.user); return !!m; };
     if (await jaExiste()) return;
-    const recusar = async (motivo?: string) => { if (motivo) await conferencia(req, p, { name, phone }, motivo); res.status(409).json({ error: CONFERENCIA, code: 'CONFERENCIA' }); };
-    if (await emConferencia(p.sub)) { await recusar(); return; }
+    const recusar = async (motivo?: string) => { const podeCorrigir = !!motivo && await conferencia(req, p, { name, phone }, motivo); res.status(409).json({ error: podeCorrigir ? CONFERENCIA : `${CONFERENCIA} ${ESPERE}`, code: 'CONFERENCIA', podeCorrigir }); };
+    if (await emEspera(p.sub)) { await recusar(); return; }
 
     // A mesma resposta para CPF, telefone ou e-mail repetido: quem testa dados de outra pessoa não descobre qual deles tem cadastro.
     const repetido = async (): Promise<string | null> => {
@@ -189,7 +203,7 @@ googleAuthRouter.post('/cadastro/concluir', limite('cadastro', 60), rota(async (
     await prisma.notification.create({ data: { title: '👤 Novo Cliente Cadastrado', message: `${name} acabou de se cadastrar com a conta Google.`, type: 'INFO' } }).catch(() => { /* aviso não derruba */ });
     sendPushToRole('ADMIN', '👤 Novo Cliente', `${name} acabou de se cadastrar`).catch(() => { /* idem */ });
     await abrirSessao(req, res, user, { novo: true });
-}));
+}
 
 // ───────── Conta já aberta ─────────
 googleAuthRouter.get('/minha-conta', authenticate, rota(async (req, res) => {

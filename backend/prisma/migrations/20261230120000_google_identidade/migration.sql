@@ -42,6 +42,7 @@ CREATE TABLE IF NOT EXISTS external_signups (
     name             TEXT,
     phone            TEXT,
     status           TEXT NOT NULL DEFAULT 'PENDENTE',
+    attempts         INTEGER NOT NULL DEFAULT 0, -- vezes que os dados coincidiram com outro cadastro
     created_at       TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at       TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT ck_external_signups_status CHECK (status IN ('PENDENTE','CONFERENCIA'))
