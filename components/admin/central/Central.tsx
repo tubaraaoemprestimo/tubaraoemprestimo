@@ -34,15 +34,16 @@ function useMoldura(menu: string, cheia: boolean, celularNaConversa: boolean) {
     m.dataset.atendimento = cheia ? 'cheia' : menu; if (celularNaConversa) m.dataset.atendimentoCelular = 'conversa'; else delete m.dataset.atendimentoCelular;
     return () => { delete m.dataset.atendimento; delete m.dataset.atendimentoCelular; };
   }, [menu, cheia, celularNaConversa]);
-  // Menu recolhido abre ao passar o mouse nos ícones, ao andar com Tab ou ao tocar num grupo. Quem chegou clicando nele não o encontra aberto por cima da lista.
+  // Menu recolhido abre ao passar o mouse nos ícones, ao andar com Tab ou ao tocar num grupo. Os itens são refeitos a cada troca de endereço, por isso a escuta fica no documento.
   useEffect(() => {
-    const m = document.querySelector<HTMLElement>('[data-ui="admin-shell"]'), partes = [...(m?.querySelectorAll<HTMLElement>('[data-ui="admin-side"] :is([data-ui="admin-links"], [data-ui="nav-exit"])') || [])]; if (!m || !partes.length || menu !== 'compacto' || cheia) return;
-    const dentro = (n: EventTarget | null) => partes.some(p => p.contains(n as Node | null)), abre = () => { m.dataset.atendimentoMenu = ''; }, fecha = () => { delete m.dataset.atendimentoMenu; };
-    const entra = (e: PointerEvent) => { if (e.pointerType !== 'touch') abre(); }, sai = (e: PointerEvent) => { if (e.pointerType !== 'touch' && !dentro(e.relatedTarget) && !partes.some(p => p.querySelector(':focus-visible'))) fecha(); };
-    const foco = (e: FocusEvent) => { if ((e.target as Element).matches(':focus-visible')) abre(); }, perde = (e: FocusEvent) => { if (!dentro(e.relatedTarget) && !partes.some(p => p.matches(':hover'))) fecha(); };
-    const toca = (e: MouseEvent) => { if ((e.target as Element).closest('[data-ui="nav-group"] > button')) abre(); }, fora = (e: PointerEvent) => { if (e.pointerType === 'touch' && !dentro(e.target)) fecha(); };
-    partes.forEach(p => { p.addEventListener('pointerenter', entra); p.addEventListener('pointerleave', sai); p.addEventListener('focusin', foco); p.addEventListener('focusout', perde); p.addEventListener('click', toca); }); document.addEventListener('pointerdown', fora);
-    return () => { fecha(); document.removeEventListener('pointerdown', fora); partes.forEach(p => { p.removeEventListener('pointerenter', entra); p.removeEventListener('pointerleave', sai); p.removeEventListener('focusin', foco); p.removeEventListener('focusout', perde); p.removeEventListener('click', toca); }); };
+    const m = document.querySelector<HTMLElement>('[data-ui="admin-shell"]'); if (!m || menu !== 'compacto' || cheia) return;
+    const ZONA = '[data-ui="admin-side"] :is([data-ui="admin-links"], [data-ui="nav-exit"])', zona = (n: EventTarget | null) => n instanceof Element && !!n.closest(ZONA), aberto = () => 'atendimentoMenu' in m.dataset, abre = () => { if (!aberto()) m.dataset.atendimentoMenu = ''; }, fecha = () => { delete m.dataset.atendimentoMenu; };
+    // Só abre sobre a faixa de ícones: quem chegou clicando no menu largo não o encontra aberto por cima da lista.
+    const passa = (e: PointerEvent) => { if (e.pointerType === 'touch') return; if (zona(e.target)) { if (e.clientX < 64) abre(); } else if (aberto() && !zona(document.querySelector(':focus-visible'))) fecha(); };
+    const foco = (e: FocusEvent) => { if (!zona(e.target)) fecha(); else if ((e.target as Element).matches(':focus-visible')) abre(); };
+    const clica = (e: MouseEvent) => { if (zona(e.target) && (e.target as Element).closest('[data-ui="nav-group"] > button')) abre(); }, fora = (e: PointerEvent) => { if (!zona(e.target)) fecha(); };
+    document.addEventListener('pointerover', passa); document.addEventListener('focusin', foco); document.addEventListener('click', clica); document.addEventListener('pointerdown', fora, true);
+    return () => { fecha(); document.removeEventListener('pointerover', passa); document.removeEventListener('focusin', foco); document.removeEventListener('click', clica); document.removeEventListener('pointerdown', fora, true); };
   }, [menu, cheia]);
   // Teclado do celular: a conversa ocupa só a parte visível, e o campo de mensagem fica logo acima das teclas.
   useEffect(() => {
@@ -139,7 +140,7 @@ export function Central({ secoes }: { /** Menu das áreas da Central de IA, mont
       if (velha || !duvida) por(c);
       if (duvida && !lendo.current.has(c.id)) {
         lendo.current.add(c.id);
-        void api.get<any>(`/inbox/conversations/${c.id}`).then(({ data }) => { lendo.current.delete(c.id); const d: Conv | undefined = data?.conversation; if (!d) { por(c); return; } automatico.current.set(d.id, { version: d.version, botAi: d.botAi }); por(velha ? { id: d.id, version: d.version, botAi: d.botAi } : d); }); // já estava na lista: só acrescenta quem responde
+        void api.get<any>(`/inbox/conversations/${c.id}`).then(({ data }) => { lendo.current.delete(c.id); const d: Conv | undefined = data?.conversation; if (!d) { por(c); return; } automatico.current.set(d.id, { version: d.version, botAi: d.botAi }); por(vivos.current.convs.some(p => p.id === d.id) ? { id: d.id, version: d.version, botAi: d.botAi } : d); }); // já estava na lista: só acrescenta quem responde
       }
     }
     if (ev.type === 'conversation.read') { setConvs(l => l.map(c => (c.id === ev.conversationId && c.unreadCount ? { ...c, unreadCount: 0 } : c))); }
