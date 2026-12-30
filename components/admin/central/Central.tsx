@@ -3,7 +3,7 @@ import { useLocation, useSearchParams } from 'react-router-dom';
 import { ChevronDown, Maximize2, MessageCircle, Minimize2, PanelLeft, Settings2, Volume2, VolumeX, X } from 'lucide-react';
 import { api } from '../../../services/apiClient';
 import { connectInbox } from '../../../services/inboxRealtime';
-import { comprovanteDe, estadoInbox, promessaMudou, useCapacidades } from '../../../services/operacao360';
+import { estadoInbox, promessaMudou, useCapacidades, useConferida } from '../../../services/operacao360';
 import type { JanelaPromessa } from '../operacao/Cliente360';
 import { Protegido } from '../operacao/Protegido';
 import { cartao, dataHora } from '../investigacao/loja';
@@ -34,13 +34,15 @@ function useMoldura(menu: string, cheia: boolean, celularNaConversa: boolean) {
     m.dataset.atendimento = cheia ? 'cheia' : menu; if (celularNaConversa) m.dataset.atendimentoCelular = 'conversa'; else delete m.dataset.atendimentoCelular;
     return () => { delete m.dataset.atendimento; delete m.dataset.atendimentoCelular; };
   }, [menu, cheia, celularNaConversa]);
-  // Menu recolhido abre ao passar o mouse ou ao andar com Tab. Quem chegou clicando nele não o encontra aberto por cima da lista.
+  // Menu recolhido abre ao passar o mouse nos ícones, ao andar com Tab ou ao tocar num grupo. Quem chegou clicando nele não o encontra aberto por cima da lista.
   useEffect(() => {
-    const m = document.querySelector<HTMLElement>('[data-ui="admin-shell"]'), lado = m?.querySelector<HTMLElement>('[data-ui="admin-side"]'); if (!m || !lado || menu !== 'compacto' || cheia) return;
-    const abre = () => { m.dataset.atendimentoMenu = ''; }, fecha = () => { delete m.dataset.atendimentoMenu; };
-    const entra = (e: PointerEvent) => { if (e.pointerType !== 'touch') abre(); }, sai = () => { if (!lado.querySelector(':focus-visible')) fecha(); }, foco = (e: FocusEvent) => { if ((e.target as Element).matches(':focus-visible')) abre(); }, perde = (e: FocusEvent) => { if (!lado.contains(e.relatedTarget as Node) && !lado.matches(':hover')) fecha(); };
-    lado.addEventListener('pointerenter', entra); lado.addEventListener('pointerleave', sai); lado.addEventListener('focusin', foco); lado.addEventListener('focusout', perde);
-    return () => { fecha(); lado.removeEventListener('pointerenter', entra); lado.removeEventListener('pointerleave', sai); lado.removeEventListener('focusin', foco); lado.removeEventListener('focusout', perde); };
+    const m = document.querySelector<HTMLElement>('[data-ui="admin-shell"]'), partes = [...(m?.querySelectorAll<HTMLElement>('[data-ui="admin-side"] :is([data-ui="admin-links"], [data-ui="nav-exit"])') || [])]; if (!m || !partes.length || menu !== 'compacto' || cheia) return;
+    const dentro = (n: EventTarget | null) => partes.some(p => p.contains(n as Node | null)), abre = () => { m.dataset.atendimentoMenu = ''; }, fecha = () => { delete m.dataset.atendimentoMenu; };
+    const entra = (e: PointerEvent) => { if (e.pointerType !== 'touch') abre(); }, sai = (e: PointerEvent) => { if (e.pointerType !== 'touch' && !dentro(e.relatedTarget) && !partes.some(p => p.querySelector(':focus-visible'))) fecha(); };
+    const foco = (e: FocusEvent) => { if ((e.target as Element).matches(':focus-visible')) abre(); }, perde = (e: FocusEvent) => { if (!dentro(e.relatedTarget) && !partes.some(p => p.matches(':hover'))) fecha(); };
+    const toca = (e: MouseEvent) => { if ((e.target as Element).closest('[data-ui="nav-group"] > button')) abre(); }, fora = (e: PointerEvent) => { if (e.pointerType === 'touch' && !dentro(e.target)) fecha(); };
+    partes.forEach(p => { p.addEventListener('pointerenter', entra); p.addEventListener('pointerleave', sai); p.addEventListener('focusin', foco); p.addEventListener('focusout', perde); p.addEventListener('click', toca); }); document.addEventListener('pointerdown', fora);
+    return () => { fecha(); document.removeEventListener('pointerdown', fora); partes.forEach(p => { p.removeEventListener('pointerenter', entra); p.removeEventListener('pointerleave', sai); p.removeEventListener('focusin', foco); p.removeEventListener('focusout', perde); p.removeEventListener('click', toca); }); };
   }, [menu, cheia]);
   // Teclado do celular: a conversa ocupa só a parte visível, e o campo de mensagem fica logo acima das teclas.
   useEffect(() => {
@@ -67,6 +69,7 @@ export function Central({ secoes }: { /** Menu das áreas da Central de IA, mont
   const detalhes = !!sel && (largo ? fixo === 'aberto' : gaveta), conversaAberta = tela === 'chat' && !!sel;
   const selRef = useRef<Conv | null>(null); selRef.current = sel;
   const vivos = useRef({ filtros, operadores, som, convs, temMais, vendo: false }); vivos.current = { filtros, operadores, som, convs, temMais, vendo: !celular || conversaAberta };
+  const conferida = useConferida(sel?.id || '');
   const vez = useRef(0), semLeitura = useRef(''), rolagem = useRef(antes?.rolagem || 0), relogio = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useMoldura(menu, cheia, celular && conversaAberta);
   useVoltarFecha(celular && conversaAberta, () => setTela('list')); useVoltarFecha(!largo && gaveta && !!sel, () => setGaveta(false));
@@ -123,15 +126,21 @@ export function Central({ secoes }: { /** Menu das áreas da Central de IA, mont
   const anotar = (velha: Conv, nova: Conv) => { if (velha.mode === nova.mode && velha.assignedTo === nova.assignedTo) return; const n = nova.operatorName || 'Outra pessoa', texto = { HUMAN_ACTIVE: velha.mode === 'HUMAN_ACTIVE' ? `Atendimento transferido para ${n}` : `${n} assumiu o atendimento`, WAITING_HUMAN: 'Conversa na fila, aguardando atendente', AI_ACTIVE: velha.mode === 'CLOSED' ? 'Conversa reaberta' : 'Atendimento devolvido para o automático', CLOSED: 'Atendimento finalizado' }[nova.mode]; if (texto) setEventos(l => [...l, { id: `v${nova.version}-${nova.mode}`, em: new Date().toISOString(), texto }].filter((e, i, a) => a.findIndex(x => x.id === e.id) === i)); };
   const trocarSel = useCallback((c: Partial<Conv> & { id: string }) => { const s = selRef.current; if (!s || s.id !== c.id || (c.version !== undefined && c.version < s.version)) return; const j = juntar(s, c); anotar(s, j); selRef.current = j; setSel(j); }, []);
 
+  const automatico = useRef(new Map<string, { version: number; botAi?: boolean }>()), lendo = useRef(new Set<string>());
   useEffect(() => connectInbox(ev => {
     if (ev.type === 'promise.changed') { promessaMudou(ev); return; }
     if (ev.type === 'sync') { (ev.conversations || []).forEach((c: Conv) => { porConversa(c); trocarSel(c); }); (ev.messages || []).forEach((m: Msg) => porMensagem(m)); return; }
     if (ev.type === 'conversation.created' || ev.type === 'conversation.updated') {
-      const c = ev.conversation as Conv, velha = selRef.current?.id === c.id ? selRef.current : vivos.current.convs.find(p => p.id === c.id), por = (x: Conv) => { porConversa(x); trocarSel(x); };
+      let c = ev.conversation as Conv; const velha = selRef.current?.id === c.id ? selRef.current : vivos.current.convs.find(p => p.id === c.id), sabida = automatico.current.get(c.id);
+      if (!velha && c.botAi === undefined && sabida?.version === c.version) c = { ...c, botAi: sabida.botAi };
+      const por = (x: Partial<Conv> & { id: string }) => { porConversa(x); trocarSel(x); };
       // O evento não diz se quem responde é a IA ou o bot. Relê só esta conversa, e só quando ela é nova aqui ou mudou de mãos.
       const duvida = c.mode === 'AI_ACTIVE' && c.botAi === undefined && linhaDe(c) === 'buttons' && (velha ? c.version > velha.version || velha.botAi === undefined : [true, false].some(botAi => cabe({ ...c, botAi }, vivos.current.filtros, eu)));
       if (velha || !duvida) por(c);
-      if (duvida) void api.get<any>(`/inbox/conversations/${c.id}`).then(({ data }) => por(data?.conversation || c));
+      if (duvida && !lendo.current.has(c.id)) {
+        lendo.current.add(c.id);
+        void api.get<any>(`/inbox/conversations/${c.id}`).then(({ data }) => { lendo.current.delete(c.id); const d: Conv | undefined = data?.conversation; if (!d) { por(c); return; } automatico.current.set(d.id, { version: d.version, botAi: d.botAi }); por(velha ? { id: d.id, version: d.version, botAi: d.botAi } : d); }); // já estava na lista: só acrescenta quem responde
+      }
     }
     if (ev.type === 'conversation.read') { setConvs(l => l.map(c => (c.id === ev.conversationId && c.unreadCount ? { ...c, unreadCount: 0 } : c))); }
     if (ev.type === 'message.created' || ev.type === 'message.updated' || ev.type === 'message.status') {
@@ -183,6 +192,7 @@ export function Central({ secoes }: { /** Menu das áreas da Central de IA, mont
     const s = selRef.current; if (!s || (so && so !== s.id)) return false;
     const { data, error } = await api.post<any>(`/inbox/conversations/${s.id}/${caminho}`, { version: s.version, ...corpo });
     if (error) { avisar(`⚠️ ${lerErro(error)}`); const r = await api.get<any>(`/inbox/conversations/${s.id}`); if (r.data) { porConversa(r.data.conversation); trocarSel(r.data.conversation); } return false; }
+    if (data.conversation.botAi !== undefined) automatico.current.set(s.id, { version: data.conversation.version, botAi: data.conversation.botAi });
     porConversa(data.conversation); trocarSel(data.conversation); if (caminho !== 'tags') void lerPainel(); return true;
   }, []);
   /** Registro do servidor vale mais que a marca feita aqui; a marca fica só enquanto o registro dela não chegou. */
@@ -231,7 +241,7 @@ export function Central({ secoes }: { /** Menu das áreas da Central de IA, mont
         <div role="separator" aria-orientation="vertical" aria-label="Largura da lista" aria-valuemin={280} aria-valuemax={440} aria-valuenow={Number(larguraLista)} tabIndex={0} onPointerDown={arrastar} onKeyDown={e => { const d = e.key === 'ArrowRight' ? 16 : e.key === 'ArrowLeft' ? -16 : 0; if (d) { e.preventDefault(); setLarguraLista(String(Math.max(280, Math.min(440, Number(larguraLista) + d)))); } }} className="ct-divisor hidden shrink-0 md:block" />
         <section className={`${conversaAberta || !celular ? 'flex' : 'hidden'} ct-fundo min-h-0 min-w-0 flex-1 flex-col`} aria-label="Conversa">
           {sel ? <Conversa key={sel.id} conv={sel} etiquetas={etiquetas} operadores={operadores} onOperadores={lerOperadores} onEtiquetas={lerEtiquetas} msgs={msgs} carregando={abrindo} erro={erroMsgs} onRecarregar={() => void abrir(sel, semLeitura.current !== sel.id)} temMais={temMais} onAntigas={antigas} eventos={eventos} primeiraNaoLida={naoLidas.id} naoLidas={naoLidas.n} meuId={eu} agir={agir} onVoltar={() => setTela('list')} onDetalhes={abrirDetalhes} detalhes={detalhes} onEnviada={porMensagem} avisar={avisar} numero={estado} onVerificar={() => void lerSaude()}
-            faixa={com360 && caps.promessas && (vinculoDe(sel) || comprovanteDe(sel.id)) ? <Protegido><FaixaPromessas conversaId={sel.id} versao={vinculoDe(sel)} onVer={(ver: any) => setJanela({ ver })} /></Protegido> : null} onPrometer={caps.promessas ? m => setJanela({ nova: { mensagem: { id: m.id, texto: m.text, em: m.timestamp } } }) : undefined} />
+            faixa={com360 && caps.promessas && (vinculoDe(sel) || conferida) ? <Protegido><FaixaPromessas conversaId={sel.id} versao={vinculoDe(sel)} onVer={(ver: any) => setJanela({ ver })} /></Protegido> : null} onPrometer={caps.promessas ? m => setJanela({ nova: { mensagem: { id: m.id, texto: m.text, em: m.timestamp } } }) : undefined} />
             : <div className="flex flex-1 flex-col items-center justify-center gap-3 p-8 text-center"><MessageCircle size={40} strokeWidth={1.4} className="text-z-apagado" aria-hidden="true" /><p className="text-lg font-semibold">Escolha uma conversa</p><p className="max-w-sm text-sm text-z-secundario">As mensagens novas aparecem aqui sozinhas. Abrir uma conversa marca as mensagens dela como lidas.</p></div>}
         </section>
         {sel && detalhes && <>

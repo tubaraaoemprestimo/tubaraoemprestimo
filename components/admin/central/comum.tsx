@@ -116,11 +116,12 @@ export function Flutuante({ ancora, onFechar, children, rotulo, menu, largura = 
   useLayoutEffect(() => {
     const por = () => {
       const a = ancora?.getBoundingClientRect(), e = ref.current; if (!a || !e) return;
-      const w = Math.min(largura, window.innerWidth - 16), h = e.scrollHeight, embaixo = window.innerHeight - a.bottom - 12, cima = a.top - 12, sobe = h > embaixo && cima > embaixo;
+      const w = Math.min(largura, window.innerWidth - 16), h = e.scrollHeight, v = window.visualViewport, inicio = v?.offsetTop || 0, embaixo = inicio + (v?.height || window.innerHeight) - a.bottom - 12, cima = a.top - inicio - 12, sobe = h > embaixo && cima > embaixo;
       const x = Math.max(8, Math.min(lado === 'direita' ? a.right - w : a.left, window.innerWidth - w - 8));
       setPos({ left: x, width: w, maxHeight: Math.max(160, sobe ? cima : embaixo), ...(sobe ? { bottom: window.innerHeight - a.top + 4 } : { top: a.bottom + 4 }) });
     };
-    por(); window.addEventListener('resize', por); return () => window.removeEventListener('resize', por);
+    por(); window.addEventListener('resize', por); window.visualViewport?.addEventListener('resize', por); // teclado do celular
+    return () => { window.removeEventListener('resize', por); window.visualViewport?.removeEventListener('resize', por); };
   }, [ancora, largura, lado, children]);
   useEffect(() => {
     (ref.current?.querySelector<HTMLElement>('[data-foco], [role^="menuitem"]') || ref.current)?.focus({ preventScroll: true });

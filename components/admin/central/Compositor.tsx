@@ -14,6 +14,7 @@ export const esquecerRespostas = () => { respostas = null; };
 const tamanho = (b: number) => (b < 1024 * 1024 ? `${Math.max(1, Math.round(b / 1024))} KB` : `${(b / 1024 / 1024).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} MB`);
 const anexoDe = (f: File): Anexo => { const tipo = f.type.startsWith('image/') ? 'image' : f.type.startsWith('video/') ? 'video' : f.type.startsWith('audio/') ? 'audio' : 'document'; return { arquivo: f, tipo, url: tipo === 'document' ? null : URL.createObjectURL(f) }; };
 const audioDe = (blob: Blob) => ({ blob, url: URL.createObjectURL(blob), mime: blob.type });
+const gravacao = (m: { kind: string; fileName: string }) => m.kind === 'audio' && m.fileName === 'audio';
 const base64 = (blob: Blob) => new Promise<string>((ok, ko) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1]); r.onerror = ko; r.readAsDataURL(blob); });
 const semAcento = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
@@ -29,7 +30,8 @@ export const Compositor = React.forwardRef<MaoDoCompositor, { conv: Conv; citada
     const antes = envioAnterior.current; envioAnterior.current = incerto;
     if (!antes?.emCurso || incerto) return;
     if (!rascunho.ler(conv.id)) setTexto(t => (t === antes.payload.text ? '' : t));
-    if (antes.payload.media && !arquivoPendente.ler(conv.id)) { setAnexo(null); setAudio(null); }
+    const falta = arquivoPendente.ler(conv.id); if (!antes.payload.media) return;
+    if (gravacao(antes.payload.media)) { if (!falta?.audio) setAudio(null); } else if (!falta?.anexo) setAnexo(null);
   }, [incerto]);
   const travado = useRef(false); // o segundo clique pode chegar antes de a tela atualizar
   const [enviando, setEnviando] = useState(false), [anexo, setAnexo] = useState<Anexo | null>(() => { const f = arquivoPendente.ler(conv.id)?.anexo; return f ? anexoDe(f) : null; }), [emojis, setEmojis] = useState(false), [rapidas, setRapidas] = useState<{ aberta: boolean; busca: string; barra?: boolean }>({ aberta: false, busca: '' }), [lista, setLista] = useState<Resposta[] | null>(respostas?.itens || null), [marcada, setMarcada] = useState(0);
@@ -50,7 +52,7 @@ export const Compositor = React.forwardRef<MaoDoCompositor, { conv: Conv; citada
   /** Enviado: some o texto daqui e do rascunho guardado, mesmo se a conversa já não estiver na tela. */
   const saiu = (t?: string) => { if (t && rascunho.ler(conv.id) === t) rascunho.guardar(conv.id, ''); setTexto(x => (x === t ? '' : x)); };
   /** O arquivo saiu: tira da tela e da memória, para não ficar pronto para um segundo envio. */
-  const arquivoSaiu = () => { arquivoPendente.guardar(conv.id, null); setAnexo(null); setAudio(null); };
+  const arquivoSaiu = (m: { kind: string; fileName: string }) => { const p = arquivoPendente.ler(conv.id); if (gravacao(m)) { arquivoPendente.guardar(conv.id, { anexo: p?.anexo }); setAudio(null); } else { arquivoPendente.guardar(conv.id, { audio: p?.audio }); setAnexo(null); } };
   const enviar = async (payload: { text?: string; media?: any; quotedExternalId?: string }, repetir?: string) => {
     if (enviando || travado.current || desconectado || (incerto && !repetir)) return;
     travado.current = true; setEnviando(true);
@@ -61,7 +63,7 @@ export const Compositor = React.forwardRef<MaoDoCompositor, { conv: Conv; citada
     // Sem resposta nenhuma do servidor: pode ter saído. Consulta antes de oferecer outra tentativa; nunca reenvia sozinho.
     if (whatsapp && typeof error === 'string') { marcarIncerto(guardado); return false; }
     if (!error && payload.text && rascunho.ler(conv.id) === payload.text) rascunho.guardar(conv.id, ''); // antes do aviso abaixo
-    if (!error && payload.media) arquivoSaiu();
+    if (!error && payload.media) arquivoSaiu(payload.media);
     marcarIncerto(null);
     if (data?.message) onEnviada(data.message);
     if (data?.warning) avisar(`⚠️ ${data.warning}`);
@@ -74,7 +76,9 @@ export const Compositor = React.forwardRef<MaoDoCompositor, { conv: Conv; citada
     if (!data) { avisar('⚠️ Ainda sem conexão com o servidor'); return; }
     data.items.forEach((m: Msg) => onEnviada(m));
     const i = envioIncerto.ler(conv.id); if (!i) return;
-    if (data.items.some((m: Msg) => m.clientRequestId === i.clientRequestId)) { if (i.payload.media) arquivoSaiu(); marcarIncerto(null); saiu(i.payload.text); } else marcarIncerto({ ...i, naoRecebido: true });
+    const achada = data.items.find((m: Msg) => m.clientRequestId === i.clientRequestId);
+    if (achada?.status === 'FAILED') { marcarIncerto(null); avisar('⚠️ O WhatsApp recusou esta mensagem. O texto continua no campo.'); } // chegou ao servidor, mas não saiu
+    else if (achada) { if (i.payload.media) arquivoSaiu(i.payload.media); marcarIncerto(null); saiu(i.payload.text); } else marcarIncerto({ ...i, naoRecebido: true });
   };
   const submeter = async () => {
     if (parado) return;

@@ -76,6 +76,7 @@ export const envioIncerto = {
 export const useEnvioIncerto = (conversaId: string) => useSyncExternalStore(assinar, () => envioIncerto.ler(conversaId));
 export const memoriaCentral = memoria.central;
 export const comprovanteDe = (conversaId: string) => memoria.comprovantes.get(conversaId);
+export const useConferida = (conversaId: string) => useSyncExternalStore(assinar, () => memoria.comprovantes.has(conversaId));
 
 // ───────── Fichas ─────────
 export type EstadoFicha = { carregando: boolean; erro: string | null; identidade: 'VINCULO' | 'CONFERENCIA' | 'CADASTRO' | 'PENDENTE' | null; ficha: Ficha | null };
