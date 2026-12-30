@@ -11,11 +11,13 @@ export const GUIDES: TourGuide[] = [
     steps: [
       step('instalar', 'Instalar o aplicativo', 'Quando o aparelho permite, a instalação aparece no topo desta tela. Instalar não cria uma conta.', 'acesso.entrar.instalar', { missing: 'omit' }),
       must('acesso.entrar.senha', 'senha', 'Esqueceu a senha', 'Use esta opção para receber um link de recuperação no e-mail cadastrado. Confira também a caixa de spam.'),
+      step('google', 'Entrar com o Google', 'Quando o botão do Google aparece, ele entra na sua conta sem digitar senha. Na primeira vez, o aplicativo pode pedir a senha do seu cadastro ou os dados que faltam. Seus contratos não mudam.', 'acesso.entrar.google', { missing: 'omit' }),
       must('acesso.entrar.cadastro', 'cadastro', 'Primeiro acesso', 'Quem ainda não tem conta começa pelo cadastro. Se você já era cliente antes do aplicativo, peça à equipe o link de ativação.'),
       step('permissoes', 'Localização e notificações', 'Contas de cliente precisam permitir localização e notificações. O pedido aparece no próprio aparelho, e só você pode responder a ele.'),
     ],
     windows: [
       win('recuperar-senha', 'Recuperar senha', 'Informe o e-mail da conta para receber o link. A tela confirma o envio, mas não informa se o e-mail tem cadastro.'),
+      win('google', 'Depois do Google', 'Se já existe um cadastro com o seu e-mail, a tela pede a senha dele uma vez para ligar os dois. Se é seu primeiro acesso, pede nome, WhatsApp e CPF. Dá para fechar e continuar depois, entrando com o Google de novo.'),
       win('biometria', 'Entrar com biometria', 'Depois do primeiro acesso, alguns aparelhos oferecem entrar com a digital ou o rosto. A verificação é feita pelo próprio aparelho, e a senha continua funcionando.'),
       win('bloqueio-permissao', 'Permissão bloqueada', 'Se você negou a localização ou as notificações, libere nas configurações do navegador ou do aparelho. A tela mostra o passo a passo e confere sozinha quando você voltar.'),
       win('bloqueio-biometria', 'Aplicativo bloqueado', 'Ao reabrir o aplicativo, ele pode pedir a digital ou o rosto antes de mostrar seus dados. Há sempre a opção de entrar com a senha.'),
@@ -24,6 +26,7 @@ export const GUIDES: TourGuide[] = [
   {
     ...base, id: 'acesso.cadastro', name: 'Criar uma conta', path: 'Tela inicial, opção Cadastre-se', contexts: ['acesso.cadastro'],
     steps: [
+      step('google', 'Cadastro com o Google', 'O Google confirma seu e-mail e o aplicativo pede só o que falta: nome, WhatsApp e CPF.', 'acesso.cadastro.google', { missing: 'omit' }),
       step('dados', 'Dados da conta', 'Use um e-mail e um WhatsApp aos quais você tenha acesso. É por eles que chegam os avisos da sua conta.'),
       must('acesso.cadastro.indicacao', 'indicacao', 'Código de indicação', 'Este campo é opcional. Preencha só se alguém tiver passado um código para você.'),
       must('acesso.cadastro.privacidade', 'privacidade', 'Antes de criar', 'Leia o aviso sobre seus dados. Criar uma conta não solicita crédito.'),
@@ -48,7 +51,7 @@ export const GUIDES: TourGuide[] = [
     ...base, id: 'acesso.ativacao', name: 'Ativar conta de cliente antigo', path: 'Link de convite enviado pela equipe', contexts: ['acesso.ativacao.form'],
     steps: [
       step('confirmar', 'Confirme que é você', 'A tela pede dados que a equipe já tem para comparar com o seu cadastro. Confira cada um com calma, porque há um limite de tentativas.'),
-      step('senha', 'Crie seu acesso', 'O e-mail e a senha definidos aqui serão usados para entrar no aplicativo.'),
+      step('senha', 'Escolha como entrar', 'Use o botão do Google, quando ele aparecer, ou crie uma senha. Nos dois casos seus contratos e pagamentos continuam no mesmo cadastro.'),
       step('termos', 'Leia os termos', 'O aceite é uma decisão sua. O guia não marca opções nem envia o formulário.'),
     ],
   },

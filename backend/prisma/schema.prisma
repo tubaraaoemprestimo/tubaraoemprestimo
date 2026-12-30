@@ -681,6 +681,7 @@ model User {
   trustedDevices       TrustedDevice[]
   userProgress         UserProgress[]
   webauthnCredentials  WebAuthnCredential[]
+  externalIdentities   ExternalIdentity[]
 
   @@map("users")
 }
@@ -2094,4 +2095,52 @@ model PaymentPromiseCredit {
 
   @@index([promiseId], map: "idx_promise_credit_promise")
   @@map("payment_promise_credits")
+}
+
+/// Conta externa ligada a um usuário. O identificador permanente é `providerSubject` (sub do Google), nunca o e-mail.
+model ExternalIdentity {
+  id              String    @id @default(uuid())
+  userId          String    @map("user_id")
+  provider        String    @default("GOOGLE")
+  providerSubject String    @map("provider_subject")
+  providerEmail   String    @map("provider_email")
+  createdAt       DateTime  @default(now()) @map("created_at")
+  updatedAt       DateTime  @default(now()) @updatedAt @map("updated_at")
+  lastLoginAt     DateTime? @map("last_login_at")
+  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerSubject])
+  @@unique([userId, provider])
+  @@map("external_identities")
+}
+
+/// Desafio de uso único da entrada com Google (nonce). Só resumos.
+model ExternalAuthChallenge {
+  id           String    @id @default(uuid())
+  purpose      String
+  userId       String?   @map("user_id")
+  nonceHash    String    @map("nonce_hash")
+  verifierHash String    @map("verifier_hash")
+  expiresAt    DateTime  @map("expires_at")
+  usedAt       DateTime? @map("used_at")
+  createdAt    DateTime  @default(now()) @map("created_at")
+
+  @@index([expiresAt])
+  @@map("external_auth_challenges")
+}
+
+/// Cadastro começado com Google e não concluído. Ainda não é cliente.
+model ExternalSignup {
+  id              String   @id @default(uuid())
+  provider        String   @default("GOOGLE")
+  providerSubject String   @map("provider_subject")
+  providerEmail   String   @map("provider_email")
+  name            String?
+  phone           String?
+  status          String   @default("PENDENTE")
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @default(now()) @updatedAt @map("updated_at")
+
+  @@unique([provider, providerSubject])
+  @@map("external_signups")
 }

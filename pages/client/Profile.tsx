@@ -1,12 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Aparencia } from '../../components/SeletorDeTema';
-import { ChevronLeft, User, Shield, FileText, LogOut, Lock, Camera, Loader2, X, Gift, Copy, CheckCircle2 } from 'lucide-react';
+import { ChevronLeft, User, Shield, FileText, LogOut, Camera, Loader2, X, Gift, Copy, CheckCircle2 } from 'lucide-react';
 import { Button } from '../../components/Button';
 import { apiService } from '../../services/apiService';
 import { ScoreGauge } from '../../components/ScoreGauge';
 import { useToast } from '../../components/Toast';
 import { api } from '../../services/apiClient';
+import { SegurancaDaConta } from '../../components/google/SegurancaDaConta';
 
 export const Profile: React.FC = () => {
   const navigate = useNavigate();
@@ -15,12 +16,7 @@ export const Profile: React.FC = () => {
   const [loading, setLoading] = useState(true);
 
   // Modal States
-  const [isPasswordModalOpen, setIsPasswordModalOpen] = useState(false);
   const [isTermsModalOpen, setIsTermsModalOpen] = useState(false);
-
-  // Password Form State
-  const [passData, setPassData] = useState({ current: '', new: '', confirm: '' });
-  const [loadingPass, setLoadingPass] = useState(false);
 
   // Customer Data (real do banco)
   const [customerData, setCustomerData] = useState<any>(null);
@@ -73,25 +69,6 @@ export const Profile: React.FC = () => {
       };
       reader.readAsDataURL(file);
     }
-  };
-
-  const handleChangePassword = async () => {
-    if (!passData.current || !passData.new || !passData.confirm) {
-      addToast("Preencha todos os campos.", 'warning');
-      return;
-    }
-    if (passData.new !== passData.confirm) {
-      addToast("As novas senhas não conferem.", 'error');
-      return;
-    }
-
-    setLoadingPass(true);
-    await apiService.changePassword(passData.current, passData.new);
-    setLoadingPass(false);
-
-    addToast("Senha alterada com sucesso!", 'success');
-    setIsPasswordModalOpen(false);
-    setPassData({ current: '', new: '', confirm: '' });
   };
 
   // Função para mascarar CPF (ex: 123.***.***-00)
@@ -149,6 +126,7 @@ export const Profile: React.FC = () => {
               <input
                 type="file"
                 accept="image/*"
+                aria-label="Trocar foto do perfil"
                 className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
                 onChange={handleAvatarUpload}
               />
@@ -199,16 +177,7 @@ export const Profile: React.FC = () => {
 
             <Aparencia />
 
-            <button onClick={() => setIsPasswordModalOpen(true)} className="w-full bg-z-cartao border border-z-divisoria p-4 rounded-xl flex items-center gap-4 hover:border-acento-ouro/50 transition-colors group">
-              <div className="p-2 bg-base-poco rounded-lg text-z-secundario group-hover:text-acento-ouro transition-colors">
-                <Lock size={20} />
-              </div>
-              <div className="flex-1 text-left">
-                <div className="text-tinta font-medium">Alterar Senha</div>
-                <div className="text-xs text-z-apagado">Proteger minha conta</div>
-              </div>
-              <ChevronLeft size={16} className="rotate-180 text-z-sutil" />
-            </button>
+            <SegurancaDaConta />
 
             <button onClick={() => setIsTermsModalOpen(true)} className="w-full bg-z-cartao border border-z-divisoria p-4 rounded-xl flex items-center gap-4 hover:border-acento-ouro/50 transition-colors group">
               <div className="p-2 bg-base-poco rounded-lg text-z-secundario group-hover:text-acento-ouro transition-colors">
@@ -231,44 +200,6 @@ export const Profile: React.FC = () => {
         </div>
       </div>
 
-      {/* Change Password Modal */}
-      {isPasswordModalOpen && (
-        <div className="fixed inset-0 bg-black/90 backdrop-blur-sm flex items-center justify-center z-[60] p-4">
-          <div className="bg-z-cartao border border-z-divisoria rounded-2xl w-full max-w-md p-6 shadow-2xl">
-            <div className="flex justify-between items-center mb-6">
-              <h3 className="text-xl font-bold text-tinta">Alterar Senha</h3>
-              <button onClick={() => setIsPasswordModalOpen(false)} className="text-z-apagado hover:text-tinta"><X /></button>
-            </div>
-            <div className="space-y-4">
-              <input
-                type="password"
-                placeholder="Senha Atual"
-                value={passData.current}
-                onChange={e => setPassData({ ...passData, current: e.target.value })}
-                className="w-full bg-base-campo border border-z-campo-700 rounded-lg p-3 text-tinta focus:border-acento-foco outline-none"
-              />
-              <input
-                type="password"
-                placeholder="Nova Senha"
-                value={passData.new}
-                onChange={e => setPassData({ ...passData, new: e.target.value })}
-                className="w-full bg-base-campo border border-z-campo-700 rounded-lg p-3 text-tinta focus:border-acento-foco outline-none"
-              />
-              <input
-                type="password"
-                placeholder="Confirmar Nova Senha"
-                value={passData.confirm}
-                onChange={e => setPassData({ ...passData, confirm: e.target.value })}
-                className="w-full bg-base-campo border border-z-campo-700 rounded-lg p-3 text-tinta focus:border-acento-foco outline-none"
-              />
-              <Button onClick={handleChangePassword} isLoading={loadingPass} className="w-full mt-4">
-                Atualizar Senha
-              </Button>
-            </div>
-          </div>
-        </div>
-      )}
-
       {/* Terms Modal */}
       {isTermsModalOpen && (
         <div className="fixed inset-0 bg-black/90 backdrop-blur-sm flex items-center justify-center z-[60] p-4">
@@ -281,7 +212,7 @@ export const Profile: React.FC = () => {
               <p><strong>1. ACEITAÇÃO</strong><br />Ao utilizar a plataforma, você concorda com a coleta e processamento de seus dados para fins de análise de crédito.</p>
               <p><strong>2. VERACIDADE</strong><br />Você declara que todas as informações, documentos e biometria fornecidos são verdadeiros e autênticos.</p>
               <p><strong>3. JUROS E MULTAS</strong><br />Estou ciente das taxas de juros aplicadas e que o atraso no pagamento acarretará multas e juros moratórios conforme contrato.</p>
-              <p><strong>4. PRIVACIDADE</strong><br />Seus dados estão protegidos conforme a LGPD e são utilizados exclusivamente para fins de concessão de crédito.</p>
+              <p><strong>4. PRIVACIDADE</strong><br />Seus dados estão protegidos conforme a LGPD e são utilizados exclusivamente para fins de concessão de crédito. <a href="/privacidade.html" target="_blank" rel="noopener" className="underline underline-offset-2">Leia a política de privacidade</a>.</p>
             </div>
             <div className="p-6 border-t border-z-divisoria bg-base-rebaixo/50 rounded-b-2xl shrink-0">
               <Button onClick={() => setIsTermsModalOpen(false)} className="w-full">

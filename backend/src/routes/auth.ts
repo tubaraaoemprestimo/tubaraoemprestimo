@@ -11,6 +11,7 @@ import { allowRequest, requestPasswordReset, resetPassword, ResetError } from '.
 import { enforceLoginLocation } from '../services/loginLocation';
 import { capacidadesDaSessao } from '../services/operacao360/capacidades';
 import { segredo } from '../services/segredos';
+import { registrarIndicacao } from '../services/indicacao';
 
 export const authRouter = Router();
 
@@ -101,38 +102,7 @@ authRouter.post('/register', async (req: Request, res: Response) => {
                 // Handle Referral Code if provided
                 if (referralCode && customerId) {
                     try {
-                        const referrer = await prisma.customer.findFirst({
-                            where: { referralCode: referralCode }
-                        });
-
-                        if (referrer) {
-                            await prisma.referral.create({
-                                data: {
-                                    referrerCustomerId: referrer.id,
-                                    referrerCode: referralCode,
-                                    referredCustomerId: customerId,
-                                    referredName: user.name,
-                                    referredPhone: user.phone || '',
-                                    status: 'PENDING'
-                                }
-                            });
-                            // Notificar quem indicou
-                            if (referrer.phone) {
-                                await sendWhatsAppMessage(referrer.phone,
-                                    `🎉 *Indicação recebida!*\n\n${user.name} se cadastrou usando seu código de indicação!\n\nQuando o empréstimo for aprovado, você receberá pontos e bônus. 🦈`
-                                );
-                            }
-                            if (referrer.email) {
-                                await emailService.send(referrer.email, '🎉 Alguém usou seu código de indicação!',
-                                    `<div style="font-family:Arial;max-width:600px;margin:0 auto;background:#000;color:#fff;padding:30px;border-radius:12px;">
-                                    <h1 style="color:#D4AF37;text-align:center;">🦈 Tubarão Empréstimos</h1>
-                                    <h2 style="color:#4CAF50;">Nova Indicação!</h2>
-                                    <p style="color:#ccc;">${user.name} se cadastrou usando seu código <strong style="color:#D4AF37;">${referralCode}</strong>.</p>
-                                    <p style="color:#ccc;">Quando o empréstimo for aprovado, você receberá pontos e bônus!</p>
-                                    </div>`
-                                );
-                            }
-                        }
+                        await registrarIndicacao(referralCode, customerId, user);
                     } catch (refErr) {
                         console.error('Failed to process referral:', refErr);
                     }
@@ -404,6 +374,10 @@ authRouter.put('/change-password', authenticate, async (req: Request, res: Respo
             return;
         }
 
+        if (typeof oldPassword !== 'string' || typeof newPassword !== 'string' || newPassword.length < 6 || newPassword.length > 128) {
+            res.status(400).json({ error: 'A nova senha precisa ter pelo menos 6 caracteres' });
+            return;
+        }
         const validOld = await bcrypt.compare(oldPassword, user.password);
         if (!validOld) {
             res.status(400).json({ error: 'Senha atual incorreta' });
@@ -532,22 +506,12 @@ authRouter.put('/me', authenticate, async (req: Request, res: Response) => {
 });
 
 // ============================================
-// PUT /api/auth/update-password — Alterar senha
+// PUT /api/auth/update-password — desativada
+// Trocava a senha sem pedir a atual, e o aplicativo antigo mandava a senha atual no lugar da nova.
+// Trocar: /change-password. Criar a primeira senha de uma conta Google: /google/senha.
 // ============================================
-authRouter.put('/update-password', authenticate, async (req: Request, res: Response) => {
-    try {
-        const { password } = req.body;
-        if (!password || password.length < 6) {
-            res.status(400).json({ error: 'Senha deve ter pelo menos 6 caracteres' });
-            return;
-        }
-        const bcryptjs = require('bcryptjs');
-        const hashedPassword = await bcryptjs.hash(password, 12);
-        await prisma.user.update({ where: { id: req.user!.id }, data: { password: hashedPassword } });
-        res.json({ success: true });
-    } catch (error: any) {
-        res.status(500).json({ error: 'Erro ao atualizar senha' });
-    }
+authRouter.put('/update-password', authenticate, (_req: Request, res: Response) => {
+    res.status(410).json({ error: 'Atualize o aplicativo para trocar a senha. Sua senha não mudou.' });
 });
 
 // ============================================

@@ -12,6 +12,11 @@ export const HelpCenter: React.FC = () => {
     { q: "Quais são as taxas de juros?", a: "As taxas variam de acordo com seu perfil e o pacote escolhido, começando em 3.2% a.m. Você pode ver a taxa exata na simulação." },
     { q: "Como realizar pagamento antecipado?", a: "Vá em 'Meus Contratos', selecione o pagamento desejado e realize o pagamento. O desconto de juros é calculado automaticamente." },
     { q: "O Pix não funcionou, e agora?", a: "O código Pix expira em 30 minutos. Gere um novo código na aba de contratos. Se o dinheiro saiu da sua conta, envie o comprovante no chat." },
+    { q: "Como entrar com o Google?", a: "Na tela de entrada, toque no botão do Google e escolha sua conta. Se já existir um cadastro com o mesmo e-mail, o aplicativo pede a senha dele uma única vez para ligar os dois." },
+    { q: "Como criar conta com o Google?", a: "Em Cadastre-se, toque no botão do Google e complete nome, WhatsApp e CPF. Se parar no meio, entre com o Google de novo para continuar. Criar a conta não pede crédito." },
+    { q: "Já era cliente antes do aplicativo. Como ativo?", a: "Abra o link de ativação que a equipe enviou, confirme seus dados e escolha entre o Google e uma senha. Seus contratos e pagamentos aparecem como estavam. Sem o link, peça ao atendimento." },
+    { q: "Como vincular ou desvincular o Google?", a: "Em Perfil, na parte de segurança. Para desvincular, sua conta precisa ter uma senha, para você não ficar sem forma de entrar." },
+    { q: "Perdi o acesso à minha conta Google. E agora?", a: "Entre com e-mail e senha. Se não tem senha, use Esqueceu sua senha na tela de entrada: o link chega no e-mail do cadastro. Se também não abre esse e-mail, fale com o atendimento." },
   ];
 
   return (

@@ -1,6 +1,7 @@
 import { Router, Request, Response } from 'express';
 import { prisma } from '../services/prisma';
 import { authenticate, requireAdmin } from '../middleware/auth';
+import { acessoDoCliente } from '../services/acessoDoCliente';
 
 export const customersRouter = Router();
 customersRouter.use(authenticate);
@@ -155,7 +156,7 @@ customersRouter.get('/:id/overview', requireAdmin, async (req: Request, res: Res
         const id = req.params.id as string;
         const customer = await prisma.customer.findUnique({
             where: { id },
-            select: { id: true, userId: true, phone: true, joinedAt: true, preApprovedAmount: true, preApprovedAt: true },
+            select: { id: true, userId: true, phone: true, joinedAt: true, preApprovedAmount: true, preApprovedAt: true, name: true, cpf: true, isLegacy: true, activationStatus: true },
         });
         if (!customer) { res.status(404).json({ error: 'Cliente não encontrado' }); return; }
 
@@ -253,7 +254,8 @@ customersRouter.get('/:id/overview', requireAdmin, async (req: Request, res: Res
             .sort((a, b) => +new Date(b.date) - +new Date(a.date))
             .slice(0, 150);
 
-        res.json({ summary, payments, conversations, recentMessages, timeline });
+        const acesso = await acessoDoCliente(customer).catch(() => null); // não derruba a ficha
+        res.json({ summary, payments, conversations, recentMessages, timeline, acesso });
     } catch (error) {
         console.error('[Customers] overview error:', error);
         res.status(500).json({ error: 'Erro ao montar a ficha do cliente' });

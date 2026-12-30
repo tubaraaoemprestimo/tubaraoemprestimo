@@ -14,6 +14,7 @@ import { useToast } from '../../components/Toast';
 import { UserRole } from '../../types';
 import { TourHelpButton } from '../../components/tour';
 import { SeletorDeTema } from '../../components/SeletorDeTema';
+import { EntradaGoogle } from '../../components/google/EntradaGoogle';
 
 const Register: React.FC = () => {
     const navigate = useNavigate();
@@ -128,6 +129,15 @@ const Register: React.FC = () => {
                     <SeletorDeTema className="tbr-canto" />
                 </div>
 
+                {/* Google: o caminho mais curto vem primeiro */}
+                {import.meta.env.VITE_DEMO_MODE !== 'true' && <div data-tb-tour="acesso.cadastro.google"><EntradaGoogle texto="signup_with" divisor="depois" onErro={m => m && addToast(m, 'error')} onEntrou={async (user, local, novo) => {
+                    await antifraudService.logRiskEvent('LOGIN_SUCCESS', user.id, { role: user.role, method: 'GOOGLE', locationCaptured: local }).catch(() => { });
+                    const aparelho = await antifraudService.checkDevice();
+                    if (!aparelho.allowed) { addToast(aparelho.message || 'Acesso bloqueado por segurança do dispositivo.', 'error'); await apiService.auth.signOut(); return; }
+                    addToast(novo ? 'Cadastro realizado com sucesso!' : 'Você já tinha cadastro. Bem-vindo de volta!', 'success');
+                    navigate('/client/dashboard');
+                }} /></div>}
+
                 {/* Formulário */}
                 <form onSubmit={handleRegister} className="space-y-4">
                     {/* Nome */}
@@ -195,7 +205,8 @@ const Register: React.FC = () => {
                             <button
                                 type="button"
                                 onClick={() => setShowPassword(!showPassword)}
-                                className="absolute right-3 top-1/2 -translate-y-1/2 text-z-apagado hover:text-z-tinta-300"
+                                aria-label={showPassword ? 'Esconder senha' : 'Mostrar senha'}
+                                className="absolute right-1 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center text-z-apagado hover:text-z-tinta-300"
                             >
                                 {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
                             </button>
@@ -268,7 +279,7 @@ const Register: React.FC = () => {
                 {/* Info de segurança */}
                 <div data-tb-tour="acesso.cadastro.privacidade" className="mt-6 p-4 bg-z-cartao/50 border border-z-divisoria rounded-xl">
                     <p className="text-z-apagado text-xs text-center">
-                        🔒 Seus dados são protegidos com criptografia. Ao criar sua conta, você concorda com nossos termos de uso.
+                        🔒 Seus dados são protegidos com criptografia. Ao criar sua conta, você concorda com os <a href="/termos.html" className="underline underline-offset-2">termos de uso</a> e a <a href="/privacidade.html" className="underline underline-offset-2">política de privacidade</a>.
                     </p>
                 </div>
             </div>

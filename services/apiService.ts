@@ -176,8 +176,8 @@ export const apiService = {
 
     // ============= AUTH & USERS =============
 
-    async changePassword(newPassword: string) {
-        const { data, error } = await api.put('/auth/update-password', { password: newPassword });
+    async changePassword(oldPassword: string, newPassword: string) {
+        const { data, error } = await api.put('/auth/change-password', { oldPassword, newPassword });
         return { data, error };
     },
 
@@ -263,6 +263,12 @@ export const apiService = {
                 refreshToken: authData.refreshToken || null,
                 error: null
             };
+        },
+
+        /** Entrada confirmada pelo servidor por outro caminho (Google): guarda a mesma sessão do login com senha. */
+        abrirSessao(d: { user: any; accessToken: string; refreshToken: string }) {
+            api.setSession(d.accessToken, d.refreshToken);
+            saveToStorage(STORAGE_KEYS.USER, d.user);
         },
 
         async signUp(creds: { email: string; password: string; name?: string; phone?: string; referralCode?: string }) {

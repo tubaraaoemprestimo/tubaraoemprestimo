@@ -12,6 +12,7 @@ import { antifraudService } from '../../services/antifraudService';
 import { locationTrackingService } from '../../services/locationTrackingService';
 import { TourHelpButton } from '../../components/tour';
 import { SeletorDeTema } from '../../components/SeletorDeTema';
+import { EntradaGoogle } from '../../components/google/EntradaGoogle';
 
 export const Login: React.FC = () => {
   const navigate = useNavigate();
@@ -96,6 +97,52 @@ export const Login: React.FC = () => {
     await performLogin(formData);
   };
 
+  /** Depois que o servidor abriu a sessão, por senha ou por Google: registro, conferência do aparelho, convite da biometria e destino. */
+  const concluirEntrada = async (user: any, method: string, locationData: unknown) => {
+    // Antifraud Log com localização capturada (skip em DEMO)
+    if (!IS_DEMO) {
+      await antifraudService.logRiskEvent('LOGIN_SUCCESS', user.id, {
+        role: user.role,
+        method: method,
+        locationCaptured: locationData
+      });
+    }
+
+    // Verificação de dispositivo (limite 2 por usuário) (skip em DEMO)
+    if (!IS_DEMO && user.role !== 'ADMIN') {
+      const deviceCheck = await antifraudService.checkDevice();
+      if (!deviceCheck.allowed) {
+        setError(deviceCheck.message || 'Acesso bloqueado por segurança do dispositivo.');
+        apiService.auth.signOut();
+        setLoading(false);
+        return;
+      }
+    }
+
+    // 🔐 Biometria do aparelho: oferecer ativar (cliente, celular com digital/rosto, ainda não ativada aqui)
+    if (!IS_DEMO && biometricAvailable && user.role !== 'ADMIN') {
+      const active = await biometricService.isActiveHere(user.id).catch(() => false);
+      let skipped = false;
+      try { skipped = localStorage.getItem(`bio_offer_skip_${user.id}`) === '1'; } catch { /* ok */ }
+      if (!active && !skipped) {
+        if (!IS_DEMO) locationTrackingService.captureAndSave().catch(() => { });
+        setOfferBio({ user: user, go: destino.tomar('CLIENT') || '/client/dashboard' });
+        return;
+      }
+      if (active) sessionStorage.setItem(`biometric_verified_${user.id}`, new Date().toISOString());
+    }
+
+    if (user.role === 'ADMIN') {
+      navigate(destino.tomar('ADMIN') || '/admin');
+    } else {
+      // Salvar localização do cliente após login (background) (skip em DEMO)
+      if (!IS_DEMO) {
+        locationTrackingService.captureAndSave().catch(() => { });
+      }
+      navigate(destino.tomar('CLIENT') || '/client/dashboard');
+    }
+  };
+
   const performLogin = async (creds: any) => {
     setLoading(true);
     setError(null);
@@ -110,48 +157,7 @@ export const Login: React.FC = () => {
         return;
       }
       if (result.user) {
-        // Antifraud Log com localização capturada (skip em DEMO)
-        if (!IS_DEMO) {
-          await antifraudService.logRiskEvent('LOGIN_SUCCESS', result.user.id, {
-            role: result.user.role,
-            method: creds.identifier === 'admin' ? 'PASSWORD_ADMIN' : 'PASSWORD_CLIENT',
-            locationCaptured: locationData
-          });
-        }
-
-        // Verificação de dispositivo (limite 2 por usuário) (skip em DEMO)
-        if (!IS_DEMO && result.user.role !== 'ADMIN') {
-          const deviceCheck = await antifraudService.checkDevice();
-          if (!deviceCheck.allowed) {
-            setError(deviceCheck.message || 'Acesso bloqueado por segurança do dispositivo.');
-            apiService.auth.signOut();
-            setLoading(false);
-            return;
-          }
-        }
-
-        // 🔐 Biometria do aparelho: oferecer ativar (cliente, celular com digital/rosto, ainda não ativada aqui)
-        if (!IS_DEMO && biometricAvailable && result.user.role !== 'ADMIN') {
-          const active = await biometricService.isActiveHere(result.user.id).catch(() => false);
-          let skipped = false;
-          try { skipped = localStorage.getItem(`bio_offer_skip_${result.user.id}`) === '1'; } catch { /* ok */ }
-          if (!active && !skipped) {
-            if (!IS_DEMO) locationTrackingService.captureAndSave().catch(() => { });
-            setOfferBio({ user: result.user, go: destino.tomar('CLIENT') || '/client/dashboard' });
-            return;
-          }
-          if (active) sessionStorage.setItem(`biometric_verified_${result.user.id}`, new Date().toISOString());
-        }
-
-        if (result.user.role === 'ADMIN') {
-          navigate(destino.tomar('ADMIN') || '/admin');
-        } else {
-          // Salvar localização do cliente após login (background) (skip em DEMO)
-          if (!IS_DEMO) {
-            locationTrackingService.captureAndSave().catch(() => { });
-          }
-          navigate(destino.tomar('CLIENT') || '/client/dashboard');
-        }
+        await concluirEntrada(result.user, creds.identifier === 'admin' ? 'PASSWORD_ADMIN' : 'PASSWORD_CLIENT', locationData);
       } else {
         // Tratar erros específicos
         const errMsg = result.error?.message || '';
@@ -436,10 +442,13 @@ export const Login: React.FC = () => {
           </button>
         )}
 
+        {!IS_DEMO && <div data-tb-tour="acesso.entrar.google"><EntradaGoogle texto="signin_with" onErro={setError} onEsqueci={email => { setResetEmail(email); setForgotPasswordOpen(true); }} onEntrou={(user, local) => concluirEntrada(user, 'GOOGLE', local)} /></div>}
+
         <div data-tb-tour="acesso.entrar.cadastro" className="mt-8 text-center">
           <p className="text-z-secundario text-base">
             Não tem uma conta? <button onClick={() => navigate('/register')} className="text-acento-ouro-ffd700 hover:text-acento-ouro-fff176 transition-colors font-bold text-lg underline underline-offset-4">Cadastre-se</button>
           </p>
+          <p className="mt-4 text-xs text-z-secundario"><a href="/privacidade.html" className="underline underline-offset-2">Política de privacidade</a> · <a href="/termos.html" className="underline underline-offset-2">Termos de uso</a></p>
         </div>
       </div>
 

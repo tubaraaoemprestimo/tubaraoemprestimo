@@ -5,6 +5,9 @@ import { prisma } from '../services/prisma';
 import { authenticate, requireAdmin } from '../middleware/auth';
 import { getCommunicationSettings, sendClientWhatsApp } from '../services/communication';
 import { whatsappAllowed, OPEN_DISPUTE } from '../services/collectionRules';
+import { autenticarGoogle, ehRepetido, GoogleErro, ipDe, modoGoogle, PessoaGoogle, PROVEDOR, registrar, semSenha, sessaoDe } from '../services/googleIdentidade';
+import { allowRequest } from '../services/passwordReset';
+import { enforceLoginLocation, exigeLocalizacao, temLocalizacao } from '../services/loginLocation';
 
 /**
  * Clientes antigos (anteriores à plataforma): pré-cadastro pelo admin, contrato
@@ -12,8 +15,8 @@ import { whatsappAllowed, OPEN_DISPUTE } from '../services/collectionRules';
  *
  * - Nada aqui cria Transaction: saldo legado não é dinheiro novo.
  * - Convite: token aleatório de 32 bytes; o banco guarda só o SHA-256.
- * - Ativação exige token + confirmar os 4 últimos dígitos do telefone cadastrado
- *   + CPF quando houver; vincula a conta ao cadastro existente (não recria nada).
+ * - Ativação (com senha ou com Google) exige token + confirmar os 4 últimos dígitos
+ *   do telefone cadastrado + CPF quando houver; vincula a conta ao cadastro existente (não recria nada).
  * - WhatsApp do convite só sai com LEGACY_WHATSAPP_ENABLED=true; senão, o admin
  *   recebe o texto e o link para mandar manualmente (modo simulação).
  */
@@ -363,14 +366,10 @@ legacyActivationRouter.post('/check', async (req, res) => {
     res.json({ firstName: inv.customer.name.split(' ')[0], needsCpf: /^\d{11}$/.test(inv.customer.cpf) });
 });
 
-/**
- * Ativa: confere 4 últimos dígitos do telefone (e CPF, se cadastrado), cria a
- * conta com a senha do próprio cliente e vincula ao cadastro existente.
- * Erros contam tentativa; 5 erros invalidam o convite.
- */
-legacyActivationRouter.post('/complete', async (req, res) => {
+/** Confere quem é (4 últimos dígitos do telefone e CPF, se cadastrado) e os dados novos. Erro de identidade conta tentativa. Devolve null quando já respondeu. */
+async function conferirAtivacao(req: Request, res: Response) {
     const inv = await findValidInvite(req.body?.token);
-    if (!inv) { res.status(404).json({ error: 'Convite inválido ou expirado. Peça um novo ao atendimento.' }); return; }
+    if (!inv) { res.status(404).json({ error: 'Convite inválido ou expirado. Peça um novo ao atendimento.' }); return null; }
     const c = inv.customer;
     const last4 = digits(req.body?.phoneLast4);
     const cpf = digits(req.body?.cpf);
@@ -379,37 +378,78 @@ legacyActivationRouter.post('/complete', async (req, res) => {
     if (!identityOk) {
         await prisma.activationInvite.update({ where: { id: inv.id }, data: { attempts: { increment: 1 } } });
         res.status(403).json({ error: 'Dados não conferem com o cadastro.', attemptsLeft: Math.max(0, MAX_ATTEMPTS - inv.attempts - 1) });
-        return;
+        return null;
     }
+    const newCpf = digits(req.body?.newCpf);
+    if (req.body?.acceptTerms !== true) { res.status(400).json({ error: 'É preciso aceitar os termos' }); return null; }
+    if (!/^\d{11}$/.test(c.cpf) && newCpf && !isValidCpf(newCpf)) { res.status(400).json({ error: 'CPF inválido' }); return null; }
+    if (newCpf && !/^\d{11}$/.test(c.cpf) && await prisma.customer.findUnique({ where: { cpf: newCpf } })) {
+        res.status(409).json({ error: 'Este CPF já está em outro cadastro. Fale com o atendimento.', code: 'CPF_IN_USE' }); return null;
+    }
+    return { inv, name: str(req.body?.name, 120) || c.name, newCpf };
+}
+
+const emailEmUso = async (email: string, customerId: string) => !!(await prisma.user.findUnique({ where: { email } }) || await prisma.customer.findFirst({ where: { email: { equals: email, mode: 'insensitive' }, id: { not: customerId } }, select: { id: true } }));
+
+/** Cria a conta e liga ao cadastro que já existe. Contratos, parcelas, pagamentos e histórico não são tocados: continuam no mesmo cliente. */
+function ligarConta(d: NonNullable<Awaited<ReturnType<typeof conferirAtivacao>>>, email: string, password: string, google?: PessoaGoogle) {
+    const { inv, name, newCpf } = d, c = inv.customer;
+    return prisma.$transaction(async (tx: any) => {
+        // Uso único: só um pedido consegue marcar o convite como usado.
+        const claimed = await tx.activationInvite.updateMany({ where: { id: inv.id, status: 'PENDING' }, data: { status: 'USED', usedAt: new Date() } });
+        if (claimed.count !== 1) throw new Error('INVITE_USED');
+        const user = await tx.user.create({ data: { name, email, password, role: 'CLIENT', phone: c.phone, authId: null } });
+        // Outro caminho pode ter ligado este cadastro a uma conta enquanto a pessoa preenchia.
+        const ligado = await tx.customer.updateMany({
+            where: { id: c.id, userId: null },
+            data: { userId: user.id, email, name, activationStatus: 'CONTA_ATIVA', contractTermsAccepted: true,
+                ...(newCpf && !/^\d{11}$/.test(c.cpf) ? { cpf: newCpf } : {}) },
+        });
+        if (ligado.count !== 1) throw new Error('INVITE_USED');
+        if (google) {
+            await tx.externalIdentity.create({ data: { userId: user.id, provider: PROVEDOR, providerSubject: google.sub, providerEmail: google.email, lastLoginAt: new Date() } });
+            await tx.externalSignup.deleteMany({ where: { provider: PROVEDOR, providerSubject: google.sub } });
+        }
+        return user;
+    });
+}
+
+/** Ativa com a senha criada pelo próprio cliente. */
+legacyActivationRouter.post('/complete', async (req, res) => {
+    const d = await conferirAtivacao(req, res); if (!d) return;
     const email = str(req.body?.email, 160).toLowerCase();
     const password = typeof req.body?.password === 'string' ? req.body.password : '';
-    const name = str(req.body?.name, 120) || c.name;
-    const newCpf = digits(req.body?.newCpf);
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { res.status(400).json({ error: 'E-mail inválido' }); return; }
     if (password.length < 8) { res.status(400).json({ error: 'A senha precisa ter pelo menos 8 caracteres' }); return; }
-    if (req.body?.acceptTerms !== true) { res.status(400).json({ error: 'É preciso aceitar os termos' }); return; }
-    if (!/^\d{11}$/.test(c.cpf) && newCpf && !isValidCpf(newCpf)) { res.status(400).json({ error: 'CPF inválido' }); return; }
-    if (await prisma.user.findUnique({ where: { email } }) || await prisma.customer.findFirst({ where: { email, id: { not: c.id } }, select: { id: true } })) { res.status(409).json({ error: 'Este e-mail já tem conta. Entre com ele ou use outro.', code: 'EMAIL_IN_USE' }); return; }
-    if (newCpf && !/^\d{11}$/.test(c.cpf) && await prisma.customer.findUnique({ where: { cpf: newCpf } })) {
-        res.status(409).json({ error: 'Este CPF já está em outro cadastro. Fale com o atendimento.', code: 'CPF_IN_USE' }); return;
-    }
-
+    if (await emailEmUso(email, d.inv.customer.id)) { res.status(409).json({ error: 'Este e-mail já tem conta. Entre com ele ou use outro.', code: 'EMAIL_IN_USE' }); return; }
     const hashed = await bcrypt.hash(password, 12);
-    try {
-        await prisma.$transaction(async tx => {
-            // Uso único: só um pedido consegue marcar o convite como usado.
-            const claimed = await tx.activationInvite.updateMany({ where: { id: inv.id, status: 'PENDING' }, data: { status: 'USED', usedAt: new Date() } });
-            if (claimed.count !== 1) throw new Error('INVITE_USED');
-            const user = await tx.user.create({ data: { name, email, password: hashed, role: 'CLIENT', phone: c.phone, authId: null } });
-            await tx.customer.update({
-                where: { id: c.id },
-                data: { userId: user.id, email, name, activationStatus: 'CONTA_ATIVA', contractTermsAccepted: true,
-                    ...(newCpf && !/^\d{11}$/.test(c.cpf) ? { cpf: newCpf } : {}) },
-            });
-        });
-    } catch (e: any) {
+    try { await ligarConta(d, email, hashed); }
+    catch (e: any) {
         if (e?.message === 'INVITE_USED') { res.status(409).json({ error: 'Este convite já foi usado.' }); return; }
         throw e;
     }
     res.status(201).json({ ok: true, message: 'Conta ativada. Entre com seu e-mail e senha.' });
+});
+
+/** Ativa com a conta Google. O convite e a conferência de identidade são os mesmos; o Google só substitui a criação da senha. */
+legacyActivationRouter.post('/google', async (req, res) => {
+    try {
+        if (modoGoogle() === 'desligado') { res.status(503).json({ error: 'Entrada com Google indisponível. Crie uma senha.', code: 'GOOGLE_DESLIGADO' }); return; }
+        if (!allowRequest(`google-ativar:${ipDe(req)}`, 60)) { res.status(429).json({ error: 'Muitas tentativas. Aguarde 15 minutos.' }); return; }
+        const d = await conferirAtivacao(req, res); if (!d) return;
+        const g = await autenticarGoogle(req.body, 'ATIVAR');
+        const ocupada = await prisma.externalIdentity.findUnique({ where: { provider_providerSubject: { provider: PROVEDOR, providerSubject: g.sub } }, select: { id: true } });
+        if (ocupada || await emailEmUso(g.email, d.inv.customer.id)) { res.status(409).json({ error: 'Esta conta Google ou este e-mail já tem cadastro. Fale com o atendimento para conferir antes de ativar.', code: 'EMAIL_IN_USE' }); return; }
+        const user = await ligarConta(d, g.email, semSenha(), g);
+        await registrar(req, user, 'GOOGLE_ATIVACAO', { customerId: d.inv.customer.id, inviteId: d.inv.id });
+        // Conta ativada. Sem localização não abre sessão: a pessoa entra pela tela de entrada, com a mesma regra de sempre.
+        if (exigeLocalizacao() && !temLocalizacao(req.body)) { res.status(201).json({ ok: true }); return; }
+        if (!(await enforceLoginLocation(req, res, user, 'GOOGLE'))) return;
+        res.status(201).json({ ok: true, ...sessaoDe(user) });
+    } catch (e: any) {
+        if (e instanceof GoogleErro) { res.status(e.status).json({ error: e.message, code: e.code }); return; }
+        if (e?.message === 'INVITE_USED' || ehRepetido(e)) { res.status(409).json({ error: 'Este convite já foi usado ou os dados já têm cadastro. Fale com o atendimento.', code: 'INVITE_USED' }); return; }
+        console.error('[Ativação Google]', e?.message);
+        res.status(500).json({ error: 'Não foi possível ativar agora. Tente de novo.' });
+    }
 });

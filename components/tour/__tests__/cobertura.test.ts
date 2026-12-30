@@ -109,7 +109,6 @@ const WINDOWS: Record<string, string[]> = {
   'pages/client/Contracts.tsx#generatedPayment': ['cliente.contratos/cobranca-gerada'],
   'pages/client/MyDocuments.tsx#isSigningOpen && selectedDoc': ['cliente.documentos-todos/assinar'],
   'pages/client/MyDocuments.tsx#isPreviewOpen && selectedDoc': ['cliente.documentos-todos/visualizar'],
-  'pages/client/Profile.tsx#isPasswordModalOpen': ['cliente.perfil/alterar-senha'],
   'pages/client/Profile.tsx#isTermsModalOpen': ['cliente.perfil/termos'],
 };
 

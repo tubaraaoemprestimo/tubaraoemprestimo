@@ -15,6 +15,8 @@ GET /api/antifraud/security-block/check
 GET /api/antifraud/temporary-link/validate
 GET /api/arquivos/-/contrato/:id
 GET /api/auth/biometric/mine
+GET /api/auth/google/config
+GET /api/auth/google/minha-conta
 GET /api/auth/managed-access
 GET /api/auth/me
 GET /api/campaigns/active
@@ -61,6 +63,7 @@ GET /api/settings/theme
 GET /api/sign/:token
 POST /api/activation/check
 POST /api/activation/complete
+POST /api/activation/google
 POST /api/admin/mdm/webhook
 POST /api/antifraud/biometric
 POST /api/antifraud/contract-signature
@@ -77,6 +80,14 @@ POST /api/auth/biometric/register
 POST /api/auth/biometric/register-options
 POST /api/auth/confirm-email
 POST /api/auth/forgot-password
+POST /api/auth/google/cadastro/concluir
+POST /api/auth/google/cadastro/salvar
+POST /api/auth/google/desafio
+POST /api/auth/google/desvincular
+POST /api/auth/google/entrar
+POST /api/auth/google/senha
+POST /api/auth/google/vincular
+POST /api/auth/google/vincular-existente
 POST /api/auth/login
 POST /api/auth/refresh
 POST /api/auth/register
@@ -132,7 +143,7 @@ PUT /api/antifraud/temporary-link/use
 PUT /api/auth/avatar
 PUT /api/auth/change-password
 PUT /api/auth/me
-PUT /api/auth/update-password
+PUT /api/auth/update-password # 410: só avisa para atualizar o aplicativo
 PUT /api/comments/:id
 PUT /api/customers/location
 PUT /api/loan-requests/:id/accept-counteroffer
@@ -145,6 +156,7 @@ GET /api/antifraud/biometric/verify PUBLICA
 GET /api/antifraud/risk-count PUBLICA
 GET /api/antifraud/temporary-link/validate PUBLICA
 GET /api/arquivos/-/contrato/:id PUBLICA
+GET /api/auth/google/config PUBLICA
 GET /api/auth/managed-access PUBLICA
 GET /api/payments/infinitepay/open/:id/:signature PUBLICA
 GET /api/push/vapid-key PUBLICA
@@ -153,6 +165,7 @@ GET /api/settings/theme PUBLICA
 GET /api/sign/:token PUBLICA
 POST /api/activation/check PUBLICA
 POST /api/activation/complete PUBLICA
+POST /api/activation/google PUBLICA
 POST /api/admin/mdm/webhook PUBLICA
 POST /api/antifraud/risk-event PUBLICA
 POST /api/arquivos/-/renovar PUBLICA
@@ -160,6 +173,13 @@ POST /api/auth/biometric/login PUBLICA
 POST /api/auth/biometric/options PUBLICA
 POST /api/auth/confirm-email PUBLICA
 POST /api/auth/forgot-password PUBLICA
+POST /api/auth/google/cadastro/concluir PUBLICA
+POST /api/auth/google/cadastro/salvar PUBLICA
+POST /api/auth/google/desafio PUBLICA
+POST /api/auth/google/entrar PUBLICA
+POST /api/auth/google/senha PUBLICA
+POST /api/auth/google/vincular PUBLICA
+POST /api/auth/google/vincular-existente PUBLICA
 POST /api/auth/login PUBLICA
 POST /api/auth/refresh PUBLICA
 POST /api/auth/register PUBLICA

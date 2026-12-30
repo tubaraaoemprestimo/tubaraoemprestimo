@@ -183,7 +183,7 @@ async function handleRequest(method: string, url: string, body?: any): Promise<a
     return { success: true };
   }
 
-  if (method === 'PUT' && path(url) === '/auth/update-password') {
+  if (method === 'PUT' && path(url) === '/auth/change-password') {
     return { success: true };
   }
 

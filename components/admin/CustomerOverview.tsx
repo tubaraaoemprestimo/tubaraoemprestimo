@@ -2,7 +2,7 @@
 // Só exibe o que está registrado no sistema (parcelas, comprovantes, cobranças, mensagens); não recalcula dívida.
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { RefreshCw, Wallet, Receipt, MessageSquare, History, AlertTriangle, CalendarClock, ExternalLink } from 'lucide-react';
+import { KeyRound, RefreshCw, Wallet, Receipt, MessageSquare, History, AlertTriangle, CalendarClock, ExternalLink } from 'lucide-react';
 import { api } from '../../services/apiClient';
 import { cartao, corpo, evento, type DaTela, type Familia, type Origem, type Registro } from './investigacao/loja';
 import { VerDetalhes } from './investigacao/Investigacao';
@@ -18,7 +18,9 @@ type Payment = { kind: 'INSTALLMENT' | 'RECEIPT' | 'CHARGE'; id: string; loanId:
 type Conversation = { id: string; instance: string; mode: string; lastMessageAt: string | null; lastMessagePreview: string | null; lastMessageFromMe: boolean | null; unreadCount: number; archived: boolean };
 type Message = { id: string; conversationId: string; fromMe: boolean; origin: string; type: string; text: string | null; timestamp: string };
 type Event = { date: string; type: string; title: string; detail?: string | null; loanId?: string | null };
-type Overview = { summary: Summary; payments: Payment[]; conversations: Conversation[]; recentMessages: Message[]; timeline: Event[] };
+type Overview = { summary: Summary; payments: Payment[]; conversations: Conversation[]; recentMessages: Message[]; timeline: Event[]; acesso?: Acesso | null };
+/** Como o cliente entra. O servidor manda só situação, datas e o e-mail mascarado. */
+type Acesso = { conta: boolean; metodo: string; google: null | { email: string; emailVerificado: boolean; desde: string; ultimaEntrada: string | null }; senha: boolean; ultimoAcesso: string | null; completo: boolean; faltam: string[] };
 
 const brl = (v: number | null | undefined) => `R$ ${Number(v || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const dt = (d?: string | null) => (d ? new Date(d).toLocaleDateString('pt-BR') : '—');
@@ -132,6 +134,17 @@ export const CustomerOverview: React.FC<{ customerId: string; /** Contratos e so
         <span {...cartao('admin.clientes.solicitacoes_do_cliente', (): Origem => ({ titulo: 'Solicitações', valor: String(s.requestsTotal), definicao: 'Pedidos que este cliente já enviou, em qualquer situação.', fonte: 'Resumo da ficha (GET /customers/:id/overview)', periodo: 'Todo o histórico', total: s.requestsTotal, registros: customer?.loanRequests?.map((r: any): Registro => ({ id: r.id, titulo: `Solicitação final ${String(r.id).slice(-4)}`, quando: r.createdAt, situacao: r.status, valor: brl(r.amount), soma: 1, evento: { familia: 'pedidos', id: r.id } })) }))} className="rounded-lg bg-base-poco px-3 py-2 text-z-tinta-300">Solicitações: <strong className="text-tinta">{s.requestsTotal}</strong></span>
         {s.receiptsPending > 0 && <span {...cartao('admin.clientes.comprovantes_pendentes', (): Origem => ({ titulo: 'Comprovantes aguardando conferência', valor: String(s.receiptsPending), definicao: 'Comprovantes enviados que a equipe ainda não conferiu. Não é dinheiro confirmado.', fonte: 'Resumo da ficha (GET /customers/:id/overview)', periodo: 'Entre os 200 comprovantes mais recentes do cliente', aviso: cortada || undefined, total: s.receiptsPending, registros: recibos.map(p => doPagamento(p, 1)) }))} className="rounded-lg bg-sinal-yellow-900/30 px-3 py-2 text-sinal-yellow-300">{s.receiptsPending} comprovante(s) aguardando conferência</span>}
       </div>
+
+      {data.acesso && (() => { const a = data.acesso, origem = (): Origem => ({
+        titulo: 'Acesso ao aplicativo', valor: a.conta ? (a.google ? 'Com Google' : 'Com senha') : 'Sem conta', definicao: 'Como este cliente entra no aplicativo e o que falta no cadastro.', fonte: 'Resumo da ficha (GET /customers/:id/overview)', periodo: 'Posição de agora', aviso: 'Vincular ou desvincular o Google é feito só pelo próprio cliente, no perfil dele.',
+        campos: [['Método de cadastro', a.metodo], ['Google', a.google ? `Vinculado (${a.google.email})` : 'Não vinculado'], ['E-mail verificado pelo Google', a.google ? 'Sim' : 'Não'], ['Vinculado em', a.google ? dtt(a.google.desde) : null], ['Última entrada com Google', a.google?.ultimaEntrada ? dtt(a.google.ultimaEntrada) : null], ['Tem senha', a.senha ? 'Sim' : 'Não'], ['Último acesso', a.ultimoAcesso ? dtt(a.ultimoAcesso) : 'Não registrado'], ['Cadastro', a.completo ? 'Completo' : `Falta ${a.faltam.join(', ')}`]],
+      }); return (
+        <p {...cartao('admin.clientes.acesso', origem)} className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-z-secundario">
+          <KeyRound size={14} className="text-acento-marca" aria-hidden="true" /> <span className="text-tinta">{a.metodo}</span>
+          <span>{a.google ? `Google vinculado (${a.google.email})` : 'Google não vinculado'}</span>
+          <span className={a.completo ? '' : 'text-sinal-amber-300'}>{a.completo ? 'Cadastro completo' : `Falta ${a.faltam.join(', ')}`}</span>
+          {a.ultimoAcesso && <span>Último acesso em {dtt(a.ultimoAcesso)}</span>}
+        </p>); })()}
 
       <div className="flex gap-1 border-b border-z-divisoria overflow-x-auto" role="tablist">
         {tabs.map(t => (

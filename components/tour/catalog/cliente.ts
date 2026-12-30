@@ -221,11 +221,12 @@ export const GUIDES: TourGuide[] = [
     ...base, id: 'cliente.perfil', module: 'Conta', name: 'Meu perfil', path: 'Perfil', contexts: ['cliente.perfil'],
     steps: [
       must('cliente.perfil.pontuacao', 'pontuacao', 'Sua pontuação', 'A pontuação resume seu histórico aqui dentro. Ela não aprova nem recusa um pedido sozinha.'),
-      must('cliente.perfil.conta', 'conta', 'Acesso e termos', 'Alterar Senha cuida do seu acesso. Termos de Uso mostra as regras aceitas no cadastro.'),
+      must('cliente.perfil.conta', 'conta', 'Acesso e termos', 'Aqui você troca a senha e vincula ou desvincula o Google. Termos de Uso mostra as regras aceitas no cadastro.'),
       must('cliente.perfil.sair', 'sair', 'Sair do aplicativo', 'Encerra a sessão neste aparelho. Use em celulares emprestados ou compartilhados.'),
     ],
     windows: [
       win('alterar-senha', 'Alterar senha', 'Pede a senha atual e a nova, duas vezes. Feche a janela se quiser desistir; nada muda até você confirmar.'),
+      win('google', 'Conta Google', 'Vincular pede sua senha e a escolha da conta Google. Desvincular só funciona quando há uma senha, para você não ficar sem forma de entrar.'),
       win('termos', 'Termos de uso', 'Mostra as regras de uso, cobrança e privacidade para leitura.'),
     ],
   },
