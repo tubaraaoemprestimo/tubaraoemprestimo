@@ -13,6 +13,7 @@ import { locationTrackingService } from '../../services/locationTrackingService'
 import { TourHelpButton } from '../../components/tour';
 import { SeletorDeTema } from '../../components/SeletorDeTema';
 import { EntradaGoogle } from '../../components/google/EntradaGoogle';
+import { RodapePublico, SobreOTubarao } from '../../components/SobreOTubarao';
 
 export const Login: React.FC = () => {
   const navigate = useNavigate();
@@ -318,6 +319,7 @@ export const Login: React.FC = () => {
         </div>
       )}
 
+      <div data-ui="access-duo">
       <div data-ui="access-card" className="w-full max-w-md z-10">
         {/* Logo */}
         <div data-ui="access-brand" className="flex flex-col items-center justify-center gap-3 mb-8">
@@ -448,9 +450,11 @@ export const Login: React.FC = () => {
           <p className="text-z-secundario text-base">
             Não tem uma conta? <button onClick={() => navigate('/register')} className="text-acento-ouro-ffd700 hover:text-acento-ouro-fff176 transition-colors font-bold text-lg underline underline-offset-4">Cadastre-se</button>
           </p>
-          <p className="mt-4 text-xs text-z-secundario"><a href="/privacidade.html" className="underline underline-offset-2">Política de privacidade</a> · <a href="/termos.html" className="underline underline-offset-2">Termos de uso</a></p>
         </div>
       </div>
+      <SobreOTubarao />
+      </div>
+      <RodapePublico />
 
       <style>{`
         @keyframes scan {

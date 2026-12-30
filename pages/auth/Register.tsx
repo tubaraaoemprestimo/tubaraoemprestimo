@@ -15,6 +15,7 @@ import { UserRole } from '../../types';
 import { TourHelpButton } from '../../components/tour';
 import { SeletorDeTema } from '../../components/SeletorDeTema';
 import { EntradaGoogle } from '../../components/google/EntradaGoogle';
+import { RodapePublico } from '../../components/SobreOTubarao';
 
 const Register: React.FC = () => {
     const navigate = useNavigate();
@@ -116,7 +117,7 @@ const Register: React.FC = () => {
     };
 
     return (
-        <div data-ui="access" className="min-h-screen bg-base-fundo flex items-center justify-center p-4">
+        <div data-ui="access" className="min-h-screen bg-base-fundo flex flex-col items-center justify-center p-4">
             <div data-ui="access-card" className="w-full max-w-md">
                 {/* Logo */}
                 <div className="text-center mb-8">
@@ -283,6 +284,7 @@ const Register: React.FC = () => {
                     </p>
                 </div>
             </div>
+            <RodapePublico />
         </div>
     );
 };

@@ -1,4 +1,8 @@
 {
+    "redirects": [
+        { "source": "/privacidade", "destination": "/privacidade.html", "permanent": true },
+        { "source": "/termos", "destination": "/termos.html", "permanent": true }
+    ],
     "rewrites": [
         {
             "source": "/(.*)",

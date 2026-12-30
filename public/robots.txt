@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://www.tubaraoemprestimo.com.br/sitemap.xml

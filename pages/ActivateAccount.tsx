@@ -6,6 +6,7 @@ import { antifraudService } from '../services/antifraudService';
 import { mensagemDe, Prova } from '../services/googleAuth';
 import { BotaoGoogle } from '../components/google/BotaoGoogle';
 import { Termos } from '../components/google/EntradaGoogle';
+import { RodapePublico } from '../components/SobreOTubarao';
 import { TourHelpButton } from '../components/tour';
 
 // Ativação de conta de cliente antigo pelo link do convite (/#/ativar?c=TOKEN).
@@ -59,7 +60,7 @@ export function ActivateAccount() {
 
   const input = 'w-full bg-z-cartao border border-z-campo-700 rounded-lg px-3 py-3 text-tinta text-base focus:border-acento-foco outline-none';
   return (
-    <main data-tb-ctx={`acesso.ativacao.${state}`} className="min-h-screen bg-base-fundo text-tinta flex items-center justify-center p-4">
+    <main data-tb-ctx={`acesso.ativacao.${state}`} className="min-h-screen bg-base-fundo text-tinta flex flex-col items-center justify-center p-4">
       <div className="w-full max-w-md bg-z-poco-suave border border-z-divisoria rounded-2xl p-6 space-y-5">
         <div className="flex items-center justify-between gap-2"><h1 className="text-2xl font-bold text-acento-ouro">Tubarão Empréstimos</h1><TourHelpButton /></div>
         {state === 'loading' && <p className="text-z-secundario">Verificando convite…</p>}
@@ -100,6 +101,7 @@ export function ActivateAccount() {
           </form>
         )}
       </div>
+      <RodapePublico />
     </main>
   );
 }

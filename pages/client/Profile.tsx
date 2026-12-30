@@ -212,7 +212,7 @@ export const Profile: React.FC = () => {
               <p><strong>1. ACEITAÇÃO</strong><br />Ao utilizar a plataforma, você concorda com a coleta e processamento de seus dados para fins de análise de crédito.</p>
               <p><strong>2. VERACIDADE</strong><br />Você declara que todas as informações, documentos e biometria fornecidos são verdadeiros e autênticos.</p>
               <p><strong>3. JUROS E MULTAS</strong><br />Estou ciente das taxas de juros aplicadas e que o atraso no pagamento acarretará multas e juros moratórios conforme contrato.</p>
-              <p><strong>4. PRIVACIDADE</strong><br />Seus dados estão protegidos conforme a LGPD e são utilizados exclusivamente para fins de concessão de crédito. <a href="/privacidade.html" target="_blank" rel="noopener" className="underline underline-offset-2">Leia a política de privacidade</a>.</p>
+              <p><strong>4. PRIVACIDADE</strong><br />Seus dados estão protegidos conforme a LGPD e são utilizados exclusivamente para fins de concessão de crédito. <a href="/privacidade.html" target="_blank" rel="noopener" className="underline underline-offset-2">Leia a política de privacidade</a> e os <a href="/termos.html" target="_blank" rel="noopener" className="underline underline-offset-2">termos de uso completos</a>.</p>
             </div>
             <div className="p-6 border-t border-z-divisoria bg-base-rebaixo/50 rounded-b-2xl shrink-0">
               <Button onClick={() => setIsTermsModalOpen(false)} className="w-full">
