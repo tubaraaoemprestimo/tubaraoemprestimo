@@ -63,6 +63,7 @@ import { servicesCatalogRouter, phoneProductsRouter, phoneFinancingRouter, phone
 import { appleMdmRouter, mdmWebhookRouter } from './routes/appleMdm';
 import { initCronJobs } from './cron/installmentReminders';
 import { startCollectionCron } from './cron/collectionCron';
+import { varrerFila } from './services/voltaDoRobo';
 import { arquivosRouter } from './routes/arquivos';
 import { documentosNaApi, uploadsSoPublicos } from './services/documentosPrivados';
 
@@ -232,6 +233,8 @@ app.use((err: any, _req: express.Request, res: express.Response, _next: express.
 
 initCronJobs();
 startCollectionCron();
+// Conversa sem atendente há 24 horas volta para o robô. Confere a cada 10 minutos.
+setInterval(() => { varrerFila().catch((e: any) => console.error('[Robô] fila:', e?.message)); }, 10 * 60_000).unref();
 
 app.listen(Number(PORT), "0.0.0.0", () => {
     console.log(`ðŸ¦ˆ TubarÃ£o Backend rodando na porta ${PORT}`);

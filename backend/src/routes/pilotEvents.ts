@@ -1,3 +1,4 @@
+import { devolverAoRobo } from '../services/voltaDoRobo';
 import express, { Router } from 'express';
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { prisma } from '../services/prisma';
@@ -84,7 +85,9 @@ async function processInbound(d: any, phone: string) {
         return;
     }
     const pushName = typeof d.pushName === 'string' ? d.pushName.slice(0, 120) : null;
-    const conv = await recordInbound(phone, id, ev, pushName, 'evolution').catch((e: any) => { console.error('[EvoBot] central:', e?.message); return null; });
+    let conv = await recordInbound(phone, id, ev, pushName, 'evolution').catch((e: any) => { console.error('[EvoBot] central:', e?.message); return null; });
+    // Pediu uma pessoa e ninguém assumiu em 24 horas: o robô volta nesta conversa e já responde esta mensagem.
+    if (conv) conv = await devolverAoRobo(conv).catch((e: any) => { console.error('[EvoBot] volta do robô:', e?.message); return null; }) || conv;
     // Outro robô/IA, eco ou rajada: fica na Central, sem resposta automática e sem aviso.
     const form = session?.data as any;
     const requestedUpload = ev.kind === 'media' && session?.verified === true && (

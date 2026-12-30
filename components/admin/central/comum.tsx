@@ -27,7 +27,7 @@ export const SITUACAO_CONVERSA: Record<Situacao, { nome: string; icone: React.El
 };
 
 export const ORIGEM: Record<string, string> = { CLIENTE: 'Cliente', IA: 'IA', HUMANO: 'Atendente', AUTOMACAO: 'Bot', DISPOSITIVO_EXTERNO: 'Celular da empresa', ORIGEM_DESCONHECIDA: 'Origem não identificada' };
-export const ACAO: Record<string, string> = { WA_ASSUME: 'assumiu o atendimento', WA_RETURN_TO_AI: 'devolveu para o automático', WA_TRANSFER: 'transferiu o atendimento', WA_RELEASE: 'liberou para a fila', WA_CLOSE: 'finalizou o atendimento', WA_REOPEN: 'reabriu a conversa', WA_HUMAN_REQUESTED: 'cliente pediu uma pessoa', WA_LINK_CUSTOMER: 'vinculou o cadastro', WA_UNLINK_CUSTOMER: 'desvinculou o cadastro', WA_MESSAGE_SENT: 'enviou mensagem' };
+export const ACAO: Record<string, string> = { WA_ASSUME: 'assumiu o atendimento', WA_RETURN_TO_AI: 'devolveu para o automático', WA_TRANSFER: 'transferiu o atendimento', WA_RELEASE: 'liberou para a fila', WA_CLOSE: 'finalizou o atendimento', WA_REOPEN: 'reabriu a conversa', WA_HUMAN_REQUESTED: 'cliente pediu uma pessoa', WA_LINK_CUSTOMER: 'vinculou o cadastro', WA_UNLINK_CUSTOMER: 'desvinculou o cadastro', WA_BOT_RETURN_24H: 'voltou a atender depois de 24 horas sem atendente', WA_MESSAGE_SENT: 'enviou mensagem' };
 export const TIPO: Record<string, string> = { text: 'Texto', image: 'Foto', video: 'Vídeo', audio: 'Áudio', document: 'Documento', sticker: 'Figurinha', view_once: 'Visualização única' };
 /** O que o WhatsApp confirmou desta mensagem. Aceita não é entregue. */
 export const SITUACAO: Record<string, string> = { READ: 'Lida', DELIVERED: 'Entregue', SENT: 'Aceita', PENDING: 'Enviando', FAILED: 'Não enviada', UNKNOWN: 'A confirmar' };
