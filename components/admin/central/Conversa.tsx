@@ -8,13 +8,14 @@ import { AcoesDaMensagem, Mensagem } from './Mensagem';
 import { Compositor, MaoDoCompositor } from './Compositor';
 import { Avatar, Botao, Conv, daConversa, diaDaMensagem, Etiqueta, fone, hora, Icone, lerErro, linhaDe, Menu, Msg, nomeDe, Opcao, Operador, situacaoDaConversa, SITUACAO_CONVERSA } from './comum';
 
-export type Agir = (caminho: string, corpo?: any) => Promise<boolean>;
+/** `so`: age apenas se esta ainda for a conversa aberta. */
+export type Agir = (caminho: string, corpo?: any, so?: string) => Promise<boolean>;
 /** Marca discreta no histórico: quem assumiu, devolveu, transferiu ou finalizou. */
 export type EventoDeAtendimento = { id: string; em: string; texto: string };
 const SUGERIDAS = ['Novo cliente', 'Aguardando documentos', 'Negociação', 'Comprovante recebido', 'Aguardando retorno', 'Atendimento concluído'];
 
 /** Quem atende agora e o próximo passo. Um botão principal; o resto fica no menu. Bot e IA continuam separados. */
-function ControleDeAtendimento({ conv, meuId, operadores, agir }: { conv: Conv; meuId: string; operadores: Operador[]; agir: Agir }) {
+function ControleDeAtendimento({ conv, meuId, operadores, onOperadores, agir }: { conv: Conv; meuId: string; operadores: Operador[]; onOperadores: () => void; agir: Agir }) {
   const [ocupado, setOcupado] = useState(false), [transferindo, setTransferindo] = useState(false);
   const s = situacaoDaConversa(conv), botoes = linhaDe(conv) === 'buttons', meu = s === 'humano' && conv.assignedTo === meuId;
   const fazer = async (caminho: string, corpo?: any) => { if (ocupado) return; setOcupado(true); await agir(caminho, corpo); setOcupado(false); };
@@ -24,7 +25,7 @@ function ControleDeAtendimento({ conv, meuId, operadores, agir }: { conv: Conv; 
     const op = (i: React.ReactNode, t: string, c: string, b?: any) => <Opcao icone={i} onClick={() => { fechar(); void fazer(c, b); }}>{t}</Opcao>;
     if (transferindo) { const l = operadores.filter(o => o.id !== conv.assignedTo); return <><p className="px-3 py-2 text-xs font-semibold text-z-secundario">Transferir para</p>{l.map(o => <Opcao key={o.id} icone={<Users size={16} />} onClick={() => { fechar(); setTransferindo(false); void fazer('transfer', { toUserId: o.id }); }}>{o.name}</Opcao>)}{!l.length && <p className="px-3 py-2 text-z-secundario">Não há outra pessoa na equipe.</p>}<Opcao icone={<ChevronLeft size={16} />} onClick={() => setTransferindo(false)}>Voltar</Opcao></>; }
     return <>
-      {s === 'humano' && <Opcao icone={<ArrowRightLeft size={16} />} onClick={() => setTransferindo(true)}>Transferir atendimento</Opcao>}
+      {s === 'humano' && <Opcao icone={<ArrowRightLeft size={16} />} onClick={() => { setTransferindo(true); onOperadores(); }}>Transferir atendimento</Opcao>}
       {s === 'humano' && !botoes && op(<Bot size={16} />, 'Devolver para a IA', 'return-ai')}
       {botoes && s !== 'ia' && op(<Bot size={16} />, s === 'bot' ? 'Passar para a IA' : 'Devolver para a IA', 'bot-mode', { mode: 'ai' })}
       {botoes && s !== 'bot' && op(<MousePointerClick size={16} />, s === 'ia' ? 'Voltar para o bot de botões' : 'Devolver para o bot de botões', 'bot-mode', { mode: 'bot' })}
@@ -44,7 +45,7 @@ function ControleDeAtendimento({ conv, meuId, operadores, agir }: { conv: Conv; 
 
 export function EditorDeEtiquetas({ conv, etiquetas, agir, onMudou, avisar }: { conv: Conv; etiquetas: Etiqueta[]; agir: Agir; onMudou: () => void; avisar: (t: string) => void }) {
   const [nova, setNova] = useState(''), [ocupada, setOcupada] = useState(false), faltam = SUGERIDAS.filter(s => !etiquetas.some(t => t.name.toLowerCase() === s.toLowerCase()));
-  const criar = async (name: string) => { if (name.length < 2 || ocupada) return; setOcupada(true); const { data, error } = await api.post<any>('/inbox/tags', { name }); if (error) avisar(`⚠️ ${lerErro(error)}`); else { setNova(''); await agir('tags', { tagId: data.tag.id, on: true }); } onMudou(); setOcupada(false); };
+  const criar = async (name: string) => { if (name.length < 2 || ocupada) return; setOcupada(true); const { data, error } = await api.post<any>('/inbox/tags', { name }); if (error) avisar(`⚠️ ${lerErro(error)}`); else { setNova(''); await agir('tags', { tagId: data.tag.id, on: true }, conv.id); } onMudou(); setOcupada(false); };
   return (
     <div className="space-y-2" role="group" aria-label="Etiquetas da conversa">
       <div className="flex flex-wrap gap-1.5">{etiquetas.map(t => { const on = (conv.tags || []).some(x => x.id === t.id); return <button key={t.id} type="button" aria-pressed={on} onClick={async () => { await agir('tags', { tagId: t.id, on: !on }); onMudou(); }} className={`ct-toque inline-flex items-center gap-1.5 rounded-full border px-3 text-[13px] ${on ? 'border-transparent bg-z-trilho font-semibold text-tinta' : 'border-z-divisoria text-z-secundario hover:text-tinta'}`}><span className="h-2.5 w-2.5 rounded-full" style={{ background: t.color }} aria-hidden="true" />{t.name}</button>; })}</div>
@@ -56,12 +57,12 @@ export function EditorDeEtiquetas({ conv, etiquetas, agir, onMudou, avisar }: { 
 
 type Item = { k: string } & ({ dia: string } | { evento: EventoDeAtendimento } | { naoLidas: number } | { m: Msg; primeira: boolean; citada?: Msg; igual?: Msg });
 
-export function Conversa({ conv, etiquetas, operadores, onEtiquetas, msgs, carregando, erro, onRecarregar, temMais, onAntigas, eventos, primeiraNaoLida, naoLidas, meuId, agir, onVoltar, onDetalhes, detalhes, onEnviada, avisar, numero, onVerificar, faixa, onPrometer }: {
-  conv: Conv; etiquetas: Etiqueta[]; operadores: Operador[]; onEtiquetas: () => void; msgs: Msg[]; carregando: boolean; erro: boolean; onRecarregar: () => void; temMais: boolean; onAntigas: () => Promise<void>; eventos: EventoDeAtendimento[]; primeiraNaoLida: string | null; naoLidas: number;
+export function Conversa({ conv, etiquetas, operadores, onOperadores, onEtiquetas, msgs, carregando, erro, onRecarregar, temMais, onAntigas, eventos, primeiraNaoLida, naoLidas, meuId, agir, onVoltar, onDetalhes, detalhes, onEnviada, avisar, numero, onVerificar, faixa, onPrometer }: {
+  conv: Conv; etiquetas: Etiqueta[]; operadores: Operador[]; onOperadores: () => void; onEtiquetas: () => void; msgs: Msg[]; carregando: boolean; erro: boolean; onRecarregar: () => void; temMais: boolean; onAntigas: () => Promise<void>; eventos: EventoDeAtendimento[]; primeiraNaoLida: string | null; naoLidas: number;
   meuId: string; agir: Agir; onVoltar: () => void; onDetalhes: () => void; detalhes: boolean; onEnviada: (m: Msg, troca?: string) => void; avisar: (t: string) => void; numero?: string; onVerificar: () => void; faixa?: React.ReactNode; onPrometer?: (m: Msg) => void;
 }) {
   const { whatsapp } = useCapacidades(), [citada, setCitada] = useState<Msg | null>(null), [etiquetando, setEtiquetando] = useState(false), [tecnico, setTecnico] = useState(false), [antigas, setAntigas] = useState(false), [arrastando, setArrastando] = useState(false);
-  const mao = useRef<MaoDoCompositor>(null), area = useRef<HTMLDivElement>(null), noFim = useRef(true), [longe, setLonge] = useState(false), [novas, setNovas] = useState(0), ancora = useRef<{ alto: number; topo: number } | null>(null), vistas = useRef<{ ultima?: string; n: number }>({ n: 0 }), abriu = useRef(false);
+  const mao = useRef<MaoDoCompositor>(null), area = useRef<HTMLDivElement>(null), noFim = useRef(true), [longe, setLonge] = useState(false), [novas, setNovas] = useState(0), ancora = useRef<{ alto: number; topo: number; primeira: string } | null>(null), vistas = useRef<{ ultima?: string; n: number }>({ n: 0 }), abriu = useRef(false);
   const meu = conv.mode === 'HUMAN_ACTIVE' && conv.assignedTo === meuId, deOutro = conv.mode === 'HUMAN_ACTIVE' && !!conv.assignedTo && conv.assignedTo !== meuId;
 
   const itens = useMemo(() => {
@@ -84,27 +85,30 @@ export function Conversa({ conv, etiquetas, operadores, onEtiquetas, msgs, carre
   const descer = (suave = false) => { const el = area.current; if (el) el.scrollTo({ top: el.scrollHeight, behavior: suave && !window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'smooth' : 'auto' }); };
   useLayoutEffect(() => {
     const el = area.current; if (!el || !msgs.length) return;
-    if (ancora.current) { el.scrollTop = ancora.current.topo + el.scrollHeight - ancora.current.alto; ancora.current = null; vistas.current.n = msgs.length; return; } // entraram mensagens antigas em cima: quem lia continua no mesmo ponto
+    if (ancora.current && ancora.current.primeira !== msgs[0].id) { el.scrollTop = ancora.current.topo + el.scrollHeight - ancora.current.alto; ancora.current = null; vistas.current.n = msgs.length; return; } // entraram mensagens antigas em cima: quem lia continua no mesmo ponto
     const fim = msgs[msgs.length - 1], nova = fim.id !== vistas.current.ultima && msgs.length > vistas.current.n; vistas.current = { ultima: fim.id, n: msgs.length };
     if (!abriu.current) { abriu.current = true; const marca = el.querySelector<HTMLElement>('[data-nao-lidas]'); if (marca) { el.scrollTop += marca.getBoundingClientRect().top - el.getBoundingClientRect().top - 60; noFim.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80; setLonge(!noFim.current); } else descer(); return; }
     if (noFim.current || (nova && fim.fromMe && fim.origin === 'HUMANO')) descer(); else if (nova && !fim.fromMe) setNovas(n => n + 1);
+    if (ancora.current) ancora.current = { ...ancora.current, alto: el.scrollHeight, topo: el.scrollTop }; // chegou mensagem embaixo enquanto as antigas carregavam
   }, [msgs]);
   // Teclado do celular, anexo ou faixa encolhem a conversa: quem estava no fim continua vendo a última mensagem.
   useEffect(() => { const el = area.current; if (!el || typeof ResizeObserver === 'undefined') return; const o = new ResizeObserver(() => { if (noFim.current) el.scrollTop = el.scrollHeight; }); o.observe(el); if (el.firstElementChild) o.observe(el.firstElementChild); return () => o.disconnect(); }, []);
   const rolou = () => { const el = area.current!, f = el.scrollHeight - el.scrollTop - el.clientHeight < 80; if (f !== noFim.current) { noFim.current = f; setLonge(!f); } if (f && novas) setNovas(0); if (el.scrollTop < 60 && temMais && !antigas && abriu.current) void mais(); };
-  const mais = async () => { const el = area.current; if (!el || antigas) return; setAntigas(true); ancora.current = { alto: el.scrollHeight, topo: el.scrollTop }; await onAntigas(); setAntigas(false); setTimeout(() => { ancora.current = null; }, 0); };
+  const mais = async () => { const el = area.current; if (!el || antigas) return; setAntigas(true); ancora.current = { alto: el.scrollHeight, topo: el.scrollTop, primeira: msgs[0]?.id || '' }; await onAntigas(); setAntigas(false); setTimeout(() => { ancora.current = null; }, 0); };
 
-  const vivos = useRef({ onPrometer, avisar }); vivos.current = { onPrometer, avisar };
+  /** Com outra pessoa atendendo não há campo de mensagem, mas a consulta do envio continua valendo. */
+  const consultar = async () => { if (mao.current) { mao.current.consultar(); return; } const { data } = await api.get<any>(`/inbox/conversations/${conv.id}/messages?limit=50`); if (data) data.items.forEach((m: Msg) => onEnviada(m)); else avisar('⚠️ Ainda sem conexão com o servidor'); };
+  const vivos = useRef({ onPrometer, avisar, consultar }); vivos.current = { onPrometer, avisar, consultar };
   const promete = !!onPrometer;
   const acoes = useMemo<AcoesDaMensagem>(() => ({
-    citar: m => { setCitada(m); mao.current?.focar(); }, consultar: () => mao.current?.consultar(), avisar: t => vivos.current.avisar(t), prometer: promete ? m => vivos.current.onPrometer?.(m) : undefined,
+    citar: m => { setCitada(m); mao.current?.focar(); }, consultar: () => void vivos.current.consultar(), avisar: t => vivos.current.avisar(t), prometer: promete ? m => vivos.current.onPrometer?.(m) : undefined,
     irPara: x => { const e = area.current?.querySelector<HTMLElement>(`[data-msg="${CSS.escape(x)}"]`); if (!e) { vivos.current.avisar('A mensagem citada está mais acima. Carregue as anteriores.'); return; } e.scrollIntoView({ block: 'center' }); e.classList.add('ct-achada'); setTimeout(() => e.classList.remove('ct-achada'), 1600); },
   }), [promete]);
-  const soltarArquivo = (e: React.DragEvent) => { e.preventDefault(); setArrastando(false); if (!deOutro) mao.current?.anexar(e.dataTransfer.files[0]); };
-  const controle = <ControleDeAtendimento conv={conv} meuId={meuId} operadores={operadores} agir={agir} />;
+  const soltarArquivo = (e: React.DragEvent) => { if (!e.dataTransfer.types.includes('Files')) return; e.preventDefault(); setArrastando(false); if (!deOutro) mao.current?.anexar(e.dataTransfer.files[0]); };
+  const controle = <ControleDeAtendimento conv={conv} meuId={meuId} operadores={operadores} onOperadores={onOperadores} agir={agir} />;
 
   return (
-    <div className="relative flex min-h-0 min-w-0 flex-1 flex-col" onDragEnter={e => { if (e.dataTransfer.types.includes('Files') && !deOutro) setArrastando(true); }} onDragOver={e => e.preventDefault()} onDrop={soltarArquivo}>
+    <div className="relative flex min-h-0 min-w-0 flex-1 flex-col" onDragEnter={e => { if (e.dataTransfer.types.includes('Files') && !deOutro) setArrastando(true); }} onDragOver={e => { if (e.dataTransfer.types.includes('Files')) e.preventDefault(); }} onDrop={soltarArquivo}>
       <header className="ct-cabecalho shrink-0 border-b border-z-divisoria">
         <div className="flex min-h-[56px] items-center gap-1 px-1.5 md:px-3">
           <Icone label="Voltar para conversas" onClick={onVoltar} className="md:hidden"><ChevronLeft size={24} /></Icone>

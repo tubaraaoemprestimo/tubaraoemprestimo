@@ -54,18 +54,24 @@ export type EstadoInbox = { filter: string; line: string; tag: string; q: string
 type Comprovante = { token: string; clienteId: string };
 /** Envio sem resposta do servidor: guarda a chave para consultar antes de oferecer nova tentativa. */
 export type EnvioIncerto = { clientRequestId: string; payload: any; emCurso?: boolean; naoRecebido?: boolean };
-const memoria = { rascunhos: new Map<string, string>(), formularios: new Map<string, any>(), comprovantes: new Map<string, Comprovante>(), envios: new Map<string, EnvioIncerto>(), inbox: null as EstadoInbox | null, central: { busca: '', rolagem: 0 } };
+/** Anexo ou gravação ainda não enviada. Só na memória desta aba, como o rascunho. */
+export type ArquivoPendente = { anexo?: File; audio?: Blob };
+const memoria = { rascunhos: new Map<string, string>(), formularios: new Map<string, any>(), comprovantes: new Map<string, Comprovante>(), envios: new Map<string, EnvioIncerto>(), arquivos: new Map<string, ArquivoPendente>(), inbox: null as EstadoInbox | null, central: { busca: '', rolagem: 0 } };
 export const rascunho = {
   // Vale para toda a equipe: só memória desta aba, apagada ao sair.
   ler: (conversaId: string) => memoria.rascunhos.get(conversaId) || '',
   guardar: (conversaId: string, texto: string) => { if (texto) memoria.rascunhos.set(conversaId, texto); else memoria.rascunhos.delete(conversaId); },
 };
+export const arquivoPendente = {
+  ler: (conversaId: string) => memoria.arquivos.get(conversaId) || null,
+  guardar: (conversaId: string, a: ArquivoPendente | null) => { if (a?.anexo || a?.audio) memoria.arquivos.set(conversaId, a); else memoria.arquivos.delete(conversaId); },
+};
 export const estadoInbox = { ler: () => (capacidades.whatsapp ? memoria.inbox : null), guardar: (e: EstadoInbox) => { if (capacidades.whatsapp) memoria.inbox = e; } };
 export const formulario = { ler: (k: string) => memoria.formularios.get(k), guardar: (k: string, v: any) => { if (v) memoria.formularios.set(k, v); else memoria.formularios.delete(k); } };
-/** Fica fora da tela da conversa: quem troca de conversa durante o envio, ao voltar, encontra o envio e não consegue repetir. */
+/** Fica fora da tela da conversa: quem troca de conversa durante o envio, ao voltar, encontra o envio e não consegue repetir. Vale para toda a equipe, como o rascunho. */
 export const envioIncerto = {
   ler: (conversaId: string) => memoria.envios.get(conversaId) || null,
-  guardar: (conversaId: string, e: EnvioIncerto | null) => { if (!capacidades.whatsapp) return; if (e) memoria.envios.set(conversaId, e); else memoria.envios.delete(conversaId); avisar(); },
+  guardar: (conversaId: string, e: EnvioIncerto | null) => { if (e) memoria.envios.set(conversaId, e); else memoria.envios.delete(conversaId); avisar(); },
 };
 export const useEnvioIncerto = (conversaId: string) => useSyncExternalStore(assinar, () => envioIncerto.ler(conversaId));
 export const memoriaCentral = memoria.central;
@@ -130,7 +136,7 @@ export function promessaMudou(p: { customerId?: string | null; conversationId?: 
 
 /** Fim da sessão: apaga rascunhos, fichas, comprovantes e capacidades. */
 export function limparOperacao360() {
-  memoria.rascunhos.clear(); memoria.formularios.clear(); memoria.comprovantes.clear(); memoria.envios.clear(); memoria.inbox = null; memoria.central.busca = ''; memoria.central.rolagem = 0; fichas.clear();
+  memoria.rascunhos.clear(); memoria.formularios.clear(); memoria.comprovantes.clear(); memoria.envios.clear(); memoria.arquivos.clear(); memoria.inbox = null; memoria.central.busca = ''; memoria.central.rolagem = 0; fichas.clear();
   capacidades = NENHUMA; avisar();
 }
 

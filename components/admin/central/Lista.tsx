@@ -80,8 +80,9 @@ export function Lista({ convs, ativa, abrir, filtros, mudar, etiquetas, operador
         {convs.map(c => <Linha key={c.id} c={c} ativa={ativa === c.id} abrir={abrir} />)}
         {!convs.length && (carregando ? [...Array(7)].map((_, i) => <li key={i} aria-hidden="true" className="flex items-center gap-3 px-3 py-2.5"><span className="h-[46px] w-[46px] rounded-full bg-z-apoio" /><span className="flex-1 space-y-2"><span className="block h-3 w-2/3 rounded bg-z-apoio" /><span className="block h-3 w-full rounded bg-z-cartao" /></span></li>)
           : erro ? <li role="alert" className="p-6 text-center text-sm"><p className="mb-3">Não foi possível carregar as conversas.</p><Botao onClick={onRecarregar}>Tentar de novo</Botao></li>
+          : temMais ? <li role="status" className="p-6 text-center text-sm text-z-secundario">Nenhuma até aqui. Há conversas mais antigas para procurar.</li>
           : <li className="p-6 text-center text-sm text-z-secundario">{filtros.busca || marcas.length || filtros.filtro !== 'all' ? 'Nenhuma conversa com estes filtros.' : 'Nenhuma conversa ainda. Para trazer as antigas, use Sincronizar histórico, em Configurações.'}</li>)}
-        {temMais && !!convs.length && <li><button type="button" onClick={onMais} disabled={carregando} className="ct-alvo w-full p-3 text-sm text-z-secundario hover:text-tinta">{carregando ? 'Carregando…' : 'Carregar mais conversas'}</button></li>}
+        {temMais && (!!convs.length || !carregando) && <li><button type="button" onClick={onMais} disabled={carregando} className="ct-alvo w-full p-3 text-sm text-z-secundario hover:text-tinta">{carregando ? 'Carregando…' : 'Carregar mais conversas'}</button></li>}
       </ul>
     </>
   );

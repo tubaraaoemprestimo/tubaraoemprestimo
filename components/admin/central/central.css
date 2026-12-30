@@ -65,6 +65,7 @@
 .ct-nao-lidas { color: rgb(var(--t-letra-acento-ouro)); }
 .ct-nao-lidas::before, .ct-nao-lidas::after { content: ''; flex: 1; border-top: 1px solid currentColor; opacity: .45; }
 .ct-soltar { background: color-mix(in srgb, var(--ct-fundo) 92%, transparent); }
+.ct-rapidas { max-height: min(18rem, calc(var(--ct-alto, 100dvh) - 200px)); }
 .ct-secao > summary::-webkit-details-marker { display: none; }
 .ct-secao .ct-seta { transition: transform .15s; }
 .ct-secao[open] .ct-seta { transform: rotate(180deg); }
@@ -95,15 +96,15 @@
     [data-atendimento="compacto"] :is([data-ui="admin-links"], [data-ui="nav-exit"]) { width: 64px; padding-inline: 10px; position: relative; z-index: 28; background: var(--rail); scrollbar-gutter: auto; transition: width .16s ease .08s; }
     [data-atendimento="compacto"] [data-ui="admin-links"] { scrollbar-width: none; overflow-x: hidden; border-right: 1px solid var(--line); margin-right: -1px; }
     /* Recolhido: só o ícone. O nome continua no código para o leitor de tela, e aparece ao passar o mouse ou andar com Tab. */
-    [data-atendimento="compacto"] [data-ui="admin-links"]:not(:hover, :focus-within) :is(a, button, button span) { font-size: 0; gap: 0; }
-    [data-atendimento="compacto"] [data-ui="admin-links"]:not(:hover, :focus-within) :is(a, button) { justify-content: center; }
-    [data-atendimento="compacto"] [data-ui="admin-links"]:not(:hover, :focus-within) [data-ui="nav-group"] > button :is(div + svg, div > span:not(:first-of-type)) { display: none; }
-    [data-atendimento="compacto"] [data-ui="admin-links"]:not(:hover, :focus-within) [data-ui="nav-group"] > div { display: none; }
-    [data-atendimento="compacto"] [data-ui="admin-links"]:not(:hover, :focus-within) > p:first-child { display: none; }
-    [data-atendimento="compacto"] [data-ui="admin-links"]:not(:hover, :focus-within) > p { font-size: 0; height: 1px; margin: 8px 6px; padding: 0; background: var(--line); }
-    [data-atendimento="compacto"] [data-ui="admin-links"]:is(:hover, :focus-within) { width: 252px; box-shadow: 12px 0 28px rgb(0 0 0 / .3); }
+    [data-atendimento="compacto"]:not([data-atendimento-menu]) [data-ui="admin-side"] [data-ui="admin-links"] :is(a, button, button span) { font-size: 0; gap: 0; }
+    [data-atendimento="compacto"]:not([data-atendimento-menu]) [data-ui="admin-side"] [data-ui="admin-links"] :is(a, button) { justify-content: center; }
+    [data-atendimento="compacto"]:not([data-atendimento-menu]) [data-ui="admin-side"] [data-ui="admin-links"] [data-ui="nav-group"] > button :is(div + svg, div > span:not(:first-of-type)) { display: none; }
+    [data-atendimento="compacto"]:not([data-atendimento-menu]) [data-ui="admin-side"] [data-ui="admin-links"] [data-ui="nav-group"] > div { display: none; }
+    [data-atendimento="compacto"]:not([data-atendimento-menu]) [data-ui="admin-side"] [data-ui="admin-links"] > p:first-child { display: none; }
+    [data-atendimento="compacto"]:not([data-atendimento-menu]) [data-ui="admin-side"] [data-ui="admin-links"] > p { font-size: 0; height: 1px; margin: 8px 6px; padding: 0; background: var(--line); }
+    [data-atendimento="compacto"][data-atendimento-menu] [data-ui="admin-side"] :is([data-ui="admin-links"], [data-ui="nav-exit"]) { width: 252px; box-shadow: 12px 0 28px rgb(0 0 0 / .3); clip-path: inset(0 -40px 0 0); }
     [data-atendimento="compacto"] [data-ui="nav-exit"] { border-right: 1px solid var(--line); margin-right: -1px; }
-    [data-atendimento="compacto"] [data-ui="nav-exit"] > a { font-size: 0; justify-content: center; }
+    [data-atendimento="compacto"]:not([data-atendimento-menu]) [data-ui="admin-side"] [data-ui="nav-exit"] > a { font-size: 0; justify-content: center; }
     [data-atendimento="cheia"][data-ui="admin-shell"] { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
     [data-atendimento="cheia"] [data-ui="admin-side"] { display: none; }
     [data-atendimento="cheia"] [data-ui="admin-main"] { grid-column: 1; grid-row: 1; }

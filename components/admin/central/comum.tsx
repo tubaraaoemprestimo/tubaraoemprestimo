@@ -36,8 +36,8 @@ export const situacaoDe = (m: Msg) => (m.origin === 'HUMANO' && m.status === 'PE
 
 export const lerErro = (e: any) => (typeof e === 'string' ? e : e?.error || 'Erro');
 export const fone = (p?: string | null) => { if (!p) return ''; const d = p.replace(/\D/g, ''); return d.length === 13 ? `(${d.slice(2, 4)}) ${d.slice(4, 9)}-${d.slice(9)}` : d.length === 12 ? `(${d.slice(2, 4)}) ${d.slice(4, 8)}-${d.slice(8)}` : p; };
-/** Telefone igual não prova quem é: o nome do cadastro só vem na frente depois do vínculo conferido. */
-export const nomeDe = (c: Pick<Conv, 'customer' | 'name' | 'phone'>) => (c.customer?.confirmed && c.customer.name) || c.name || c.customer?.name || fone(c.phone) || 'Contato';
+/** Telefone igual não prova quem é: o nome do cadastro só aparece depois do vínculo conferido. */
+export const nomeDe = (c: Pick<Conv, 'customer' | 'name' | 'phone'>) => (c.customer?.confirmed && c.customer.name) || c.name || fone(c.phone) || 'Contato';
 export const hora = (s: string) => new Date(s).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
 const zero = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
 const diasAtras = (s: string) => Math.round((zero(new Date()) - zero(new Date(s))) / 864e5);
@@ -70,10 +70,10 @@ export function useTela(consulta: string) {
 }
 
 // ───────── Voltar do aparelho: fecha a ficha, depois a conversa, só então sai da Central ─────────
-const camadas: { id: number; fechar: () => void; hash: string }[] = []; let ultima = 0, pular = 0, ouvindo = false;
+const camadas: { id: number; fechar: () => void; hash: string }[] = []; let ultima = Number(history.state?.central || 0), pular = 0, ouvindo = false;
 function aoVoltar(e: PopStateEvent) {
   if (pular) { pular--; e.stopImmediatePropagation(); return; }
-  const topo = camadas[camadas.length - 1]; if (!topo || Number(e.state?.central || 0) >= topo.id) return; // fechou algo que estava por cima
+  const topo = camadas[camadas.length - 1]; if (!topo || location.hash !== topo.hash /* foi um link, não o voltar */ || Number(e.state?.central || 0) >= topo.id) return; // fechou algo que estava por cima
   camadas.pop(); e.stopImmediatePropagation(); topo.fechar();
 }
 export function useVoltarFecha(ativo: boolean, fechar: () => void) {
@@ -90,7 +90,7 @@ export function useVoltarFecha(ativo: boolean, fechar: () => void) {
 export function Avatar({ c, tamanho = 44 }: { c: Pick<Conv, 'profilePicUrl' | 'customer' | 'name'>; tamanho?: number }) {
   const [ruim, setRuim] = useState(false), estilo = { width: tamanho, height: tamanho, fontSize: tamanho * 0.4 };
   return c.profilePicUrl && !ruim ? <img src={c.profilePicUrl} alt="" loading="lazy" onError={() => setRuim(true)} style={estilo} className="shrink-0 rounded-full object-cover" referrerPolicy="no-referrer" />
-    : <span aria-hidden="true" style={estilo} className="ct-avatar flex shrink-0 items-center justify-center rounded-full font-semibold">{(c.customer?.name || c.name || '?').charAt(0).toUpperCase()}</span>;
+    : <span aria-hidden="true" style={estilo} className="ct-avatar flex shrink-0 items-center justify-center rounded-full font-semibold">{((c.customer?.confirmed && c.customer.name) || c.name || '?').charAt(0).toUpperCase()}</span>;
 }
 export function IconeStatus({ s }: { s: string }) {
   if (s === 'READ') return <CheckCheck size={15} className="text-sinal-sky-400" aria-label="Lida" />;

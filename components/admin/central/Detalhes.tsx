@@ -14,7 +14,7 @@ import { ACAO, Avatar, Botao, Conv, Etiqueta, fone, Icone, lerErro } from './com
 const parte = <K extends 'Cliente360' | 'IdentificarCliente'>(k: K) => React.lazy(() => import('../operacao/Cliente360').then(m => ({ default: m[k] as React.ComponentType<any> })));
 const Cliente360 = parte('Cliente360'), IdentificarCliente = parte('IdentificarCliente');
 /** Muda quando o vínculo da conversa muda, para reler a identidade. */
-export const vinculoDe = (c: Conv) => c.customerId || '';
+export const vinculoDe = (c: Conv) => (c.customerId !== undefined ? c.customerId : c.customer?.confirmed ? c.customer.id : '') || '';
 
 const Secao = ({ titulo, extra, aberta = false, children }: { titulo: string; extra?: React.ReactNode; aberta?: boolean; children: React.ReactNode }) => (
   <details open={aberta} className="ct-secao border-b border-z-divisoria"><summary className="flex min-h-[48px] cursor-pointer list-none items-center gap-2 text-sm font-semibold"><span className="flex-1">{titulo}</span>{extra && <span className="text-[13px] font-normal text-z-secundario">{extra}</span>}<ChevronDown size={17} className="ct-seta shrink-0 text-z-secundario" aria-hidden="true" /></summary><div className="pb-4">{children}</div></details>
@@ -31,7 +31,8 @@ export function Detalhes({ conv, onFechar, onVinculada, onJanela, etiquetas, onE
   const originais = usaContratosOriginais(!!onJanela, caps.cliente, contratos360, !!d?.customer && d.customer.id === vinculoDe(conv));
   const ficha = onJanela ? <Protegido espera={<p className="py-3 text-z-secundario">Carregando a ficha…</p>} falha={<FichaIndisponivel aoFalhar={() => setContratos360('fora')} />}><IdentificarCliente conversaId={conv.id} telefone={conv.phone} versao={vinculoDe(conv)} /><Cliente360 key={conv.id} alvo={{ conversaId: conv.id }} versao={vinculoDe(conv)} onJanela={onJanela} onContratos={setContratos360} contratosOriginais={originais} /></Protegido> : null;
   const [vez, setVez] = useState(0), ler = () => setVez(v => v + 1);
-  useEffect(() => { const c = new AbortController(); setFalhou(false); api.get<any>(`/inbox/conversations/${conv.id}/contact`, { signal: c.signal }).then(({ data }) => { if (c.signal.aborted) return; if (data) { setD(data); onHistorico(data.history || []); } else setFalhou(true); }); return () => c.abort(); }, [conv.id, conv.customer?.id, conv.mode, vez]);
+  useEffect(() => { const c = new AbortController(); setFalhou(false); setD((x: any) => (x?.customer && x.customer.id !== vinculoDe(conv) ? null : x)); // vínculo mudou: some o que era do cliente anterior
+    api.get<any>(`/inbox/conversations/${conv.id}/contact`, { signal: c.signal }).then(({ data }) => { if (c.signal.aborted) return; if (data) { setD(data); onHistorico(data.history || []); } else setFalhou(true); }); return () => c.abort(); }, [conv.id, vinculoDe(conv), conv.customer?.id, conv.mode, vez]);
   const procurar = async () => { const n = busca.replace(/\D/g, ''), { data, error } = await api.get<any>(`/legacy-clients/lookup?${n.length === 11 && !busca.includes('(') ? `cpf=${n}` : `phone=${encodeURIComponent(busca || conv.phone || '')}`}`); setErro(error ? lerErro(error) : ''); setAchados(error ? null : data?.matches || []); };
   const vincular = async (customerId: string | null) => {
     if (customerId && !window.confirm('Confirma que este contato é o titular do cadastro? (Confira nome e CPF com o cliente antes.)')) return;
@@ -39,7 +40,7 @@ export function Detalhes({ conv, onFechar, onVinculada, onJanela, etiquetas, onE
     if (error) { setErro(lerErro(error)); return; }
     onVinculada(data.conversation); setAchados(null); ler();
   };
-  const c = d?.customer, brl = (v: number) => (v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }), FICHA = 'Ficha do contato (GET /inbox/conversations/:id/contact)';
+  const c = d?.customer?.id === vinculoDe(conv) ? d?.customer : null, brl = (v: number) => (v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }), FICHA = 'Ficha do contato (GET /inbox/conversations/:id/contact)';
   const semVinculo = (): DaTela => ({
     titulo: 'Sem cliente vinculado', valor: 'Sem vínculo', definicao: 'Esta conversa ainda não foi ligada, por uma pessoa, a um cadastro de cliente.', fonte: FICHA, periodo: 'Posição de agora', aviso: d ? undefined : 'A ficha ainda não carregou ou a consulta falhou. O vínculo pode existir.',
     campos: [['Telefone', fone(conv.phone) || 'Oculto pelo WhatsApp'], ['Cadastro com o mesmo telefone', conv.customer && !conv.customer.confirmed ? conv.customer.name : 'Nenhum indicado'], ['Resultados da busca nesta tela', achados?.length || 0]],

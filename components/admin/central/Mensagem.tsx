@@ -56,7 +56,9 @@ function Midia({ m }: { m: Msg }) {
 export interface AcoesDaMensagem { citar: (m: Msg) => void; prometer?: (m: Msg) => void; consultar: () => void; avisar: (t: string) => void; irPara: (externalId: string) => void }
 /** Balão. Só redesenha quando a própria mensagem muda: `acoes` é um objeto estável. */
 export const Mensagem = React.memo(function Mensagem({ m, primeira, citada, minha, com360, igual, acoes }: { m: Msg; primeira: boolean; citada?: Msg | null; minha: boolean; com360: boolean; igual?: Msg; acoes: AcoesDaMensagem }) {
-  const gatilho = useRef<HTMLButtonElement>(null), [menu, setMenu] = useState(false), s = com360 ? situacaoDe(m) : m.status;
+  const gatilho = useRef<HTMLButtonElement>(null), [menu, setMenu] = useState(false), [, bater] = useState(0), s = com360 ? situacaoDe(m) : m.status;
+  // "Enviando" vira "A confirmar" sozinho quando passa do tempo máximo, sem esperar outra mudança na tela.
+  useEffect(() => { const falta = 90500 - (Date.now() - +new Date(m.timestamp)); if (!com360 || !m.fromMe || m.status !== 'PENDING' || falta <= 0) return; const t = setTimeout(() => bater(n => n + 1), falta); return () => clearTimeout(t); }, [com360, m.fromMe, m.status, m.timestamp]);
   const autor = m.fromMe ? (m.origin === 'HUMANO' ? (minha ? null : m.senderName || ORIGEM.HUMANO) : ORIGEM[m.origin] || m.origin) : null;
   const copiar = async () => { setMenu(false); try { await navigator.clipboard.writeText(m.text || ''); acoes.avisar('Texto copiado'); } catch { acoes.avisar('Não foi possível copiar'); } };
   const incerta = m.fromMe && (com360 ? s === 'UNKNOWN' : m.status === 'UNKNOWN' && !!m.error);

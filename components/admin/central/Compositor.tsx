@@ -1,7 +1,7 @@
 import React, { useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { FileText, Loader2, Mic, Paperclip, Plus, Send, Smile, Square, Trash2, X, Zap } from 'lucide-react';
 import { api } from '../../../services/apiClient';
-import { envioIncerto, rascunho, useCapacidades, useEnvioIncerto } from '../../../services/operacao360';
+import { arquivoPendente, envioIncerto, rascunho, useCapacidades, useEnvioIncerto } from '../../../services/operacao360';
 import { Botao, Conv, Flutuante, Icone, lerErro, Msg, novaChave, usePreferencia, useTela } from './comum';
 
 const EMOJIS = ['😀', '😊', '😉', '🙂', '😃', '😅', '😂', '🤔', '😍', '🥳', '😎', '😢', '😬', '🙏', '👍', '👎', '👏', '🙌', '👋', '🤝', '💪', '👉', '👇', '☝️', '✅', '❌', '⚠️', '❗', '❓', '⭐', '🎉', '❤️', '💛', '🔥', '📄', '📎', '📷', '📱', '💻', '💰', '💳', '🏦', '📅', '⏰', '📍', '🏍️', '🏠', '🦈'];
@@ -12,6 +12,8 @@ type Resposta = { id: string; title: string; body: string };
 let respostas: { em: number; itens: Resposta[] } | null = null;
 export const esquecerRespostas = () => { respostas = null; };
 const tamanho = (b: number) => (b < 1024 * 1024 ? `${Math.max(1, Math.round(b / 1024))} KB` : `${(b / 1024 / 1024).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} MB`);
+const anexoDe = (f: File): Anexo => { const tipo = f.type.startsWith('image/') ? 'image' : f.type.startsWith('video/') ? 'video' : f.type.startsWith('audio/') ? 'audio' : 'document'; return { arquivo: f, tipo, url: tipo === 'document' ? null : URL.createObjectURL(f) }; };
+const audioDe = (blob: Blob) => ({ blob, url: URL.createObjectURL(blob), mime: blob.type });
 const base64 = (blob: Blob) => new Promise<string>((ok, ko) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1]); r.onerror = ko; r.readAsDataURL(blob); });
 const semAcento = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
@@ -25,25 +27,30 @@ export const Compositor = React.forwardRef<MaoDoCompositor, { conv: Conv; citada
   const envioAnterior = useRef(incerto);
   useEffect(() => {
     const antes = envioAnterior.current; envioAnterior.current = incerto;
-    if (antes?.emCurso && !incerto && !rascunho.ler(conv.id)) setTexto(t => (t === antes.payload.text ? '' : t));
+    if (!antes?.emCurso || incerto) return;
+    if (!rascunho.ler(conv.id)) setTexto(t => (t === antes.payload.text ? '' : t));
+    if (antes.payload.media && !arquivoPendente.ler(conv.id)) { setAnexo(null); setAudio(null); }
   }, [incerto]);
   const travado = useRef(false); // o segundo clique pode chegar antes de a tela atualizar
-  const [enviando, setEnviando] = useState(false), [anexo, setAnexo] = useState<Anexo | null>(null), [emojis, setEmojis] = useState(false), [rapidas, setRapidas] = useState<{ aberta: boolean; busca: string; barra?: boolean }>({ aberta: false, busca: '' }), [lista, setLista] = useState<Resposta[] | null>(respostas?.itens || null), [marcada, setMarcada] = useState(0);
-  const [gravando, setGravando] = useState<{ mr: MediaRecorder; desde: number; descartar?: boolean } | null>(null), [segundos, setSegundos] = useState(0), [audio, setAudio] = useState<{ blob: Blob; url: string; mime: string } | null>(null);
+  const [enviando, setEnviando] = useState(false), [anexo, setAnexo] = useState<Anexo | null>(() => { const f = arquivoPendente.ler(conv.id)?.anexo; return f ? anexoDe(f) : null; }), [emojis, setEmojis] = useState(false), [rapidas, setRapidas] = useState<{ aberta: boolean; busca: string; barra?: boolean }>({ aberta: false, busca: '' }), [lista, setLista] = useState<Resposta[] | null>(respostas?.itens || null), [marcada, setMarcada] = useState(0);
+  const [gravando, setGravando] = useState<{ mr: MediaRecorder; desde: number; descartar?: boolean } | null>(null), [segundos, setSegundos] = useState(0), [audio, setAudio] = useState<{ blob: Blob; url: string; mime: string } | null>(() => { const b = arquivoPendente.ler(conv.id)?.audio; return b ? audioDe(b) : null; });
   const campo = useRef<HTMLTextAreaElement>(null), arquivo = useRef<HTMLInputElement>(null), botaoEmoji = useRef<HTMLButtonElement>(null), botaoRapida = useRef<HTMLButtonElement>(null), caixa = useRef<HTMLDivElement>(null);
   const desconectado = whatsapp && ['close', 'closed', 'connecting'].includes(numero || ''); // antes de tentar: nada sai e o texto fica
   const parado = enviando || !!incerto || desconectado;
 
   useLayoutEffect(() => { const t = campo.current; if (!t) return; t.style.height = 'auto'; t.style.height = `${Math.min(t.scrollHeight, 160)}px`; }, [texto, audio, gravando]);
+  useEffect(() => { arquivoPendente.guardar(conv.id, { anexo: anexo?.arquivo, audio: audio?.blob }); }, [conv.id, anexo, audio]);
   useEffect(() => () => { if (anexo?.url) URL.revokeObjectURL(anexo.url); }, [anexo]);
   useEffect(() => () => { if (audio) URL.revokeObjectURL(audio.url); }, [audio]);
   useEffect(() => { if (!gravando) return; const i = setInterval(() => setSegundos(Math.floor((Date.now() - gravando.desde) / 1000)), 500); return () => clearInterval(i); }, [gravando]);
-  const gravador = useRef(gravando); gravador.current = gravando;
-  useEffect(() => () => { const g = gravador.current; if (g) { g.descartar = true; g.mr.stop(); } }, []); // trocou de conversa gravando: solta o microfone
+  const gravador = useRef(gravando), pedindo = useRef(false), vivo = useRef(true); gravador.current = gravando;
+  useEffect(() => { vivo.current = true; return () => { vivo.current = false; const g = gravador.current; if (g) { g.descartar = true; g.mr.stop(); } }; }, []); // trocou de conversa gravando: solta o microfone
 
   const marcarIncerto = (e: typeof incerto) => envioIncerto.guardar(conv.id, e);
   /** Enviado: some o texto daqui e do rascunho guardado, mesmo se a conversa já não estiver na tela. */
-  const saiu = (t?: string) => { if (t && rascunho.ler(conv.id) === t) rascunho.guardar(conv.id, ''); setTexto(x => (whatsapp && x !== t ? x : '')); };
+  const saiu = (t?: string) => { if (t && rascunho.ler(conv.id) === t) rascunho.guardar(conv.id, ''); setTexto(x => (x === t ? '' : x)); };
+  /** O arquivo saiu: tira da tela e da memória, para não ficar pronto para um segundo envio. */
+  const arquivoSaiu = () => { arquivoPendente.guardar(conv.id, null); setAnexo(null); setAudio(null); };
   const enviar = async (payload: { text?: string; media?: any; quotedExternalId?: string }, repetir?: string) => {
     if (enviando || travado.current || desconectado || (incerto && !repetir)) return;
     travado.current = true; setEnviando(true);
@@ -54,6 +61,7 @@ export const Compositor = React.forwardRef<MaoDoCompositor, { conv: Conv; citada
     // Sem resposta nenhuma do servidor: pode ter saído. Consulta antes de oferecer outra tentativa; nunca reenvia sozinho.
     if (whatsapp && typeof error === 'string') { marcarIncerto(guardado); return false; }
     if (!error && payload.text && rascunho.ler(conv.id) === payload.text) rascunho.guardar(conv.id, ''); // antes do aviso abaixo
+    if (!error && payload.media) arquivoSaiu();
     marcarIncerto(null);
     if (data?.message) onEnviada(data.message);
     if (data?.warning) avisar(`⚠️ ${data.warning}`);
@@ -66,11 +74,11 @@ export const Compositor = React.forwardRef<MaoDoCompositor, { conv: Conv; citada
     if (!data) { avisar('⚠️ Ainda sem conexão com o servidor'); return; }
     data.items.forEach((m: Msg) => onEnviada(m));
     const i = envioIncerto.ler(conv.id); if (!i) return;
-    if (data.items.some((m: Msg) => m.clientRequestId === i.clientRequestId)) { marcarIncerto(null); saiu(i.payload.text); } else marcarIncerto({ ...i, naoRecebido: true });
+    if (data.items.some((m: Msg) => m.clientRequestId === i.clientRequestId)) { if (i.payload.media) arquivoSaiu(); marcarIncerto(null); saiu(i.payload.text); } else marcarIncerto({ ...i, naoRecebido: true });
   };
   const submeter = async () => {
     if (parado) return;
-    if (anexo) { const t = texto; if (await enviar({ text: t, media: { base64: await base64(anexo.arquivo), mimetype: anexo.arquivo.type || 'application/octet-stream', fileName: anexo.arquivo.name, kind: anexo.tipo } })) { setAnexo(null); saiu(t); } return; }
+    if (anexo) { const t = anexo.tipo === 'audio' ? '' : texto; if (await enviar({ text: t, media: { base64: await base64(anexo.arquivo), mimetype: anexo.arquivo.type || 'application/octet-stream', fileName: anexo.arquivo.name, kind: anexo.tipo } })) saiu(t); return; }
     if (!texto.trim()) return; const t = texto; if (await enviar({ text: t })) saiu(t);
     campo.current?.focus();
   };
@@ -78,59 +86,61 @@ export const Compositor = React.forwardRef<MaoDoCompositor, { conv: Conv; citada
     if (arquivo.current) arquivo.current.value = '';
     if (!f || incerto || desconectado) return;
     if (f.size > LIMITE) { avisar('⚠️ Arquivo acima de 16 MB'); return; }
-    const tipo = f.type.startsWith('image/') ? 'image' : f.type.startsWith('video/') ? 'video' : f.type.startsWith('audio/') ? 'audio' : 'document';
-    setAnexo({ arquivo: f, tipo, url: tipo === 'document' ? null : URL.createObjectURL(f) }); campo.current?.focus();
+    setAnexo(anexoDe(f)); campo.current?.focus();
   };
   useImperativeHandle(mao, () => ({ anexar, consultar, focar: () => campo.current?.focus() }));
 
   const gravar = async () => {
+    if (pedindo.current || gravador.current) return; pedindo.current = true;
     try {
       const som = await navigator.mediaDevices.getUserMedia({ audio: true });
+      if (!vivo.current) { som.getTracks().forEach(t => t.stop()); return; } // trocou de conversa enquanto o navegador pedia permissão
       const mime = ['audio/ogg;codecs=opus', 'audio/webm;codecs=opus', 'audio/mp4', 'audio/webm'].find(t => (window as any).MediaRecorder?.isTypeSupported?.(t)) || '';
       const mr = new MediaRecorder(som, mime ? { mimeType: mime } : undefined), partes: Blob[] = [], g = { mr, desde: Date.now(), descartar: false };
       mr.ondataavailable = e => { if (e.data.size) partes.push(e.data); };
-      mr.onstop = () => { som.getTracks().forEach(t => t.stop()); if (g.descartar) return; const blob = new Blob(partes, { type: mr.mimeType || mime || 'audio/webm' }); setAudio({ blob, url: URL.createObjectURL(blob), mime: blob.type }); };
+      mr.onstop = () => { som.getTracks().forEach(t => t.stop()); if (g.descartar) return; const blob = new Blob(partes, { type: mr.mimeType || mime || 'audio/webm' }); setAudio(audioDe(blob)); };
       setSegundos(0); mr.start(); setGravando(g);
-    } catch { avisar('⚠️ Sem acesso ao microfone'); }
+    } catch { if (vivo.current) avisar('⚠️ Sem acesso ao microfone'); } finally { pedindo.current = false; }
   };
   const pararGravacao = (descartar: boolean) => { if (!gravando) return; gravando.descartar = descartar; gravando.mr.stop(); setGravando(null); };
-  const enviarAudio = async () => { if (audio && await enviar({ media: { base64: await base64(audio.blob), mimetype: audio.mime.split(';')[0], fileName: 'audio', kind: 'audio' } })) setAudio(null); };
+  const enviarAudio = async () => { if (audio) await enviar({ media: { base64: await base64(audio.blob), mimetype: audio.mime.split(';')[0], fileName: 'audio', kind: 'audio' } }); };
 
   // Respostas rápidas: pelo botão ou digitando "/" no começo. Escolher só escreve no campo; quem envia é a pessoa.
   const buscarRespostas = async () => { if (respostas && Date.now() - respostas.em < 60000) { setLista(respostas.itens); return; } const { data } = await api.get<any>('/inbox/quick-replies'); if (data) { respostas = { em: Date.now(), itens: data.items }; setLista(data.items); } else setLista(l => l || []); };
   const abrirRapidas = (busca = '', barra = false) => { setRapidas({ aberta: true, busca, barra }); setMarcada(0); void buscarRespostas(); };
   const fecharRapidas = () => setRapidas({ aberta: false, busca: '' });
   const achadas = useMemo(() => { const b = semAcento(rapidas.busca.trim()); return (lista || []).filter(r => !b || semAcento(`${r.title} ${r.body}`).includes(b)); }, [lista, rapidas.busca]);
-  const usar = (r: Resposta) => { const n = conv.customer?.name || conv.name || '', corpo = r.body.replace(/\{nome\}/g, n).replace(/\{primeiro_nome\}/g, n.split(' ')[0]).replace(/\{app\}/g, 'https://www.tubaraoemprestimo.com.br'); setTexto(t => (rapidas.barra || !t.trim() ? corpo : `${t.trimEnd()}\n${corpo}`)); fecharRapidas(); campo.current?.focus(); };
+  const usar = (r: Resposta) => { const n = (conv.customer?.confirmed && conv.customer.name) || conv.name || '', corpo = (n ? r.body : r.body.replace(/,?\s*\{(nome|primeiro_nome)\}/g, '')).replace(/\{nome\}/g, n).replace(/\{primeiro_nome\}/g, n.split(' ')[0]).replace(/\{app\}/g, 'https://www.tubaraoemprestimo.com.br'); setTexto(t => (rapidas.barra || !t.trim() ? corpo : `${t.trimEnd()}\n${corpo}`)); fecharRapidas(); campo.current?.focus(); };
   const mudar = (v: string) => { setTexto(v); if (/^\/\S{0,30}$/.test(v)) { if (!rapidas.aberta) abrirRapidas(v.slice(1), true); else { setRapidas({ aberta: true, busca: v.slice(1), barra: true }); setMarcada(0); } } else if (rapidas.barra) fecharRapidas(); };
   const inserir = (e: string) => { const t = campo.current, i = t?.selectionStart ?? texto.length, f = t?.selectionEnd ?? i; setTexto(texto.slice(0, i) + e + texto.slice(f)); requestAnimationFrame(() => { t?.focus(); t?.setSelectionRange(i + e.length, i + e.length); }); };
   const teclado = (e: React.KeyboardEvent) => {
     if (e.nativeEvent.isComposing) return;
     if (rapidas.barra && rapidas.aberta) {
       if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); setMarcada(m => (achadas.length ? (m + (e.key === 'ArrowDown' ? 1 : -1) + achadas.length) % achadas.length : 0)); return; }
-      if ((e.key === 'Enter' || e.key === 'Tab') && achadas[marcada]) { e.preventDefault(); usar(achadas[marcada]); return; }
+      // Com a lista aberta, Enter só escolhe. Sem resposta para escolher, não envia a barra para o cliente.
+      if (e.key === 'Enter' || e.key === 'Tab') { e.preventDefault(); if (achadas[marcada]) usar(achadas[marcada]); return; }
       if (e.key === 'Escape') { e.preventDefault(); fecharRapidas(); return; }
     }
     if (e.key === 'Enter' && !e.shiftKey && computador && enter === 'sim') { e.preventDefault(); void submeter(); }
   };
-  const colar = (e: React.ClipboardEvent) => { const f = [...e.clipboardData.files][0]; if (f) { e.preventDefault(); anexar(f); } };
+  const colar = (e: React.ClipboardEvent) => { const f = [...e.clipboardData.files][0]; if (f && !e.clipboardData.getData('text/plain')) { e.preventDefault(); anexar(f); } }; // planilha copiada traz texto e imagem: vale o texto
   const itens = (barra: boolean) => <>
     {achadas.map((r, i) => <button key={r.id} type="button" id={`rapida-${i}`} role="option" aria-selected={barra && i === marcada} onClick={() => usar(r)} className={`block w-full rounded-lg px-3 py-2 text-left hover:bg-z-trilho ${barra && i === marcada ? 'bg-z-trilho' : ''}`}><span className="block font-semibold">{r.title}</span><span className="line-clamp-2 text-xs text-z-secundario">{r.body}</span></button>)}
-    {lista && !achadas.length && <p className="p-3 text-z-secundario">{lista.length ? 'Nenhuma resposta com esse texto.' : 'Nenhuma resposta cadastrada. Crie em Respostas rápidas, no menu da Central.'}</p>}{!lista && <p className="p-3 text-z-secundario">Carregando…</p>}
+    {lista && !achadas.length && <p className="p-3 text-z-secundario">{lista.length ? 'Nenhuma resposta com esse texto. Esc fecha esta lista.' : 'Nenhuma resposta cadastrada. Crie em Respostas rápidas, no menu da Central.'}</p>}{!lista && <p className="p-3 text-z-secundario">Carregando…</p>}
   </>;
 
   return (
     <div ref={caixa} className="ct-compositor relative shrink-0 border-t border-z-divisoria px-2 pt-2 md:px-3" style={{ paddingBottom: 'max(0.5rem, env(safe-area-inset-bottom))' }}>
       {desconectado && <div role="alert" className="mb-2 flex flex-wrap items-center gap-2 rounded-lg bg-sinal-red-950/50 px-3 py-2 text-sm text-sinal-red-200"><span className="min-w-0 flex-1"><strong>WhatsApp desconectado.</strong> Nada foi enviado. O texto fica guardado aqui enquanto o painel estiver aberto.</span><Botao onClick={onVerificar}>Verificar agora</Botao></div>}
-      {whatsapp && incerto?.emCurso && !enviando && <p role="status" className="mb-2 rounded-lg bg-z-apoio px-3 py-2 text-sm">Envio em andamento. Aguarde a resposta antes de mandar outra mensagem.</p>}
-      {whatsapp && incerto && !incerto.emCurso && <div role="alert" className="mb-2 flex flex-wrap items-center gap-2 rounded-lg bg-sinal-amber-950/40 px-3 py-2 text-sm text-sinal-amber-200"><span className="min-w-0 flex-1 basis-60"><strong>{incerto.naoRecebido ? 'O servidor não recebeu.' : 'Envio a confirmar.'}</strong> {incerto.naoRecebido ? 'A mensagem não consta na conversa. Você decide se envia de novo.' : 'A conexão caiu antes da resposta. Consulte antes de tentar outra vez.'}</span><Botao onClick={consultar}>Consultar estado</Botao>{incerto.naoRecebido && <><Botao tom="ouro" disabled={enviando} onClick={async () => { const { payload, clientRequestId } = incerto; if (await enviar(payload, clientRequestId)) { setAnexo(null); saiu(payload.text); } }}>Enviar de novo</Botao><Botao onClick={() => marcarIncerto(null)}>Descartar</Botao></>}</div>}
+      {incerto?.emCurso && !enviando && <p role="status" className="mb-2 rounded-lg bg-z-apoio px-3 py-2 text-sm">Envio em andamento. Aguarde a resposta antes de mandar outra mensagem.</p>}
+      {whatsapp && incerto && !incerto.emCurso && <div role="alert" className="mb-2 flex flex-wrap items-center gap-2 rounded-lg bg-sinal-amber-950/40 px-3 py-2 text-sm text-sinal-amber-200"><span className="min-w-0 flex-1 basis-60"><strong>{incerto.naoRecebido ? 'O servidor não recebeu.' : 'Envio a confirmar.'}</strong> {incerto.naoRecebido ? 'A mensagem não consta na conversa. Você decide se envia de novo.' : 'A conexão caiu antes da resposta. Consulte antes de tentar outra vez.'}</span><Botao onClick={consultar}>Consultar estado</Botao>{incerto.naoRecebido && <><Botao tom="ouro" disabled={enviando} onClick={async () => { const { payload, clientRequestId } = incerto; if (await enviar(payload, clientRequestId)) saiu(payload.text); }}>Enviar de novo</Botao><Botao onClick={() => marcarIncerto(null)}>Descartar</Botao></>}</div>}
       {citada && <div className="ct-citacao mb-2 flex items-center gap-2 rounded-lg py-1 pl-3 pr-1 text-sm"><span className="min-w-0 flex-1"><span className="line-clamp-1"><strong>Respondendo:</strong> {citada.text || 'arquivo'}</span>{!anexo && <span className="block text-xs text-z-secundario">Em texto, o cliente pode receber a resposta sem a citação.</span>}</span><Icone label="Cancelar citação" onClick={() => onCitada(null)}><X size={16} /></Icone></div>}
       {anexo && <div className="mb-2 flex items-center gap-3 rounded-lg bg-z-apoio p-2 text-sm">
         {anexo.tipo === 'image' && anexo.url ? <img src={anexo.url} alt="Prévia do anexo" className="h-16 w-16 shrink-0 rounded-md object-cover" /> : anexo.tipo === 'video' && anexo.url ? <video src={anexo.url} muted className="h-16 w-16 shrink-0 rounded-md object-cover" /> : <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-md bg-z-trilho"><FileText size={22} aria-hidden="true" /></span>}
         <span className="min-w-0 flex-1"><span className="block truncate font-medium">{anexo.arquivo.name}</span><span className="text-xs text-z-secundario">{tamanho(anexo.arquivo.size)}. {enviando ? 'Enviando…' : anexo.tipo === 'audio' ? 'Vai como áudio, sem legenda.' : 'O texto abaixo vai como legenda.'}</span></span>
         <Icone label="Remover anexo" disabled={enviando} onClick={() => setAnexo(null)}><X size={18} /></Icone>
       </div>}
-      {rapidas.aberta && rapidas.barra && <div role="listbox" id="rapidas" aria-label="Respostas rápidas" className="ct-flutuante absolute inset-x-2 bottom-full z-20 mb-1 max-h-72 overflow-y-auto rounded-xl border border-z-divisoria bg-z-apoio p-1 text-sm md:inset-x-3">{itens(true)}</div>}
+      {rapidas.aberta && rapidas.barra && <div role="listbox" id="rapidas" aria-label="Respostas rápidas" className="ct-flutuante absolute inset-x-2 bottom-full z-20 ct-rapidas mb-1 overflow-y-auto rounded-xl border border-z-divisoria bg-z-apoio p-1 text-sm md:inset-x-3">{itens(true)}</div>}
       {rapidas.aberta && !rapidas.barra && <Flutuante ancora={botaoRapida.current} onFechar={fecharRapidas} rotulo="Respostas rápidas" largura={360} lado="esquerda"><input data-foco="" value={rapidas.busca} onChange={e => setRapidas({ aberta: true, busca: e.target.value })} placeholder="Buscar por título ou texto" aria-label="Buscar resposta rápida" className="ct-campo mb-1 w-full" /><div role="listbox" aria-label="Respostas rápidas">{itens(false)}</div></Flutuante>}
       {emojis && <Flutuante ancora={botaoEmoji.current} onFechar={() => setEmojis(false)} rotulo="Emojis" largura={336} lado="esquerda"><div className="grid grid-cols-8 gap-0.5">{EMOJIS.map(e => <button key={e} type="button" onClick={() => inserir(e)} className="flex h-10 items-center justify-center rounded-md text-xl hover:bg-z-trilho">{e}</button>)}</div></Flutuante>}
 

@@ -1,9 +1,9 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useLocation, useSearchParams } from 'react-router-dom';
 import { ChevronDown, Maximize2, MessageCircle, Minimize2, PanelLeft, Settings2, Volume2, VolumeX, X } from 'lucide-react';
 import { api } from '../../../services/apiClient';
 import { connectInbox } from '../../../services/inboxRealtime';
-import { estadoInbox, promessaMudou, useCapacidades } from '../../../services/operacao360';
+import { comprovanteDe, estadoInbox, promessaMudou, useCapacidades } from '../../../services/operacao360';
 import type { JanelaPromessa } from '../operacao/Cliente360';
 import { Protegido } from '../operacao/Protegido';
 import { cartao, dataHora } from '../investigacao/loja';
@@ -22,10 +22,9 @@ const diaLocal = (d: string, depois = 0) => { const [a, m, x] = d.split('-').map
 /** Mesma regra dos filtros do servidor, para o que chega em tempo real não entrar numa lista em que não cabe. `null`: só o servidor sabe. */
 function cabe(c: Conv, f: Filtros, eu: string): boolean | null {
   const s = situacaoDaConversa(c), porFiltro: Record<string, boolean> = { all: !c.archived, unread: c.unreadCount > 0, waiting: s === 'fila', mine: s === 'humano' && c.assignedTo === eu, ia: s === 'ia' && !c.archived, bot: s === 'bot' && !c.archived, human: s === 'humano', unassigned: ['fila', 'humano'].includes(s) && !c.assignedTo, closed: s === 'fim', archived: c.archived };
-  if (!(f.filtro in porFiltro)) return null;
-  if (!porFiltro[f.filtro] || (f.linha && linhaDe(c) !== f.linha) || (f.operador && c.assignedTo !== f.operador)) return false;
+  if (porFiltro[f.filtro] === false || (f.linha && linhaDe(c) !== f.linha) || (f.operador && c.assignedTo !== f.operador)) return false;
   const t = +new Date(c.lastMessageAt || 0); if ((f.de && t < +diaLocal(f.de)) || (f.ate && t >= +diaLocal(f.ate, 1))) return false;
-  return f.busca.trim() || f.etiqueta ? null : true;
+  return !(f.filtro in porFiltro) || f.busca.trim() || f.etiqueta ? null : true;
 }
 
 /** Ajusta a moldura administrativa só enquanto a Central está aberta. As outras páginas continuam como eram. */
@@ -35,6 +34,14 @@ function useMoldura(menu: string, cheia: boolean, celularNaConversa: boolean) {
     m.dataset.atendimento = cheia ? 'cheia' : menu; if (celularNaConversa) m.dataset.atendimentoCelular = 'conversa'; else delete m.dataset.atendimentoCelular;
     return () => { delete m.dataset.atendimento; delete m.dataset.atendimentoCelular; };
   }, [menu, cheia, celularNaConversa]);
+  // Menu recolhido abre ao passar o mouse ou ao andar com Tab. Quem chegou clicando nele não o encontra aberto por cima da lista.
+  useEffect(() => {
+    const m = document.querySelector<HTMLElement>('[data-ui="admin-shell"]'), lado = m?.querySelector<HTMLElement>('[data-ui="admin-side"]'); if (!m || !lado || menu !== 'compacto' || cheia) return;
+    const abre = () => { m.dataset.atendimentoMenu = ''; }, fecha = () => { delete m.dataset.atendimentoMenu; };
+    const entra = (e: PointerEvent) => { if (e.pointerType !== 'touch') abre(); }, sai = () => { if (!lado.querySelector(':focus-visible')) fecha(); }, foco = (e: FocusEvent) => { if ((e.target as Element).matches(':focus-visible')) abre(); }, perde = (e: FocusEvent) => { if (!lado.contains(e.relatedTarget as Node) && !lado.matches(':hover')) fecha(); };
+    lado.addEventListener('pointerenter', entra); lado.addEventListener('pointerleave', sai); lado.addEventListener('focusin', foco); lado.addEventListener('focusout', perde);
+    return () => { fecha(); lado.removeEventListener('pointerenter', entra); lado.removeEventListener('pointerleave', sai); lado.removeEventListener('focusin', foco); lado.removeEventListener('focusout', perde); };
+  }, [menu, cheia]);
   // Teclado do celular: a conversa ocupa só a parte visível, e o campo de mensagem fica logo acima das teclas.
   useEffect(() => {
     const m = document.querySelector<HTMLElement>('[data-ui="admin-shell"]'), v = window.visualViewport; if (!m || !v || !celularNaConversa) return;
@@ -45,11 +52,11 @@ function useMoldura(menu: string, cheia: boolean, celularNaConversa: boolean) {
 }
 
 export function Central({ secoes }: { /** Menu das áreas da Central de IA, montado pela página. */ secoes?: (p: { fechar: () => void; aguardando?: number }) => React.ReactNode }) {
-  const caps = useCapacidades(), com360 = caps.cliente || caps.promessas, [params] = useSearchParams(), eu = useMemo(meuId, []);
+  const caps = useCapacidades(), com360 = caps.cliente || caps.promessas, [params] = useSearchParams(), { key: ida } = useLocation(), eu = useMemo(meuId, []);
   const antes = useRef(estadoInbox.ler()).current; // null com a chave desligada
   const [filtros, setFiltros] = useState<Filtros>(() => ({ ...SEM_FILTRO, filtro: params.get('filtro') || antes?.filter || 'all', linha: antes?.line || '', etiqueta: antes?.tag || '', busca: antes?.q || '' }));
   const mudarFiltros = useCallback((f: Partial<Filtros>) => setFiltros(a => ({ ...a, ...f })), []);
-  const pedido = params.get('filtro'); useEffect(() => { if (pedido) mudarFiltros({ filtro: pedido }); }, [pedido]);
+  const pedido = params.get('filtro'); useEffect(() => { if (pedido) mudarFiltros({ filtro: pedido }); }, [pedido, ida]); // o mesmo atalho do menu vale de novo a cada clique
   const [convs, setConvs] = useState<Conv[]>([]), [proximo, setProximo] = useState<string | null>(null), [buscando, setBuscando] = useState(true), [erroLista, setErroLista] = useState(false);
   const [sel, setSel] = useState<Conv | null>(null), [msgs, setMsgs] = useState<Msg[]>([]), [temMais, setTemMais] = useState(false), [abrindo, setAbrindo] = useState(false), [erroMsgs, setErroMsgs] = useState(false), [naoLidas, setNaoLidas] = useState<{ n: number; id: string | null }>({ n: 0, id: null }), [eventos, setEventos] = useState<EventoDeAtendimento[]>([]);
   const [etiquetas, setEtiquetas] = useState<Etiqueta[]>([]), [operadores, setOperadores] = useState<Operador[]>([]), [saude, setSaude] = useState<any>(null), [painel, setPainel] = useState<any>(null), [rt, setRt] = useState<'online' | 'reconnecting' | 'polling'>('reconnecting');
@@ -59,7 +66,7 @@ export function Central({ secoes }: { /** Menu das áreas da Central de IA, mont
   const [tela, setTela] = useState<'list' | 'chat'>('list'), [gaveta, setGaveta] = useState(false);
   const detalhes = !!sel && (largo ? fixo === 'aberto' : gaveta), conversaAberta = tela === 'chat' && !!sel;
   const selRef = useRef<Conv | null>(null); selRef.current = sel;
-  const vivos = useRef({ filtros, operadores, som }); vivos.current = { filtros, operadores, som };
+  const vivos = useRef({ filtros, operadores, som, convs, temMais, vendo: false }); vivos.current = { filtros, operadores, som, convs, temMais, vendo: !celular || conversaAberta };
   const vez = useRef(0), semLeitura = useRef(''), rolagem = useRef(antes?.rolagem || 0), relogio = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useMoldura(menu, cheia, celular && conversaAberta);
   useVoltarFecha(celular && conversaAberta, () => setTela('list')); useVoltarFecha(!largo && gaveta && !!sel, () => setGaveta(false));
@@ -90,16 +97,17 @@ export function Central({ secoes }: { /** Menu das áreas da Central de IA, mont
   const lerPainel = useCallback(async () => { const { data } = await api.get<any>('/inbox/dashboard'); if (data) setPainel(data); }, []);
   const lerSaude = useCallback(async () => { const { data } = await api.get<any>('/inbox/health'); if (data) setSaude(data); }, []);
   const lerEtiquetas = useCallback(async () => { const { data } = await api.get<any>('/inbox/tags'); if (data) setEtiquetas(data.items); }, []);
+  const lerOperadores = useCallback(async () => { const { data } = await api.get<any>('/inbox/operators'); if (data) setOperadores(data.items); }, []);
   useEffect(() => {
-    void lerEtiquetas(); void api.get<any>('/inbox/operators').then(({ data }) => { if (data) setOperadores(data.items); });
+    void lerEtiquetas(); void lerOperadores();
     const ler = () => { if (document.visibilityState === 'visible') { void lerPainel(); void lerSaude(); } }; ler();
     const t = setInterval(ler, 60000); document.addEventListener('visibilitychange', ler); return () => { clearInterval(t); document.removeEventListener('visibilitychange', ler); };
   }, []);
 
   /** O evento traz só a conversa: nome do responsável vem da equipe já lida, e o resto fica como estava. */
-  const juntar = (velha: Conv | undefined, nova: Partial<Conv> & { id: string }): Conv => { const j = { customer: null, operatorName: null, ...(velha || {}), ...nova } as Conv; if (!('operatorName' in nova) && nova.assignedTo !== undefined && nova.assignedTo !== velha?.assignedTo) j.operatorName = vivos.current.operadores.find(o => o.id === nova.assignedTo)?.name || null; return j; };
+  const juntar = (velha: Conv | undefined, nova: Partial<Conv> & { id: string }): Conv => { const j = { customer: null, operatorName: null, ...(velha || {}), ...nova } as Conv; if (!('operatorName' in nova) && nova.assignedTo !== undefined && nova.assignedTo !== velha?.assignedTo) j.operatorName = vivos.current.operadores.find(o => o.id === nova.assignedTo)?.name || null; if (nova.customerId !== undefined && nova.customer === undefined && velha && nova.customerId !== velha.customerId) j.customer = null; return j; };
   const porConversa = useCallback((c: Partial<Conv> & { id: string }) => setConvs(lista => {
-    const velha = lista.find(p => p.id === c.id), j = juntar(velha, c), ok = cabe(j, vivos.current.filtros, eu);
+    const velha = lista.find(p => p.id === c.id); if (velha && c.version !== undefined && c.version < velha.version) return lista; const j = juntar(velha, c), ok = cabe(j, vivos.current.filtros, eu);
     if (!velha && ok !== true) return lista;
     if (velha && ok === false && selRef.current?.id !== c.id) return lista.filter(p => p.id !== c.id);
     return recentes(velha ? lista.map(p => (p.id === c.id ? j : p)) : [j, ...lista]);
@@ -107,6 +115,7 @@ export function Central({ secoes }: { /** Menu das áreas da Central de IA, mont
   const porMensagem = useCallback((m: Msg, troca?: string) => setMsgs(l => {
     if (selRef.current?.id !== m.conversationId) return l;
     const velha = l.find(p => p.id === m.id || p.id === troca), nova = { ...m, senderName: m.senderName ?? velha?.senderName ?? vivos.current.operadores.find(o => o.id === m.senderUserId)?.name ?? null };
+    if (!velha && vivos.current.temMais && l.length && +new Date(m.timestamp) < +new Date(l[0].timestamp)) return l; // é de um trecho que ainda não foi carregado: entra com as anteriores
     if (velha && velha.id === m.id && velha.timestamp === m.timestamp) return l.filter(p => p.id !== troca).map(p => (p.id === m.id ? nova : p));
     return [...l.filter(p => p.id !== m.id && p.id !== troca), nova].sort((a, b) => +new Date(a.timestamp) - +new Date(b.timestamp));
   }), []);
@@ -118,16 +127,17 @@ export function Central({ secoes }: { /** Menu das áreas da Central de IA, mont
     if (ev.type === 'promise.changed') { promessaMudou(ev); return; }
     if (ev.type === 'sync') { (ev.conversations || []).forEach((c: Conv) => { porConversa(c); trocarSel(c); }); (ev.messages || []).forEach((m: Msg) => porMensagem(m)); return; }
     if (ev.type === 'conversation.created' || ev.type === 'conversation.updated') {
-      const c = ev.conversation as Conv, s = selRef.current;
-      // O evento não diz se quem voltou a responder foi a IA ou o bot: relê só esta conversa, só nessa passagem.
-      if (s?.id === c.id && s.mode !== 'AI_ACTIVE' && c.mode === 'AI_ACTIVE' && c.botAi === undefined && linhaDe(c) === 'buttons') void api.get<any>(`/inbox/conversations/${c.id}`).then(({ data }) => { if (data) { porConversa(data.conversation); trocarSel(data.conversation); } });
-      porConversa(c); trocarSel(c);
+      const c = ev.conversation as Conv, velha = selRef.current?.id === c.id ? selRef.current : vivos.current.convs.find(p => p.id === c.id), por = (x: Conv) => { porConversa(x); trocarSel(x); };
+      // O evento não diz se quem responde é a IA ou o bot. Relê só esta conversa, e só quando ela é nova aqui ou mudou de mãos.
+      const duvida = c.mode === 'AI_ACTIVE' && c.botAi === undefined && linhaDe(c) === 'buttons' && (velha ? c.version > velha.version || velha.botAi === undefined : [true, false].some(botAi => cabe({ ...c, botAi }, vivos.current.filtros, eu)));
+      if (velha || !duvida) por(c);
+      if (duvida) void api.get<any>(`/inbox/conversations/${c.id}`).then(({ data }) => por(data?.conversation || c));
     }
     if (ev.type === 'conversation.read') { setConvs(l => l.map(c => (c.id === ev.conversationId && c.unreadCount ? { ...c, unreadCount: 0 } : c))); }
     if (ev.type === 'message.created' || ev.type === 'message.updated' || ev.type === 'message.status') {
       porMensagem(ev.message, ev.replaces);
       if (ev.type === 'message.created' && !ev.message.fromMe && !ev.message.imported) {
-        if (selRef.current?.id === ev.conversationId && document.visibilityState === 'visible' && semLeitura.current !== ev.conversationId) void api.post(`/inbox/conversations/${ev.conversationId}/read`, {});
+        if (selRef.current?.id === ev.conversationId && vivos.current.vendo && document.visibilityState === 'visible' && semLeitura.current !== ev.conversationId) void api.post(`/inbox/conversations/${ev.conversationId}/read`, {});
         else bip();
       }
     }
@@ -148,15 +158,16 @@ export function Central({ secoes }: { /** Menu das áreas da Central de IA, mont
     const [m, inteira] = await Promise.all([api.get<any>(`/inbox/conversations/${c.id}/messages?limit=50`, { signal: s }), api.get<any>(`/inbox/conversations/${c.id}`, { signal: s })]);
     if (meuPedido !== vez.current) { zerar(); return; } // outra conversa foi aberta enquanto esta carregava
     setAbrindo(false); setErroMsgs(!m.data);
-    if (m.data) { const recebidas = m.data.items.filter((x: Msg) => !x.fromMe), n = c.unreadCount; if (n > 0) setNaoLidas({ n, id: recebidas[Math.max(0, recebidas.length - n)]?.id || null }); setMsgs(m.data.items); setTemMais(m.data.hasMore); }
-    if (inteira.data) { selRef.current = inteira.data.conversation; setSel(inteira.data.conversation); porConversa(inteira.data.conversation); }
+    if (m.data) { const recebidas = m.data.items.filter((x: Msg) => !x.fromMe), n = c.unreadCount; if (n > 0) setNaoLidas({ n, id: recebidas[Math.max(0, recebidas.length - n)]?.id || null }); // O que chegou ao vivo durante a leitura continua: a resposta pode ter saído do banco antes.
+      setMsgs(l => { const inicio = m.data.items[0] ? +new Date(m.data.items[0].timestamp) : 0, vivas = l.filter(x => x.conversationId === c.id && (!m.data.hasMore || +new Date(x.timestamp) >= inicio)); return [...m.data.items.filter((x: Msg) => !vivas.some(v => v.id === x.id)), ...vivas].sort((a, b) => +new Date(a.timestamp) - +new Date(b.timestamp)); }); setTemMais(m.data.hasMore); }
+    if (inteira.data && inteira.data.conversation.version >= (selRef.current?.version ?? 0)) { selRef.current = inteira.data.conversation; setSel(inteira.data.conversation); porConversa(inteira.data.conversation); }
     zerar(); // depois do dado lido antes da marcação
   }, [porConversa]);
   const abrirDaLista = useCallback((c: Conv) => { void abrir(c); }, [abrir]);
   // Volta de outra tela ou atalho da Central do dia: reabre sem marcar como lida.
-  const alvo = params.get('conversa');
+  const alvo = params.get('conversa'), voltou = useRef(false);
   useEffect(() => {
-    const id = caps.whatsapp || com360 || caps.central ? alvo || antes?.selId : null; if (!id) return;
+    const id = caps.whatsapp || com360 || caps.central ? alvo || (voltou.current ? null : antes?.selId) : null; voltou.current = true; if (!id) return; // a conversa de antes só volta na chegada, nunca por uma troca de endereço
     let vivo = true; const p = vez.current;
     void api.get<any>(`/inbox/conversations/${encodeURIComponent(id)}`).then(({ data }) => { if (!vivo || p !== vez.current) return; // a pessoa já abriu outra
       if (!data) { if (alvo) avisar('⚠️ Esta conversa não está disponível'); return; } void abrir(data.conversation, false, !!alvo || antes?.view !== 'list'); });
@@ -168,8 +179,8 @@ export function Central({ secoes }: { /** Menu das áreas da Central de IA, mont
     const s = selRef.current; if (!s || !msgs.length) return; const p = vez.current, { data } = await api.get<any>(`/inbox/conversations/${s.id}/messages?limit=50&before=${encodeURIComponent(msgs[0].timestamp)}`, { signal: cortaMsgs.current?.signal });
     if (p !== vez.current) return; if (data) { setMsgs(l => [...data.items.filter((m: Msg) => !l.some(x => x.id === m.id)), ...l]); setTemMais(data.hasMore); } else avisar('⚠️ Não foi possível carregar as anteriores');
   };
-  const agir = useCallback(async (caminho: string, corpo: any = {}) => {
-    const s = selRef.current; if (!s) return false;
+  const agir = useCallback(async (caminho: string, corpo: any = {}, so?: string) => {
+    const s = selRef.current; if (!s || (so && so !== s.id)) return false;
     const { data, error } = await api.post<any>(`/inbox/conversations/${s.id}/${caminho}`, { version: s.version, ...corpo });
     if (error) { avisar(`⚠️ ${lerErro(error)}`); const r = await api.get<any>(`/inbox/conversations/${s.id}`); if (r.data) { porConversa(r.data.conversation); trocarSel(r.data.conversation); } return false; }
     porConversa(data.conversation); trocarSel(data.conversation); if (caminho !== 'tags') void lerPainel(); return true;
@@ -219,8 +230,8 @@ export function Central({ secoes }: { /** Menu das áreas da Central de IA, mont
         </aside>
         <div role="separator" aria-orientation="vertical" aria-label="Largura da lista" aria-valuemin={280} aria-valuemax={440} aria-valuenow={Number(larguraLista)} tabIndex={0} onPointerDown={arrastar} onKeyDown={e => { const d = e.key === 'ArrowRight' ? 16 : e.key === 'ArrowLeft' ? -16 : 0; if (d) { e.preventDefault(); setLarguraLista(String(Math.max(280, Math.min(440, Number(larguraLista) + d)))); } }} className="ct-divisor hidden shrink-0 md:block" />
         <section className={`${conversaAberta || !celular ? 'flex' : 'hidden'} ct-fundo min-h-0 min-w-0 flex-1 flex-col`} aria-label="Conversa">
-          {sel ? <Conversa key={sel.id} conv={sel} etiquetas={etiquetas} operadores={operadores} onEtiquetas={lerEtiquetas} msgs={msgs} carregando={abrindo} erro={erroMsgs} onRecarregar={() => void abrir(sel, false)} temMais={temMais} onAntigas={antigas} eventos={eventos} primeiraNaoLida={naoLidas.id} naoLidas={naoLidas.n} meuId={eu} agir={agir} onVoltar={() => setTela('list')} onDetalhes={abrirDetalhes} detalhes={detalhes} onEnviada={porMensagem} avisar={avisar} numero={estado} onVerificar={() => void lerSaude()}
-            faixa={com360 && caps.promessas ? <Protegido><FaixaPromessas conversaId={sel.id} versao={vinculoDe(sel)} onVer={(ver: any) => setJanela({ ver })} /></Protegido> : null} onPrometer={caps.promessas ? m => setJanela({ nova: { mensagem: { id: m.id, texto: m.text, em: m.timestamp } } }) : undefined} />
+          {sel ? <Conversa key={sel.id} conv={sel} etiquetas={etiquetas} operadores={operadores} onOperadores={lerOperadores} onEtiquetas={lerEtiquetas} msgs={msgs} carregando={abrindo} erro={erroMsgs} onRecarregar={() => void abrir(sel, semLeitura.current !== sel.id)} temMais={temMais} onAntigas={antigas} eventos={eventos} primeiraNaoLida={naoLidas.id} naoLidas={naoLidas.n} meuId={eu} agir={agir} onVoltar={() => setTela('list')} onDetalhes={abrirDetalhes} detalhes={detalhes} onEnviada={porMensagem} avisar={avisar} numero={estado} onVerificar={() => void lerSaude()}
+            faixa={com360 && caps.promessas && (vinculoDe(sel) || comprovanteDe(sel.id)) ? <Protegido><FaixaPromessas conversaId={sel.id} versao={vinculoDe(sel)} onVer={(ver: any) => setJanela({ ver })} /></Protegido> : null} onPrometer={caps.promessas ? m => setJanela({ nova: { mensagem: { id: m.id, texto: m.text, em: m.timestamp } } }) : undefined} />
             : <div className="flex flex-1 flex-col items-center justify-center gap-3 p-8 text-center"><MessageCircle size={40} strokeWidth={1.4} className="text-z-apagado" aria-hidden="true" /><p className="text-lg font-semibold">Escolha uma conversa</p><p className="max-w-sm text-sm text-z-secundario">As mensagens novas aparecem aqui sozinhas. Abrir uma conversa marca as mensagens dela como lidas.</p></div>}
         </section>
         {sel && detalhes && <>
