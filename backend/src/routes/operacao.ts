@@ -8,6 +8,13 @@ import { ErroOperacao } from '../services/operacao360/erro';
 import { montarFicha } from '../services/operacao360/ficha';
 import { buscarCandidatos, clienteDaConversa, conferirCpf, conversaAutorizada } from '../services/operacao360/identidade';
 import { dataValida, diasEntre } from '../services/operacao360/tempo';
+import { historicoCadastral } from '../services/conta/cadastro';
+import { agirNoProtocolo, detalheDaEquipe, ehAcao, protocolosDoCadastro } from '../services/conta/protocolos';
+import { analisarDuplicidade, listarDuplicidades } from '../services/operacao360/duplicidades';
+import { linhaDoTempo } from '../services/operacao360/linha';
+import { criarNota, editarNota, listarNotas } from '../services/operacao360/notas';
+import { resumoDoAtendimento } from '../services/operacao360/resumo';
+import { agirRetorno, criarRetorno, listarRetornos } from '../services/operacao360/retornos';
 import { enviarImagem, lerFoto, refDoCliente, responderErro, tamanhoDe } from '../services/fotoPerfil';
 
 /**
@@ -68,8 +75,25 @@ const foto = (dono: (req: Request) => Promise<string | null>) => async (req: Req
 operacaoRouter.post('/conversas/:id/foto', exige('cliente'), foto(async req => clienteDaConversa(await conversaAutorizada(p(req, 'id')), req.user!.id, req.body?.comprovante)?.id || null));
 operacaoRouter.post('/clientes/:id/foto', exige('cliente'), foto(async req => p(req, 'id')));
 
+// ───────── Atendimento do cadastro: linha do tempo, notas, retornos, protocolos, alterações, resumo e duplicidades ─────────
+const soCliente = exige('cliente'), alvo = (req: Request) => p(req, 'id');
+operacaoRouter.post('/clientes/:id/linha', soCliente, rota(req => linhaDoTempo(alvo(req), caps(req), req.body)));
+operacaoRouter.post('/clientes/:id/resumo', soCliente, rota(req => resumoDoAtendimento(alvo(req))));
+operacaoRouter.post('/clientes/:id/alteracoes', soCliente, rota(req => historicoCadastral(alvo(req), false, Number(req.body?.pagina) || 1)));
+operacaoRouter.post('/clientes/:id/protocolos', soCliente, rota(async req => ({ itens: await protocolosDoCadastro(alvo(req)) })));
+operacaoRouter.post('/clientes/:id/notas', soCliente, rota(async req => ({ itens: await listarNotas(alvo(req)) })));
+operacaoRouter.post('/clientes/:id/notas/nova', soCliente, rota(req => criarNota(ator(req), alvo(req), corpo(req), chave(req))));
+operacaoRouter.post('/notas/:id/editar', soCliente, rota(req => editarNota(ator(req), alvo(req), corpo(req))));
+operacaoRouter.post('/clientes/:id/retornos', soCliente, rota(async req => ({ itens: await listarRetornos(alvo(req)) })));
+operacaoRouter.post('/clientes/:id/retornos/novo', soCliente, rota(req => criarRetorno(ator(req), alvo(req), corpo(req), chave(req))));
+operacaoRouter.post('/retornos/:id/:acao', soCliente, rota(req => agirRetorno(ator(req), alvo(req), p(req, 'acao'), corpo(req))));
+operacaoRouter.post('/protocolos/:id', soCliente, rota(async req => ({ protocolo: await detalheDaEquipe(alvo(req)) })));
+operacaoRouter.post('/protocolos/:id/:acao', soCliente, rota(async req => { const acao = p(req, 'acao'); if (!ehAcao(acao)) throw new ErroOperacao(404, 'ACAO_INVALIDA', 'Ação não encontrada.'); return { protocolo: await agirNoProtocolo(req, alvo(req), acao, req.body) }; }));
+operacaoRouter.post('/duplicidades', soCliente, rota(req => listarDuplicidades(req.body?.clienteId ? String(req.body.clienteId) : undefined)));
+operacaoRouter.post('/duplicidades/analise', soCliente, rota(req => analisarDuplicidade(req, req.body)));
+
 // ───────── Equipe ─────────
-operacaoRouter.post('/equipe', exige('promessas', 'central'), rota(async () => ({
+operacaoRouter.post('/equipe', exige('cliente', 'promessas', 'central'), rota(async () => ({
     itens: (await prisma.user.findMany({ where: { role: 'ADMIN' }, select: { id: true, name: true }, orderBy: [{ name: 'asc' }, { id: 'asc' }] })).filter((u: any) => noPiloto(u.id)).map((u: any) => ({ id: u.id, nome: u.name })),
 })));
 

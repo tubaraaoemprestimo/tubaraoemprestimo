@@ -52,6 +52,9 @@ const writeLocal = (v: { credentialId: string; userId: string; userEmail?: strin
 };
 
 export const biometricService = {
+    /** Só para o servidor reconhecer "Este aparelho" na lista da própria conta. */
+    credencialDesteAparelho: (): string | undefined => readLocal()?.credentialId,
+
     isSupported: () => typeof window !== 'undefined' && !!(window.PublicKeyCredential && navigator.credentials),
 
     /** O aparelho tem digital/rosto configurado? */

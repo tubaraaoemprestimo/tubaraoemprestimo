@@ -1,7 +1,7 @@
 import { recurrenceCount } from '../../utils/recurrence';
 
-import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useState, useEffect, useRef } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Bell, ChevronRight, Wallet, Plus, Calendar, FileText, TrendingUp, X, Percent, Eye, EyeOff, Gift, Tag, Sparkles, AlertTriangle, Upload, CheckCircle, Calculator, Ticket, Megaphone, Briefcase, Download, History, Clock } from 'lucide-react';
 import { Button } from '../../components/Button';
 import { Skeleton } from '../../components/Skeleton';
@@ -21,15 +21,18 @@ import { TourHelpButton, TourInviteSlot } from '../../components/tour';
 import { SeletorDeTema } from '../../components/SeletorDeTema';
 import { Avatar } from '../../components/foto/Avatar';
 import { minhaFoto, sincronizarFoto, useMinhaFoto } from '../../services/foto';
+import { Destaque } from '../../components/conta/Destaque';
+import { Botao, Janela } from '../../components/admin/operacao/Janela';
+import { abrirPrivado } from '../../services/documentosConta';
+import { brl, dataBR, destinoDoAviso, dinheiro, esconderValores, Inicio, OCULTO, previaDoAviso, useConsulta, useEscondido } from '../../services/conta';
 
 export const ClientDashboard: React.FC = () => {
   const navigate = useNavigate();
   const { addToast } = useToast();
   // ... state declarations ...
   const [isNotifOpen, setIsNotifOpen] = useState(false);
-  const [loading, setLoading] = useState(true);
   const [isNivelOuroOpen, setIsNivelOuroOpen] = useState(false);
-  const [isPrivacyEnabled, setIsPrivacyEnabled] = useState(false);
+  const isPrivacyEnabled = useEscondido();
   const [pendingRequest, setPendingRequest] = useState<LoanRequest | null>(null);
   const [activeCampaigns, setActiveCampaigns] = useState<Campaign[]>([]);
   const [preApprovedAmount, setPreApprovedAmount] = useState<number | null>(null);
@@ -66,9 +69,7 @@ export const ClientDashboard: React.FC = () => {
   const [uploadingDoc, setUploadingDoc] = useState(false);
   const [selectedDocFiles, setSelectedDocFiles] = useState<File[]>([]);
   const [contractPdfUrl, setContractPdfUrl] = useState<string | null>(null);
-const [pixReceiptUrl, setPixReceiptUrl] = useState<string | null>(null);
-const [isPixReceiptOpen, setIsPixReceiptOpen] = useState(false);
-const [loanHistory, setLoanHistory] = useState<LoanRequest[]>([]);
+const [loanHistory, setLoanHistory] = useState<LoanRequest[] | null>(null);
 const [isHistoryModalOpen, setIsHistoryModalOpen] = useState(false);
 
   // Nível Ouro Tubarão
@@ -76,20 +77,18 @@ const [isHistoryModalOpen, setIsHistoryModalOpen] = useState(false);
     eligible: boolean;
     reason: string;
   } | null>(null);
-  const [activeLoanId, setActiveLoanId] = useState<string | null>(null);
 
-  // ... userData ...
-  const [userData, setUserData] = useState({
-    name: '',
-    balance: 0,
-    nextDue: '--/--',
-    nextInstallmentValue: 0
-  });
+  // Situação da conta: contratos, a cobrança da vez e as pendências, em uma consulta só. Vem antes de tudo; o resto da tela não a espera.
+  const inicio = useConsulta<Inicio>('/inicio'), dados = inicio.dados, resumo = dados?.resumo || null, vez = resumo?.vez || null;
+  const nome = dados?.nome || apiService.auth.getUser()?.name || 'Cliente';
+  const ativos = (dados?.contratos || []).filter(c => c.situacao === 'ATIVO'), activeLoanId = ativos.find(c => c.modalidade === 'LOAN')?.id || null, pixReceiptUrl = ativos.find(c => c.transferenciaUrl)?.transferenciaUrl || null;
+  const [params, setParams] = useSearchParams(), vivo = useRef(true), [avisoFalhou, setAvisoFalhou] = useState<string | null>(null), [confirmando, setConfirmando] = useState(false), [aceitando, setAceitando] = useState(false);
   const [hasCourseAccess, setHasCourseAccess] = useState(false);
   const foto = useMinhaFoto();
 
   useEffect(() => {
-    loadDashboardData();
+    vivo.current = true;
+    void carregarSecundarios();
 
     // Capturar localização do cliente em background (silencioso)
     locationTrackingService.captureAndSave().catch(() => { });
@@ -105,130 +104,52 @@ const [isHistoryModalOpen, setIsHistoryModalOpen] = useState(false);
       }
     });
 
-    // Subscribe to Web Push Notifications
-    import('../../services/webPushService').then(({ webPushService }) => {
-      webPushService.subscribe();
-    });
+    // Só renova a inscrição de quem já permitiu. O pedido de permissão fica em Preferências de avisos.
+    if (typeof Notification !== 'undefined' && Notification.permission === 'granted') import('../../services/webPushService').then(({ webPushService }) => webPushService.subscribe());
 
+    return () => { vivo.current = false; };
   }, []);
 
-  const loadDashboardData = async () => {
-    setLoading(true);
+  // Voltou para o aplicativo: a situação é relida, e o atalho certo aparece mesmo que algo tenha mudado enquanto isso.
+  useEffect(() => { const f = () => { if (document.visibilityState === 'visible') void inicio.recarregar(); }; document.addEventListener('visibilitychange', f); return () => document.removeEventListener('visibilitychange', f); }, [inicio.recarregar]);
+
+  // Pedido em andamento: só é buscado quando o servidor diz que há um.
+  const temPedido = !!dados?.pendencias.some(t => /^(documento|aceite|pedido):/.test(t.id));
+  const [pedidoFalhou, setPedidoFalhou] = useState(false);
+  // Sem resposta, o pedido que já estava na tela continua: falha não é o mesmo que não ter pedido.
+  const lerPedido = async () => { try { const p = await apiService.getClientPendingRequest(); if (!vivo.current) return; setPendingRequest(p as any); setPedidoFalhou(!p); } catch { if (vivo.current) setPedidoFalhou(true); } };
+  useEffect(() => { if (temPedido) void lerPedido(); else if (dados && !dados.falhas.includes('pedidos')) setPendingRequest(null); }, [temPedido, dados?.geradaEm]);
+
+  useEffect(() => { if (!activeLoanId) return; let sim = true; void api.get<any>(`/loans/${activeLoanId}/nivel-ouro/eligibility`).then(({ data }) => { if (sim && data) setNivelOuroEligibility(data); }); return () => { sim = false; }; }, [activeLoanId]);
+
+  // Atalhos dos avisos e das pendências: abrem a etapa certa quando ela existe agora.
+  const abrir = params.get('abrir'), ver = params.get('ver'), alvoPedido = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!abrir && !ver) return; if (inicio.carregando && !dados) return; if (temPedido && !pendingRequest && !pedidoFalhou) return;
+    if (!pendingRequest && (pedidoFalhou || dados?.falhas.includes('pedidos'))) { addToast('Não foi possível conferir sua solicitação agora. Tente de novo.', 'error'); setPedidoFalhou(false); setParams({}, { replace: true }); return; }
+    if (abrir === 'documento') { if (pendingRequest?.status === LoanStatus.WAITING_DOCS) setIsUploadModalOpen(true); else addToast('Não há documento pendente agora.', 'info'); }
+    if (ver) { if (pendingRequest) setTimeout(() => alvoPedido.current?.scrollIntoView({ block: 'start' }), 50); else addToast('Não há solicitação em andamento agora.', 'info'); }
+    setParams({}, { replace: true });
+  }, [abrir, ver, dados, pendingRequest, temPedido, pedidoFalhou]);
+
+  // O que não decide nada: um de cada vez, para não sobrecarregar o servidor, e cada resposta aparece assim que chega. Uma falha não segura as outras.
+  const carregarSecundarios = async () => {
     const user = apiService.auth.getUser();
-
-    // Buscar dados atualizados do usuário da API
-    try {
-      const { data: freshUser } = await api.get('/auth/me');
-      const courseAccess = !!(freshUser as any)?.user?.hasCourseAccess;
-      sincronizarFoto((freshUser as any)?.user);
-      console.log('[ClientDashboard] hasCourseAccess:', courseAccess);
-      setHasCourseAccess(courseAccess);
-    } catch (err) {
-      console.error('[ClientDashboard] Erro ao buscar dados do usuário:', err);
-    }
-
-    const loans = await apiService.getClientLoans() as any[];
-    const pendingReq = await apiService.getClientPendingRequest();
-    const campaigns = await apiService.getActiveCampaigns() as any[];
-    const preApproved = await apiService.getPreApproval();
-
-    // Buscar oferta de crédito e cupons
-    const offer = await apiService.getClientInstallmentOffer();
-    const clientCoupons = await apiService.getClientCoupons();
-
-    // Buscar notificações reais do banco
-    const notifs = await apiService.getClientNotifications();
-    setRealNotifications(notifs);
-
-    let totalDebt = 0;
-    let nextInstDate = '--/--';
-    let nextInstVal = 0;
-    let activeLoan: string | null = null;
-
-    if (loans.length > 0) {
-      // Calcular saldo devedor apenas de empréstimos ativos (APPROVED)
-      const activeLoans = loans.filter(l => l.status === 'APPROVED' || l.status === 'ACTIVE');
-
-      // Buscar comprovante PIX do primeiro empréstimo ativo
-      const activeLoanWithPix = activeLoans.find(l => l.pixReceiptUrl);
-      if (activeLoanWithPix?.pixReceiptUrl) {
-        setPixReceiptUrl(activeLoanWithPix.pixReceiptUrl);
-      }
-
-      // Calcular saldo devedor total (remainingAmount já vem atualizado do backend)
-      totalDebt = activeLoans.reduce((acc, curr) => acc + (curr.remainingAmount || 0), 0);
-
-      // Pegar o primeiro empréstimo ativo (não quitado) para verificar elegibilidade Nível Ouro
-      const notPaidLoans = activeLoans.filter(l => l.status === 'APPROVED' || l.status === 'ACTIVE');
-      if (notPaidLoans.length > 0) {
-        activeLoan = notPaidLoans[0].id;
-      }
-
-      // Buscar próxima parcela em aberto (apenas de empréstimos não quitados)
-      const allInstallments = notPaidLoans.flatMap(l => l.installments).filter(i => i.status === 'OPEN' || i.status === 'LATE');
-      allInstallments.sort((a, b) => new Date(a.dueDate).getTime() - new Date(b.dueDate).getTime());
-
-      if (allInstallments.length > 0) {
-        const next = allInstallments[0];
-        nextInstDate = new Date(next.dueDate).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
-        nextInstVal = next.amount;
-      }
-    }
-
-    setUserData({
-      name: user?.name || 'Cliente',
-      balance: totalDebt,
-      nextDue: nextInstDate,
-      nextInstallmentValue: nextInstVal
-    });
-
-    setActiveLoanId(activeLoan);
-
-    // Verificar elegibilidade para Nível Ouro
-    if (activeLoan) {
-      try {
-        const { data } = await api.get(`/loans/${activeLoan}/nivel-ouro/eligibility`);
-        setNivelOuroEligibility(data);
-      } catch (err) {
-        console.error('Erro ao verificar elegibilidade Nível Ouro:', err);
-      }
-    }
-
-    setPendingRequest(pendingReq);
-    setActiveCampaigns(campaigns);
-    setPreApprovedAmount(preApproved);
-    setInstallmentOffer(offer);
-    setCoupons(clientCoupons);
-
-    // Buscar URL do contrato PDF (se existir)
-    try {
-      const latestReq = await apiService.getClientLatestRequest();
-      if (latestReq) {
-        // Tentar campo dedicado primeiro, depois fallback para supplemental_description
-        let pdfUrl = latestReq.contract_pdf_url;
-        if (!pdfUrl && latestReq.supplemental_description) {
-          try {
-            const desc = JSON.parse(latestReq.supplemental_description);
-            pdfUrl = desc.contractPdfUrl;
-          } catch { }
-        }
-        if (pdfUrl) setContractPdfUrl(pdfUrl);
-      }
-    } catch { }
-
-if (user) {
-      const code = await referralService.getOrCreateCode(user.id, user.name);
-      setReferralCode(code.code);
-
-      // Buscar histórico de solicitações (GET /loan-requests filtra por JWT auth)
-      const { data: historyData } = await api.get('/loan-requests');
-      if (historyData) {
-        setLoanHistory(historyData as LoanRequest[]);
-      }
-    }
-
-    setLoading(false);
+    const passos: (() => Promise<void>)[] = [
+      lerAvisos,
+      async () => { const { data } = await api.get<any>('/auth/me'); if (vivo.current && data?.user) { sincronizarFoto(data.user); setHasCourseAccess(!!data.user.hasCourseAccess); } },
+      async () => { const r = await apiService.getClientLatestRequest(); if (vivo.current && r?.contractPdfUrl) setContractPdfUrl(r.contractPdfUrl); },
+      async () => { const v = await apiService.getPreApproval(); if (vivo.current) setPreApprovedAmount(v); },
+      async () => { const v = await apiService.getClientInstallmentOffer(); if (vivo.current) setInstallmentOffer(v); },
+      async () => { const v = await apiService.getClientCoupons(); if (vivo.current) setCoupons(v); },
+      async () => { const v = await apiService.getActiveCampaigns() as any[]; if (vivo.current) setActiveCampaigns(v); },
+      async () => { if (!user) return; const c = await referralService.getOrCreateCode(user.id, user.name); if (vivo.current) setReferralCode(c.code); },
+    ];
+    for (const p of passos) { if (!vivo.current) return; try { await p(); } catch { /* esta parte fica sem dado; as outras continuam */ } }
   };
+  const lerAvisos = async () => { const v = await apiService.getClientNotifications(); if (vivo.current) setRealNotifications(v); };
+  const recarregar = () => Promise.all([inicio.recarregar(), lerAvisos().catch(() => undefined)]);
+  const abrirHistorico = async () => { setIsHistoryModalOpen(true); if (loanHistory) return; const { data } = await api.get<LoanRequest[]>('/loan-requests'); if (vivo.current && data) setLoanHistory(data); };
 
   const handleNivelOuroSubmit = async () => {
     if (!activeLoanId) {
@@ -242,9 +163,7 @@ if (user) {
       setIsNivelOuroOpen(false);
 
       // Recarregar dados do dashboard
-      setTimeout(() => {
-        loadDashboardData();
-      }, 1000);
+      setTimeout(() => { void recarregar(); }, 1000);
     } catch (error: any) {
       const errorMsg = error.response?.data?.message || error.response?.data?.error || 'Erro ao ativar Nível Ouro';
       addToast(errorMsg, 'error');
@@ -302,38 +221,43 @@ if (user) {
       setIsUploadModalOpen(false);
       setSelectedDocFiles([]);
       addToast("Documentos enviados! Sua análise continuará.", 'success');
-      loadDashboardData();
+      void recarregar();
     } catch (err) {
       setUploadingDoc(false);
       addToast("Erro ao enviar. Tente novamente.", 'error');
     }
   };
 
-  // Notificações dinâmicas (reais do banco + contextuais)
-  const notifications = [
-    // Ofertas pendentes
-    ...(preApprovedAmount ? [{ id: 'pre-approved', title: '🎉 Crédito Pré-Aprovado', msg: `Você tem R$ ${preApprovedAmount.toLocaleString('pt-BR')} disponíveis!`, type: 'success', time: 'Agora' }] : []),
-    ...(installmentOffer ? [{ id: 'installment-offer', title: '💰 Oferta de Crédito', msg: `R$ ${installmentOffer.amount.toLocaleString('pt-BR')} disponível`, type: 'success', time: 'Agora' }] : []),
-    // Documentos pendentes
-    ...(pendingRequest?.status === LoanStatus.WAITING_DOCS ? [{ id: 'waiting-docs', title: '⚠️ Ação Necessária', msg: 'Envie o documento solicitado.', type: 'warning', time: 'Agora' }] : []),
-    // Notificações reais do banco
-    ...realNotifications.filter(n => !n.read).map(n => ({
-      id: n.id,
-      title: n.title,
-      msg: n.message,
-      type: n.type?.toLowerCase() || 'info',
-      time: new Date(n.created_at).toLocaleDateString('pt-BR')
-    }))
+  // Ofertas são calculadas aqui e não têm "lido"; os avisos da conta vêm do servidor e só eles podem ser marcados.
+  type Aviso = { id: string; titulo: string; texto: string; tipo: string; data: string | null; destino: string | null; salvo: boolean; oferta?: boolean };
+  const avisos: Aviso[] = [
+    ...realNotifications.filter(n => !n.read).map(n => { const p = previaDoAviso(n, isPrivacyEnabled); return { id: n.id, titulo: p.titulo, texto: p.texto, tipo: n.type?.toLowerCase() || 'info', data: n.created_at, destino: destinoDoAviso(n), salvo: true }; }),
+    ...(preApprovedAmount ? [{ id: 'pre-aprovado', titulo: 'Crédito pré-aprovado', texto: isPrivacyEnabled ? 'Toque para ver a oferta.' : `R$ ${preApprovedAmount.toLocaleString('pt-BR')} para consulta. Pré-aprovação não é contrato.`, tipo: 'success', data: null, destino: null, salvo: false, oferta: true }] : []),
+    ...(installmentOffer ? [{ id: 'oferta', titulo: 'Oferta de crédito', texto: isPrivacyEnabled ? 'Toque para ver a oferta.' : `R$ ${installmentOffer.amount.toLocaleString('pt-BR')} para consulta.`, tipo: 'success', data: null, destino: null, salvo: false, oferta: true }] : []),
   ];
-
-  const formatCurrency = (val: number) => {
-    if (isPrivacyEnabled) return 'R$ ****';
-    return `R$ ${val.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`;
+  const abrirAviso = async (n: Aviso) => {
+    setAvisoFalhou(null);
+    if (n.oferta) { setIsNotifOpen(false); setIsOffersModalOpen(true); return; }
+    // Marca só este aviso, desta conta. Ler não resolve a pendência: ela continua no início até ser resolvida.
+    const { error } = await api.put(`/notifications/${encodeURIComponent(n.id)}/read`, {});
+    if (error) { setAvisoFalhou(n.id); return; }
+    setRealNotifications(l => l.map(x => (x.id === n.id ? { ...x, read: true } : x)));
+    if (n.destino) { setIsNotifOpen(false); navigate(n.destino); }
   };
+
+  const aceitar = async () => {
+    if (!pendingRequest || aceitando) return; setAceitando(true);
+    try { await apiService.acceptCounteroffer(pendingRequest.id); addToast('Aceite recebido. Aguarde a liberação.', 'success'); setConfirmando(false); }
+    catch (error: any) { addToast(error.response?.data?.error || error.message || 'Erro ao aceitar a proposta', 'error'); }
+    finally { setAceitando(false); void recarregar(); void lerPedido(); }
+  };
+
+  const reais = (v: number | null | undefined) => (v == null ? 'Não informado' : isPrivacyEnabled ? OCULTO : v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }));
 
   return (
     <div data-ui="home" className="min-h-screen bg-base-fundo text-tinta pb-24 font-sans">
-      <MarketingPopup />
+      {/* Ofertas em segundo plano: a janela só abre depois que a situação da conta apareceu e sem nada para resolver. */}
+      {dados && dados.quantidade === 0 && !dados.falhas.length && <MarketingPopup />}
 
       <header data-ui="home-top"
         className="sticky top-0 z-20 bg-base-fundo/80 backdrop-blur-md border-b border-z-linha px-6 pb-4 flex items-center justify-between"
@@ -346,20 +270,21 @@ if (user) {
         <div className="flex items-center gap-4">
           <SeletorDeTema className="tbr-larga" />
           <TourHelpButton className="-mr-2" />
-          <button data-tb-tour="cliente.privacidade" aria-label="Alternar visibilidade dos valores"
-            onClick={() => setIsPrivacyEnabled(!isPrivacyEnabled)}
+          <button data-tb-tour="cliente.privacidade" aria-label={isPrivacyEnabled ? 'Mostrar valores' : 'Esconder valores'}
+            aria-pressed={isPrivacyEnabled}
+            onClick={() => esconderValores(!isPrivacyEnabled)}
             className="text-z-secundario hover:text-tinta transition-colors"
           >
             {isPrivacyEnabled ? <EyeOff size={20} /> : <Eye size={20} />}
           </button>
 
           <div className="relative">
-            <button data-tb-tour="cliente.avisos" aria-label="Notificações"
+            <button data-tb-tour="cliente.avisos" aria-label={`Notificações${avisos.length ? `, ${avisos.length} não lidas` : ''}`} aria-expanded={isNotifOpen}
               onClick={() => setIsNotifOpen(!isNotifOpen)}
-              className={`relative p-2 rounded-full transition-colors ${isNotifOpen || notifications.length > 1 ? 'text-acento-ouro bg-z-cartao' : 'text-z-secundario hover:text-tinta'}`}
+              className={`relative p-2 rounded-full transition-colors ${isNotifOpen || avisos.length > 1 ? 'text-acento-ouro bg-z-cartao' : 'text-z-secundario hover:text-tinta'}`}
             >
               <Bell size={20} />
-              {notifications.length > 0 && <span className="absolute top-1 right-1 w-2.5 h-2.5 bg-sinal-red-600 border-2 border-base-fundo rounded-full"></span>}
+              {avisos.length > 0 && <span className="absolute top-1 right-1 w-2.5 h-2.5 bg-sinal-red-600 border-2 border-base-fundo rounded-full"></span>}
             </button>
 
             {isNotifOpen && (
@@ -372,13 +297,14 @@ if (user) {
                   <button aria-label="Fechar notificações" onClick={() => setIsNotifOpen(false)}><X size={16} /></button>
                 </div>
                 <div className="overflow-y-auto max-h-[calc(70vh-60px)]">
-                  {notifications.map((notif) => (
-                    <div key={notif.id} className="p-4 border-b border-z-linha hover:bg-z-cartao/40">
-                      <h4 className={`text-sm font-bold ${notif.type === 'success' ? 'text-sinal-green-500' : notif.type === 'warning' ? 'text-sinal-yellow-500' : 'text-tinta'}`}>{notif.title}</h4>
-                      <p className="text-xs text-z-secundario mt-1">{notif.msg}</p>
-                    </div>
+                  {avisos.map(n => (
+                    <button key={n.id} type="button" onClick={() => abrirAviso(n)} className="!block w-full border-b border-z-linha p-4 text-left hover:bg-z-cartao/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-acento-foco">
+                      <span className={`block text-sm font-bold ${n.tipo === 'success' ? 'text-sinal-green-500' : n.tipo === 'warning' ? 'text-sinal-yellow-500' : 'text-tinta'}`}>{n.titulo}</span>
+                      <span className="mt-1 block break-words text-xs text-z-secundario">{n.texto}</span>
+                      <span className="mt-1 block text-xs font-semibold text-acento-ouro">{avisoFalhou === n.id ? 'Não foi possível abrir. Toque para tentar de novo.' : n.oferta ? 'Ver oferta' : n.destino ? 'Abrir' : 'Marcar como lido'}{n.data ? `, ${new Date(n.data).toLocaleDateString('pt-BR')}` : ''}</span>
+                    </button>
                   ))}
-                  {notifications.length === 0 && <div className="p-4 text-xs text-z-apagado text-center">Nenhuma notificação nova.</div>}
+                  {avisos.length === 0 && <div className="p-4 text-xs text-z-secundario text-center">Nenhum aviso novo.</div>}
                 </div>
               </div>
             )}
@@ -390,7 +316,7 @@ if (user) {
             onClick={() => navigate('/client/profile')}
             className="alvo-toque shrink-0 rounded-full"
           >
-            {loading ? <Skeleton className="w-10 h-10 rounded-full" /> : <Avatar decorativo nome={userData.name} versao={foto} fonte={minhaFoto(apiService.auth.getUser()?.id)} className="w-10 h-10 bg-z-apoio border border-z-borda text-gold font-bold shadow-inner" />}
+            {<Avatar decorativo nome={nome} versao={foto} fonte={minhaFoto(apiService.auth.getUser()?.id)} className="w-10 h-10 bg-z-apoio border border-z-borda text-acento-ouro font-bold shadow-inner" />}
           </button>
         </div>
       </header>
@@ -401,29 +327,15 @@ if (user) {
         {/* Saudação */}
         <div data-ui="greeting" className="px-5 pt-5 pb-3">
           <SeletorDeTema className="tbr-estreita" />
-          {loading ? <Skeleton className="h-7 w-44" /> : (
-            <h2 className="text-2xl font-bold text-tinta">Bem-vindo, {userData.name.split(' ')[0]}</h2>
-          )}
+          <h2 className="text-2xl font-bold text-tinta">Olá, {nome.split(' ')[0]}</h2>
+          <Destaque inicio={dados} erro={inicio.erro?.mensagem || null} onTentar={inicio.recarregar} />
+          {dados && inicio.erro && <p role="alert" className="mt-3 text-xs text-sinal-amber-200">Não foi possível atualizar. Abaixo está a última leitura. <button type="button" onClick={inicio.recarregar} className="min-h-[44px] font-semibold underline">Tentar novamente</button></p>}
         </div>
-
-        {/* Alerts dinâmicos */}
-        {preApprovedAmount && (
-          <div data-tb-tour="cliente.inicio.oferta" data-ui="offer" className="mx-4 mb-3 bg-gradient-to-r from-acento to-acento-fdb931 rounded-xl p-3.5 relative overflow-hidden">
-            <div className="absolute right-3 top-2 opacity-20"><Sparkles size={40} className="text-base-sobre-destaque" /></div>
-            <div className="text-base-sobre-destaque">
-              <p className="text-[10px] font-bold uppercase tracking-wider mb-0.5">Oferta Especial</p>
-              <p className="text-base font-bold mb-1">Crédito Pré-Aprovado — R$ {preApprovedAmount.toLocaleString()}</p>
-              <button onClick={() => navigate(`/wizard?amount=${preApprovedAmount}`)} className="text-xs font-bold bg-base-poco text-acento-ouro px-3 py-1.5 rounded-lg">
-                Contratar Agora →
-              </button>
-            </div>
-          </div>
-        )}
 
         {pendingRequest && (pendingRequest.status === LoanStatus.WAITING_DOCS ||
           (pendingRequest.status === LoanStatus.PENDING && pendingRequest.supplementalInfo?.uploadedAt)) && (
           <section data-tb-tour="cliente.inicio.pendencia" data-ui="pending-docs" role="status" className="mx-4 mb-3 rounded-xl border border-blue-500/40 bg-sinal-blue-900/20 p-4 text-sm text-z-tinta-200">
-            <h3 className="font-bold text-tinta">{pendingRequest.supplementalInfo?.reviewStatus === 'REJECTED' ? 'Documentos reprovados — reenvio necessário'
+            <h3 className="font-bold text-tinta">{pendingRequest.supplementalInfo?.reviewStatus === 'REJECTED' ? 'Documento recusado, reenvio necessário'
               : pendingRequest.status === LoanStatus.WAITING_DOCS ? 'Documento pendente'
               : pendingRequest.supplementalInfo?.reviewStatus === 'APPROVED' ? 'Documentos aprovados. Sua solicitação continua em análise.'
               : 'Documentos enviados para conferência'}</h3>
@@ -435,85 +347,17 @@ if (user) {
           </section>
         )}
 
-        {/* Card de Contraproposta Aguardando Aceite */}
+        {/* Proposta aprovada: aqui se confere; o aceite tem uma etapa própria, com os valores à mostra. */}
         {pendingRequest && pendingRequest.status === 'PENDING_ACCEPTANCE' && !pendingRequest.counterOfferAccepted && (
-          <div data-tb-tour="cliente.inicio.aceite" data-ui="counter" className="mx-4 mb-4 bg-gradient-to-br from-acento-ouro/20 to-orange-500/20 border-2 border-acento-ouro rounded-2xl p-6 shadow-2xl animate-pulse">
-            <div className="text-center mb-4">
-              <div className="inline-block bg-acento text-base-sobre-destaque px-4 py-2 rounded-full font-bold text-sm mb-3">
-                🎉 CRÉDITO PRÉ-APROVADO!
-              </div>
-              <h3 className="text-2xl font-bold text-tinta mb-2">Seu crédito está liberado!</h3>
-              <p className="text-z-secundario text-sm">Aceite o contrato para receber o valor na sua conta</p>
-            </div>
-
-            <div className="bg-base-rebaixo/50 border border-acento-ouro/30 rounded-xl p-4 mb-4">
-              <div className="flex items-center justify-between mb-3">
-                <span className="text-xs text-z-apagado">Valor Solicitado</span>
-                <span className="text-sm text-z-secundario line-through">
-                  R$ {(pendingRequest.requestedAmount || pendingRequest.amount).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
-                </span>
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="text-sm font-bold text-acento-ouro">💰 Valor Liberado</span>
-                <span className="text-3xl font-bold text-sinal-4caf50">
-                  R$ {(pendingRequest.approvedAmount || pendingRequest.amount).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
-                </span>
-              </div>
-              <div className="mt-2 pt-2 border-t border-z-divisoria">
-                <div className="flex items-center justify-between text-xs text-z-apagado">
-                  <span>Recorrências</span>
-                  {/* ✅ BUG 2 FIX: Renderização condicional baseada em installmentType */}
-                  {pendingRequest.installmentType === 'DAILY' ? (
-                    <span className="font-bold text-tinta">
-                      {pendingRequest.installments} diárias de R$ {((pendingRequest.approvedAmount || pendingRequest.amount) / pendingRequest.installments).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
-                    </span>
-                  ) : (
-                    <span className="font-bold text-tinta">
-                      {recurrenceCount(pendingRequest.installments)} de R$ {((pendingRequest.approvedAmount || pendingRequest.amount) / pendingRequest.installments).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
-                    </span>
-                  )}
-                </div>
-              </div>
-            </div>
-
-            <div className="bg-base-rebaixo/30 border border-z-divisoria rounded-xl p-3 mb-4 space-y-2">
-              <div className="flex items-center gap-2 text-sinal-green-400 text-xs">
-                <CheckCircle size={14} />
-                <span>Crédito disponível para saque</span>
-              </div>
-              <div className="flex items-center gap-2 text-sinal-green-400 text-xs">
-                <CheckCircle size={14} />
-                <span>Sem consulta ao SPC/Serasa</span>
-              </div>
-              <div className="flex items-center gap-2 text-sinal-green-400 text-xs">
-                <CheckCircle size={14} />
-                <span>Aprovação em minutos</span>
-              </div>
-            </div>
-
-            <button
-              onClick={async () => {
-                try {
-                  await apiService.acceptCounteroffer(pendingRequest.id);
-                  addToast('Aceite recebido. Aguarde a liberação.', 'success');
-                } catch (error: any) {
-                  console.error('Erro ao aceitar contraproposta:', error);
-                  const errorMsg = error.response?.data?.error || error.message || 'Erro ao aceitar contrato';
-                  addToast(errorMsg, 'error');
-                } finally {
-                  // ✅ BUG 1 FIX: Sempre recarregar dados (sucesso ou erro)
-                  loadDashboardData();
-                }
-              }}
-              className="w-full bg-acento hover:bg-acento-b5942f text-base-sobre-destaque font-bold py-4 rounded-xl transition-all transform hover:scale-105 flex items-center justify-center gap-2 shadow-lg"
-            >
-              <CheckCircle size={20} />
-              ✍️ ACEITAR PROPOSTA
-            </button>
-
-            <p className="text-center text-xs text-z-apagado mt-3">
-              ⏰ Esta oferta é válida por 48 horas
-            </p>
+          <div ref={alvoPedido} data-tb-tour="cliente.inicio.aceite" data-ui="counter" className="mx-4 mb-4 rounded-2xl border-2 border-acento-ouro bg-gradient-to-br from-acento-ouro/20 to-orange-500/20 p-6">
+            <h3 className="text-xl font-bold text-tinta">Proposta aprovada, aguardando seu aceite</h3>
+            <p className="mt-1 text-sm text-z-secundario">Confira os valores antes de aceitar. O dinheiro só é liberado depois do aceite e da conferência da equipe.</p>
+            <dl className="my-4 space-y-2 rounded-xl border border-acento-ouro/30 bg-base-rebaixo/50 p-4 text-sm">
+              <div className="flex justify-between gap-3"><dt className="text-z-secundario">Valor solicitado</dt><dd>{reais(pendingRequest.requestedAmount || pendingRequest.amount)}</dd></div>
+              <div className="flex justify-between gap-3"><dt className="font-bold text-acento-ouro">Valor aprovado</dt><dd className="text-lg font-bold text-tinta">{reais(pendingRequest.approvedAmount || pendingRequest.amount)}</dd></div>
+              <div className="flex justify-between gap-3"><dt className="text-z-secundario">{pendingRequest.installmentType === 'DAILY' ? 'Diárias' : 'Recorrências'}</dt><dd>{pendingRequest.installmentType === 'DAILY' ? pendingRequest.installments : recurrenceCount(pendingRequest.installments)}</dd></div>
+            </dl>
+            <button type="button" onClick={() => setConfirmando(true)} className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-acento px-4 font-bold text-base-sobre-destaque"><CheckCircle size={20} /> Conferir e aceitar</button>
           </div>
         )}
 
@@ -521,12 +365,13 @@ if (user) {
         {pendingRequest &&
          (pendingRequest.status === LoanStatus.PENDING || pendingRequest.status === LoanStatus.WAITING_DOCS || pendingRequest.status === LoanStatus.PENDING_ACCEPTANCE) &&
          pendingRequest.amount > 0 && (
-          <div data-tb-tour="cliente.inicio.pedido" data-ui="request" className="px-4 mb-3">
+          <div ref={pendingRequest.status === 'PENDING_ACCEPTANCE' && !pendingRequest.counterOfferAccepted ? undefined : alvoPedido} data-tb-tour="cliente.inicio.pedido" data-ui="request" className="px-4 mb-3">
             <LoanTimeline
               status={pendingRequest.status}
-              date={pendingRequest.date}
+              date={pendingRequest.date || (pendingRequest as any).createdAt}
               amount={pendingRequest.amount}
               installments={pendingRequest.installments}
+              oculto={isPrivacyEnabled}
             />
           </div>
         )}
@@ -535,9 +380,9 @@ if (user) {
           <div data-tb-tour="cliente.inicio.contrato" data-ui="contract-file" className="mx-4 mb-3 bg-z-cartao border border-green-500/30 rounded-xl p-3 flex items-center gap-3">
             <div className="bg-green-500/20 p-2 rounded-lg"><FileText size={18} className="text-sinal-green-400" /></div>
             <p className="flex-1 text-xs font-bold text-tinta">Contrato disponível em PDF</p>
-            <a href={contractPdfUrl} target="_blank" rel="noopener noreferrer" className="text-xs font-bold bg-sinal-green-600 text-white px-3 py-1.5 rounded-lg shrink-0 flex items-center gap-1">
+            <button type="button" onClick={async () => { if (!(await abrirPrivado(contractPdfUrl))) addToast('Não foi possível abrir agora. Tente novamente.', 'error'); }} className="text-xs font-bold bg-sinal-green-600 text-white px-3 py-1.5 rounded-lg shrink-0 flex items-center gap-1">
               <Download size={12} /> Baixar
-            </a>
+            </button>
           </div>
         )}
 
@@ -552,7 +397,7 @@ if (user) {
               <p className="text-[10px] text-z-secundario mt-0.5">PIX enviado pelo Tubarão Empréstimos</p>
             </div>
             <button
-              onClick={() => setIsPixReceiptOpen(true)}
+              onClick={async () => { if (!(await abrirPrivado(pixReceiptUrl))) addToast('Não foi possível abrir agora. Tente novamente.', 'error'); }}
               className="text-xs font-bold bg-acento text-base-sobre-destaque px-3 py-1.5 rounded-lg shrink-0 flex items-center gap-1"
             >
               <Eye size={12} /> Ver
@@ -568,53 +413,52 @@ if (user) {
               <Wallet size={14} />
               <span className="text-[10px] font-bold uppercase tracking-widest">Saldo Devedor</span>
             </div>
-            {loading ? <Skeleton className="h-10 w-36" /> : (
+            {!dados && inicio.carregando ? <Skeleton className="h-10 w-36" /> : (
               <div data-ui="balance-amount" className="text-[2.2rem] font-bold text-tinta leading-none">
-                {isPrivacyEnabled ? 'R$ ••••••' : (
-                  <>
-                    <span className="text-xl font-semibold text-z-tinta-300">R$ </span>
-                    {userData.balance.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
-                  </>
-                )}
+                {!resumo ? <span className="text-base font-semibold text-z-secundario">Indisponível agora</span> : resumo.saldoCentavos === null ? <span className="text-base font-semibold text-z-secundario">Em conferência com a equipe</span> : isPrivacyEnabled ? OCULTO : brl(resumo.saldoCentavos)}
               </div>
             )}
+            {!!resumo?.vencidas && <p className="mt-2 text-sm text-sinal-red-300">{resumo.vencidas === 1 ? '1 cobrança vencida' : `${resumo.vencidas} cobranças vencidas`}: <strong>{dinheiro(resumo.vencidoCentavos, isPrivacyEnabled, 'consultar valor atualizado')}</strong></p>}
           </div>
 
-          {/* Próximo vencimento */}
+          {/* A cobrança da vez: contrato, data, tipo e valor chegam juntos do servidor. */}
           <div data-ui="due" className="mx-4 mb-4 bg-base-rebaixo/50 rounded-xl p-3.5 flex items-center justify-between">
             <div>
-              <p className="text-[9px] text-z-apagado uppercase tracking-widest mb-1">Próximo Vencimento</p>
+              <p className="text-[9px] text-z-apagado uppercase tracking-widest mb-1">{vez?.situacao === 'VENCIDO' ? 'Vencida em' : 'Próximo Vencimento'}</p>
               <div className="flex items-center gap-1.5">
-                <Calendar size={13} className="text-acento-marca-ff0000" />
-                <span className="text-tinta font-bold text-sm">
-                  {loading ? '...' : (() => {
-                    const parts = userData.nextDue.split('/');
-                    return parts.length >= 2 ? (
-                      <><span className="text-tinta font-extrabold">{parts[0]}/{parts[1]}</span>{parts[2] ? `/${parts[2]}` : ''}</>
-                    ) : userData.nextDue;
-                  })()}
-                </span>
+                <Calendar size={13} className="text-acento-marca-ff0000" aria-hidden="true" />
+                <span className="text-tinta font-bold text-sm">{!dados && inicio.carregando ? '...' : !resumo ? 'Indisponível' : vez ? dataBR(vez.vencimento) : 'Nenhum'}</span>
               </div>
+              {vez && <p className="mt-1 text-xs text-z-secundario">{vez.natureza === 'JUROS' ? 'Juros' : 'Parcela'}, contrato final {vez.contratoFinal}</p>}
             </div>
-            <div className="text-right">
+            {vez && <div className="text-right">
               <p className="text-[9px] text-z-apagado uppercase tracking-widest mb-1">Valor</p>
-              <span className="text-tinta font-bold text-sm">
-                {loading ? '...' : formatCurrency(userData.nextInstallmentValue)}
-              </span>
-            </div>
+              <span className="text-tinta font-bold text-sm">{dinheiro(vez.valorCentavos, isPrivacyEnabled, 'Consultar valor atualizado')}</span>
+            </div>}
           </div>
 
-          {/* Botão Pagar Agora */}
-          <button data-ui="pay"
-            onClick={() => navigate('/client/contracts')}
-            disabled={loading || userData.balance === 0}
-            className="w-full bg-acionar hover:bg-sinal-red-700 active:bg-sinal-red-800 disabled:opacity-40 disabled:cursor-not-allowed text-white font-bold text-sm tracking-widest uppercase py-4 flex items-center justify-center gap-2 transition-all"
-          >
-            PAGAR AGORA <ChevronRight size={18} />
-          </button>
+          {/* Abre o contrato e a parcela desta cobrança. Sem cobrança para pagar, diz o motivo em vez de mostrar o botão. */}
+          {vez ? <Link data-ui="pay" to={vez.modalidade === 'PHONE' ? '/client/financiamento-celulares' : `/client/contracts?contrato=${vez.contratoId}&parcela=${vez.obrigacaoId}`}
+            className="w-full bg-acionar hover:bg-sinal-red-700 active:bg-sinal-red-800 text-white font-bold text-sm tracking-widest uppercase py-4 flex items-center justify-center gap-2 transition-all">
+            {vez.podePagar ? 'Pagar agora' : 'Ver parcela'} <ChevronRight size={18} aria-hidden="true" />
+          </Link> : <p className="px-5 pb-5 text-center text-xs text-z-secundario">{!resumo ? (inicio.carregando ? 'Carregando sua situação…' : 'Não foi possível conferir suas cobranças. Isso não quer dizer que não existam.') : ativos.some(c => c.conferencia) ? 'Seu pagamento está em conferência. Não pague de novo a mesma parcela.' : 'Nenhuma cobrança em aberto agora.'}</p>}
         </div>
 
-        <MyInvestments />
+        {/* Oferta: sempre depois da situação da conta e do saldo. */}
+        {preApprovedAmount && (
+          <div data-tb-tour="cliente.inicio.oferta" data-ui="offer" className="mx-4 mb-3 bg-gradient-to-r from-acento to-acento-fdb931 rounded-xl p-3.5 relative overflow-hidden">
+            <div className="absolute right-3 top-2 opacity-20"><Sparkles size={40} className="text-base-sobre-destaque" /></div>
+            <div className="text-base-sobre-destaque">
+              <p className="text-[10px] font-bold uppercase tracking-wider mb-0.5">Oferta Especial</p>
+              <p className="text-base font-bold mb-1">Crédito pré-aprovado: {isPrivacyEnabled ? OCULTO : `R$ ${preApprovedAmount.toLocaleString('pt-BR')}`}</p>
+              <button onClick={() => navigate(`/wizard?amount=${preApprovedAmount}`)} className="text-xs font-bold bg-base-poco text-acento-ouro px-3 py-1.5 rounded-lg">
+                Ver condições
+              </button>
+            </div>
+          </div>
+        )}
+
+        <MyInvestments oculto={isPrivacyEnabled} />
 
         {/* ── MEUS SERVIÇOS ── */}
         <div data-ui="service-title" className="px-4 mb-1">
@@ -703,7 +547,7 @@ if (user) {
               <Gift size={20} className="text-z-tinta-300" />
               <span className="text-[10px] font-semibold text-z-tinta-300">Indicações</span>
             </button>
-            <button onClick={() => setIsHistoryModalOpen(true)} className="flex flex-col items-center gap-2 py-4 hover:bg-z-apoio/50 transition-all active:scale-95">
+            <button onClick={abrirHistorico} className="flex flex-col items-center gap-2 py-4 hover:bg-z-apoio/50 transition-all active:scale-95">
               <History size={20} className="text-z-tinta-300" />
               <span className="text-[10px] font-semibold text-z-tinta-300">Histórico</span>
             </button>
@@ -747,6 +591,17 @@ if (user) {
         )}
 
       </main>
+
+      {/* Aceite: os valores aparecem mesmo com o modo de esconder ligado, porque aqui a pessoa decide. */}
+      {confirmando && pendingRequest && (
+        <Janela titulo="Confira antes de aceitar" onFechar={() => !aceitando && setConfirmando(false)} rodape={<><Botao onClick={() => setConfirmando(false)} disabled={aceitando}>Voltar</Botao><Botao tom="dourado" onClick={aceitar} disabled={aceitando}>{aceitando ? 'Enviando…' : 'Aceitar proposta'}</Botao></>}>
+          <dl className="space-y-3 text-sm">
+            {([['Valor solicitado', pendingRequest.requestedAmount || pendingRequest.amount], ['Valor aprovado', pendingRequest.approvedAmount || pendingRequest.amount]] as [string, number][]).map(([k, v]) => <div key={k} className="flex justify-between gap-3"><dt className="text-z-secundario">{k}</dt><dd className="font-bold">{v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}</dd></div>)}
+            <div className="flex justify-between gap-3"><dt className="text-z-secundario">Quantidade</dt><dd className="font-bold">{pendingRequest.installmentType === 'DAILY' ? `${pendingRequest.installments} diárias` : recurrenceCount(pendingRequest.installments)}</dd></div>
+          </dl>
+          <p className="text-sm text-z-secundario">Ao aceitar, você concorda com estes valores e com as condições do contrato. Se algo estiver diferente do combinado, volte e fale com a equipe.</p>
+        </Janela>
+      )}
 
       {/* Upload Supplemental Doc Modal */}
       {isUploadModalOpen && (
@@ -906,10 +761,10 @@ if (user) {
                     <span className="text-xs font-bold uppercase text-acento-ouro">Crédito Pré-Aprovado</span>
                   </div>
                   <div className="text-2xl font-bold text-tinta mb-3">
-                    R$ {preApprovedAmount.toLocaleString('pt-BR')}
+                    {reais(preApprovedAmount)}
                   </div>
                   <p className="text-xs text-z-secundario mb-3">
-                    Valor disponível para contratação imediata!
+                    Pré-aprovação para consulta. O contrato depende da análise e do seu aceite.
                   </p>
                   <Button
                     onClick={() => {
@@ -933,7 +788,7 @@ if (user) {
                   <div className="grid grid-cols-2 gap-3 mb-3">
                     <div className="bg-base-rebaixo/30 p-3 rounded-xl">
                       <p className="text-xs text-z-apagado">Valor</p>
-                      <p className="text-lg font-bold text-tinta">R$ {installmentOffer.amount.toLocaleString('pt-BR')}</p>
+                      <p className="text-lg font-bold text-tinta">{reais(installmentOffer.amount)}</p>
                     </div>
                     <div className="bg-base-rebaixo/30 p-3 rounded-xl">
                       <p className="text-xs text-z-apagado">Taxa</p>
@@ -941,7 +796,7 @@ if (user) {
                     </div>
                     <div className="bg-base-rebaixo/30 p-3 rounded-xl col-span-2">
                       <p className="text-xs text-z-apagado">Total a Pagar</p>
-                      <p className="text-lg font-bold text-sinal-emerald-400">R$ {installmentOffer.totalAmount.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>
+                      <p className="text-lg font-bold text-sinal-emerald-400">{reais(installmentOffer.totalAmount)}</p>
                     </div>
                   </div>
                   <p className="text-xs text-z-apagado text-center mb-3">
@@ -1071,13 +926,13 @@ if (user) {
               <button onClick={() => setIsHistoryModalOpen(false)}><X className="text-z-apagado hover:text-tinta" /></button>
             </div>
             <div className="p-4 overflow-y-auto max-h-[60vh]">
-              {loanHistory.length > 0 ? (
+              {!loanHistory ? <p role="status" className="py-8 text-center text-sm text-z-secundario">Carregando…</p> : loanHistory.length > 0 ? (
                 <div className="space-y-3">
                   {loanHistory.map((loan) => (
                     <div key={loan.id} className="bg-z-poco-suave border border-z-divisoria rounded-xl p-4">
                       <div className="flex justify-between items-start mb-2">
                         <div>
-                          <p className="font-bold text-tinta">R$ {loan.amount?.toLocaleString('pt-BR')}</p>
+                          <p className="font-bold text-tinta">{reais(loan.amount)}</p>
                         </div>
                         <span className={`px-3 py-1 rounded-full text-xs font-bold ${
                           loan.status === 'APPROVED' ? 'bg-sinal-green-900/50 text-sinal-green-400' :
@@ -1148,72 +1003,6 @@ if (user) {
                 <p>Nenhuma campanha disponível no momento.</p>
               </div>
             )}
-          </div>
-        </div>
-      )}
-
-      {/* ── MODAL COMPROVANTE PIX ── */}
-      {isPixReceiptOpen && pixReceiptUrl && (
-        <div
-          className="fixed inset-0 bg-black/95 backdrop-blur-sm flex items-center justify-center z-[70] p-4"
-          onClick={() => setIsPixReceiptOpen(false)}
-        >
-          <div
-            className="bg-z-cartao border border-acento-ouro/40 rounded-2xl w-full max-w-sm shadow-2xl animate-in zoom-in duration-200 overflow-hidden"
-            onClick={e => e.stopPropagation()}
-          >
-            {/* Header */}
-            <div className="flex items-center justify-between px-5 py-4 border-b border-z-divisoria">
-              <div className="flex items-center gap-2">
-                <div className="w-8 h-8 rounded-full bg-acento-marca-suave/20 flex items-center justify-center">
-                  <Wallet size={16} className="text-acento-marca" />
-                </div>
-                <div>
-                  <p className="text-sm font-bold text-tinta">Comprovante PIX</p>
-                  <p className="text-[10px] text-z-secundario">Transferência do Tubarão Empréstimos</p>
-                </div>
-              </div>
-              <button
-                onClick={() => setIsPixReceiptOpen(false)}
-                className="text-z-apagado hover:text-tinta p-1 rounded-full hover:bg-z-apoio transition-colors"
-              >
-                <X size={20} />
-              </button>
-            </div>
-
-            {/* Imagem */}
-            <div className="p-4 bg-base-rebaixo/50">
-              <img
-                src={pixReceiptUrl}
-                alt="Comprovante de transferência PIX"
-                className="w-full rounded-xl border border-z-divisoria object-contain max-h-[60vh]"
-                onError={e => {
-                  (e.target as HTMLImageElement).style.display = 'none';
-                  (e.target as HTMLImageElement).nextElementSibling?.classList.remove('hidden');
-                }}
-              />
-              <div className="hidden text-center py-8 text-z-apagado">
-                <p className="text-sm">Não foi possível carregar o comprovante.</p>
-              </div>
-            </div>
-
-            {/* Footer */}
-            <div className="px-5 py-4 border-t border-z-divisoria flex gap-3">
-              <a
-                href={pixReceiptUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex-1 flex items-center justify-center gap-2 py-2.5 bg-acento text-base-sobre-destaque text-sm font-bold rounded-xl"
-              >
-                <Download size={16} /> Abrir / Baixar
-              </a>
-              <button
-                onClick={() => setIsPixReceiptOpen(false)}
-                className="flex-1 py-2.5 bg-z-apoio text-tinta text-sm font-bold rounded-xl hover:bg-z-trilho transition-colors"
-              >
-                Fechar
-              </button>
-            </div>
           </div>
         </div>
       )}

@@ -35,7 +35,7 @@ const UNREACHABLE: Record<string, string> = {
 /** Janela no código → orientação lida fora dela, na ajuda da tela. */
 const WINDOWS: Record<string, string[]> = {
   'components/DisputeButton.tsx#open': ['cliente.contratos/conferencia'],
-  'components/admin/operacao/Janela.tsx#Janela': ['admin.central-dia/promessa', 'admin.conversas-360/promessa'],
+  'components/admin/operacao/Janela.tsx#Janela': ['admin.central-dia/promessa', 'admin.central-dia/protocolo', 'admin.central-dia/retorno', 'admin.conversas-360/promessa', 'admin.clientes/atalhos', 'admin.clientes/duplicidades', 'cliente.perfil/conta', 'cliente.ajuda/abrir-chamado', 'cliente.chamados/protocolo', 'cliente.inicio/aceitar-proposta', 'cliente.documentos-todos/visualizar'],
   'components/ImageViewer.tsx#ImageViewer': ['admin.painel/imagem', 'admin.solicitacoes/imagem'],
   'components/MarketingPopup.tsx#MarketingPopup': ['cliente.inicio/campanha'],
   'components/PermissionGate.tsx#IOSInstallGuide': ['acesso.entrar/bloqueio-permissao'],
@@ -102,14 +102,10 @@ const WINDOWS: Record<string, string[]> = {
   'pages/client/ClientDashboard.tsx#isCouponsModalOpen': ['cliente.inicio/cupons'],
   'pages/client/ClientDashboard.tsx#isHistoryModalOpen': ['cliente.inicio/historico'],
   'pages/client/ClientDashboard.tsx#isCampaignsModalOpen': ['cliente.inicio/campanhas'],
-  'pages/client/ClientDashboard.tsx#isPixReceiptOpen && pixReceiptUrl': ['cliente.inicio/comprovante-pix'],
   'pages/client/ClientWelcome.tsx#ClientWelcome': ['-'], // desenho de fundo, sem interação
   'pages/client/Contracts.tsx#isPaymentChoiceOpen && selectedLoan && !onlinePaymentEnabled': ['cliente.contratos/tipo-pagamento'],
   'components/PagamentoExato.tsx#PagamentoExato': ['cliente.contratos/tipo-pagamento'],
   'pages/client/Contracts.tsx#generatedPayment': ['cliente.contratos/cobranca-gerada'],
-  'pages/client/MyDocuments.tsx#isSigningOpen && selectedDoc': ['cliente.documentos-todos/assinar'],
-  'pages/client/MyDocuments.tsx#isPreviewOpen && selectedDoc': ['cliente.documentos-todos/visualizar'],
-  'pages/client/Profile.tsx#isTermsModalOpen': ['cliente.perfil/termos'],
 };
 
 // ---------- Leitura do código ----------
@@ -333,7 +329,7 @@ test('quem não tem a Operação 360 não vê guia, passo nem janela dela, nem p
 test('cada parte libera só o que é dela', () => {
   const de = (k: string) => guiasPermitidos(ADMIN, r => r === k), passos = (gs: typeof ADMIN, id: string) => gs.find(g => g.id === id)?.steps.map(s => s.id);
   assert.deepEqual(passos(de('promessas'), 'admin.conversas-360'), ['identidade', 'promessa']);
-  assert.deepEqual(passos(de('cliente'), 'admin.conversas-360'), ['ficha', 'identidade']);
+  assert.deepEqual(passos(de('cliente'), 'admin.conversas-360'), ['ficha', 'atendimento', 'identidade']);
   assert.deepEqual(passos(de('central'), 'admin.central-dia'), ['filtros', 'cartoes', 'lista']);
   assert.equal(passos(de('central'), 'admin.conversas-360'), undefined);
   const nome = (tem: string[]) => guiasPermitidos(ADMIN, r => tem.includes(r)).find(g => g.id === 'admin.conversas-360')?.name;

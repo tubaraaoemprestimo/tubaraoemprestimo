@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { CalendarClock, ExternalLink, RefreshCw, Search, ShieldCheck } from 'lucide-react';
 import { AlvoFicha, buscarCandidatos, Candidato, conferirIdentidade, Contrato, Contratos360, diaBR, lerErro, lerPromessa, lerPromessasDoCliente, momento, Promessa, reais, Secao, situacaoDa, useCapacidades, useFicha } from '../../../services/operacao360';
 import { Aviso, Botao, campo, Janela } from './Janela';
+import { AcaoPrincipal, AtendimentoDoCliente, JanelaAtalhos, Secao360, SituacaoDoCadastro } from './Atendimento';
 import { Origem, PromessaDetalhe, PromessaForm } from './PromessaForm';
 import { cartao, corpo, dataHora, evento, type DaTela } from '../investigacao/loja';
 import { VerDetalhes } from '../investigacao/Investigacao';
@@ -102,10 +103,12 @@ export function ListaPromessas({ clienteId, dados, onVer }: { clienteId: string;
 }
 
 /** Resumo do cliente, só de consulta. A única escrita possível daqui é o acompanhamento de promessas. */
-export function Cliente360({ alvo, versao, onJanela, semAtalho, onContratos, contratosOriginais }: { alvo: AlvoFicha; versao?: unknown; onJanela: (j: JanelaPromessa) => void; semAtalho?: boolean;
+export function Cliente360({ alvo, versao, onJanela, semAtalho, onContratos, contratosOriginais, secao }: { /** Parte do atendimento que o atalho pediu. */ secao?: Secao360 | null; alvo: AlvoFicha; versao?: unknown; onJanela: (j: JanelaPromessa) => void; semAtalho?: boolean;
   /** Avisa quem hospeda se os contratos estão aqui, para o bloco original aparecer quando não estiverem. */ onContratos?: (e: Contratos360) => void; /** O bloco original já está na tela. */ contratosOriginais?: boolean }) {
   const caps = useCapacidades();
   const { ficha, carregando, erro, identidade, recarregar } = useFicha(alvo, versao);
+  const [atalhos, setAtalhos] = useState(false), [pedida, setPedida] = useState<Secao360 | null>(secao || null);
+  useEffect(() => { if (secao) setPedida(secao); }, [secao]);
   const contratos360: Contratos360 = ficha ? (ficha.contratos.ok ? 'mostrando' : 'fora') : carregando ? 'carregando' : 'fora';
   useEffect(() => { onContratos?.(contratos360); }, [contratos360]);
   // Voltou para a tela: relê a ficha, com a foto e a permissão de agora.
@@ -124,9 +127,13 @@ export function Cliente360({ alvo, versao, onJanela, semAtalho, onContratos, con
           <button type="button" onClick={recarregar} disabled={carregando} aria-label="Atualizar ficha" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-z-secundario hover:bg-z-apoio"><RefreshCw size={15} className={carregando ? 'animate-spin motion-reduce:animate-none' : ''} /></button></div>
         <p className="text-z-secundario">{c.contato || 'Sem telefone válido'} · cadastro {c.situacao === 'ACTIVE' ? 'ativo' : c.situacao === 'BLOCKED' ? 'bloqueado' : c.situacao} · score {c.score || 'indisponível'}</p>
         <p className="text-z-secundario">{!ficha.atendimento.ok ? 'Último atendimento indisponível' : ficha.atendimento.dados ? `Último atendimento em ${momento(ficha.atendimento.dados.em)}${ficha.atendimento.dados.responsavel ? `, com ${ficha.atendimento.dados.responsavel}` : ''}` : 'Sem atendimento vinculado'}</p>
+        {ficha.cadastro && ('dados' in ficha.cadastro ? <div className="mt-2"><SituacaoDoCadastro d={ficha.cadastro.dados} /></div> : <p className="mt-2 text-sinal-amber-200">Situação do cadastro indisponível agora.</p>)}
+        <div className="mt-3 flex flex-wrap gap-2"><AcaoPrincipal ficha={ficha} /><Botao onClick={() => setAtalhos(true)}>Mais ações</Botao></div>
         {!semAtalho && <Link to={`/admin/customers?open=${c.id}`} className="mt-2 inline-flex min-h-[40px] items-center gap-1 rounded-lg bg-z-apoio px-3 font-semibold hover:bg-z-trilho">Abrir ficha completa <ExternalLink size={13} aria-hidden="true" /></Link>}
         <VerDetalhes chave="admin.cliente360.cliente" origem={evento('clientes', c.id, c.nome)} rotulo={c.nome} className="mt-2" />
       </section>}
+      {caps.cliente && <AtendimentoDoCliente key={c.id} clienteId={c.id} abrirSecao={pedida} />}
+      {atalhos && <JanelaAtalhos cliente={{ id: c.id, nome: c.nome }} onFicha={s => { setPedida(null); requestAnimationFrame(() => setPedida(s)); }} onFechar={() => setAtalhos(false)} />}
       {ficha.promessas && <Bloco titulo="Promessas de pagamento" secao={ficha.promessas} acao={podePrometer ? <Botao tom="dourado" className="px-3" onClick={() => onJanela({ nova: {} })}>Registrar promessa</Botao> : undefined}>{d => <ListaPromessas clienteId={c.id} dados={d} onVer={p => onJanela({ ver: p })} />}</Bloco>}
       {caps.cliente && <>
         {!(contratosOriginais && !ficha.contratos.ok) && <Bloco titulo="Contratos" secao={ficha.contratos}>{() => !contratos.length ? <p className="text-z-secundario">Nenhum contrato.</p> : <>
@@ -174,7 +181,7 @@ export function IdentificarCliente({ conversaId, telefone, versao }: { conversaI
 }
 
 /** Mesma ficha na Gestão de Clientes. */
-export function Cliente360NoCadastro({ clienteId }: { clienteId: string }) {
+export function Cliente360NoCadastro({ clienteId, secao }: { clienteId: string; secao?: Secao360 | null }) {
   const [janela, setJanela] = useState<JanelaPromessa>(null);
-  return <div className="rounded-xl border border-z-divisoria bg-z-poco-suave p-3 text-tinta"><h4 className="mb-3 text-sm font-bold">Cliente 360</h4><Cliente360 alvo={{ clienteId }} onJanela={setJanela} semAtalho /><JanelasPromessa alvo={{ clienteId }} janela={janela} setJanela={setJanela} origem="FICHA" /></div>;
+  return <div className="rounded-xl border border-z-divisoria bg-z-poco-suave p-3 text-tinta"><h4 className="mb-3 text-sm font-bold">Cliente 360</h4><Cliente360 alvo={{ clienteId }} onJanela={setJanela} semAtalho secao={secao} /><JanelasPromessa alvo={{ clienteId }} janela={janela} setJanela={setJanela} origem="FICHA" /></div>;
 }

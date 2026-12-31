@@ -4,6 +4,7 @@ import bcrypt from 'bcryptjs';
 import { prisma } from '../services/prisma';
 import { authenticate, optionalAuth } from '../middleware/auth';
 import { allowRequest } from '../services/passwordReset';
+import { registrarEntrada } from '../services/conta/acessos';
 import { enforceLoginLocation, exigeLocalizacao, temLocalizacao } from '../services/loginLocation';
 import { registrarIndicacao } from '../services/indicacao';
 import { garantirFicha } from '../services/fichaDoUsuario';
@@ -72,6 +73,7 @@ async function abrirSessao(req: Request, res: Response, user: any, extra: object
     if (await contaBloqueada(user.id)) { await registrar(req, user, 'GOOGLE_RECUSADO', { motivo: 'bloqueio' }); throw new GoogleErro(403, 'NAO_PERMITIDO', RECUSA); }
     if (!(await enforceLoginLocation(req, res, user, 'GOOGLE'))) return;
     await prisma.externalIdentity.updateMany({ where: { userId: user.id, provider: PROVEDOR }, data: { lastLoginAt: new Date() } });
+    await registrarEntrada(req, user, 'GOOGLE');
     res.json({ situacao: 'ENTROU', ...extra, ...sessaoDe(user) });
 }
 

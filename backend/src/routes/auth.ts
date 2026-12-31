@@ -3,6 +3,7 @@ import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import { v4 as uuidv4 } from 'uuid';
 import { prisma } from '../services/prisma';
+import { registrarEntrada } from '../services/conta/acessos';
 import { authenticate, generateAccessToken, generateRefreshToken } from '../middleware/auth';
 import { emailService } from '../services/email';
 import { sendWhatsAppMessage } from '../services/whatsapp';
@@ -227,6 +228,7 @@ authRouter.post('/login', async (req: Request, res: Response) => {
 
         const accessToken = generateAccessToken(authUser);
         const refreshToken = generateRefreshToken(authUser);
+        await registrarEntrada(req, user, 'SENHA');
 
         res.json({
             user: {
@@ -470,6 +472,8 @@ authRouter.put('/me', authenticate, async (req: Request, res: Response) => {
     try {
         const { avatarUrl, name, phone, address, city, neighborhood } = req.body;
         const data: any = {};
+        // Nome e telefone do cliente são conferidos: o pedido é feito em /api/minha-conta/alteracoes e vale depois da análise.
+        if ((name !== undefined || phone !== undefined) && req.user!.role === 'CLIENT') { res.status(409).json({ error: 'Atualize o aplicativo e peça a alteração em Meu Perfil. Nada mudou.', code: 'USE_MEU_PERFIL' }); return; }
         if (name !== undefined) data.name = name;
         if (phone !== undefined) data.phone = phone;
         if (address !== undefined) data.address = address;

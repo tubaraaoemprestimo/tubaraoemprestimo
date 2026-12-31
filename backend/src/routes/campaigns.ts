@@ -6,6 +6,7 @@ import { emailService } from '../services/email';
 import { sendWhatsAppMessage, sendWhatsAppMedia } from '../services/whatsapp';
 import { publicar } from '../services/documentosPrivados';
 import { evoButtonsEnabled } from '../services/evoButtons';
+import { podeEnviarOpcional } from '../services/conta/preferencias';
 import webpush from 'web-push';
 
 // Configure Web Push (Singleton)
@@ -219,7 +220,7 @@ campaignsRouter.post('/send', requireAdmin, async (req: Request, res: Response) 
             for (const customer of targetCustomers) {
                 // WhatsApp promocional: confere as preferências do titular NA HORA do envio
                 // (bloqueio feito depois do início do disparo também vale).
-                const prefs = await prisma.customer.findUnique({ where: { id: customer.id }, select: { promoOptOut: true, whatsappOptOut: true, commSuspendedUntil: true, commSuspendedReason: true, activationStatus: true, phone: true } });
+                const prefs = await prisma.customer.findUnique({ where: { id: customer.id }, select: { userId: true, promoOptOut: true, whatsappOptOut: true, commSuspendedUntil: true, commSuspendedReason: true, activationStatus: true, phone: true } });
                 const waOk = !!prefs && !prefs.promoOptOut && whatsappAllowed(prefs);
                 if (customer.phone && waEnabled && waOk) {
                     try {
@@ -235,8 +236,10 @@ campaignsRouter.post('/send', requireAdmin, async (req: Request, res: Response) 
                     // Intervalo aleatório (3–8 s) já aplicado pela fila de envio do WhatsApp.
                 }
 
+                // Escolha do cliente em Preferências, conferida na hora do envio. Quem não escolheu segue como antes.
+                const [querEmail, querPush] = await Promise.all([podeEnviarOpcional(prefs?.userId, 'EMAIL', 'OFERTAS'), podeEnviarOpcional(prefs?.userId, 'PUSH', 'OFERTAS')]).catch(() => [false, false]);
                 // Email
-                if (customer.email) {
+                if (customer.email && querEmail) {
                     try {
                         const imageUrl = type === 'coupon' && couponData?.imageUrl ? couponData.imageUrl : undefined;
                         const emailSent = await sendEmail(customer.email, emailSubject, message, imageUrl);
@@ -245,7 +248,7 @@ campaignsRouter.post('/send', requireAdmin, async (req: Request, res: Response) 
                 }
 
                 // Web Push
-                if (customer.pushSubscriptions && customer.pushSubscriptions.length > 0) {
+                if (querPush && customer.pushSubscriptions && customer.pushSubscriptions.length > 0) {
                     for (const sub of customer.pushSubscriptions) {
                         try {
                             const pushTitle = type === 'campaign' ? '🦈 Nova Promoção!' :

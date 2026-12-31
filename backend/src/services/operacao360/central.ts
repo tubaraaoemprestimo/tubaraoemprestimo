@@ -4,6 +4,8 @@ import { ErroOperacao } from './erro';
 import { centavos, CONTRATO_VIVO, ehJuros, nomeProduto, parcelaSelect, abertoDaParcela, pendenciasPorContrato, PENDENTES, refCurta, VENDA_VIVA } from './financeiro';
 import { instancias } from './identidade';
 import { montar } from './promessas';
+import { montarRetornos, PRIORIDADE } from './retornos';
+import { STATUS, TIPO } from '../conta/protocolos';
 import { dataBR, dataValida, diaDoInstante, diaDoVencimento, diasEntre, horaDoInstante, intervalo, venceNoDia, venceuAntesDe } from './tempo';
 
 /**
@@ -15,7 +17,7 @@ export interface Filtro { data: string; escopo: 'minha' | 'equipe'; responsavel:
 export interface Item {
     id: string; clienteId: string | null; cliente: string; contratoRef: string | null; produto: string | null; obrigacao: string | null; valorCentavos: number | null;
     data: string | null; hora: string | null; ordem: number; responsavel: { id: string; nome: string | null } | null;
-    situacao: string; proximaAcao: string; origem: string; destino: { tipo: 'conversa' | 'ficha' | 'promessa' | 'modulo'; id: string }; promessa?: any;
+    situacao: string; proximaAcao: string; origem: string; destino: { tipo: 'conversa' | 'ficha' | 'promessa' | 'modulo' | 'protocolo' | 'retorno'; id: string }; promessa?: any; retorno?: any;
 }
 interface Fila {
     id: string; titulo: string; unidade: string; referencia: 'ATUAL' | 'DIA'; criterio: string; origem: string;
@@ -62,6 +64,30 @@ export const FILAS: Fila[] = [
                 const desde = r.mode === 'WAITING_HUMAN' ? r.waitingSince || r.lastMessageAt : r.lastMessageAt;
                 return { id: r.id, clienteId: r.customerId, cliente: cs.get(r.customerId) || r.name || 'Contato sem cadastro', contratoRef: null, produto: null, obrigacao: null, valorCentavos: null, data: desde ? diaDoInstante(desde) : null, hora: desde ? horaDoInstante(desde) : null, ordem: ord(desde), responsavel: r.assignedTo ? { id: r.assignedTo, nome: us.get(r.assignedTo) || null } : null, situacao: r.mode === 'WAITING_HUMAN' ? 'Aguardando atendente' : 'Cliente aguardando resposta', proximaAcao: r.mode === 'WAITING_HUMAN' ? 'Abrir e assumir' : 'Abrir e responder', origem: 'Central WhatsApp', destino: { tipo: 'conversa', id: r.id } };
             });
+        },
+    },
+    {
+        id: 'retornos', titulo: 'Retornos agendados', unidade: 'retornos', referencia: 'ATUAL', origem: 'Retornos de atendimento', temResponsavel: true, requer: 'cliente',
+        criterio: 'Retornos abertos, do mais atrasado para o mais distante. É lembrete interno: não é promessa de pagamento nem cobrança.',
+        async carregar({ dono }) {
+            const rows = await montarRetornos(await prisma.followUp.findMany({ where: { status: 'ABERTO', ...(dono ? { ownerId: dono } : {}) }, orderBy: [{ dueAt: 'asc' }, { id: 'asc' }], take: TETO }));
+            return rows.map(r => ({
+                id: r.id, clienteId: r.clienteId, cliente: r.cliente || 'Cliente não encontrado', contratoRef: null, produto: null, obrigacao: r.assunto, valorCentavos: null, data: r.data, hora: r.hora, ordem: ord(r.prazoAte), responsavel: r.responsavel,
+                situacao: r.prazo === 'PRAZO_PASSADO' ? 'Atrasado' : r.prazo === 'PARA_HOJE' ? 'Para hoje' : 'Próximo', proximaAcao: `Prioridade ${PRIORIDADE[r.prioridade].toLowerCase()}${r.protocolo ? `, protocolo ${r.protocolo}` : ''}`, origem: 'Retornos', destino: { tipo: 'retorno' as const, id: r.id }, retorno: r,
+            }));
+        },
+    },
+    {
+        id: 'protocolos', titulo: 'Protocolos dos clientes', unidade: 'protocolos', referencia: 'ATUAL', origem: 'Protocolos', temResponsavel: true, requer: 'cliente',
+        criterio: 'Protocolos abertos pelo aplicativo e ainda não resolvidos. Os de segurança da conta vêm primeiro.',
+        async carregar({ dono }) {
+            const rows = await prisma.serviceTicket.findMany({ where: { status: { not: 'RESOLVIDO' }, ...(dono ? { assignedTo: dono } : {}) }, orderBy: [{ createdAt: 'asc' }, { id: 'asc' }], take: TETO, include: { user: { select: { name: true } } } });
+            const [cs, us] = await Promise.all([clientes(rows.map((r: any) => r.customerId)), nomes(rows.map((r: any) => r.assignedTo))]);
+            return rows.map((r: any) => ({
+                id: r.id, clienteId: r.customerId, cliente: cs.get(r.customerId) || r.user.name, contratoRef: r.protocol, produto: null, obrigacao: `${TIPO[r.kind]}: ${r.subject}`, valorCentavos: null, data: diaDoInstante(r.createdAt), hora: horaDoInstante(r.createdAt),
+                ordem: (r.kind === 'SEGURANCA' ? 0 : 1e13) + ord(r.createdAt), responsavel: r.assignedTo ? { id: r.assignedTo, nome: us.get(r.assignedTo) || null } : null, situacao: r.status === 'AGUARDANDO_CLIENTE' ? 'Aguardando o cliente' : STATUS[r.status],
+                proximaAcao: r.status === 'AGUARDANDO_CLIENTE' ? 'Aguardar a resposta do cliente' : r.assignedTo ? 'Responder ou resolver' : 'Assumir o atendimento', origem: 'Protocolos', destino: { tipo: 'protocolo' as const, id: r.id },
+            }));
         },
     },
     {

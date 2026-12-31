@@ -49,17 +49,22 @@ const ABERTURA: TourGuide[] = [
     step('promessas', 'Promessa não é pagamento', 'O valor prometido fica separado do previsto e do recebido. Prazo vencido vai para conferência e ninguém é marcado sozinho.', undefined, { recurso: ['promessas'] }),
   ], [
     win('promessa', 'Registrar e acompanhar promessa', 'Escolha contrato, recorrência, valor, data e responsável. O registro acompanha o combinado. A cobrança e o vencimento continuam como estão.', { recurso: ['promessas'] }),
+    win('protocolo', 'Protocolo do cliente', 'Responda, peça informação, transfira ou resolva. O cliente lê a resposta no aplicativo. O que é só da equipe vai em Anotações internas.', { recurso: ['cliente'] }),
+    win('retorno', 'Retorno agendado', 'Lembrete interno com data, responsável e prioridade. Não é promessa de pagamento e não envia mensagem.', { recurso: ['cliente'] }),
   ], { recurso: ['central'] }),
 ];
 
 const CADASTROS: TourGuide[] = [
   guide('admin.clientes', 'Principal', 'Gestão de clientes', 'Menu, Clientes', ['admin.clientes'], [
-    must('admin.clientes.filtros', 'filtros', 'Grupos e filtros', 'O primeiro grupo separa por histórico, o segundo por situação e o terceiro por origem. Eles se somam e podem esconder resultados.'),
+    must('admin.clientes.filtros', 'filtros', 'Grupos e filtros', 'O primeiro grupo usa a situação real dos contratos, o segundo o bloqueio e o terceiro a origem. Eles se somam e podem esconder resultados.'),
+    must('admin.clientes.situacao', 'situacao', 'Acesso, ativação e cadastro', 'Filtra por último acesso ao aplicativo, situação do convite e dados que faltam. Convite gerado não quer dizer enviado.'),
     must('admin.clientes.busca', 'busca', 'Encontre a ficha', 'Procure por nome, CPF ou telefone. A busca respeita os filtros que estiverem ativos.'),
     must('admin.clientes.entrada', 'entrada', 'Entrada e saída de cadastros', 'Aqui ficam o cadastro pelo WhatsApp, a importação de contatos, o CSV, a sincronização e a limpeza de importados. A limpeza remove cadastros.'),
-    must('admin.clientes.lista', 'lista', 'Ações da ficha', 'Confira o nome antes de agir. Cada linha tem ficha completa, mensagem, oferta, taxas, edição, acesso, bloqueio e exclusão.'),
+    must('admin.clientes.lista', 'lista', 'Ações da ficha', 'Confira o nome antes de agir. Cada linha tem a ficha completa. Mais ações leva a WhatsApp, contratos, comprovantes, protocolos e retornos.'),
     when('admin.clientes.mais', 'mais', 'Mais registros', 'A lista mostra uma parte de cada vez. O botão no fim carrega o restante.'),
   ], [
+    win('atalhos', 'Mais ações', 'Abre o lugar certo já no cliente escolhido. Abrir o WhatsApp não envia mensagem nem muda quem atende.'),
+    win('duplicidades', 'Possíveis duplicidades', 'Mostra pares com indícios em comum para uma pessoa conferir. Nenhum cadastro é unido por aqui.', { recurso: ['cliente'] }),
     win('ficha', 'Ficha completa', 'Reúne cadastro, contratos, resumo financeiro, conversas e linha do tempo. A consulta externa de dados tem custo e só acontece se você pedir.'),
     win('mensagem', 'Enviar WhatsApp', 'Envia uma mensagem real ao número do cadastro. Confira o nome e o telefone antes.'),
     win('pre-aprovado', 'Crédito pré-aprovado', 'Avisa o cliente sobre um limite. A oferta aparece no aplicativo dele assim que é enviada.'),
@@ -426,6 +431,7 @@ const IA: TourGuide[] = [
   ]),
   guide('admin.conversas-360', 'Central de IA', 'Cliente 360 e promessas na conversa', 'Menu, Central de IA, WhatsApp ao vivo, com uma conversa aberta', ['admin.ia.conversations.atendimento-360'], [
     when('admin.cliente360', 'ficha', 'Cliente 360', 'Reúne contratos, atrasos, pagamentos confirmados e promessas. É consulta: nada aqui recalcula, cobra ou dá baixa.', { keepScroll: true, recurso: ['cliente'] }),
+    when('admin.cliente360.atendimento', 'atendimento', 'Resumo, notas e retornos', 'Abra cada parte para ver protocolos, retornos, anotações da equipe, linha do tempo e alterações do cadastro. O cliente não vê as anotações.', { recurso: ['cliente'] }),
     step('identidade', 'Confirme quem é', 'Sem vínculo, escolha o cadastro e confira os quatro últimos números do CPF com o cliente. Telefone igual não basta.'),
     step('promessa', 'Registrar uma promessa', 'Use o botão da ficha ou o menu da mensagem. A mensagem sozinha não cria nada: você escolhe contrato, valor e data.', undefined, { recurso: ['promessas'] }),
   ], [

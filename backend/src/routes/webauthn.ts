@@ -5,6 +5,7 @@ import { allowRequest } from '../services/passwordReset';
 import { versaoDaFoto } from '../services/fotoPerfil';
 import { newChallenge, verifyAssertion, verifyRegistration, WebAuthnError } from '../services/webauthn';
 import { enforceLoginLocation } from '../services/loginLocation';
+import { registrarEntrada } from '../services/conta/acessos';
 
 /** /api/auth/biometric — entrar com a biometria do aparelho (conferida aqui no servidor). */
 export const webauthnRouter = Router();
@@ -33,6 +34,7 @@ webauthnRouter.post('/login', async (req: Request, res: Response) => {
         // 📍 Cliente sem localização não entra
         if (!(await enforceLoginLocation(req, res, u, 'BIOMETRIC'))) return;
         const authUser = { id: u.id, email: u.email, name: u.name, role: u.role };
+        await registrarEntrada(req, u, 'APARELHO');
         res.json({
             user: { id: u.id, name: u.name, email: u.email, role: u.role, phone: u.phone, foto: versaoDaFoto(u.avatarUrl) },
             accessToken: generateAccessToken(authUser),

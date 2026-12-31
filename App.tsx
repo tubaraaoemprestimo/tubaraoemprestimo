@@ -11,6 +11,7 @@ import { ClientDashboard } from './pages/client/ClientDashboard';
 import { Contracts } from './pages/client/Contracts';
 import { PaymentReturn } from './pages/client/PaymentReturn';
 import { Profile } from './pages/client/Profile';
+import { Pendencias } from './pages/client/Pendencias';
 import { Statement } from './pages/client/Statement';
 import { HelpCenter } from './pages/client/HelpCenter';
 import { MyDocuments } from './pages/client/MyDocuments';
@@ -85,7 +86,7 @@ import { memoria } from './services/conexao';
 import {
   LayoutDashboard, FileText, Settings as SettingsIcon, LogOut, Users, Bot, Menu, X,
   UserCog, Home as HomeIcon, PieChart, User as UserIcon, Megaphone, BarChart3,
-  Calendar, Ban, FileCheck, DollarSign, MessageSquare, Star, ChevronDown, ChevronRight,
+  Calendar, Ban, ListChecks, FileCheck, DollarSign, MessageSquare, Star, ChevronDown, ChevronRight,
   MapPin, Landmark, Receipt, Gift, Camera, Shield, Upload, Search, Handshake, TrendingUp, BookOpen, Smartphone, UserPlus
 } from 'lucide-react';
 import { Logo } from './components/Logo';
@@ -381,7 +382,7 @@ const AdminLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
 };
 
 // Só mostram dados da conta: sem resposta do servidor, o aviso entra no lugar da tela. As demais têm formulário e recebem só a faixa.
-const TELAS_DE_DADOS = ['/client/dashboard', '/client/contracts', '/client/statement', '/client/documents', '/client/profile', '/client/referrals', '/client/partner', '/client/financiamento-celulares'];
+const TELAS_DE_DADOS = ['/client/dashboard', '/client/contracts', '/client/statement', '/client/documents', '/client/profile', '/client/referrals', '/client/partner', '/client/financiamento-celulares', '/client/pendencias'];
 
 const ClientLayout: React.FC<{ children: React.ReactNode; showNav?: boolean; showBottomNav?: boolean }> = ({ children, showNav = true, showBottomNav = false }) => {
   const location = useLocation();
@@ -448,6 +449,9 @@ const ClientLayout: React.FC<{ children: React.ReactNode; showNav?: boolean; sho
       <nav data-tb-tour="cliente.menu" data-ui="client-links" className="flex-1 p-4 space-y-1 overflow-y-auto">
         <Link to="/client/dashboard" onClick={() => setIsMobileMenuOpen(false)} className={`flex items-center gap-3 px-4 py-3 rounded-lg transition-all ${isActive('/client/dashboard')}`}>
           <HomeIcon size={20} /> Início
+        </Link>
+        <Link to="/client/pendencias" onClick={() => setIsMobileMenuOpen(false)} className={`flex items-center gap-3 px-4 py-3 rounded-lg transition-all ${isActive('/client/pendencias')}`}>
+          <ListChecks size={20} /> Minhas pendências
         </Link>
         <Link to="/client/contracts" onClick={() => setIsMobileMenuOpen(false)} className={`flex items-center gap-3 px-4 py-3 rounded-lg transition-all ${isActive('/client/contracts')}`}>
           <FileText size={20} /> Meus Contratos
@@ -619,6 +623,7 @@ function App() {
             <Route path="/client/contracts" element={<BiometricAccessGate><PermissionGate><ClientLayout showNav={true} showBottomNav={true}><Contracts /></ClientLayout></PermissionGate></BiometricAccessGate>} />
             <Route path="/pagamento/retorno" element={<BiometricAccessGate><PermissionGate><ClientLayout showNav={true} showBottomNav={true}><PaymentReturn /></ClientLayout></PermissionGate></BiometricAccessGate>} />
             <Route path="/client/profile" element={<BiometricAccessGate><PermissionGate><ClientLayout showNav={true} showBottomNav={true}><Profile /></ClientLayout></PermissionGate></BiometricAccessGate>} />
+            <Route path="/client/pendencias" element={<BiometricAccessGate><PermissionGate><ClientLayout showNav={true} showBottomNav={true}><Pendencias /></ClientLayout></PermissionGate></BiometricAccessGate>} />
             <Route path="/client/statement" element={<BiometricAccessGate><PermissionGate><ClientLayout showNav={true} showBottomNav={true}><Statement /></ClientLayout></PermissionGate></BiometricAccessGate>} />
             <Route path="/client/help" element={<BiometricAccessGate><PermissionGate><ClientLayout showNav={true} showBottomNav={true}><HelpCenter /></ClientLayout></PermissionGate></BiometricAccessGate>} />
             <Route path="/client/documents" element={<BiometricAccessGate><PermissionGate><ClientLayout showNav={true} showBottomNav={true}><MyDocuments /></ClientLayout></PermissionGate></BiometricAccessGate>} />

@@ -120,8 +120,8 @@ export const GUIDES: TourGuide[] = [
   {
     ...base, id: 'cliente.visao-geral', module: 'Comece por aqui', name: 'Visão geral do aplicativo', path: 'Qualquer tela', contexts: [], overview: true,
     steps: [
-      when('cliente.privacidade', 'privacidade', 'Sua privacidade', 'O ícone de olho esconde ou mostra os valores. Use quando estiver em um lugar movimentado.'),
-      when('cliente.avisos', 'avisos', 'Avisos', 'O sino reúne os avisos da sua conta, como mudanças em um pedido ou em um pagamento.'),
+      when('cliente.privacidade', 'privacidade', 'Sua privacidade', 'O ícone de olho esconde ou mostra os valores do Início, dos avisos e do calendário. A escolha fica guardada neste aparelho.'),
+      when('cliente.avisos', 'avisos', 'Avisos', 'O sino reúne os avisos da sua conta. Tocar em um aviso abre o assunto dele. Ler o aviso não resolve a pendência.'),
       when('cliente.navegacao', 'navegacao', 'As quatro áreas', 'Início resume sua conta. Contratos mostra valores e cobranças. Documentos guarda seus arquivos. Perfil cuida do seu acesso.'),
       when('cliente.menu', 'menu', 'Menu do aplicativo', 'Aqui ficam contratos, extrato, documentos, perfil, ajuda e indicações. Escolha pelo assunto que você procura.'),
       when('cliente.atendimento', 'atendimento', 'Falar com a gente', 'O ícone de conversa abre o atendimento. Abrir a conversa não envia nenhuma mensagem.'),
@@ -131,27 +131,28 @@ export const GUIDES: TourGuide[] = [
   {
     ...base, id: 'cliente.inicio', module: 'Início', name: 'Sua tela inicial', path: 'Início', contexts: ['cliente.inicio'],
     steps: [
+      must('cliente.inicio.destaque', 'destaque', 'O que importa agora', 'O primeiro quadro traz a ação mais importante da sua conta. Abaixo dele ficam os outros assuntos e o atalho para Minhas pendências.'),
       when('cliente.inicio.pendencia', 'pendencia', 'Documento pendente', 'Há um documento esperando você. Leia o pedido da equipe antes de escolher o arquivo.'),
-      when('cliente.inicio.aceite', 'aceite', 'Proposta aguardando decisão', 'Compare o valor solicitado, o valor liberado e as recorrências. Aceitar a proposta é uma decisão sua, fora deste guia.'),
+      when('cliente.inicio.aceite', 'aceite', 'Proposta aguardando decisão', 'Compare o valor solicitado, o valor aprovado e as recorrências. O aceite tem uma tela própria de conferência e é uma decisão sua.'),
       when('cliente.inicio.pedido', 'pedido', 'Andamento do pedido', 'A etapa destacada mostra em que ponto está sua solicitação. Um pedido em análise ainda não é dinheiro liberado.'),
-      when('cliente.inicio.oferta', 'oferta', 'Oferta disponível', 'Este cartão mostra uma oferta para consulta. Ela é diferente de um pedido já enviado e depende das condições exibidas.'),
-      must('cliente.inicio.saldo', 'saldo', 'Saldo e vencimento', 'O saldo é o total em aberto. O próximo vencimento é apenas a próxima cobrança. Com saldo zerado, não há cobrança a pagar aqui.'),
+      must('cliente.inicio.saldo', 'saldo', 'Saldo e vencimento', 'O saldo é o total em aberto. O vencimento mostra a cobrança mais antiga, com o contrato dela. Sem cobrança para pagar, a tela explica o motivo.'),
       must('cliente.inicio.servicos', 'servicos', 'Meus serviços', 'Daqui você chega ao pedido de crédito, aos contratos e ao extrato.'),
     ],
     windows: [
       win('enviar-documento', 'Enviar documento', 'Aparece quando a equipe pede um arquivo. Leia o que foi pedido, escolha fotos, PDF ou vídeo e confira a lista antes de enviar.'),
       win('nivel-ouro', 'Nível Ouro', 'Explica como o nível é alcançado e quais benefícios ele descreve. Ativar um benefício é uma escolha feita nessa janela.'),
+      win('aceitar-proposta', 'Conferir e aceitar', 'Mostra os valores mesmo com o modo de esconder ligado. Nada é aceito até você tocar em Aceitar proposta.'),
       win('ofertas', 'Suas ofertas', 'Reúne crédito pré-aprovado e propostas de parcelamento, quando existem. Compare valor, taxa, total e validade.'),
       win('cupons', 'Seus cupons', 'Mostra código, validade e limite de uso. Copiar o código não aplica o desconto sozinho.'),
       win('historico', 'Histórico de solicitações', 'Lista seus pedidos anteriores com valor, data e situação de cada um.'),
       win('campanhas', 'Campanhas e parceiros', 'Traz campanhas ativas. Alguns itens abrem páginas de parceiros fora do aplicativo.'),
-      win('comprovante-pix', 'Comprovante de transferência', 'Quando a equipe envia um valor, o comprovante pode ser aberto ou baixado aqui.'),
       AVISOS, CHAT, POPUP,
     ],
   },
   {
     ...base, id: 'cliente.oportunidades', module: 'Início', name: 'Oportunidades, benefícios e arquivos', path: 'Início, seção Oportunidades', contexts: ['cliente.inicio'],
     steps: [
+      when('cliente.inicio.oferta', 'oferta', 'Oferta disponível', 'Este cartão mostra uma oferta para consulta. Ela é diferente de um pedido já enviado e depende das condições exibidas.'),
       must('cliente.inicio.oportunidades', 'ofertas', 'Ofertas, cupons e campanhas', 'Cada botão abre uma consulta própria. Uma marca no botão indica que há algo disponível.'),
       must('cliente.inicio.beneficios', 'beneficios', 'Nível, indicações e histórico', 'Nível Ouro mostra sua evolução. Indicações abre seu código. Histórico lista os pedidos já feitos.'),
       when('cliente.inicio.contrato', 'contrato', 'Contrato em PDF', 'Quando o contrato está pronto, dá para baixar uma cópia por aqui.'),
@@ -162,8 +163,10 @@ export const GUIDES: TourGuide[] = [
     ...base, id: 'cliente.contratos', module: 'Contratos', name: 'Meus contratos', path: 'Contratos', contexts: ['cliente.contratos.carteira'],
     steps: [
       when('cliente.contratos.seletor', 'seletor', 'Escolha o contrato', 'Com mais de um contrato, confira o código selecionado. Tudo abaixo muda junto com ele.'),
+      must('cliente.contratos.abas', 'abas', 'Contratos ou calendário', 'Contratos mostra um de cada vez. Calendário mostra os vencimentos e os pagamentos confirmados do mês.'),
       when('cliente.contratos.resumo', 'resumo', 'Situação do contrato', 'Compare o valor contratado com o que ainda falta. Quitado se refere ao contrato inteiro, não a uma cobrança.'),
-      when('cliente.contratos.cobrancas', 'cobrancas', 'Situação de cada cobrança', 'Confira vencimento, valor e atraso de cada linha. Um comprovante enviado fica aguardando a conferência da equipe.'),
+      when('cliente.contratos.situacao', 'situacao', 'O que vale agora', 'Mostra a cobrança da vez com o valor de agora. Se há comprovante ou pagamento em conferência, avisa para não pagar de novo.'),
+      when('cliente.contratos.cobrancas', 'cobrancas', 'Situação de cada cobrança', 'Confira vencimento, valor e situação de cada linha. O botão de pagar aparece na cobrança mais antiga, quando ela pode ser paga.'),
       step('duvida', 'Algo não confere', 'Se um valor parecer errado, use o pedido de conferência do próprio contrato antes de pagar.'),
     ],
     windows: [
@@ -173,6 +176,12 @@ export const GUIDES: TourGuide[] = [
       win('recibo', 'Recibo de pagamento', 'Aparece nas cobranças já pagas. Confira contrato, data e valor antes de guardar ou compartilhar.'),
       win('conferencia', 'Pedir conferência', 'Descreva o que parece errado no contrato. O pedido segue para a equipe e não altera valores na hora.'),
       CHAT,
+    ],
+  },
+  {
+    ...base, id: 'cliente.calendario', module: 'Contratos', name: 'Calendário financeiro', path: 'Contratos, Calendário', contexts: ['cliente.contratos.calendario'],
+    steps: [
+      when('cliente.contratos.calendario', 'calendario', 'Vencimentos do mês', 'Toque em um dia marcado para ver os itens dele. O dia é sempre o vencimento do contrato, e a legenda explica cada situação.'),
     ],
   },
   {
@@ -186,59 +195,82 @@ export const GUIDES: TourGuide[] = [
       step('repetir', 'Antes de pagar de novo', 'Se a situação ainda não mudou, espere alguns minutos e confira a cobrança em Contratos.'),
     ],
   },
-  ...(['all', 'contracts', 'receipts'] as const).map((aba, i): TourGuide => {
-    const nome = ['Todos os documentos', 'Documentos: contratos', 'Documentos: recibos'][i];
+  ...(['all', 'contracts', 'receipts', 'comprovantes', 'enviados'] as const).map((aba, i): TourGuide => {
+    const nome = ['Todos os documentos', 'Documentos: contratos', 'Documentos: recibos', 'Comprovantes enviados', 'Documentos enviados'][i];
     const texto = [
       'Aqui estão contratos, recibos e declarações de quitação juntos. Use as opções para ver um tipo de cada vez.',
-      'A lista mostra só contratos. Confira se o documento já foi assinado ou se ainda espera sua assinatura.',
-      'A lista mostra recibos de pagamento e declarações de quitação. Compare data e contrato antes de usar o documento.',
+      'A lista mostra só contratos. Compare o número final e a data para abrir o contrato certo.',
+      'A lista mostra recibos de pagamento confirmado, quitações e a transferência que a empresa fez para você.',
+      'A lista mostra os comprovantes que você enviou e a situação de cada um. Recebido ainda não quer dizer pagamento confirmado.',
+      'A lista mostra os documentos que você enviou na análise. Quando um é recusado, o motivo e o botão de reenvio aparecem nele.',
     ][i];
     return {
-      ...base, id: `cliente.documentos-${['todos', 'contratos', 'recibos'][i]}`, module: 'Documentos', name: nome, path: `Documentos, ${['Todos', 'Contratos', 'Recibos'][i]}`,
+      ...base, id: `cliente.documentos-${['todos', 'contratos', 'recibos', 'comprovantes', 'enviados'][i]}`, module: 'Documentos', name: nome, path: `Documentos, ${['Todos', 'Contratos', 'Recibos', 'Comprovantes enviados', 'Documentos enviados'][i]}`,
       contexts: [`cliente.documentos.${aba}`],
       steps: [
-        when('cliente.documentos.assinar', 'assinar', 'Assinatura pendente', 'Há documento esperando sua assinatura. Leia o conteúdo completo antes de assinar.'),
         must('cliente.documentos.totais', 'totais', 'Quantos de cada tipo', 'Os totais contam contratos, recibos e quitações da sua conta, mesmo com um filtro ativo.'),
         must('cliente.documentos.filtros', 'filtro', 'O que está na lista', texto),
-        when('cliente.documentos.lista', 'lista', 'Confira o arquivo', 'Compare o título, a data e o código antes de visualizar ou baixar.'),
+        when('cliente.documentos.lista', 'lista', 'Confira o arquivo', 'Compare o título, a data e a situação antes de ver ou baixar. Um documento recusado mostra o motivo e o botão para reenviar.'),
+        must('cliente.documentos.busca', 'busca', 'Encontre mais rápido', 'Procure por nome ou escolha o contrato e a situação. Os filtros se somam.'),
         when('cliente.documentos.vazio', 'vazio', 'Nenhum documento aqui', 'Seus documentos aparecerão nesta lista. Confira se o filtro atual não está escondendo outros tipos.'),
       ],
       windows: [
-        win('assinar', 'Assinar documento', 'A assinatura é desenhada na tela e vale para o documento aberto. Por segurança, não há guia por cima desse campo.'),
-        win('visualizar', 'Visualizar documento', 'Abre o documento inteiro para leitura. Baixar ou assinar depende da situação dele.'),
+        win('visualizar', 'Visualizar documento', 'Abre o documento inteiro para leitura. Dali você baixa, imprime ou salva em PDF.'),
       ],
     };
   }),
   {
-    ...base, id: 'cliente.extrato', module: 'Conta', name: 'Extrato', path: 'Início, Extrato', contexts: ['cliente.extrato'],
+    ...base, id: 'cliente.extrato', version: 2, module: 'Conta', name: 'Pagamentos confirmados', path: 'Início, Extrato', contexts: ['cliente.extrato.pagamentos'],
     steps: [
-      must('cliente.extrato.topo', 'topo', 'Suas movimentações', 'O extrato lista as entradas e saídas ligadas à sua conta. Ele é só para consulta.'),
-      when('cliente.extrato.itens', 'itens', 'Encontre um lançamento', 'Compare data, descrição e valor. O sinal e a cor separam o que entrou do que saiu.'),
-      when('cliente.extrato.vazio', 'vazio', 'Sem movimentações', 'Quando houver um lançamento na sua conta, ele aparecerá aqui.'),
+      must('cliente.extrato.topo', 'topo', 'Só pagamentos confirmados', 'Aqui ficam os pagamentos com baixa no sistema, só dos seus contratos. Comprovante enviado e promessa não entram.'),
+      must('cliente.extrato.abas', 'abas', 'Pagamentos ou histórico', 'Pagamentos serve para conferir valores. Meu histórico mostra também contratos iniciados e concluídos.'),
+      when('cliente.extrato.periodo', 'periodo', 'Escolha o período', 'A lista, a soma e o PDF usam o mesmo período. Sem datas, aparece tudo o que há registrado.'),
+      when('cliente.extrato.itens', 'itens', 'Encontre um pagamento', 'Compare data, contrato e valor. Quando existe recibo, o atalho abre o documento.'),
+      when('cliente.extrato.vazio', 'vazio', 'Nenhum pagamento', 'Quando um pagamento seu for confirmado, ele aparecerá aqui. Confira também se há um período escolhido.'),
+    ],
+  },
+  {
+    ...base, id: 'cliente.historico', module: 'Conta', name: 'Meu histórico', path: 'Início, Extrato, Meu histórico', contexts: ['cliente.extrato.historico'],
+    steps: [
+      when('cliente.extrato.historico', 'resumo', 'Desde quando você é cliente', 'Cliente desde e conta no aplicativo são datas diferentes. Contratos cancelados não contam como concluídos.'),
+    ],
+  },
+  {
+    ...base, id: 'cliente.pendencias', module: 'Conta', name: 'Minhas pendências', path: 'Início, Minhas pendências', contexts: ['cliente.pendencias'],
+    steps: [
+      must('cliente.pendencias.topo', 'grupos', 'Você ou a equipe', 'Preciso agir é o que depende de você. Aguardando a equipe é o que está em análise. Cada item sai da lista quando é resolvido.'),
     ],
   },
   {
     ...base, id: 'cliente.perfil', module: 'Conta', name: 'Meu perfil', path: 'Perfil', contexts: ['cliente.perfil'],
     steps: [
       must('cliente.perfil.foto', 'foto', 'Foto de perfil', 'Toque na foto para ver, ajustar, trocar ou remover. É opcional e serve só para personalizar seu perfil. A equipe autorizada pode vê-la no atendimento.'),
-      must('cliente.perfil.pontuacao', 'pontuacao', 'Sua pontuação', 'A pontuação resume seu histórico aqui dentro. Ela não aprova nem recusa um pedido sozinha.'),
-      must('cliente.perfil.conta', 'conta', 'Acesso e termos', 'Aqui você troca a senha e vincula ou desvincula o Google. Termos de Uso mostra as regras aceitas no cadastro.'),
+      when('cliente.perfil.dados', 'dados', 'Seus dados', 'O lápis pede uma correção. Nome, telefone e e-mail valem depois que a equipe confere. O endereço muda na hora.'),
+      must('cliente.perfil.conta', 'conta', 'Segurança e preferências', 'Senha, Google, dispositivos, histórico de acessos e avisos ficam aqui. Termos e Política de Privacidade abrem em outra página.'),
       must('cliente.perfil.sair', 'sair', 'Sair do aplicativo', 'Encerra a sessão neste aparelho. Use em celulares emprestados ou compartilhados.'),
     ],
     windows: [
       win('alterar-senha', 'Alterar senha', 'Pede a senha atual e a nova, duas vezes. Feche a janela se quiser desistir; nada muda até você confirmar.'),
       win('google', 'Conta Google', 'Vincular pede sua senha e a escolha da conta Google. Desvincular só funciona quando há uma senha, para você não ficar sem forma de entrar.'),
-      win('termos', 'Termos de uso', 'Mostra as regras de uso, cobrança e privacidade para leitura.'),
+      win('conta', 'Dados, aparelhos e avisos', 'Cada opção abre uma janela própria. Pedidos de alteração e de remoção de aparelho geram um protocolo para você acompanhar.'),
     ],
   },
   {
-    ...base, id: 'cliente.ajuda', module: 'Conta', name: 'Ajuda e perguntas frequentes', path: 'Menu, Ajuda', contexts: ['cliente.ajuda'],
+    ...base, id: 'cliente.ajuda', version: 2, module: 'Conta', name: 'Ajuda e perguntas frequentes', path: 'Menu, Ajuda', contexts: ['cliente.ajuda.perguntas'],
     steps: [
-      must('cliente.ajuda.canais', 'canais', 'Canais de contato', 'Esta área mostra os canais da equipe. Para falar agora, use o ícone de conversa no canto da tela.'),
-      must('cliente.ajuda.perguntas', 'perguntas', 'Perguntas frequentes', 'Procure sua dúvida nesta lista antes de abrir um contato.'),
+      must('cliente.ajuda.canais', 'canais', 'Chat ou chamado', 'O chat responde na hora às dúvidas simples. O chamado vai para a equipe e gera um protocolo.'),
+      must('cliente.ajuda.abas', 'abas', 'Perguntas ou chamados', 'Perguntas reúne as dúvidas mais comuns. Meus chamados mostra os protocolos abertos por você.'),
+      when('cliente.ajuda.perguntas', 'perguntas', 'Perguntas frequentes', 'Procure sua dúvida nesta lista antes de abrir um chamado. Toque na pergunta para ver a resposta.'),
       step('guias', 'Rever os guias', 'O botão de ajuda no topo guarda todos os guias. Você pode retomar um pausado ou começar de novo.', 'ajuda.guia'),
     ],
-    windows: [CHAT],
+    windows: [CHAT, win('abrir-chamado', 'Abrir chamado', 'Escreva o assunto e o que aconteceu. Dá para escolher o contrato e anexar foto ou PDF. Não escreva senhas.')],
+  },
+  {
+    ...base, id: 'cliente.chamados', module: 'Conta', name: 'Meus chamados', path: 'Ajuda, Meus chamados', contexts: ['cliente.ajuda.protocolos'],
+    steps: [
+      when('cliente.ajuda.chamados', 'lista', 'Acompanhe pelo protocolo', 'Cada chamado mostra a situação e a data da última resposta. Abra para ler a conversa e completar informações.'),
+    ],
+    windows: [win('protocolo', 'Conversa do protocolo', 'Mostra o que você escreveu e o que a equipe respondeu. Depois de resolvido, abra outro chamado se precisar.')],
   },
   {
     ...base, id: 'cliente.indicacoes', module: 'Indicações', name: 'Indicação e recompensas', path: 'Início, Indicações', contexts: ['cliente.indicacoes'],

@@ -765,7 +765,7 @@ export const apiService = {
 
     async getClientPendingRequest() {
         const { data, error } = await api.get('/loan-requests/pending');
-        if (error) return null;
+        if (error) throw new Error('Solicitação sem resposta');
         return data ? { ...data, supplementalInfo: supplementalInfo(data) } : null;
     },
 

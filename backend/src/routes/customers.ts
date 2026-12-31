@@ -2,6 +2,8 @@ import { Router, Request, Response } from 'express';
 import { prisma } from '../services/prisma';
 import { authenticate, requireAdmin } from '../middleware/auth';
 import { acessoDoCliente } from '../services/acessoDoCliente';
+import { mudancasProtegidas, registrarCadastro } from '../services/conta/cadastro';
+import { indicadoresDaLista } from '../services/conta/indicadores';
 import { enviarImagem, lerFoto, refDoCliente, responderErro, tamanhoDe, versoesPorCliente } from '../services/fotoPerfil';
 
 /** Sem a foto a lista e a ficha continuam: ficam as iniciais. */
@@ -14,6 +16,8 @@ customersRouter.use(authenticate);
 customersRouter.get('/', requireAdmin, async (_req: Request, res: Response) => {
     try {
         const fotos = await versoesPorCliente().catch(semFotos);
+        // Situação real de contrato, acesso, ativação e cadastro, em lote. Falhou: a lista abre sem esses filtros, sem inventar zero.
+        const indicadores = await indicadoresDaLista().catch((e: any) => { console.error('[Customers] indicadores:', e?.code || e?.name); return null; });
         const customers = await prisma.customer.findMany({
             orderBy: { joinedAt: 'desc' },
             include: {
@@ -26,7 +30,7 @@ customersRouter.get('/', requireAdmin, async (_req: Request, res: Response) => {
         res.json(customers.map(({ _count, loanRequests, ...c }) => {
             const own = c.name.trim().toLowerCase();
             const aliases = [...new Set((loanRequests ?? []).map(r => (r.clientName || '').trim()).filter(n => n && n.toLowerCase() !== own))];
-            return { ...c, loanRequestsCount: _count.loanRequests, searchAliases: aliases, foto: fotos[c.id] || null };
+            return { ...c, loanRequestsCount: _count.loanRequests, searchAliases: aliases, foto: fotos[c.id] || null, indicadores: indicadores ? indicadores(c) : null };
         }));
     } catch (error) {
         console.error('[Customers] list error:', error);
@@ -55,9 +59,10 @@ customersRouter.put('/location', async (req: Request, res: Response) => {
         await prisma.$executeRawUnsafe(`
             UPDATE customers
             SET latitude = $1, longitude = $2,
-                city = COALESCE($3, city),
-                state = COALESCE($4, state),
-                address = COALESCE($5, address),
+                -- Endereço conferido pelo titular ou pela equipe não é trocado pela posição do aparelho.
+                city = CASE WHEN address_confirmed_at IS NULL THEN COALESCE($3, city) ELSE city END,
+                state = CASE WHEN address_confirmed_at IS NULL THEN COALESCE($4, state) ELSE state END,
+                address = CASE WHEN address_confirmed_at IS NULL THEN COALESCE($5, address) ELSE address END,
                 location_updated_at = NOW(),
                 device_info = $7,
                 last_ip = $8
@@ -524,9 +529,11 @@ customersRouter.put('/:id', requireAdmin, async (req: Request, res: Response) =>
             return;
         }
 
-        await prisma.customer.update({
-            where: { id: customerId },
-            data: updateData
+        const mudancas = mudancasProtegidas(existing as any, updateData);
+        if (mudancas.some(m => ['address', 'neighborhood', 'city', 'state', 'zipCode'].includes(m.campo))) updateData.addressConfirmedAt = new Date();
+        await prisma.$transaction(async (tx: any) => {
+            await tx.customer.update({ where: { id: customerId }, data: updateData });
+            await registrarCadastro(tx, req, customerId, 'EQUIPE', mudancas);
         });
 
         console.log(`[Customers] Updated customer ${customerId}, fields: ${Object.keys(updateData).join(', ')}`);

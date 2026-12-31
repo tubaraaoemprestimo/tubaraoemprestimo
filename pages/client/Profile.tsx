@@ -1,200 +1,75 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
+import { CheckCircle2, ChevronRight, Copy, FileText, Gift, LogOut, Shield } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import { Aparencia } from '../../components/SeletorDeTema';
-import { ChevronLeft, User, Shield, FileText, LogOut, Loader2, X, Gift, Copy, CheckCircle2 } from 'lucide-react';
 import { Button } from '../../components/Button';
-import { apiService } from '../../services/apiService';
-import { ScoreGauge } from '../../components/ScoreGauge';
+import { MeusDados, OpcoesDaConta } from '../../components/conta/MeusDados';
+import { Cabecalho, Falha } from '../../components/conta/ui';
+import { FotoDoPerfil } from '../../components/foto/FotoDoPerfil';
+import { SegurancaDaConta } from '../../components/google/SegurancaDaConta';
+import { Aparencia } from '../../components/SeletorDeTema';
+import { Skeleton } from '../../components/Skeleton';
 import { useToast } from '../../components/Toast';
 import { api } from '../../services/apiClient';
-import { SegurancaDaConta } from '../../components/google/SegurancaDaConta';
-import { FotoDoPerfil } from '../../components/foto/FotoDoPerfil';
+import { apiService } from '../../services/apiService';
+import { Perfil, useConsulta } from '../../services/conta';
 import { sincronizarFoto } from '../../services/foto';
 
+const SITUACAO = { ATIVO: 'Cliente ativo', BLOQUEADO: 'Cadastro em conferência. Fale com a equipe.', OUTRA: 'Cliente' };
+
 export const Profile: React.FC = () => {
-  const navigate = useNavigate();
-  const { addToast } = useToast();
-  const [user, setUser] = useState<any>(null);
-  const [loading, setLoading] = useState(true);
-
-  // Modal States
-  const [isTermsModalOpen, setIsTermsModalOpen] = useState(false);
-
-  // Customer Data (real do banco)
-  const [customerData, setCustomerData] = useState<any>(null);
-  const [copiedCode, setCopiedCode] = useState(false);
-
+  const navigate = useNavigate(), { addToast } = useToast(), user = apiService.auth.getUser(), c = useConsulta<Perfil>(user ? '/perfil' : null), p = c.dados, [copiado, setCopiado] = useState(false);
   useEffect(() => {
-    loadUser();
+    if (!user) { navigate('/login'); return; }
+    void api.get<any>('/auth/me').then(({ data }) => sincronizarFoto(data?.user)); // a foto pode ter mudado em outro aparelho
   }, []);
-
-  const loadUser = async () => {
-    const u = apiService.auth.getUser();
-    if (u) {
-      setUser(u);
-      void api.get<any>('/auth/me').then(({ data }) => sincronizarFoto(data?.user)); // a foto pode ter mudado em outro aparelho
-
-      // Buscar dados reais do cliente
-      try {
-        const { data: customer } = await api
-          .from('customers')
-          .select('*')
-          .eq('email', u.email)
-          .single();
-
-        if (customer) {
-          setCustomerData(customer);
-        }
-      } catch (err) {
-        console.log('Customer data not found');
-      }
-
-      setLoading(false);
-    } else {
-      navigate('/login');
-    }
-  };
-
-  const handleLogout = async () => {
-    await apiService.auth.signOut();
-    navigate('/login');
-  };
-
-  // Função para mascarar CPF (ex: 123.***.***-00)
-  const maskCPF = (cpf: string): string => {
-    if (!cpf) return '---';
-    const cleaned = cpf.replace(/\D/g, '');
-    if (cleaned.length !== 11) return cpf;
-    return `${cleaned.substring(0, 3)}.***.***.${cleaned.substring(9, 11)}`;
-  };
-
-  if (loading) {
-    return (
-      <div className="min-h-screen bg-base-fundo flex items-center justify-center text-acento-ouro flex-col gap-4">
-        <Loader2 size={40} className="animate-spin" />
-        <span className="text-sm font-medium animate-pulse">Carregando perfil...</span>
-      </div>
-    );
-  }
-
   if (!user) return null;
-
+  const sair = async () => { await apiService.auth.signOut(); navigate('/login'); };
+  const copiar = async () => { try { await navigator.clipboard.writeText(p!.codigoIndicacao!); setCopiado(true); addToast('Código copiado!', 'success'); setTimeout(() => setCopiado(false), 2000); } catch { addToast('Não foi possível copiar. Selecione o código e copie.', 'error'); } };
+  const documento = (icone: React.ReactNode, titulo: string, texto: string, href: string) => (
+    <a href={href} target="_blank" rel="noopener noreferrer" className="flex w-full items-center gap-4 rounded-xl border border-z-divisoria bg-z-cartao p-4 text-left transition-colors hover:border-acento-ouro/50">
+      <span className="rounded-lg bg-base-poco p-2 text-z-secundario">{icone}</span><span className="flex-1"><span className="block font-medium text-tinta">{titulo}</span><span className="block text-xs text-z-secundario">{texto}</span></span><ChevronRight size={16} className="text-z-sutil" aria-hidden="true" />
+    </a>
+  );
   return (
-    <div data-ui="profile" className="min-h-screen bg-base-fundo text-tinta p-6 pb-24">
-      <div className="max-w-xl mx-auto">
-        <div data-ui="page-heading" className="flex items-center gap-4 mb-8">
-          <button aria-label="Voltar ao início" onClick={() => navigate('/client/dashboard')} className="p-2 hover:bg-z-cartao rounded-full text-z-secundario hover:text-tinta transition-colors">
-            <ChevronLeft size={24} />
-          </button>
-          <h1 className="text-2xl font-bold text-acento-ouro">Meu Perfil</h1>
-        </div>
-
-        <div data-ui="profile-grid" className="space-y-6 animate-in slide-in-from-bottom-4">
-
-          {/* User Info Card */}
-          <div data-ui="personal" className="bg-z-cartao border border-z-divisoria rounded-3xl p-6 flex flex-col items-center">
+    <div data-ui="profile" className="min-h-screen bg-base-fundo p-6 pb-24 text-tinta">
+      <div className="mx-auto max-w-xl">
+        <Cabecalho titulo="Meu Perfil" />
+        <div data-ui="profile-grid" className="space-y-6">
+          <div data-ui="personal" className="flex flex-col items-center rounded-3xl border border-z-divisoria bg-z-cartao p-6">
             <FotoDoPerfil user={user} />
-
-            <h2 className="text-xl font-bold text-tinta mt-4">{user.name || 'Cliente'}</h2>
-            <p className="text-z-apagado text-sm mb-6">{customerData?.status === 'ACTIVE' ? 'Cliente Ativo' : 'Cliente'}</p>
-
+            <h2 className="mt-4 break-words text-xl font-bold text-tinta">{p?.nome || user.name || 'Cliente'}</h2>
+            <p className="mb-6 text-sm text-z-secundario">{!p ? (c.erro ? 'Dados indisponíveis agora' : 'Carregando…') : p.situacao ? SITUACAO[p.situacao] : 'Conta ainda não ligada a um cadastro'}</p>
             <div className="w-full space-y-4">
-              <InfoRow icon={User} label="CPF" value={customerData?.cpf ? maskCPF(customerData.cpf) : '---'} />
-
-              <div data-tb-tour="cliente.perfil.pontuacao" className="bg-base-poco border border-z-divisoria rounded-xl p-4 flex flex-col items-center">
-                <ScoreGauge score={customerData?.internal_score || 500} />
-              </div>
-
-              {/* Código de Indicação */}
-              {customerData?.referral_code && (
-                <div className="bg-gradient-to-r from-sinal-purple-900/30 to-sinal-pink-900/30 border border-sinal-purple-700/50 rounded-xl p-4">
-                  <div className="flex items-center gap-2 mb-2">
-                    <Gift size={18} className="text-sinal-purple-400" />
-                    <span className="text-sinal-purple-300 font-bold text-sm uppercase">Indique e Ganhe</span>
-                  </div>
-                  <p className="text-z-secundario text-xs mb-3">Compartilhe seu código e ganhe bônus quando seus amigos contratarem!</p>
-                  <div className="flex items-center gap-2">
-                    <div className="flex-1 bg-base-poco rounded-lg p-3 text-center">
-                      <span className="text-2xl font-mono font-bold text-tinta tracking-widest">{customerData.referral_code}</span>
-                    </div>
-                    <button
-                      onClick={() => {
-                        navigator.clipboard.writeText(customerData.referral_code);
-                        setCopiedCode(true);
-                        addToast('Código copiado!', 'success');
-                        setTimeout(() => setCopiedCode(false), 2000);
-                      }}
-                      className="p-3 bg-purple-600 hover:bg-purple-700 text-white rounded-lg transition-colors"
-                    >
-                      {copiedCode ? <CheckCircle2 size={20} /> : <Copy size={20} />}
-                    </button>
-                  </div>
-                </div>
-              )}
+              {!p && c.carregando && <div role="status" aria-label="Carregando seus dados" className="space-y-3"><Skeleton className="h-14 w-full" /><Skeleton className="h-14 w-full" /><Skeleton className="h-14 w-full" /></div>}
+              {c.erro && <Falha texto={c.erro.mensagem} onTentar={c.recarregar} />}
+              {p && <>
+                {p.faltas.length > 0 && <p role="status" className="rounded-xl border border-sinal-amber-700/50 bg-sinal-amber-950/40 p-3 text-sm text-sinal-amber-200">Falta informar: {p.faltas.map(f => f.rotulo).join(', ')}.</p>}
+                <MeusDados perfil={p} recarregar={c.recarregar} />
+                {!p.vinculado && <p className="text-sm text-z-secundario">Se você já era cliente, peça à equipe o link de ativação para ver seus contratos aqui.</p>}
+                {p.codigoIndicacao && (
+                  <div className="rounded-xl border border-sinal-purple-700/50 bg-gradient-to-r from-sinal-purple-900/30 to-sinal-pink-900/30 p-4">
+                    <div className="mb-2 flex items-center gap-2"><Gift size={18} className="text-sinal-purple-400" aria-hidden="true" /><span className="text-sm font-bold uppercase text-sinal-purple-300">Código de indicação</span></div>
+                    <div className="flex items-center gap-2"><div className="flex-1 rounded-lg bg-base-poco p-3 text-center"><span className="font-mono text-2xl font-bold tracking-widest text-tinta">{p.codigoIndicacao}</span></div>
+                      <button type="button" onClick={copiar} aria-label="Copiar código de indicação" className="rounded-lg bg-purple-600 p-3 text-white transition-colors hover:bg-purple-700">{copiado ? <CheckCircle2 size={20} /> : <Copy size={20} />}</button></div>
+                  </div>)}
+              </>}
             </div>
           </div>
 
-          {/* Settings Section */}
           <div data-tb-tour="cliente.perfil.conta" data-ui="profile-settings" className="space-y-4">
-            <h3 className="text-z-apagado text-sm uppercase tracking-widest pl-2">Configurações</h3>
-
+            <h3 className="pl-2 text-sm uppercase tracking-widest text-z-apagado">Configurações</h3>
             <Aparencia />
-
             <SegurancaDaConta />
-
-            <button onClick={() => setIsTermsModalOpen(true)} className="w-full bg-z-cartao border border-z-divisoria p-4 rounded-xl flex items-center gap-4 hover:border-acento-ouro/50 transition-colors group">
-              <div className="p-2 bg-base-poco rounded-lg text-z-secundario group-hover:text-acento-ouro transition-colors">
-                <FileText size={20} />
-              </div>
-              <div className="flex-1 text-left">
-                <div className="text-tinta font-medium">Termos de Uso</div>
-                <div className="text-xs text-z-apagado">Visualizar contratos aceitos</div>
-              </div>
-              <ChevronLeft size={16} className="rotate-180 text-z-sutil" />
-            </button>
+            <OpcoesDaConta semSessaoDeCadastro={!p?.vinculado} />
+            {documento(<FileText size={20} />, 'Termos de Uso', 'Regras de uso do aplicativo', '/termos.html')}
+            {documento(<Shield size={20} />, 'Política de Privacidade', 'Como seus dados são tratados', '/privacidade.html')}
           </div>
 
           <div data-tb-tour="cliente.perfil.sair" data-ui="logout" className="pt-8">
-            <Button variant="danger" onClick={handleLogout} className="w-full bg-sinal-red-900/20 text-sinal-red-500 border border-sinal-red-900/50 hover:bg-sinal-red-900/40">
-              <LogOut size={18} /> Sair do App
-            </Button>
+            <Button variant="danger" onClick={sair} className="w-full border border-sinal-red-900/50 bg-sinal-red-900/20 text-sinal-red-500 hover:bg-sinal-red-900/40"><LogOut size={18} /> Sair do App</Button>
           </div>
-
         </div>
       </div>
-
-      {/* Terms Modal */}
-      {isTermsModalOpen && (
-        <div className="fixed inset-0 bg-black/90 backdrop-blur-sm flex items-center justify-center z-[60] p-4">
-          <div className="bg-z-cartao border border-z-divisoria rounded-2xl w-full max-w-lg max-h-[80vh] flex flex-col shadow-2xl">
-            <div className="p-6 border-b border-z-divisoria flex justify-between items-center shrink-0">
-              <h3 className="text-xl font-bold text-tinta">Termos de Uso</h3>
-              <button onClick={() => setIsTermsModalOpen(false)} className="text-z-apagado hover:text-tinta"><X /></button>
-            </div>
-            <div className="p-6 overflow-y-auto text-sm text-z-tinta-300 space-y-4">
-              <p><strong>1. ACEITAÇÃO</strong><br />Ao utilizar a plataforma, você concorda com a coleta e processamento de seus dados para fins de análise de crédito.</p>
-              <p><strong>2. VERACIDADE</strong><br />Você declara que todas as informações, documentos e biometria fornecidos são verdadeiros e autênticos.</p>
-              <p><strong>3. JUROS E MULTAS</strong><br />Estou ciente das taxas de juros aplicadas e que o atraso no pagamento acarretará multas e juros moratórios conforme contrato.</p>
-              <p><strong>4. PRIVACIDADE</strong><br />Seus dados estão protegidos conforme a LGPD e são utilizados exclusivamente para fins de concessão de crédito. <a href="/privacidade.html" target="_blank" rel="noopener" className="underline underline-offset-2">Leia a política de privacidade</a> e os <a href="/termos.html" target="_blank" rel="noopener" className="underline underline-offset-2">termos de uso completos</a>.</p>
-            </div>
-            <div className="p-6 border-t border-z-divisoria bg-base-rebaixo/50 rounded-b-2xl shrink-0">
-              <Button onClick={() => setIsTermsModalOpen(false)} className="w-full">
-                Fechar
-              </Button>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 };
-
-const InfoRow = ({ icon: Icon, label, value }: any) => (
-  <div className="flex items-center justify-between p-3 rounded-xl bg-base-poco border border-z-divisoria">
-    <div className="flex items-center gap-3">
-      <Icon size={18} className="text-z-apagado" />
-      <span className="text-z-secundario text-sm">{label}</span>
-    </div>
-    <span className="font-mono text-sm text-tinta">{value}</span>
-  </div>
-);

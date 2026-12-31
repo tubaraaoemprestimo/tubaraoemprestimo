@@ -69,6 +69,7 @@ describe.skipIf(!URL_TESTE)('Entrar com Google — PostgreSQL descartável', () 
             expect(u.customers).toHaveLength(1); expect(u.customers[0]).toMatchObject({ phone: '5511955557777', contractTermsAccepted: true, source_detail: 'Google' }); expect(u.customers[0].cpf).toMatch(/^REG_/); expect(u.externalIdentities[0]).toMatchObject({ provider: 'GOOGLE', providerSubject: `pessoa-${ip}`, declaredCpf: CPF_NOVO });
             expect(await foto()).toEqual(antes); expect(await db.externalSignup.count()).toBe(0); expect((await pedir('/api/auth/me', undefined, { t: r.j.accessToken })).j.user.id).toBe(u.id);
             expect((await entrar()).j.situacao).toBe('ENTROU'); expect(evo.chamadas).toHaveLength(0);
+            expect((await db.accessLog.findMany({ where: { userId: u.id } })).map((a: any) => a.method)).toEqual(['GOOGLE', 'GOOGLE']);
         });
         it('incompleto: nada é criado, o começo fica guardado sem CPF e continua depois', async () => {
             const e = await entrar(), antes = await db.user.count(); await pedir('/api/auth/google/cadastro/salvar', { pendente: e.j.pendente, name: 'Nome Guardado Aqui', phone: '11955557777', cpf: CPF_NOVO });

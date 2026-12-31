@@ -3,11 +3,11 @@ import { TrendingUp } from 'lucide-react';
 import { api } from '../services/apiClient';
 
 // Painel do investidor: aportes registrados e repasses já feitos. Só aparece para quem tem investimento.
-export function MyInvestments() {
+export function MyInvestments({ oculto }: { oculto?: boolean } = {}) {
   const [items, setItems] = useState<any[]>([]);
   useEffect(() => { api.get<any>('/my-disputes/investments').then(r => setItems(r.data?.items || [])); }, []);
   if (!items.length) return null;
-  const brl = (v: number) => (v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+  const brl = (v: number) => oculto ? 'R$ ••••' : (v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
   const STATUS: Record<string, string> = { ACTIVE: 'Ativo', PENDING_REVIEW: 'Em conferência', REDEEMED: 'Resgatado', CANCELLED: 'Encerrado' };
   return (
     <section aria-label="Meus investimentos" className="space-y-3">

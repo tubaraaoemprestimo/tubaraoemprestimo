@@ -111,7 +111,9 @@ describe.skipIf(!URL_TESTE)('Foto de perfil — PostgreSQL descartável', () => 
     it('aplicativo antigo: Base64 passa pelo mesmo tratamento; endereço e caminho são recusados; os outros campos continuam', async () => {
         const b64 = `data:image/png;base64,${(await cor(0, 0, 255, 300, 300, 'png')).toString('base64')}`; expect((await pedir('/api/auth/me', { avatarUrl: b64, city: 'Brasília' }, sessao('ana'), 'PUT')).j).toEqual({ success: true }); expect(await ref('ana')).toMatch(/^avatar:/); expect((await db.user.findUnique({ where: { id: 'ana' } })).city).toBe('Brasília'); const boa = await ref('ana');
         for (const v of ['https://exemplo.invalid/x.jpg', '/uploads/2026-01-01/rg.jpg', 'avatar:../../etc/passwd', `avatar:${'0'.repeat(8)}-0000-0000-0000-000000000000`, { a: 1 }, 'data:image/svg+xml;base64,AAAA']) { expect((await pedir('/api/auth/me', { avatarUrl: v }, sessao('ana'), 'PUT')).s).toBe(400); expect((await pedir('/api/auth/avatar', { avatarUrl: v }, sessao('ana'), 'PUT')).s).toBe(400); }
-        expect(await ref('ana')).toBe(boa); expect((await pedir('/api/auth/me', { phone: '5511955559999' }, sessao('ana'), 'PUT')).s).toBe(200); expect(await ref('ana')).toBe(boa);
+        expect(await ref('ana')).toBe(boa); expect((await pedir('/api/auth/me', { state: 'DF' }, sessao('ana'), 'PUT')).s).toBe(200); expect(await ref('ana')).toBe(boa);
+        // Telefone do cliente passa pela equipe: o atalho antigo é recusado inteiro, sem trocar a foto junto.
+        expect((await pedir('/api/auth/me', { phone: '5511955559999', avatarUrl: b64 }, sessao('ana'), 'PUT')).s).toBe(409); expect(await ref('ana')).toBe(boa);
     });
     it('Google no cadastro: mostra a sugestão sem gravar nada, e o endereço não sai do servidor', async () => {
         const e = await pedir('/api/auth/google/entrar', { ...(await prova('ENTRAR', { picture: FOTO_GOOGLE })), ...GPS }); expect(e.j).toMatchObject({ situacao: 'CADASTRO', temFoto: true }); expect(e.b.toString()).not.toContain('googleusercontent'); expect(JSON.stringify(jwt.decode(e.j.pendente))).not.toContain('googleusercontent');

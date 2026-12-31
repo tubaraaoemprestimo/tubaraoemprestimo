@@ -57,6 +57,7 @@ model AuditLog {
   ipAddress String?  @map("ip_address")
   timestamp DateTime @default(now())
 
+  @@index([entityId, timestamp(sort: Desc)])
   @@map("audit_logs")
 }
 
@@ -200,6 +201,8 @@ model Customer {
   commSuspendedUntil    DateTime?      @map("comm_suspended_until")
   commSuspendedReason   String?        @map("comm_suspended_reason")
   commPrefsUpdatedAt    DateTime?      @map("comm_prefs_updated_at")
+  // Endereço conferido pelo titular ou pela equipe: a localização do aparelho não o substitui mais (migração 20261230200000).
+  addressConfirmedAt    DateTime?      @map("address_confirmed_at")
   investments           InvestmentRecord[]
   disputes              Dispute[]
   activationInvites     ActivationInvite[]
@@ -211,6 +214,11 @@ model Customer {
   notifications         Notification[]
   referralsReceived     Referral[]     @relation("ReferredCustomer")
   referralsGiven        Referral[]     @relation("ReferrerCustomer")
+  serviceTickets        ServiceTicket[]
+  customerNotes         CustomerNote[]
+  followUps             FollowUp[]
+  duplicatesA           DuplicateReview[] @relation("DuplicateA")
+  duplicatesB           DuplicateReview[] @relation("DuplicateB")
 
   @@index([source], map: "idx_customers_source")
   @@map("customers")
@@ -682,6 +690,9 @@ model User {
   userProgress         UserProgress[]
   webauthnCredentials  WebAuthnCredential[]
   externalIdentities   ExternalIdentity[]
+  accessLog            AccessLog[]
+  communicationChoices CommunicationChoice[]
+  serviceTickets       ServiceTicket[]
 
   @@map("users")
 }
@@ -2145,4 +2156,139 @@ model ExternalSignup {
 
   @@unique([provider, providerSubject])
   @@map("external_signups")
+}
+
+// ───────── Conta do cliente, protocolos e atendimento (migração 20261230200000) ─────────
+
+/// Entradas concluídas (senha, Google ou acesso rápido). Sem IP nem localização.
+model AccessLog {
+  id        String   @id @default(uuid())
+  userId    String   @map("user_id")
+  method    String   // SENHA | GOOGLE | APARELHO
+  device    String?
+  createdAt DateTime @default(now()) @map("created_at")
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt(sort: Desc)])
+  @@map("access_log")
+}
+
+/// Escolha do cliente para avisos opcionais. Sem linha, vale o que já valia.
+model CommunicationChoice {
+  userId    String   @map("user_id")
+  channel   String
+  category  String
+  enabled   Boolean
+  updatedAt DateTime @default(now()) @map("updated_at")
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, channel, category])
+  @@map("communication_choices")
+}
+
+model ServiceTicket {
+  id              String                 @id @default(uuid())
+  protocol        String                 @unique
+  kind            String                 @default("AJUDA") // AJUDA | CADASTRO | APARELHO | SEGURANCA
+  userId          String                 @map("user_id")
+  customerId      String?                @map("customer_id")
+  subject         String
+  status          String                 @default("ABERTO") // ABERTO | EM_ATENDIMENTO | AGUARDANDO_CLIENTE | RESOLVIDO
+  loanId          String?                @map("loan_id")
+  payload         Json?
+  outcome         String?                // ATENDIDO | RECUSADO
+  assignedTo      String?                @map("assigned_to")
+  conversationId  String?                @map("conversation_id")
+  clientRequestId String                 @map("client_request_id")
+  version         Int                    @default(1)
+  createdAt       DateTime               @default(now()) @map("created_at")
+  updatedAt       DateTime               @default(now()) @map("updated_at")
+  resolvedAt      DateTime?              @map("resolved_at")
+  user            User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  customer        Customer?              @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  messages        ServiceTicketMessage[]
+
+  @@unique([userId, clientRequestId])
+  @@index([customerId, createdAt(sort: Desc)])
+  @@index([status, createdAt])
+  @@map("service_tickets")
+}
+
+/// Só o que o cliente pode ver. Nota da equipe fica em CustomerNote.
+model ServiceTicketMessage {
+  id              String        @id @default(uuid())
+  ticketId        String        @map("ticket_id")
+  authorId        String?       @map("author_id")
+  authorRole      String        @map("author_role") // CLIENTE | EQUIPE | SISTEMA
+  body            String
+  attachments     Json?
+  clientRequestId String        @map("client_request_id")
+  createdAt       DateTime      @default(now()) @map("created_at")
+  ticket          ServiceTicket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+
+  @@unique([ticketId, clientRequestId])
+  @@index([ticketId, createdAt])
+  @@map("service_ticket_messages")
+}
+
+/// "Somente equipe". Nenhuma rota do cliente, mensagem, PDF ou IA lê esta tabela.
+model CustomerNote {
+  id              String   @id @default(uuid())
+  customerId      String   @map("customer_id")
+  ticketId        String?  @map("ticket_id")
+  authorId        String   @map("author_id")
+  body            String
+  revisions       Json?
+  version         Int      @default(1)
+  clientRequestId String   @map("client_request_id")
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @default(now()) @map("updated_at")
+  customer        Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@unique([authorId, clientRequestId])
+  @@index([customerId, createdAt(sort: Desc)])
+  @@map("customer_notes")
+}
+
+/// Retorno de atendimento. Não é promessa de pagamento, não cobra e não envia mensagem.
+model FollowUp {
+  id              String    @id @default(uuid())
+  customerId      String    @map("customer_id")
+  ticketId        String?   @map("ticket_id")
+  subject         String
+  priority        String    @default("NORMAL") // ALTA | NORMAL | BAIXA
+  dueDate         DateTime  @map("due_date") @db.Date
+  dueTime         String?   @map("due_time")
+  dueAt           DateTime  @map("due_at")
+  ownerId         String    @map("owner_id")
+  createdBy       String    @map("created_by")
+  status          String    @default("ABERTO") // ABERTO | CONCLUIDO | CANCELADO
+  history         Json?
+  version         Int       @default(1)
+  clientRequestId String    @map("client_request_id")
+  createdAt       DateTime  @default(now()) @map("created_at")
+  updatedAt       DateTime  @default(now()) @map("updated_at")
+  closedAt        DateTime? @map("closed_at")
+  customer        Customer  @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@unique([createdBy, clientRequestId])
+  @@index([status, dueAt])
+  @@index([customerId])
+  @@map("follow_ups")
+}
+
+/// Decisão humana sobre um par de cadastros parecidos. Nada é unido.
+model DuplicateReview {
+  customerA    String   @map("customer_a")
+  customerB    String   @map("customer_b")
+  evidenceHash String   @map("evidence_hash")
+  decision     String   // EM_ANALISE | FALSO_POSITIVO
+  reason       String
+  reviewedBy   String   @map("reviewed_by")
+  reviewedAt   DateTime @default(now()) @map("reviewed_at")
+  a            Customer @relation("DuplicateA", fields: [customerA], references: [id], onDelete: Cascade)
+  b            Customer @relation("DuplicateB", fields: [customerB], references: [id], onDelete: Cascade)
+
+  @@id([customerA, customerB])
+  @@map("duplicate_reviews")
 }

@@ -28,7 +28,7 @@ const emptyContract = { serviceCode: '', amount: '', balance: '', paidAmount: ''
   yieldTerms: '', monthlyRate: '', payoutFrequency: 'MONTHLY', paidYieldsTotal: '', pendingConfirmed: '', nextPayoutDate: '', maturityDate: '', invStatus: 'ACTIVE' };
 
 export function LegacyClients() {
-  const [tab, setTab] = useState<'cadastro' | 'clientes' | 'contestacoes' | 'automacoes'>('cadastro');
+  const [tab, setTab] = useState<'cadastro' | 'clientes' | 'contestacoes' | 'automacoes'>(() => (/[?&]tab=clientes\b/.test(window.location.hash) ? 'clientes' : 'cadastro'));
   const [services, setServices] = useState<Service[]>([]);
   const [items, setItems] = useState<LegacyCustomer[]>([]);
   const [dash, setDash] = useState<Record<string, number> | null>(null);

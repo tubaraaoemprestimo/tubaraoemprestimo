@@ -44,6 +44,7 @@ export type Ficha = {
   atendimento: Secao<{ conversaId: string; em: string; modo: string; responsavel: string | null } | null>; contratos: Secao<Contrato[]>;
   pagamentos: Secao<{ id: string; contratoRef: string; tipo: string; valorCentavos: number | null; em: string }[]>;
   comprovantes: Secao<{ id: string; valorCentavos: number | null; em: string }[]>; promessas?: Secao<{ itens: Promessa[]; haMais: boolean }>;
+  /** Situação de contrato, acesso, ativação e faltas, com a mesma regra da lista de clientes. */ cadastro?: Secao<any>;
 };
 export type Erro = { mensagem: string; codigo?: string; semResposta?: boolean; existente?: { id: string; data: string; valorCentavos: number }; abertoCentavos?: number };
 /** O cliente de API devolve texto quando a rede falhou e objeto quando o servidor respondeu. */

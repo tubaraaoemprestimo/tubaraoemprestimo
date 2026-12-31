@@ -1,14 +1,18 @@
-import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useState, useEffect, useRef } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { ChevronLeft, Calendar, CheckCircle2, Clock, AlertCircle, QrCode, FileText, X, Banknote, CreditCard, Copy, Mail, Loader2, Info, Hourglass } from 'lucide-react';
 import { Button } from '../../components/Button';
 import { PixModal } from '../../components/PixModal';
 import { PagamentoExato } from '../../components/PagamentoExato';
 import { ReceiptModal } from '../../components/ReceiptModal';
+import { api } from '../../services/apiClient';
 import { apiService } from '../../services/apiService';
 import { Loan, Installment } from '../../types';
 import { useToast } from '../../components/Toast';
 import { DisputeButton } from '../../components/DisputeButton';
+import { Calendario, SITUACAO } from '../../components/conta/Calendario';
+import { Abas, acaoTexto, Falha } from '../../components/conta/ui';
+import { brl, ContratoConta, dataBR, useConsulta, vencimentoBR } from '../../services/conta';
 import {
    getProfileType,
    getDisplayMode,
@@ -34,11 +38,18 @@ interface PaymentResult {
    contractId: string;
 }
 
+const ABAS = [['contratos', 'Contratos'], ['calendario', 'Calendário']] as const;
+const quitado = (l: Loan) => ['PAID', 'COMPLETED'].includes(l.status as string);
+
 export const Contracts: React.FC = () => {
    const navigate = useNavigate();
+   const [params, setParams] = useSearchParams(), pedido = params.get('contrato'), parcela = params.get('parcela'), aba = params.get('aba') === 'calendario' ? 'calendario' : 'contratos';
+   // Situação, vez e valor de cada obrigação: a mesma consulta do início e do pagamento.
+   const conta = useConsulta<{ itens: ContratoConta[] }>('/contratos');
    const { addToast } = useToast();
    const [loans, setLoans] = useState<Loan[]>([]);
    const [loading, setLoading] = useState(true);
+   const [falhou, setFalhou] = useState(false);
    const [selectedLoanId, setSelectedLoanId] = useState<string | null>(null);
 
    // Modals
@@ -60,11 +71,26 @@ export const Contracts: React.FC = () => {
    }, []);
 
    const loadContracts = async () => {
-      const data = await apiService.getClientLoans() as Loan[];
-      setLoans(data);
-      if (data.length > 0 && !selectedLoanId) setSelectedLoanId(data[0].id);
+      const { data, error } = await api.get<Loan[]>('/loans');
+      setFalhou(!!error);
+      if (data) setLoans(data);
       setLoading(false);
    };
+   // Destino pedido pelo atalho. Se ele não existe nesta conta, a tela avisa em vez de abrir outro contrato no lugar.
+   const invalido = !loading && !falhou && !!pedido && !loans.some(l => l.id === pedido);
+   useEffect(() => {
+      if (loading || !loans.length || invalido) return;
+      if (pedido) { setSelectedLoanId(pedido); return; }
+      if (selectedLoanId || conta.carregando) return;
+      // Sem pedido: o contrato com a cobrança mais antiga; sem cobrança, o mais novo.
+      const vez = (conta.dados?.itens || []).filter(c => c.daVez && loans.some(l => l.id === c.id)).sort((a, b) => (a.daVez!.vencimento < b.daVez!.vencimento ? -1 : 1))[0];
+      setSelectedLoanId(vez?.id || loans[0].id);
+   }, [loading, loans, pedido, conta.carregando]);
+   const escolher = (id: string) => { setSelectedLoanId(id); setParams({ contrato: id }, { replace: true }); };
+   // Voltou para o aplicativo: a situação pode ter mudado, e o convite a pagar precisa ser o de agora.
+   useEffect(() => { const f = () => { if (document.visibilityState === 'visible') { loadContracts(); void conta.recarregar(); } }; document.addEventListener('visibilitychange', f); return () => document.removeEventListener('visibilitychange', f); }, [conta.recarregar]);
+   const destacada = useRef<HTMLDivElement>(null);
+   useEffect(() => { if (parcela && selectedLoanId) destacada.current?.scrollIntoView({ block: 'center' }); }, [parcela, selectedLoanId, loading]);
 
    const getInstallmentAmount = (inst: Installment) => inst.totalAmount ?? (Number(inst.amount || 0) + Number(inst.lateFeeAmount || 0));
 
@@ -94,14 +120,12 @@ export const Contracts: React.FC = () => {
    const handlePaymentSubmitted = async () => {
       addToast("Comprovante enviado! Aguarde confirmação do administrador.", 'success');
       // Reload to reflect changes
-      setLoading(true);
-      await loadContracts();
-      setLoading(false);
+      await Promise.all([loadContracts(), conta.recarregar()]);
    };
 
-   const handleViewReceipt = (inst: Installment) => {
+   const handleViewReceipt = (inst: Installment, valorCentavos: number) => {
       setReceiptData({
-         amount: getInstallmentAmount(inst),
+         amount: valorCentavos / 100,
          date: inst.paidAt || new Date().toISOString(),
          description: `Pagamento de Juros`,
          id: inst.id
@@ -141,10 +165,13 @@ export const Contracts: React.FC = () => {
       setTimeout(() => setPixCopied(false), 3000);
    };
 
-   const selectedLoan = loans.find(l => l.id === selectedLoanId);
+   const selectedLoan = invalido ? undefined : loans.find(l => l.id === selectedLoanId);
+   const atual = conta.dados?.itens.find(c => c.id === selectedLoanId), obrigacao = (id: string) => atual?.obrigacoes?.find(o => o.id === id);
+   const cobrancas = selectedLoan ? [...selectedLoan.installments].sort((a, b) => +new Date(a.dueDate) - +new Date(b.dueDate)) : [];
+   const vez = atual?.daVez || null, podePagar = !!atual?.pagamento?.podePagar;
 
    return (
-      <div data-tb-ctx={`cliente.contratos.${!loading && loans.length === 0 ? 'vazio' : 'carteira'}`} data-ui="contracts" className="min-h-screen bg-base-fundo text-tinta p-6 pb-24">
+      <div data-tb-ctx={`cliente.contratos.${aba === 'calendario' ? 'calendario' : !loading && !falhou && loans.length === 0 ? 'vazio' : 'carteira'}`} data-ui="contracts" className="min-h-screen bg-base-fundo text-tinta p-6 pb-24">
          <div className="max-w-xl mx-auto">
             <div data-ui="page-heading" className="flex items-center gap-4 mb-8">
                <button aria-label="Voltar ao início" onClick={() => navigate('/client/dashboard')} className="p-2 hover:bg-z-cartao rounded-full text-z-secundario hover:text-tinta transition-colors">
@@ -153,8 +180,11 @@ export const Contracts: React.FC = () => {
                <h1 className="text-2xl font-bold text-acento-ouro">Meus Contratos</h1>
             </div>
 
-            {loading ? (
-               <div className="text-center text-z-apagado py-12">Carregando carteira...</div>
+            <div data-tb-tour="cliente.contratos.abas"><Abas rotulo="Contratos e calendário" abas={ABAS} atual={aba} onTrocar={a => setParams(a === 'calendario' ? { aba: a } : {}, { replace: true })} /></div>
+            {aba === 'calendario' ? <Calendario /> : loading ? (
+               <div role="status" className="text-center text-z-secundario py-12">Carregando carteira...</div>
+            ) : falhou && !loans.length ? (
+               <Falha texto="Não foi possível carregar seus contratos agora. Isso não quer dizer que você não tem contratos." onTentar={loadContracts} />
             ) : loans.length === 0 ? (
                <div data-tb-tour="cliente.contratos.sem-contrato" className="text-center py-12 bg-z-cartao border border-z-divisoria rounded-2xl">
                   <p className="text-z-secundario mb-4">Você não possui empréstimos ativos.</p>
@@ -163,12 +193,14 @@ export const Contracts: React.FC = () => {
             ) : (
                <div data-ui="contract-content" className="space-y-6">
                   {/* Loan Selector (if multiple) */}
-                  {loans.length > 1 && (
+                  {invalido && <div role="alert" className="rounded-2xl border border-sinal-amber-700/50 bg-sinal-amber-950/40 p-4 text-sm text-sinal-amber-200">Este contrato não está mais disponível nesta conta. Escolha um dos seus contratos abaixo.</div>}
+                  {falhou && <Falha texto="Não foi possível atualizar. Abaixo está a última leitura." onTentar={loadContracts} />}
+                  {(loans.length > 1 || invalido) && (
                      <div data-tb-tour="cliente.contratos.seletor" data-ui="switcher" className="flex gap-2 overflow-x-auto pb-2">
                         {loans.map(loan => (
                            <button
                               key={loan.id}
-                              onClick={() => setSelectedLoanId(loan.id)}
+                              onClick={() => escolher(loan.id)} aria-pressed={selectedLoanId === loan.id}
                               className={`px-4 py-2 rounded-full text-sm font-bold whitespace-nowrap transition-colors ${selectedLoanId === loan.id ? 'bg-acento text-base-sobre-destaque' : 'bg-z-cartao text-z-apagado hover:text-tinta'}`}
                            >
                               Contrato #{loan.id.slice(-4)}
@@ -186,13 +218,13 @@ export const Contracts: React.FC = () => {
                                  <p className="text-z-apagado text-xs uppercase tracking-widest mb-1">Valor Total</p>
                                  <h2 className="text-3xl font-bold text-tinta">R$ {selectedLoan.amount.toLocaleString()}</h2>
                               </div>
-                              {selectedLoan.status === 'PAID' ? (
+                              {quitado(selectedLoan) ? (
                                  <div className="px-3 py-1 bg-z-apoio border border-z-borda-forte text-z-tinta-300 rounded-full text-xs font-bold">
                                     QUITADO ✓
                                  </div>
                               ) : (
                                  <div className="px-3 py-1 bg-sinal-green-900/30 border border-sinal-green-800 text-sinal-green-400 rounded-full text-xs font-bold">
-                                    ATIVO
+                                    {(selectedLoan.status as string) === 'CANCELLED' ? 'CANCELADO' : (selectedLoan.status as string) === 'APPROVED' ? 'AGUARDANDO LIBERAÇÃO' : 'ATIVO'}
                                  </div>
                               )}
                            </div>
@@ -237,8 +269,9 @@ export const Contracts: React.FC = () => {
 
                            <DisputeButton loanId={selectedLoan.id} />
 
-                           {/* ===== BOTÕES DE PAGAMENTO: só para contratos ATIVOS ===== */}
-                           {!['PAID', 'COMPLETED', 'CANCELLED'].includes(selectedLoan.status) && (
+                           <SituacaoDoContrato c={atual} carregando={conta.carregando} erro={!!conta.erro && !conta.dados} onTentar={conta.recarregar} onOpcoes={() => { setQuitar(false); setIsPaymentChoiceOpen(true); }} online={onlinePaymentEnabled} />
+                           {/* Só com cobrança que o servidor diz que dá para pagar agora. */}
+                           {!['PAID', 'COMPLETED', 'CANCELLED'].includes(selectedLoan.status) && podePagar && (
                               <div data-ui="payment-options" className="grid grid-cols-2 gap-3">
                                  <button
                                     onClick={() => { setQuitar(false); setIsPaymentChoiceOpen(true); }}
@@ -259,7 +292,7 @@ export const Contracts: React.FC = () => {
                                  </button>
                               </div>
                            )}
-                           {selectedLoan.status === 'PAID' && (
+                           {quitado(selectedLoan) && (
                               <div className="flex items-center justify-center gap-2 p-3.5 bg-z-poco-suave border border-z-borda rounded-2xl text-z-secundario text-sm">
                                  <CheckCircle2 size={16} className="text-sinal-green-500" />
                                  <span>Empréstimo quitado — nenhuma cobrança pendente</span>
@@ -269,14 +302,18 @@ export const Contracts: React.FC = () => {
 
                         <h3 className="font-bold text-lg mb-4 pl-2 text-tinta">Cobranças</h3>
                         <div data-tb-tour="cliente.contratos.cobrancas" data-ui="charges" className="space-y-3">
-                           {selectedLoan.installments.map((inst, idx) => (
-                              <div key={inst.id} className={`bg-z-cartao border rounded-2xl p-5 flex items-center justify-between group hover:border-acento-ouro/30 transition-colors ${inst.status === 'LATE' ? 'border-sinal-red-800/50' : inst.status === 'AWAITING_CONFIRMATION' ? 'border-sinal-amber-700/50 bg-sinal-amber-900/5' : 'border-z-divisoria'}`}>
+                           {cobrancas.map((inst, idx) => { const o = obrigacao(inst.id), emAnalise = o?.situacao === 'CONFERENCIA' || inst.status === 'AWAITING_CONFIRMATION', vencida = o ? o.situacao === 'VENCIDO' : inst.status === 'LATE', daVez = vez?.id === inst.id; return (
+                              <div key={inst.id} ref={parcela === inst.id ? destacada : undefined} aria-current={parcela === inst.id ? 'true' : undefined} className={`${parcela === inst.id ? 'ring-2 ring-acento-ouro ' : ''}bg-z-cartao border rounded-2xl p-5 flex items-center justify-between group hover:border-acento-ouro/30 transition-colors ${inst.status === 'LATE' ? 'border-sinal-red-800/50' : inst.status === 'AWAITING_CONFIRMATION' ? 'border-sinal-amber-700/50 bg-sinal-amber-900/5' : 'border-z-divisoria'}`}>
                                  <div className="flex items-center gap-4">
                                     <div className={`w-10 h-10 rounded-full border flex items-center justify-center font-bold text-sm ${inst.status === 'LATE' ? 'bg-sinal-red-900/20 border-sinal-red-800 text-sinal-red-400' : 'bg-base-poco border-z-divisoria text-z-apagado'}`}>
                                        {idx + 1}
                                     </div>
                                     <div>
-                                       {Number(inst.lateFeeAmount || 0) > 0 ? (
+                                       {inst.status === 'PAID' ? (
+                                          <div className="font-bold text-tinta">{o?.valorCentavos == null ? 'Valor não registrado' : brl(o.valorCentavos)}</div>
+                                       ) : daVez ? (
+                                          <div className={`font-bold ${vencida ? 'text-sinal-red-400' : 'text-tinta'}`}>{o!.valorCentavos === null ? 'Consultar valor atualizado' : brl(o!.valorCentavos)}</div>
+                                       ) : Number(inst.lateFeeAmount || 0) > 0 ? (
                                           <>
                                              <div className="font-bold text-sinal-red-400">
                                                 R$ {getInstallmentAmount(inst).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
@@ -294,7 +331,7 @@ export const Contracts: React.FC = () => {
                                           </div>
                                        )}
                                        <div className="text-xs text-z-apagado flex items-center gap-1">
-                                          <Calendar size={12} /> {new Date(inst.dueDate).toLocaleDateString()}
+                                          <Calendar size={12} /> {o ? dataBR(o.vencimento) : vencimentoBR(inst.dueDate)}{o?.pagoEm ? `, pago em ${vencimentoBR(o.pagoEm)}` : ''}
                                        </div>
                                     </div>
                                  </div>
@@ -303,35 +340,34 @@ export const Contracts: React.FC = () => {
                                     {inst.status === 'PAID' ? (
                                        <div className="flex flex-col items-end gap-2">
                                           <span className="text-sinal-green-500 flex items-center gap-1 text-sm font-bold"><CheckCircle2 size={16} /> Pago</span>
-                                          <button onClick={() => handleViewReceipt(inst)} className="text-acento-ouro text-xs underline hover:text-tinta flex items-center gap-1">
-                                             <FileText size={10} /> Comprovante
-                                          </button>
+                                          {o?.reciboId ? <Link to={`/client/documents?item=${o.reciboId}`} className={`${acaoTexto} text-xs`}><FileText size={12} /> Recibo</Link>
+                                             : o?.valorCentavos != null && <button onClick={() => handleViewReceipt(inst, o.valorCentavos!)} className={`${acaoTexto} text-xs`}><FileText size={12} /> Comprovante</button>}
                                        </div>
-                                    ) : inst.status === 'AWAITING_CONFIRMATION' ? (
+                                    ) : emAnalise ? (
                                        <div className="flex flex-col items-end gap-2">
                                           <span className="text-sinal-amber-400 flex items-center gap-1 text-xs font-bold"><Hourglass size={14} /> Aguardando</span>
-                                          <span className="text-z-apagado text-[10px] text-right">Comprovante enviado<br/>aguardando validação</span>
+                                          <Link to="/client/documents?aba=comprovantes" className={`${acaoTexto} text-xs`}>Acompanhar</Link>
                                        </div>
-                                    ) : inst.status === 'LATE' ? (
+                                    ) : vencida ? (
                                        <div className="flex flex-col items-end gap-2">
                                           <span className="text-sinal-red-500 flex items-center gap-1 text-xs font-bold"><AlertCircle size={14} /> Atrasado</span>
-                                          <Button size="sm" variant="danger" onClick={() => handlePay(inst)} className="h-8 text-xs">
+                                          {(!onlinePaymentEnabled || (daVez && podePagar)) && <Button size="sm" variant="danger" onClick={() => handlePay(inst)} className="h-8 text-xs">
                                              {onlinePaymentEnabled ? 'Pagar agora' : 'Enviar Comprovante'}
-                                          </Button>
+                                          </Button>}
                                        </div>
                                     ) : (
                                        <div className="flex flex-col items-end gap-2">
                                           <span className="text-sinal-yellow-500 flex items-center gap-1 text-xs font-bold"><Clock size={14} /> Aberto</span>
-                                          <Button size="sm" variant="primary" onClick={() => handlePay(inst)} className="h-8 text-xs bg-shark">
+                                          {(!onlinePaymentEnabled || (daVez && podePagar)) && <Button size="sm" variant="primary" onClick={() => handlePay(inst)} className="h-8 text-xs bg-shark">
                                              {onlinePaymentEnabled
                                                 ? <><CreditCard size={14} className="mr-1" /> Pagar agora</>
                                                 : <><QrCode size={14} className="mr-1" /> Enviar PIX</>}
-                                          </Button>
+                                          </Button>}
                                        </div>
                                     )}
                                  </div>
                               </div>
-                           ))}
+                           ); })}
                         </div>
                      </div>
                   )}
@@ -568,3 +604,27 @@ export const Contracts: React.FC = () => {
       </div>
    );
 };
+
+/** O que vale para este contrato agora, em palavras. Sem cobrança para pagar, diz por quê. */
+const MOTIVO: Record<string, string> = { QUOTE_REVIEW: 'O valor desta cobrança precisa ser conferido pela equipe antes do pagamento.', NOTHING_DUE: 'Não há valor a pagar agora neste contrato.', INDISPONIVEL: 'O pagamento online está indisponível no momento.' };
+function SituacaoDoContrato({ c, carregando, erro, onTentar, onOpcoes, online }: { c?: ContratoConta; carregando: boolean; erro: boolean; onTentar: () => void; onOpcoes: () => void; online: boolean }) {
+   const quadro = 'my-4 rounded-2xl border border-z-divisoria bg-z-poco-suave p-4 text-sm';
+   if (erro) return <div className="mb-4"><Falha texto="Não foi possível conferir a situação do pagamento. O botão de pagar aparece depois da conferência." onTentar={onTentar} /></div>;
+   if (!c) return carregando ? <p role="status" className={quadro}>Conferindo a situação do pagamento…</p> : null;
+   if (c.situacao === 'AGUARDANDO_LIBERACAO') return <p className={quadro}>Este contrato foi aprovado e ainda não foi liberado. Não há nada a pagar agora.</p>;
+   if (c.situacao !== 'ATIVO') return null;
+   const x = c.conferencia, o = c.obrigacoes?.find(k => k.id === x?.obrigacaoId);
+   return (
+      <div data-tb-tour="cliente.contratos.situacao" className={quadro}>
+         {x ? <>
+            <p className="flex items-center gap-2 font-bold text-sinal-amber-200"><Hourglass size={16} aria-hidden="true" /> {x.tipo === 'COMPROVANTE' ? 'Recebido, aguardando análise' : 'Pagamento em conferência'}</p>
+            <p className="mt-1 text-z-secundario">{x.tipo === 'COMPROVANTE' ? `Seu comprovante${o ? ` da parcela de ${dataBR(o.vencimento)}` : ''} ainda não foi analisado. Isso não confirma o pagamento.` : x.divergente ? 'Recebemos um valor diferente do cobrado. A equipe está conferindo.' : 'Estamos confirmando seu pagamento.'} Não pague de novo a mesma parcela.</p>
+            <div className="mt-1 flex flex-wrap gap-x-4">{x.comprovanteId && <Link to={`/client/documents?aba=comprovantes&item=${x.comprovanteId}`} className={acaoTexto}>Acompanhar</Link>}<Link to={`/client/help?novo=1`} className={acaoTexto}>Falar com a equipe</Link>{x.tipo === 'COMPROVANTE' && online && <button type="button" onClick={onOpcoes} className={acaoTexto}>Ver opções de pagamento</button>}</div>
+         </> : c.daVez ? <>
+            <div className="flex flex-wrap justify-between gap-2"><span className="text-z-secundario">{c.daVez.situacao === 'VENCIDO' ? 'Venceu' : 'Vence'} em {dataBR(c.daVez.vencimento)}, {c.natureza === 'JUROS' ? 'juros do mês' : 'parcela'}</span><strong className="tabular-nums">{c.daVez.valorCentavos === null ? 'Consultar valor atualizado' : brl(c.daVez.valorCentavos)}</strong></div>
+            {c.vencidas > 0 && <p className="mt-1 text-sinal-red-300">{c.vencidas === 1 ? '1 cobrança vencida' : `${c.vencidas} cobranças vencidas`}{c.vencidoCentavos !== null && `, ${brl(c.vencidoCentavos)}`}</p>}
+            {!c.pagamento?.podePagar && <p className="mt-1 text-z-secundario">{MOTIVO[c.pagamento?.motivo || 'INDISPONIVEL'] || MOTIVO.INDISPONIVEL} <Link to="/client/help?novo=1" className="font-semibold underline">Falar com a equipe</Link></p>}
+         </> : <p>Nenhuma cobrança em aberto neste contrato agora. {SITUACAO.PAGO.nome} é cada linha marcada abaixo.</p>}
+      </div>
+   );
+}

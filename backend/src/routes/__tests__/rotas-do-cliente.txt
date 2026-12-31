@@ -220,3 +220,52 @@ POST /api/sign/:token PUBLICA
 POST /api/webhooks/infinitepay PUBLICA
 POST /api/webhooks/stripe PUBLICA
 PUT /api/antifraud/temporary-link/use PUBLICA
+GET /api/minha-conta/inicio
+GET /api/minha-conta/contratos
+GET /api/minha-conta/perfil
+PUT /api/minha-conta/endereco
+GET /api/minha-conta/alteracoes
+POST /api/minha-conta/alteracoes
+GET /api/minha-conta/extrato
+GET /api/minha-conta/historico
+GET /api/minha-conta/agenda
+GET /api/minha-conta/documentos
+GET /api/minha-conta/comprovantes
+GET /api/minha-conta/acessos
+POST /api/minha-conta/acessos/nao-reconheco
+POST /api/minha-conta/aparelhos
+POST /api/minha-conta/aparelhos/remocao
+GET /api/minha-conta/preferencias
+PUT /api/minha-conta/preferencias
+GET /api/minha-conta/protocolos
+POST /api/minha-conta/protocolos
+GET /api/minha-conta/protocolos/:id
+POST /api/minha-conta/protocolos/:id/mensagens
+POST /api/operacao/clientes/:id/linha PUBLICA
+POST /api/operacao/clientes/:id/resumo PUBLICA
+POST /api/operacao/clientes/:id/alteracoes PUBLICA
+POST /api/operacao/clientes/:id/protocolos PUBLICA
+POST /api/operacao/clientes/:id/notas PUBLICA
+POST /api/operacao/clientes/:id/notas/nova PUBLICA
+POST /api/operacao/notas/:id/editar PUBLICA
+POST /api/operacao/clientes/:id/retornos PUBLICA
+POST /api/operacao/clientes/:id/retornos/novo PUBLICA
+POST /api/operacao/retornos/:id/:acao PUBLICA
+POST /api/operacao/protocolos/:id PUBLICA
+POST /api/operacao/protocolos/:id/:acao PUBLICA
+POST /api/operacao/duplicidades PUBLICA
+POST /api/operacao/duplicidades/analise PUBLICA
+POST /api/operacao/clientes/:id/linha
+POST /api/operacao/clientes/:id/resumo
+POST /api/operacao/clientes/:id/alteracoes
+POST /api/operacao/clientes/:id/protocolos
+POST /api/operacao/clientes/:id/notas
+POST /api/operacao/clientes/:id/notas/nova
+POST /api/operacao/notas/:id/editar
+POST /api/operacao/clientes/:id/retornos
+POST /api/operacao/clientes/:id/retornos/novo
+POST /api/operacao/retornos/:id/:acao
+POST /api/operacao/protocolos/:id
+POST /api/operacao/protocolos/:id/:acao
+POST /api/operacao/duplicidades
+POST /api/operacao/duplicidades/analise

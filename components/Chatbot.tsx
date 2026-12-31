@@ -26,6 +26,8 @@ export const Chatbot: React.FC = () => {
   const [config, setConfig] = useState<ChatbotConfig | null>(null);
   const [isConfigLoading, setIsConfigLoading] = useState(true);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  // A Ajuda abre a conversa por aqui.
+  useEffect(() => { const abrir = () => setIsOpen(true); window.addEventListener('tubarao:abrir-chat', abrir); return () => window.removeEventListener('tubarao:abrir-chat', abrir); }, []);
 
   // Load chatbot config on mount
   useEffect(() => {

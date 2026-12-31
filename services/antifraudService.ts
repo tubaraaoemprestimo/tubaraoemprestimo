@@ -733,15 +733,19 @@ export const antifraudService = {
         }
     },
 
+    /** Texto que identifica este aparelho na conferência do servidor. */
+    async marcaDoAparelho(): Promise<string> {
+        const f = await this.collectFingerprint();
+        return `${f.deviceModel}|${f.platform}|${f.screenResolution}|${f.userAgent.length}`;
+    },
+
     /**
      * Verifica e valida o dispositivo atual no backend
      */
     async checkDevice(): Promise<{ allowed: boolean; message?: string; semResposta?: boolean }> {
         if (IS_DEMO) return { allowed: true };
         try {
-            const fingerprint = await this.collectFingerprint();
-            // Create a consistent fingerprint string
-            const fingerprintStr = `${fingerprint.deviceModel}|${fingerprint.platform}|${fingerprint.screenResolution}|${fingerprint.userAgent.length}`;
+            const fingerprintStr = await this.marcaDoAparelho();
 
             const location = await this.requestLocation();
 

@@ -1,4 +1,5 @@
 import { Router, Request, Response } from 'express';
+import { registrarEntrada } from '../services/conta/acessos';
 import { createHash, randomBytes } from 'crypto';
 import bcrypt from 'bcryptjs';
 import { prisma } from '../services/prisma';
@@ -446,6 +447,7 @@ legacyActivationRouter.post('/google', async (req, res) => {
         // Conta ativada. Sem localização não abre sessão: a pessoa entra pela tela de entrada, com a mesma regra de sempre.
         if (exigeLocalizacao() && !temLocalizacao(req.body)) { res.status(201).json({ ok: true }); return; }
         if (!(await enforceLoginLocation(req, res, user, 'GOOGLE'))) return;
+        await registrarEntrada(req, user, 'GOOGLE');
         res.status(201).json({ ok: true, ...sessaoDe(user) });
     } catch (e: any) {
         if (e instanceof GoogleErro) { res.status(e.status).json({ error: e.message, code: e.code }); return; }

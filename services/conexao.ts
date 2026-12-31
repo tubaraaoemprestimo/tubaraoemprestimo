@@ -2,8 +2,8 @@
  * Consultas que ficaram sem resposta do servidor. Enquanto houver alguma, zero e lista vazia na tela não são informação.
  * Quando a mesma consulta responde depois, ela sai da lista.
  */
-/** Avisos, marketing e aparelho: ficar sem elas não falseia saldo nem contrato, e bloqueador de anúncio costuma barrar algumas. */
-const ACESSORIAS = /^\/(?:(?:push|notifications|antifraud|campaigns|settings|chatbot)\b|auth\/foto\b|customers\/(?:fotos|[\w-]+\/foto)\b)/;
+/** Avisos, marketing, ofertas e aparelho: ficar sem elas não falseia saldo nem contrato, e bloqueador de anúncio costuma barrar algumas. */
+const ACESSORIAS = /^\/(?:(?:push|notifications|antifraud|campaigns|settings|chatbot)\b|auth\/foto\b|loans\/(?:pre-approval|installment-offer)\b|minha-conta\/preferencias\b|customers\/(?:fotos|[\w-]+\/foto)\b)/;
 const semResposta = new Set<string>(), ouvintes = new Set<() => void>();
 const avisar = () => ouvintes.forEach(f => f());
 

@@ -46,15 +46,14 @@ paymentReceiptsRouter.post('/', async (req: Request, res: Response) => {
 
         // Valor informado por quem enviou. Sem valor, fica em branco: não se presume que pagou o devido.
         const informado = reaisParaCentavos(amount);
-        const receipt = await prisma.paymentReceipt.create({
-            data: {
-                installmentId,
-                customerId: customer.id,
-                receiptUrl,
-                amount: informado ? informado / 100 : null,
-                status: 'PENDING'
-            }
+        const dados = { installmentId, customerId: customer.id, receiptUrl, amount: informado ? informado / 100 : null, status: 'PENDING' };
+        // Toque duplo, nova tentativa e recarga: enquanto houver um comprovante desta parcela em análise, o cliente não cria outro.
+        const receipt = await prisma.$transaction(async (tx: any) => {
+            if (req.user!.role === 'ADMIN') return tx.paymentReceipt.create({ data: dados });
+            await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`comprovante:${installmentId}`}))`;
+            return (await tx.paymentReceipt.count({ where: { installmentId, customerId: customer.id, status: 'PENDING' } })) ? null : tx.paymentReceipt.create({ data: dados });
         });
+        if (!receipt) { res.status(409).json({ error: 'Já recebemos um comprovante desta parcela. Ele está aguardando análise.', code: 'JA_EM_ANALISE' }); return; }
 
         const valorInformado = receipt.amount == null ? 'valor não informado' : `R$ ${Number(receipt.amount).toFixed(2)}`;
         // Notificar admins
@@ -137,6 +136,8 @@ paymentReceiptsRouter.get('/', async (req: Request, res: Response) => {
 
             return {
                 ...r,
+                // Para o cliente, `notes` só vale como motivo da recusa. O resto é anotação do painel.
+                ...(isAdmin ? {} : { notes: r.status === 'REJECTED' ? r.notes : null, reviewedBy: null }),
                 customerName,
                 loanId: inst ? inst.loanId : '',
                 installmentDueDate: inst ? inst.dueDate : null,

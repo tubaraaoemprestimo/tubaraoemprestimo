@@ -5,7 +5,6 @@ import React, { useState, useRef } from 'react';
 import { Upload, FileText, Image, X, Check, Loader2, AlertCircle } from 'lucide-react';
 import { Button } from './Button';
 import { api } from '../services/apiClient';
-import { autoNotificationService } from '../services/autoNotificationService';
 
 interface PaymentReceiptUploadProps {
     installmentId: string;
@@ -73,12 +72,15 @@ export const PaymentReceiptUpload: React.FC<PaymentReceiptUploadProps> = ({
         }
     };
 
+    const enviando = useRef(false);
     const handleSubmit = async () => {
+        if (enviando.current) return;
         if (!file) {
             setError('Selecione um arquivo primeiro');
             return;
         }
 
+        enviando.current = true;
         setUploading(true);
         setError(null);
 
@@ -92,46 +94,9 @@ export const PaymentReceiptUpload: React.FC<PaymentReceiptUploadProps> = ({
 
             const receiptUrl = (data as any).url;
 
-            // Salvar comprovante no backend (usando o endpoint de recibos que criamos)
-            // Se não houver endpoint específico POST /finance/receipts, podemos usar POST /loans/:id/receipts ou similar
-            // Mas o backend finance.ts tem GET /receipts, e os PUT approve/reject.
-            // Vou verificar se existe POST /finance/receipts. Se não, vou adicionar ou usar api.post direto se for tabela genérica.
-            // Como criamos endpoints específicos em finance.ts, melhor usar um deles ou criar.
-            // O componente original fazia insert na tabela 'payment_receipts'.
-            // Vamos assumir que existe ou criar POST /finance/receipts.
-
-            const { error: dbError } = await api.post('/payment-receipts', {
-                installmentId,
-                amount,
-                receiptUrl,
-            });
-
-            if (dbError) {
-                // Fallback local se API falhar
-                console.warn('API insert failed, using localStorage:', dbError);
-                const receipts = JSON.parse(localStorage.getItem('tubarao_payment_receipts') || '[]');
-                receipts.push({
-                    id: `receipt_${Date.now()}`,
-                    installmentId,
-                    loanId,
-                    customerId,
-                    customerName,
-                    amount,
-                    receiptUrl,
-                    receiptType: file.type.startsWith('image/') ? 'IMAGE' : 'PDF',
-                    status: 'PENDING',
-                    submittedAt: new Date().toISOString()
-                });
-                localStorage.setItem('tubarao_payment_receipts', JSON.stringify(receipts));
-            }
-
-            // Notificação operacional para admin: comprovante recebido
-            await autoNotificationService.createAdminNotification(
-                '📎 Comprovante de pagamento recebido',
-                `${customerName} enviou comprovante de R$ ${amount.toLocaleString('pt-BR', { minimumFractionDigits: 2 })} para validação.`,
-                'INFO',
-                '/admin/finance-hub?tab=receipts'
-            );
+            const { error: dbError } = await api.post('/payment-receipts', { installmentId, amount, receiptUrl });
+            // Já há um desta parcela em análise: para a pessoa o resultado é o mesmo, e nada foi duplicado.
+            if (dbError && (dbError as any).code !== 'JA_EM_ANALISE') throw new Error((dbError as any).error || 'Não foi possível registrar o comprovante. Tente de novo.');
 
             setSubmitted(true);
             onUploadSuccess?.(receiptUrl);
@@ -143,6 +108,7 @@ export const PaymentReceiptUpload: React.FC<PaymentReceiptUploadProps> = ({
             onUploadError?.(errorMsg);
         }
 
+        enviando.current = false;
         setUploading(false);
     };
 
@@ -152,12 +118,12 @@ export const PaymentReceiptUpload: React.FC<PaymentReceiptUploadProps> = ({
                 <div className="w-16 h-16 bg-green-500/20 rounded-full flex items-center justify-center mx-auto mb-4">
                     <Check size={32} className="text-sinal-green-400" />
                 </div>
-                <h3 className="text-lg font-bold text-tinta mb-2">Comprovante Enviado!</h3>
+                <h3 className="text-lg font-bold text-tinta mb-2">Recebido, aguardando análise</h3>
                 <p className="text-z-secundario text-sm">
-                    Seu comprovante foi recebido e está aguardando confirmação do administrador.
+                    A equipe vai conferir seu comprovante. Receber o arquivo ainda não confirma o pagamento.
                 </p>
                 <p className="text-sinal-green-400 text-xs mt-4">
-                    Você será notificado quando o pagamento for confirmado.
+                    Acompanhe em Meus Documentos, Comprovantes enviados.
                 </p>
             </div>
         );

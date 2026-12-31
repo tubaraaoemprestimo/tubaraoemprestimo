@@ -3,6 +3,8 @@ import { X, ExternalLink } from 'lucide-react';
 import { Button } from './Button';
 import { Campaign } from '../types';
 import { apiService } from '../services/apiService';
+import { api } from '../services/apiClient';
+import type { Preferencias } from '../services/conta';
 
 export const MarketingPopup: React.FC = () => {
   const [campaign, setCampaign] = useState<Campaign | null>(null);
@@ -13,6 +15,9 @@ export const MarketingPopup: React.FC = () => {
   }, []);
 
   const checkCampaigns = async () => {
+    // Quem desligou ofertas no aplicativo não recebe a janela. Sem resposta, também não abre.
+    const { data } = await api.get<Preferencias>('/minha-conta/preferencias');
+    if (!data?.opcoes?.find(o => o.canal === 'APP' && o.categoria === 'OFERTAS')?.ligado) return;
     const activeCampaigns = await apiService.getActiveCampaigns();
     
     for (const camp of activeCampaigns) {

@@ -22,6 +22,8 @@ import { VerDetalhes } from '../../components/admin/investigacao/Investigacao';
 import { CommunicationPreferences } from './LegacyClients';
 import { Avatar } from '../../components/foto/Avatar';
 import { fotoDoCliente } from '../../services/foto';
+import { ATIVACAO, Duplicidades, JanelaAtalhos, textoAcesso, type Indicadores, type Secao360 } from '../../components/admin/operacao/Atendimento';
+import { Janela } from '../../components/admin/operacao/Janela';
 import {
   getProfileType,
   getDisplayMode,
@@ -100,12 +102,21 @@ export const Customers: React.FC = () => {
 
   const [statusFilter, setStatusFilter] = useState<'ALL' | 'ACTIVE' | 'BLOCKED'>(() => savedState().statusFilter || 'ALL');
   const [originFilter, setOriginFilter] = useState<'ALL' | 'IMPORTED' | 'ORGANIC'>(() => savedState().originFilter || 'ALL');
-  const [clientTypeFilter, setClientTypeFilter] = useState<'ALL' | 'NEVER_REQUESTED' | 'ACTIVE_CLIENTS' | 'INACTIVE_CLIENTS' | 'WHATSAPP'>(() => savedState().clientTypeFilter || 'ALL');
+  const [clientTypeFilter, setClientTypeFilter] = useState<'ALL' | 'NEVER_REQUESTED' | 'ACTIVE_CLIENTS' | 'LATE_CLIENTS' | 'INACTIVE_CLIENTS' | 'WHATSAPP'>(() => savedState().clientTypeFilter || 'ALL');
+
+  const [acessoFilter, setAcessoFilter] = useState<string>(() => savedState().acessoFilter || ''), [ativacaoFilter, setAtivacaoFilter] = useState<string>(() => savedState().ativacaoFilter || ''), [cadastroFilter, setCadastroFilter] = useState<string>(() => savedState().cadastroFilter || '');
+  const [atalhosDe, setAtalhosDe] = useState<Customer | null>(null), [secaoPedida, setSecaoPedida] = useState<Secao360 | null>(null), [duplicidades, setDuplicidades] = useState(false);
+  // Ao abrir contrato, conversa ou comprovante e voltar: mesma busca, filtros, seleção e altura da lista.
+  const topoDaLista = useRef<HTMLDivElement>(null), voltarPara = useRef<number>(savedState().rolagem || 0), selecao = useRef<string[]>([]), quantos = useRef(PAGE_STEP), montou = useRef(false); selecao.current = selectedIds; quantos.current = visibleCount;
+  useEffect(() => { setSelectedIds(savedState().selecao || []); return () => { try { sessionStorage.setItem(CUSTOMERS_STATE_KEY, JSON.stringify({ ...savedState(), selecao: selecao.current, visiveis: quantos.current })); } catch { /* modo privado */ } }; }, []);
+  useEffect(() => { const m = topoDaLista.current?.closest('main'); if (!m) return; let t: ReturnType<typeof setTimeout>; const guardar = () => { clearTimeout(t); t = setTimeout(() => { try { sessionStorage.setItem(CUSTOMERS_STATE_KEY, JSON.stringify({ ...savedState(), rolagem: m.scrollTop })); } catch { /* modo privado */ } }, 150); }; m.addEventListener('scroll', guardar, { passive: true }); return () => { clearTimeout(t); m.removeEventListener('scroll', guardar); }; }, []);
+  useEffect(() => { const m = topoDaLista.current?.closest('main'); if (loading || !customers.length || !voltarPara.current || !m) return; const y = voltarPara.current; voltarPara.current = 0; requestAnimationFrame(() => { m.scrollTop = y; }); }, [loading, customers.length]);
 
   useEffect(() => {
-    try { sessionStorage.setItem(CUSTOMERS_STATE_KEY, JSON.stringify({ filter, statusFilter, originFilter, clientTypeFilter })); } catch { /* modo privado */ }
+    try { sessionStorage.setItem(CUSTOMERS_STATE_KEY, JSON.stringify({ ...savedState(), filter, statusFilter, originFilter, clientTypeFilter, acessoFilter, ativacaoFilter, cadastroFilter })); } catch { /* modo privado */ }
+    if (!montou.current) { montou.current = true; setVisibleCount(savedState().visiveis || PAGE_STEP); return; }
     setVisibleCount(PAGE_STEP);
-  }, [filter, statusFilter, originFilter, clientTypeFilter]);
+  }, [filter, statusFilter, originFilter, clientTypeFilter, acessoFilter, ativacaoFilter, cadastroFilter]);
 
   // History Modal
   const [historyModalOpen, setHistoryModalOpen] = useState(false);
@@ -130,6 +141,12 @@ export const Customers: React.FC = () => {
   const [newUserPassword, setNewUserPassword] = useState('');
 
   // 1. Definição de Dados Derivados
+  // Situação real, calculada no servidor por contrato (a mesma da ficha). Sem ela, estes filtros ficam indisponíveis em vez de mostrar zero.
+  const ind = (c: Customer) => (c as any).indicadores as Indicadores | null | undefined, comIndicadores = customers.some(c => ind(c));
+  const vigentes = (c: Customer) => ind(c)?.contratos.vigentes || 0, emAtraso = (c: Customer) => ind(c)?.contratos.emAtraso || 0;
+  const soCadastro = (c: Customer) => (c.loanRequestsCount || 0) === 0 && !vigentes(c) && !ind(c)?.contratos.quitados && !ind(c)?.contratos.cancelados;
+  const semVigente = (c: Customer) => !soCadastro(c) && !vigentes(c);
+  const DIA = 864e5, noAcesso = (c: Customer) => { const x = ind(c)?.acesso; return !comIndicadores || !acessoFilter || (!!x && (/^\d+$/.test(acessoFilter) ? !!x.em && Date.now() - Date.parse(x.em) <= Number(acessoFilter) * DIA : acessoFilter === 'ANTES_30' ? !!x.em && Date.now() - Date.parse(x.em) > 30 * DIA : x.situacao === acessoFilter)); };
   const textQuery = normalizeText(filter.trim());
   const digitQuery = onlyDigits(filter);
   const isTextQuery = /[a-z]/i.test(filter);
@@ -153,23 +170,25 @@ export const Customers: React.FC = () => {
       (originFilter === 'IMPORTED' && isImported) ||
       (originFilter === 'ORGANIC' && !isImported);
 
-    // "Só Cadastrado" = nunca fez nenhuma solicitação (loanRequestsCount === 0)
-    const neverRequested = (c.loanRequestsCount || 0) === 0;
-    const isActiveClient = (c.activeLoansCount || 0) > 0;
-    const isInactiveClient = (c.loanRequestsCount || 0) > 0 && (c.activeLoansCount || 0) === 0;
+    // "Só cadastro" = nunca pediu e nunca teve contrato, nem antigo
+    const neverRequested = soCadastro(c);
+    const isActiveClient = vigentes(c) > 0;
+    const isInactiveClient = semVigente(c);
     const isWhatsappOnboarding = c.source === 'WHATSAPP_ONBOARDING';
     const matchesClientType = clientTypeFilter === 'ALL' ||
       (clientTypeFilter === 'NEVER_REQUESTED' && neverRequested) ||
       (clientTypeFilter === 'ACTIVE_CLIENTS' && isActiveClient) ||
+      (clientTypeFilter === 'LATE_CLIENTS' && emAtraso(c) > 0) ||
       (clientTypeFilter === 'INACTIVE_CLIENTS' && isInactiveClient) ||
       (clientTypeFilter === 'WHATSAPP' && isWhatsappOnboarding);
 
-    return matchesText && matchesStatus && matchesOrigin && matchesClientType;
+    const noCadastro = !comIndicadores || !cadastroFilter || (cadastroFilter === 'FALTA') === !!ind(c)?.faltas.length;
+    return matchesText && matchesStatus && matchesOrigin && matchesClientType && noAcesso(c) && (!comIndicadores || !ativacaoFilter || ind(c)?.ativacao === ativacaoFilter) && noCadastro;
   });
 
-  const neverRequestedCount = customers.filter(c => (c.loanRequestsCount || 0) === 0).length;
-  const activeClientsCount = customers.filter(c => (c.activeLoansCount || 0) > 0).length;
-  const inactiveClientsCount = customers.filter(c => (c.loanRequestsCount || 0) > 0 && (c.activeLoansCount || 0) === 0).length;
+  const neverRequestedCount = customers.filter(soCadastro).length;
+  const activeClientsCount = customers.filter(c => vigentes(c) > 0).length, lateClientsCount = customers.filter(c => emAtraso(c) > 0).length;
+  const inactiveClientsCount = customers.filter(semVigente).length;
   const whatsappOnboardingCount = customers.filter(c => c.source === 'WHATSAPP_ONBOARDING').length;
 
   const totalImported = customers.filter(c => c.email.includes('@whatsapp.lead')).length;
@@ -679,7 +698,7 @@ export const Customers: React.FC = () => {
   const caps360 = useCapacidades(), local = useLocation(), navegar = useNavigate();
   const aberto = caps360.cliente || caps360.central ? new URLSearchParams(local.search).get('open') : null;
   React.useEffect(() => { if (aberto) openHistoryModal({ id: aberto } as Customer); }, [aberto]);
-  const closeHistoryModal = React.useCallback(() => { setHistoryModalOpen(false); if (aberto) { if (local.key !== 'default') navegar(-1); else navegar('/admin/customers', { replace: true }); } }, [aberto, local.key]);
+  const closeHistoryModal = React.useCallback(() => { setHistoryModalOpen(false); setSecaoPedida(null); if (aberto) { if (local.key !== 'default') navegar(-1); else navegar('/admin/customers', { replace: true }); } }, [aberto, local.key]);
 
   const openHistoryModal = async (cust: Customer) => {
     setHistoryCustomer(null);
@@ -738,19 +757,34 @@ export const Customers: React.FC = () => {
   const registroCliente = (c: Customer): Registro => ({ id: c.id, titulo: c.name || 'Sem nome', quando: c.joinedAt, situacao: c.status === 'ACTIVE' ? 'Cadastro ativo' : 'Bloqueado', soma: 1, evento: { familia: 'clientes', id: c.id } });
   const origemClientes = (): Origem => ({ titulo: 'Clientes visíveis', valor: `${filteredCustomers.length} de ${customers.length}`, definicao: 'Clientes que passam na busca e nos filtros desta tela, sobre todos os cadastrados.', fonte: FONTE_CLIENTES, periodo: 'Posição de quando a tela carregou', aviso: semCarga, campos: [['Todos os cadastrados', customers.length], ['Visíveis com os filtros', filteredCustomers.length], ['Importados do WhatsApp', totalImported]], total: filteredCustomers.length, registros: filteredCustomers.map(registroCliente) });
   const origemSelecionados = (): Origem => ({ titulo: 'Clientes selecionados', valor: String(selectedIds.length), definicao: 'Clientes marcados nesta tela. A seleção continua ao mudar os filtros.', fonte: FONTE_CLIENTES, periodo: 'Agora', total: selectedIds.length, registros: customers.filter(c => selectedIds.includes(c.id)).map(registroCliente) });
-  const CONTADOR = 'O contador de contratos do cadastro só aumenta: quem quitou ou cancelou continua contando como ativo.';
   const TIPOS: Record<typeof clientTypeFilter, { titulo: string; definicao: string; aviso?: string; entra: (c: Customer) => boolean }> = {
     ALL: { titulo: 'Todos os clientes', definicao: 'Todos os cadastros de cliente.', entra: () => true },
-    NEVER_REQUESTED: { titulo: 'Só Cadastrado', definicao: 'Clientes que nunca enviaram uma solicitação.', entra: c => (c.loanRequestsCount || 0) === 0 },
-    ACTIVE_CLIENTS: { titulo: 'Clientes Ativos', definicao: 'Clientes com o contador de contratos acima de zero.', aviso: `${CONTADOR} O número pode ser maior que o real.`, entra: c => (c.activeLoansCount || 0) > 0 },
-    INACTIVE_CLIENTS: { titulo: 'Histórico', definicao: 'Clientes que já enviaram solicitação e têm o contador de contratos em zero.', aviso: `${CONTADOR} O número pode ser menor que o real.`, entra: c => (c.loanRequestsCount || 0) > 0 && (c.activeLoansCount || 0) === 0 },
+    NEVER_REQUESTED: { titulo: 'Só cadastro', definicao: 'Clientes que nunca enviaram solicitação e nunca tiveram contrato, nem antigo.', entra: soCadastro },
+    ACTIVE_CLIENTS: { titulo: 'Contrato vigente', definicao: 'Clientes com pelo menos um contrato vigente agora, de empréstimo ou de celular. Quitado e cancelado não contam. É a mesma regra da ficha 360.', entra: c => vigentes(c) > 0 },
+    LATE_CLIENTS: { titulo: 'Em atraso', definicao: 'Clientes com cobrança vencida em contrato vigente.', entra: c => emAtraso(c) > 0 },
+    INACTIVE_CLIENTS: { titulo: 'Sem contrato vigente', definicao: 'Clientes que já pediram ou já tiveram contrato e não têm nenhum vigente agora.', entra: semVigente },
     WHATSAPP: { titulo: 'WhatsApp', definicao: 'Clientes cadastrados pelas perguntas automáticas do WhatsApp.', entra: c => c.source === 'WHATSAPP_ONBOARDING' },
   };
   const origemTipo = (): Origem => { const t = TIPOS[clientTypeFilter] || TIPOS.ALL, lista = customers.filter(t.entra); return { titulo: t.titulo, valor: String(lista.length), definicao: t.definicao, fonte: FONTE_CLIENTES, periodo: 'Posição de quando a tela carregou', aviso: [t.aviso, semCarga].filter(Boolean).join(' ') || undefined, exclui: ['A busca e os outros filtros não mudam este número.'], total: lista.length, registros: lista.map(registroCliente) }; };
   const origemRisco = (c: Customer): Origem => ({ titulo: 'Risco Total', valor: brl(c.totalDebt ?? 0), definicao: 'Soma dos valores aprovados para este cliente ao longo do tempo.', fonte: FONTE_CLIENTES, periodo: 'Todo o histórico', aviso: 'Não é a dívida de hoje: o sistema soma cada empréstimo aprovado e nunca abate pagamento. O saldo real está nos contratos do cliente.', registros: [{ id: c.id, titulo: c.name, detalhe: 'Contratos e solicitações deste cliente', evento: { familia: 'clientes', id: c.id } }] });
 
+  const acoesDe = (cust: Customer): { rotulo: string; icone: React.ReactNode; fazer: () => void; perigo?: boolean }[] => [
+                        { rotulo: 'Configurar taxas', icone: <Percent size={16} />, fazer: () => openRatesModal(cust) },
+                        { rotulo: 'Enviar pré-aprovação', icone: <DollarSign size={16} />, fazer: () => openPreApproveModal(cust) },
+                        { rotulo: 'Oferta de parcelamento', icone: <Calculator size={16} />, fazer: () => openInstallmentOfferModal(cust) },
+                        ...(cust.installmentOffer ? [
+                          { rotulo: 'Editar oferta', icone: <Edit2 size={16} />, fazer: () => openInstallmentOfferModal(cust, true) },
+                          { rotulo: 'Remover oferta', icone: <Trash2 size={16} />, fazer: () => handleDeleteOffer(cust) },
+                        ] : []),
+                        { rotulo: 'Editar cliente', icone: <Edit2 size={16} />, fazer: () => openEditModal(cust) },
+                        { rotulo: 'Criar acesso do cliente', icone: <UserPlus size={16} />, fazer: () => openCreateUserModal(cust) },
+                        { rotulo: 'Mensagem pelo sistema', icone: <MessageSquare size={16} />, fazer: () => openMessageModal(cust) },
+                        { rotulo: cust.status === 'ACTIVE' ? 'Bloquear cliente' : 'Desbloquear cliente', icone: cust.status === 'ACTIVE' ? <ShieldAlert size={16} /> : <ShieldCheck size={16} />, fazer: () => handleToggleStatus(cust), perigo: cust.status === 'ACTIVE' },
+  ];
+  const abrirFichaEm = (c: Customer, s: Secao360) => { setSecaoPedida(s); void openHistoryModal(c); };
+
   return (
-    <div data-ui="customers" className="p-4 md:p-8 bg-base-fundo min-h-screen text-tinta">
+    <div ref={topoDaLista} data-ui="customers" className="p-4 md:p-8 bg-base-fundo min-h-screen text-tinta">
       <div data-ui="customer-head" className="flex flex-col xl:flex-row justify-between items-start xl:items-center mb-8 gap-4">
         <div>
           <div className="flex flex-wrap items-center gap-3">
@@ -777,25 +811,28 @@ export const Customers: React.FC = () => {
             {/* Filtro por tipo de cliente */}
             <div className="flex bg-z-cartao rounded-lg p-1 border border-z-divisoria">
               <button onClick={() => setClientTypeFilter('ALL')} className={`px-3 py-1 rounded-md text-sm transition-colors ${clientTypeFilter === 'ALL' ? 'bg-acento text-base-sobre-destaque font-bold' : 'text-z-secundario hover:text-tinta'}`}>
-                Todos <span className="text-xs opacity-70">({customers.length})</span>
+                Todos <span className="text-xs">({customers.length})</span>
               </button>
-              <button onClick={() => setClientTypeFilter('NEVER_REQUESTED')} className={`px-3 py-1 rounded-md text-sm transition-colors ${clientTypeFilter === 'NEVER_REQUESTED' ? 'bg-blue-600 text-white font-bold' : 'text-z-secundario hover:text-tinta'}`} title="Nunca solicitou empréstimo — campanhas e ofertas">
-                Só Cadastrado <span className="text-xs opacity-70">({neverRequestedCount})</span>
+              <button onClick={() => setClientTypeFilter('NEVER_REQUESTED')} className={`px-3 py-1 rounded-md text-sm transition-colors ${clientTypeFilter === 'NEVER_REQUESTED' ? 'bg-blue-600 text-white font-bold' : 'text-z-secundario hover:text-tinta'}`} title="Nunca pediu e nunca teve contrato">
+                Só cadastro <span className="text-xs">({neverRequestedCount})</span>
               </button>
-              <button onClick={() => setClientTypeFilter('ACTIVE_CLIENTS')} className={`px-3 py-1 rounded-md text-sm transition-colors ${clientTypeFilter === 'ACTIVE_CLIENTS' ? 'bg-sinal-green-600 text-white font-bold' : 'text-z-secundario hover:text-tinta'}`}>
-                Clientes Ativos <span className="text-xs opacity-70">({activeClientsCount})</span>
+              <button onClick={() => setClientTypeFilter('ACTIVE_CLIENTS')} className={`px-3 py-1 rounded-md text-sm transition-colors ${clientTypeFilter === 'ACTIVE_CLIENTS' ? 'bg-sinal-green-700 text-white font-bold' : 'text-z-secundario hover:text-tinta'}`}>
+                Contrato vigente <span className="text-xs">({comIndicadores ? activeClientsCount : 'indisponível'})</span>
               </button>
-              <button onClick={() => setClientTypeFilter('INACTIVE_CLIENTS')} className={`px-3 py-1 rounded-md text-sm transition-colors ${clientTypeFilter === 'INACTIVE_CLIENTS' ? 'bg-z-trilho-forte text-tinta font-bold' : 'text-z-secundario hover:text-tinta'}`} title="Já solicitou mas sem contrato ativo">
-                Histórico <span className="text-xs opacity-70">({inactiveClientsCount})</span>
+              <button onClick={() => setClientTypeFilter('LATE_CLIENTS')} className={`px-3 py-1 rounded-md text-sm transition-colors ${clientTypeFilter === 'LATE_CLIENTS' ? 'bg-sinal-red-600 text-white font-bold' : 'text-z-secundario hover:text-tinta'}`}>
+                Em atraso <span className="text-xs">({comIndicadores ? lateClientsCount : 'indisponível'})</span>
+              </button>
+              <button onClick={() => setClientTypeFilter('INACTIVE_CLIENTS')} className={`px-3 py-1 rounded-md text-sm transition-colors ${clientTypeFilter === 'INACTIVE_CLIENTS' ? 'bg-z-trilho-forte text-tinta font-bold' : 'text-z-secundario hover:text-tinta'}`} title="Já pediu ou já teve contrato, e nenhum está vigente">
+                Sem contrato vigente <span className="text-xs">({comIndicadores ? inactiveClientsCount : 'indisponível'})</span>
               </button>
               <button onClick={() => setClientTypeFilter('WHATSAPP')} className={`px-3 py-1 rounded-md text-sm transition-colors ${clientTypeFilter === 'WHATSAPP' ? 'bg-sinal-green-700 text-white font-bold' : 'text-z-secundario hover:text-tinta'}`} title="Cadastrados via WhatsApp automatico">
-                📱 WhatsApp <span className="text-xs opacity-70">({whatsappOnboardingCount})</span>
+                📱 WhatsApp <span className="text-xs">({whatsappOnboardingCount})</span>
               </button>
             </div>
             <VerDetalhes chave="admin.clientes.tipo" origem={origemTipo} rotulo={`número da aba ${(TIPOS[clientTypeFilter] || TIPOS.ALL).titulo}`} className="shrink-0 whitespace-nowrap" />
             <div className="flex bg-z-cartao rounded-lg p-1 border border-z-divisoria">
               <button onClick={() => setStatusFilter('ALL')} className={`px-3 py-1 rounded-md text-sm transition-colors ${statusFilter === 'ALL' ? 'bg-acento text-base-sobre-destaque font-bold' : 'text-z-secundario hover:text-tinta'}`}>Todos</button>
-              <button onClick={() => setStatusFilter('ACTIVE')} className={`px-3 py-1 rounded-md text-sm transition-colors ${statusFilter === 'ACTIVE' ? 'bg-sinal-green-600 text-white font-bold' : 'text-z-secundario hover:text-tinta'}`}>Ativos</button>
+              <button onClick={() => setStatusFilter('ACTIVE')} className={`px-3 py-1 rounded-md text-sm transition-colors ${statusFilter === 'ACTIVE' ? 'bg-sinal-green-700 text-white font-bold' : 'text-z-secundario hover:text-tinta'}`}>Ativos</button>
               <button onClick={() => setStatusFilter('BLOCKED')} className={`px-3 py-1 rounded-md text-sm transition-colors ${statusFilter === 'BLOCKED' ? 'bg-sinal-red-600 text-white font-bold' : 'text-z-secundario hover:text-tinta'}`}>Bloqueados</button>
             </div>
             <div className="flex bg-z-cartao rounded-lg p-1 border border-z-divisoria">
@@ -803,6 +840,12 @@ export const Customers: React.FC = () => {
               <button onClick={() => setOriginFilter('IMPORTED')} className={`px-3 py-1 rounded-md text-sm transition-colors ${originFilter === 'IMPORTED' ? 'bg-blue-600/50 text-sinal-blue-200 border border-blue-500/50' : 'text-z-secundario hover:text-tinta'}`}>Importados</button>
               <button onClick={() => setOriginFilter('ORGANIC')} className={`px-3 py-1 rounded-md text-sm transition-colors ${originFilter === 'ORGANIC' ? 'bg-z-trilho text-z-tinta-200' : 'text-z-secundario hover:text-tinta'}`}>Site</button>
             </div>
+          </div>
+
+          <div data-tb-tour="admin.clientes.situacao" className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
+            {([['Acesso ao aplicativo', acessoFilter, setAcessoFilter, [['', 'Acesso: todos'], ['1', 'Acessou nas últimas 24 horas'], ['7', 'Acessou nos últimos 7 dias'], ['30', 'Acessou nos últimos 30 dias'], ['ANTES_30', 'Último acesso há mais de 30 dias'], ['NUNCA', 'Ainda não acessou'], ['SEM_HISTORICO', 'Sem histórico disponível'], ['SEM_CONTA', 'Sem conta no app']]], ['Ativação da conta', ativacaoFilter, setAtivacaoFilter, [['', 'Ativação: todas'], ...Object.entries(ATIVACAO)]], ['Cadastro', cadastroFilter, setCadastroFilter, [['', 'Cadastro: todos'], ['FALTA', 'Com algo faltando'], ['COMPLETO', 'Completo']]]] as [string, string, (v: string) => void, [string, string][]][]).map(([nome, valor, mudar, ops]) => (
+              <select key={nome} aria-label={nome} value={comIndicadores ? valor : ''} disabled={!comIndicadores} onChange={e => mudar(e.target.value)} className="min-h-[44px] w-full rounded-lg border border-z-campo-800 bg-z-cartao px-3 text-sm text-tinta outline-none focus:border-acento-foco disabled:opacity-60">{ops.map(([v, n]) => <option key={v} value={v}>{n}</option>)}</select>))}
+            {caps360.cliente && <button type="button" onClick={() => setDuplicidades(true)} className="min-h-[44px] rounded-lg border border-z-divisoria bg-z-cartao px-3 text-sm font-semibold hover:border-acento-ouro">Possíveis duplicidades</button>}
           </div>
 
           <div data-tb-tour="admin.clientes.entrada" data-ui="customer-actions" className="flex flex-col md:flex-row md:flex-wrap gap-4">
@@ -863,11 +906,15 @@ export const Customers: React.FC = () => {
                     <p className="text-xs text-z-apagado break-all">{cust.cpf} • {formatPhone(cust.phone)}</p>
                   </div>
                   <span className={`shrink-0 px-2 py-1 rounded-full text-xs font-bold ${cust.status === 'ACTIVE' ? 'bg-sinal-green-900/30 text-sinal-green-400' : 'bg-sinal-red-900/30 text-sinal-red-400'}`}>
-                    {cust.status === 'ACTIVE' ? 'Ativo' : 'Bloqueado'}
+                    {cust.status === 'ACTIVE' ? 'Cadastro ativo' : 'Bloqueado'}
                   </span>
                 </div>
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-z-secundario">
-                  {(cust.activeLoansCount || 0) > 0 && <span className="text-sinal-green-400">{cust.activeLoansCount} contrato(s) ativo(s)</span>}
+                  {vigentes(cust) > 0 && <span className="text-sinal-green-400">{vigentes(cust)} contrato(s) vigente(s)</span>}
+                  {emAtraso(cust) > 0 && <span className="text-sinal-red-400">{emAtraso(cust)} em atraso</span>}
+                  {ind(cust) && <span>{textoAcesso(ind(cust)!.acesso)}</span>}
+                  {ind(cust) && ind(cust)!.ativacao !== 'CONTA_ATIVA' && <span>{ATIVACAO[ind(cust)!.ativacao]}</span>}
+                  {!!ind(cust)?.faltas.length && <span className="text-sinal-amber-200">Falta: {ind(cust)!.faltas.join(', ')}</span>}
                   {(cust.loanRequestsCount || 0) > 0 && <span>{cust.loanRequestsCount} solicitação(ões)</span>}
                   {cust.joinedAt && !Number.isNaN(new Date(cust.joinedAt).getTime()) && <span>Desde {new Date(cust.joinedAt).toLocaleDateString('pt-BR')}</span>}
                   <VerDetalhes chave="admin.clientes.cliente" origem={evento('clientes', cust.id, cust.name)} rotulo={cust.name} className="-ml-2" />
@@ -883,30 +930,7 @@ export const Customers: React.FC = () => {
                       <MessageSquare size={16} aria-hidden="true" /> WhatsApp
                     </a>
                   )}
-                  <details className="group relative">
-                    <summary className="min-h-[44px] list-none cursor-pointer inline-flex w-full items-center justify-center rounded-xl bg-z-apoio text-sm text-z-tinta-200">Mais ações</summary>
-                    <div className="absolute right-0 z-20 mt-2 w-60 rounded-xl border border-z-borda bg-z-poco-suave p-2 shadow-2xl flex flex-col">
-                      {[
-                        { label: 'Configurar taxas', icon: <Percent size={16} />, run: () => openRatesModal(cust) },
-                        { label: 'Enviar pré-aprovação', icon: <DollarSign size={16} />, run: () => openPreApproveModal(cust) },
-                        { label: 'Oferta de parcelamento', icon: <Calculator size={16} />, run: () => openInstallmentOfferModal(cust) },
-                        ...(cust.installmentOffer ? [
-                          { label: 'Editar oferta', icon: <Edit2 size={16} />, run: () => openInstallmentOfferModal(cust, true) },
-                          { label: 'Remover oferta', icon: <Trash2 size={16} />, run: () => handleDeleteOffer(cust) },
-                        ] : []),
-                        { label: 'Editar cliente', icon: <Edit2 size={16} />, run: () => openEditModal(cust) },
-                        { label: 'Criar acesso do cliente', icon: <UserPlus size={16} />, run: () => openCreateUserModal(cust) },
-                        { label: 'Mensagem pelo sistema', icon: <MessageSquare size={16} />, run: () => openMessageModal(cust) },
-                        { label: cust.status === 'ACTIVE' ? 'Bloquear cliente' : 'Desbloquear cliente', icon: cust.status === 'ACTIVE' ? <ShieldAlert size={16} /> : <ShieldCheck size={16} />, run: () => handleToggleStatus(cust), danger: cust.status === 'ACTIVE' },
-                      ].map(a => (
-                        <button key={a.label} type="button"
-                          onClick={e => { (e.currentTarget.closest('details') as HTMLDetailsElement).open = false; a.run(); }}
-                          className={`min-h-[44px] flex items-center gap-2 rounded-lg px-3 text-left text-sm hover:bg-z-apoio ${a.danger ? 'text-sinal-red-400' : 'text-z-tinta-200'}`}>
-                          {a.icon} {a.label}
-                        </button>
-                      ))}
-                    </div>
-                  </details>
+                  <button type="button" onClick={() => setAtalhosDe(cust)} className="min-h-[44px] inline-flex w-full items-center justify-center rounded-xl bg-z-apoio text-sm text-z-tinta-200">Mais ações</button>
                 </div>
               </article>
             ))}
@@ -942,11 +966,11 @@ export const Customers: React.FC = () => {
             <tbody className="divide-y divide-z-divisoria">
               {loading ? (
                 <tr>
-                  <td colSpan={7} className="p-8 text-center text-z-apagado">Carregando carteira de clientes...</td>
+                  <td colSpan={8} className="p-8 text-center text-z-apagado">Carregando carteira de clientes...</td>
                 </tr>
               ) : filteredCustomers.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="p-8 text-center text-z-apagado">Nenhum cliente encontrado.</td>
+                  <td colSpan={8} className="p-8 text-center text-z-apagado">Nenhum cliente encontrado.</td>
                 </tr>
               ) : (
                 visibleCustomers.map((cust) => (
@@ -968,14 +992,17 @@ export const Customers: React.FC = () => {
                         {cust.name}
                       </div>
                       <div className="text-xs text-z-apagado pl-10">{cust.cpf} • {formatPhone(cust.phone)}</div>
+                      {ind(cust) && <div className="pl-10 text-xs text-z-secundario">{textoAcesso(ind(cust)!.acesso)}{ind(cust)!.ativacao !== 'CONTA_ATIVA' && ind(cust)!.acesso.situacao !== 'SEM_CONTA' ? `. ${ATIVACAO[ind(cust)!.ativacao]}` : ''}{!!ind(cust)!.faltas.length && <span className="block text-sinal-amber-200">Falta: {ind(cust)!.faltas.join(', ')}</span>}</div>}
                       <VerDetalhes chave="admin.clientes.cliente" origem={evento('clientes', cust.id, cust.name)} rotulo={cust.name} className="ml-8 -mb-3" />
                     </td>
                     <td className="p-4">
                       <span className={`px-2 py-1 rounded-full text-xs font-bold flex w-fit items-center gap-1 ${cust.status === 'ACTIVE' ? 'bg-sinal-green-900/30 text-sinal-green-400' : 'bg-sinal-red-900/30 text-sinal-red-400'
                         }`}>
                         {cust.status === 'ACTIVE' ? <UserCheck size={12} /> : <UserX size={12} />}
-                        {cust.status === 'ACTIVE' ? 'Ativo' : 'Bloqueado'}
+                        {cust.status === 'ACTIVE' ? 'Cadastro ativo' : 'Bloqueado'}
                       </span>
+                      {vigentes(cust) > 0 && <span className="mt-1 block text-xs text-sinal-green-400">{vigentes(cust)} vigente(s)</span>}
+                      {emAtraso(cust) > 0 && <span className="block text-xs text-sinal-red-400">{emAtraso(cust)} em atraso</span>}
                     </td>
                     <td className="p-4">
                       {/* O servidor não calcula este score: zero é o valor padrão do cadastro, não uma nota. */}
@@ -1016,6 +1043,7 @@ export const Customers: React.FC = () => {
                         >
                           <BarChart2 size={16} className="mr-1" /> Ficha
                         </Button>
+                        <Button size="sm" variant="secondary" onClick={() => setAtalhosDe(cust)} title="WhatsApp, contratos, comprovantes, pendências, protocolos e retornos">Mais ações</Button>
                         <Button
                           size="sm"
                           variant="secondary"
@@ -1084,7 +1112,7 @@ export const Customers: React.FC = () => {
                         >
                           <UserPlus size={14} />
                         </Button>
-                        <Button size="sm" variant="secondary" onClick={() => openMessageModal(cust)}>
+                        <Button size="sm" variant="secondary" onClick={() => openMessageModal(cust)} title="Enviar mensagem">
                           <MessageSquare size={16} />
                         </Button>
                         <Button
@@ -1113,6 +1141,9 @@ export const Customers: React.FC = () => {
           </Button>
         </div>
       )}
+
+      {atalhosDe && <JanelaAtalhos cliente={{ id: atalhosDe.id, nome: atalhosDe.name }} semAtendimento={!caps360.cliente} onFicha={s => abrirFichaEm(atalhosDe, s)} onFechar={() => setAtalhosDe(null)} extras={acoesDe(atalhosDe)} />}
+      {duplicidades && <Janela titulo="Possíveis duplicidades" onFechar={() => setDuplicidades(false)}><Duplicidades /></Janela>}
 
       {/* Message Modal */}
       {msgModalOpen && selectedCustomer && (
@@ -1546,6 +1577,7 @@ export const Customers: React.FC = () => {
           customer={historyCustomer}
           loading={historyLoading}
           onClose={closeHistoryModal}
+          secao={secaoPedida}
           onFotoSumiu={fotoSumiu}
         />
       )}
@@ -2027,7 +2059,7 @@ const CapivaraPanel: React.FC<{ cpf: string }> = ({ cpf }) => {
 };
 
 const Cliente360NoCadastro = React.lazy(() => import('../../components/admin/operacao/Cliente360').then(m => ({ default: m.Cliente360NoCadastro })));
-const HistoryModal: React.FC<{ customer: any; loading: boolean; onClose: () => void; onFotoSumiu: (id: string) => void }> = ({ customer, loading, onClose, onFotoSumiu }) => {
+const HistoryModal: React.FC<{ customer: any; loading: boolean; onClose: () => void; onFotoSumiu: (id: string) => void; secao?: Secao360 | null }> = ({ customer, loading, onClose, onFotoSumiu, secao }) => {
   const caps360 = useCapacidades();
   const fmt = (v: number) => `R$ ${(v || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`;
   const fmtDate = (d: string) => d ? new Date(d).toLocaleDateString('pt-BR') : '-';
@@ -2108,7 +2140,7 @@ const HistoryModal: React.FC<{ customer: any; loading: boolean; onClose: () => v
 
               <CustomerQuickAccess customer={customer} renderDoc={(url, label) => <DocViewer url={url} label={label} />} />
 
-              {(caps360.cliente || caps360.promessas) && <Protegido falha={<ParteIndisponivel />}><Cliente360NoCadastro clienteId={customer.id} /></Protegido>}
+              {(caps360.cliente || caps360.promessas) && <Protegido falha={<ParteIndisponivel />}><Cliente360NoCadastro clienteId={customer.id} secao={secao} /></Protegido>}
 
               {/* ── Resumo financeiro, pagamentos, conversas e linha do tempo ── */}
               <CustomerOverview customerId={customer.id} customer={customer} renderDoc={(url, label) => <DocViewer url={url} label={label} />} />

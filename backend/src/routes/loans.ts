@@ -87,7 +87,7 @@ async function withInstallmentTotals<T extends { installments?: any[]; loanReque
     };
 }
 
-async function withInstallmentTotalsList<T extends { installments?: any[]; loanRequest?: any; customer?: any; interestRate?: number; principalAmount?: number; amount?: number }>(loans: T[]): Promise<T[]> {
+export async function withInstallmentTotalsList<T extends { installments?: any[]; loanRequest?: any; customer?: any; interestRate?: number; principalAmount?: number; amount?: number }>(loans: T[]): Promise<T[]> {
     const systemSettingRate = await getSystemSettingMonthlyRate();
     return Promise.all(loans.map((loan) => withInstallmentTotals(loan, systemSettingRate)));
 }

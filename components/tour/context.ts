@@ -18,6 +18,7 @@ export const ROUTE_CONTEXT: Record<string, { area: TourArea; base: string }> = {
   '/client/contracts': { area: 'cliente', base: 'cliente.contratos' },
   '/pagamento/retorno': { area: 'cliente', base: 'cliente.pagamento' },
   '/client/profile': { area: 'cliente', base: 'cliente.perfil' },
+  '/client/pendencias': { area: 'cliente', base: 'cliente.pendencias' },
   '/client/statement': { area: 'cliente', base: 'cliente.extrato' },
   '/client/help': { area: 'cliente', base: 'cliente.ajuda' },
   '/client/documents': { area: 'cliente', base: 'cliente.documentos' },

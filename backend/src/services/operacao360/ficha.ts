@@ -5,6 +5,7 @@ import { abertoDaParcela, centavos, CONTRATO_VIVO, ehJuros, nomeProduto, parcela
 import { mascararTelefone } from './identidade';
 import { listarDoCliente } from './promessas';
 import { versoesPorCliente } from '../fotoPerfil';
+import { indicadoresDaLista } from '../conta/indicadores';
 import { diaDoInstante, diaDoVencimento, diasEntre } from './tempo';
 
 /** Resumo de consulta do cliente. Cada seção falha sozinha; valor ausente vira null, nunca R$ 0,00. */
@@ -86,7 +87,7 @@ export async function montarFicha(clienteId: string, caps: Capacidades) {
     if (!c) throw new ErroOperacao(404, 'CLIENTE_NAO_ENCONTRADO', 'Cliente não encontrado.');
     // Só a versão, e só para quem vê os dados do cliente. Falhou: a ficha continua, com as iniciais.
     const foto = caps.cliente && c.userId ? await versoesPorCliente(c.id).then(v => v[c.id] || null, () => null) : null;
-    const [atendimento, contratos, ultimos, comprovantes, promessas] = await Promise.all([
+    const [atendimento, contratos, ultimos, comprovantes, cadastro, promessas] = await Promise.all([
         secao('Central WhatsApp', async () => {
             // Só conversa com vínculo confirmado; telefone igual não basta.
             const v = await prisma.waConversation.findFirst({ where: { customerId: clienteId, lastMessageAt: { not: null } }, orderBy: { lastMessageAt: 'desc' }, select: { id: true, lastMessageAt: true, mode: true, assignedTo: true } });
@@ -99,10 +100,11 @@ export async function montarFicha(clienteId: string, caps: Capacidades) {
             const rows = await prisma.paymentReceipt.findMany({ where: { customerId: clienteId, status: 'PENDING' }, orderBy: [{ createdAt: 'asc' }, { id: 'asc' }], take: 20, select: { id: true, amount: true, createdAt: true } });
             return rows.map((r: any) => ({ id: r.id, valorCentavos: r.amount === null ? null : centavos(r.amount), em: r.createdAt }));
         }),
+        caps.cliente ? secao('Cadastro, acesso e ativação', async () => (await indicadoresDaLista(clienteId))(c)) : Promise.resolve(undefined),
         caps.promessas ? secao('Acompanhamento de promessas', () => listarDoCliente(clienteId)) : Promise.resolve(undefined),
     ]);
     return {
         cliente: { id: c.id, nome: c.name, contato: mascararTelefone(c.phone), situacao: c.status, score: c.internalScore, antigo: c.isLegacy, contaNoApp: !!c.userId, foto },
-        geradaEm: new Date(), atendimento, contratos, pagamentos: ultimos, comprovantes, ...(promessas ? { promessas } : {}),
+        geradaEm: new Date(), atendimento, contratos, pagamentos: ultimos, comprovantes, ...(cadastro ? { cadastro } : {}), ...(promessas ? { promessas } : {}),
     };
 }

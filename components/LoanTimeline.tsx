@@ -7,9 +7,11 @@ interface LoanTimelineProps {
   date: string;
   amount?: number;
   installments?: number;
+  /** Esconder valores ligado na tela inicial. */
+  oculto?: boolean;
 }
 
-export const LoanTimeline: React.FC<LoanTimelineProps> = ({ status, date, amount, installments }) => {
+export const LoanTimeline: React.FC<LoanTimelineProps> = ({ status, date, amount, installments, oculto }) => {
   const steps = [
     { id: 1, label: 'Enviado', icon: FileText, done: true },
     { id: 2, label: 'Análise Docs', icon: Search, done: true },
@@ -70,7 +72,7 @@ export const LoanTimeline: React.FC<LoanTimelineProps> = ({ status, date, amount
           <p className="text-xs text-z-apagado uppercase mb-1">Valor Solicitado</p>
           <div className="flex items-center justify-between">
             <span className="text-2xl font-bold text-tinta">
-              R$ {amount.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+              {oculto ? 'R$ ••••' : `R$ ${amount.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`}
             </span>
           </div>
         </div>

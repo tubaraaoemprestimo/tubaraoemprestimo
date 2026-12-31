@@ -435,6 +435,8 @@ body {
     [data-ui="home-grid"]:not(:has(> [data-ui="request"])) > [data-ui="service-title"] { grid-row:2; }
     [data-ui="home-grid"]:not(:has(> [data-ui="request"])) > [data-ui="services"] { grid-row:3; }
     [data-ui="home-grid"]:not(:has(> [data-ui="request"])) > [data-ui="balance"] { grid-row:2 / span 2; }
+    [data-ui="home-grid"]:not(:has(> :is([data-ui="request"],[data-ui="offer"],[data-ui="pending-docs"],[data-ui="counter"],[data-ui="contract-file"],[data-ui="transfer"]))) { grid-template-rows:auto auto 1fr; }
+    [data-ui="home-grid"] > [data-ui="services"] { align-content:center; }
     [data-ui="home-grid"]:has(> [data-ui="offer"]):not(:has(> [data-ui="request"])) > [data-ui="balance"] { grid-row:3; }
     [data-ui="home-grid"]:has(> [data-ui="request"]):not(:has(> [data-ui="offer"])) > [data-ui="balance"] { grid-row:2 / span 4; }
     [data-ui="home-grid"] > * { grid-column:1/-1; min-width:0; }

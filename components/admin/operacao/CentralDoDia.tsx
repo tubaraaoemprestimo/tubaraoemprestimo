@@ -5,16 +5,17 @@ import { api } from '../../../services/apiClient';
 import { aoMudarPromessa, diaBR, hojeSP, lerEquipe, lerErro, memoriaCentral, momento, Promessa, reais, somarDias, useCapacidades } from '../../../services/operacao360';
 import { Aviso, Botao, campo } from './Janela';
 import { JanelaPromessa, JanelasPromessa, origemPromessa } from './Cliente360';
+import { aoMudarAtendimento, JanelaAtendimento, JanelasAtendimento, type Retorno } from './Atendimento';
 import { corpo, evento, type Alvo, type DaTela, type Origem, type Registro } from '../investigacao/loja';
 import { VerDetalhes } from '../investigacao/Investigacao';
 
 type Cartao = { id: string; titulo: string; unidade: string; referencia: 'ATUAL' | 'DIA'; criterio: string; origem: string; valor: string | null; temResponsavel: boolean; estado: 'OK' | 'ERRO' | 'INDISPONIVEL'; quantidade?: number; parcial?: boolean; valorCentavos?: number | null; motivo?: string };
 type Resumo = { data: string; hoje: string; momento: 'HOJE' | 'PASSADO' | 'FUTURO'; geradaEm: string; cartoes: Cartao[] };
-type Item = { id: string; clienteId: string | null; cliente: string; contratoRef: string | null; produto: string | null; obrigacao: string | null; valorCentavos: number | null; data: string | null; hora: string | null; responsavel: { id: string; nome: string | null } | null; situacao: string; proximaAcao: string; origem: string; destino: { tipo: 'conversa' | 'ficha' | 'promessa' | 'modulo'; id: string }; promessa?: Promessa };
+type Item = { id: string; clienteId: string | null; cliente: string; contratoRef: string | null; produto: string | null; obrigacao: string | null; valorCentavos: number | null; data: string | null; hora: string | null; responsavel: { id: string; nome: string | null } | null; situacao: string; proximaAcao: string; origem: string; destino: { tipo: 'conversa' | 'ficha' | 'promessa' | 'modulo' | 'protocolo' | 'retorno'; id: string }; retorno?: Retorno; promessa?: Promessa };
 type Lista = { fila: Cartao; total: number; parcial: boolean; pagina: number; paginas: number; situacoes: string[]; produtos: string[]; itens: Item[]; geradaEm: string };
 
 const GRUPOS: [string, string, string[]][] = [
-  ['Falar e conferir', 'O que espera alguém da equipe', ['conversas', 'promessas_conferir', 'comprovantes', 'solicitacoes', 'renegociacoes', 'falhas']],
+  ['Falar e conferir', 'O que espera alguém da equipe', ['protocolos', 'retornos', 'conversas', 'promessas_conferir', 'comprovantes', 'solicitacoes', 'renegociacoes', 'falhas']],
   ['Vencimentos e compromissos', 'Parcelas e combinados, sem somar um ao outro', ['vencendo', 'atrasos', 'promessas_dia', 'promessas_nao_cumpridas']],
   ['Financeiro oficial', 'Valores do sistema financeiro, sem promessas', ['previsto', 'recebido']],
 ];
@@ -23,7 +24,7 @@ type Conta = { quantidade: number; valorCentavos: number };
 type Indicadores = Record<'prometido' | 'previstas' | 'paraHoje' | 'aConferir' | 'cumpridas' | 'naoCumpridas', Conta>;
 const INDICADOR: [keyof Indicadores, string][] = [['previstas', 'Previstas'], ['paraHoje', 'Para hoje'], ['aConferir', 'A conferir'], ['cumpridas', 'Cumpridas'], ['naoCumpridas', 'Não cumpridas'], ['prometido', 'Total prometido']];
 const fimDoMes = (dia: string) => new Date(Date.UTC(+dia.slice(0, 4), +dia.slice(5, 7), 0)).toISOString().slice(0, 10);
-const SINGULAR: Record<string, string> = { conversas: 'conversa', promessas: 'promessa', parcelas: 'parcela', contratos: 'contrato', comprovantes: 'comprovante', 'solicitações': 'solicitação', envios: 'envio', 'lançamentos': 'lançamento' };
+const SINGULAR: Record<string, string> = { protocolos: 'protocolo', retornos: 'retorno', conversas: 'conversa', promessas: 'promessa', parcelas: 'parcela', contratos: 'contrato', comprovantes: 'comprovante', 'solicitações': 'solicitação', envios: 'envio', 'lançamentos': 'lançamento' };
 const unidade = (n: number | undefined, u: string) => (n === 1 && SINGULAR[u]) || u;
 const VALOR: Record<string, string> = { prometido: 'prometidos', previsto: 'previstos', recebido: 'recebidos' };
 
@@ -78,6 +79,7 @@ export function CentralDoDia({ onVoltar }: { onVoltar: () => void }) {
   const [q, setQ] = useState(memoriaCentral.busca);
   const [equipe, setEquipe] = useState<{ id: string; nome: string }[]>([]);
   const [janela, setJanela] = useState<{ clienteId: string; j: JanelaPromessa } | null>(null);
+  const [atendimento, setAtendimento] = useState<{ clienteId: string | null; j: JanelaAtendimento } | null>(null);
   const [maisFiltros, setMaisFiltros] = useState(false); // no celular, busca e listas ficam recolhidas
   const lista = useRef<HTMLElement>(null), topo = useRef<HTMLDivElement>(null);
   const p = (k: string) => params.get(k) || '';
@@ -104,6 +106,7 @@ export function CentralDoDia({ onVoltar }: { onVoltar: () => void }) {
     return () => { clearInterval(t); clearTimeout(viraDia); document.removeEventListener('visibilitychange', olhar); };
   }, [hoje, atualizar]);
   useEffect(() => aoMudarPromessa(atualizar), [atualizar]);
+  useEffect(() => aoMudarAtendimento(atualizar), [atualizar]);
 
   // Volta à mesma altura depois de abrir uma conversa ou ficha.
   const restaurar = useRef(memoriaCentral.rolagem);
@@ -116,6 +119,8 @@ export function CentralDoDia({ onVoltar }: { onVoltar: () => void }) {
     if (i.destino.tipo === 'conversa') sair(`/admin/ai-hub?tab=conversations&conversa=${i.destino.id}`);
     else if (i.destino.tipo === 'ficha' && i.destino.id) sair(`/admin/customers?open=${i.destino.id}`);
     else if (i.destino.tipo === 'promessa' && i.promessa) setJanela({ clienteId: i.promessa.clienteId, j: { ver: i.promessa } });
+    else if (i.destino.tipo === 'protocolo') setAtendimento({ clienteId: i.clienteId, j: { protocolo: i.destino.id } });
+    else if (i.destino.tipo === 'retorno' && i.retorno) setAtendimento({ clienteId: i.clienteId, j: { retorno: i.retorno } });
     else if (MODULO[i.destino.id]) sair(MODULO[i.destino.id]);
   };
   const r = resumo.dados, cartao = (id: string) => r?.cartoes.find(c => c.id === id), l = itens.dados, atual = cartao(fila);
@@ -212,6 +217,7 @@ export function CentralDoDia({ onVoltar }: { onVoltar: () => void }) {
         {l && l.paginas > 1 && <nav aria-label="Páginas" className="flex items-center justify-center gap-3 border-t border-z-divisoria p-3 text-sm"><Botao disabled={l.pagina <= 1} onClick={() => muda({ pagina: String(l.pagina - 1) })}>Anterior</Botao><span>{l.pagina} de {l.paginas}</span><Botao disabled={l.pagina >= l.paginas} onClick={() => muda({ pagina: String(l.pagina + 1) })}>Próxima</Botao></nav>}
       </section>}
 
+      {atendimento && <JanelasAtendimento clienteId={atendimento.clienteId} janela={atendimento.j} setJanela={j => setAtendimento(j && { clienteId: atendimento.clienteId, j })} />}
       {janela?.j && <JanelasPromessa key={janela.clienteId} alvo={{ clienteId: janela.clienteId }} janela={janela.j} setJanela={j => setJanela(j && { clienteId: janela.clienteId, j })} origem="CENTRAL"
         atalhos={x => <div className="flex flex-wrap gap-2">{x.conversaId && <Botao onClick={() => sair(`/admin/ai-hub?tab=conversations&conversa=${x.conversaId}`)}>Abrir conversa</Botao>}{caps.cliente && <Botao onClick={() => sair(`/admin/customers?open=${x.clienteId}`)}>Abrir ficha completa</Botao>}</div>} />}
     </div>
