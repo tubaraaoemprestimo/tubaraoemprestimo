@@ -73,6 +73,7 @@ describe.skipIf(!URL_TESTE)('Sete pendências — PostgreSQL descartável', () =
             expect(i.find(x => x.id === 'r-atraso')).toMatchObject({ referencia: 'r-atra', exigidoCentavos: 43000, informadoCentavos: 43000, contratoFinal: 'l2', parcelaStatus: 'LATE', cliente: 'Pessoa c-ana' }); expect(i.find(x => x.id === 'r-hoje').exigidoCentavos).toBe(45000);
             await abertos(); expect(await foto()).toEqual(antes); expect(pushes.length + evo.chamadas.length).toBe(0);
         });
+        it('cobrança online criada depois do envio não vira referência de um pagamento antigo', async () => { await envio('r1', 'p1', 'c-ana', { createdAt: em(-20) }); await cobranca('cob1'); expect(await classe()).toEqual({ r1: 'SEM_REFERENCIA' }); });
         it('parcela paga segue na conciliação antiga e não aparece aqui', async () => { await parcela('pg', 'l1', -30, { status: 'PAID', paidAt: em(-29) }); await envio('r-pg', 'pg', 'c-ana'); expect(await classe()).toEqual({}); expect((await pedir('adm', 'GET', '/api/payment-receipts/reconciliation')).j.items.map((i: any) => i.receiptId)).toEqual(['r-pg']); });
         it('só a administração vê e registra', async () => { await envio('r1', 'p1', 'c-ana'); for (const [q, s] of [[null, 401], ['ana', 403]] as any[]) { expect((await pedir(q, 'GET', '/api/payment-receipts/abertos')).s).toBe(s); expect((await pedir(q, 'POST', '/api/payment-receipts/r1/conferencia', {})).s).toBe(s); } });
         it('conferência guarda motivo, operador e data, não repete, não dá baixa e não avisa o cliente', async () => {

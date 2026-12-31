@@ -18,7 +18,7 @@ export const MOTIVO: Record<ClasseAberta, string> = {
     SEM_VALOR: 'O valor não foi informado no envio.',
     DIVERGENCIA_VALOR: 'O valor informado é diferente do exigido na data do envio.',
     SEM_REFERENCIA: 'Não há cobrança online deste contrato até a data do envio: falta a referência oficial da transação. Precisa de conferência documental.',
-    AGUARDA_CONFIRMACAO: 'Há cobrança online desta parcela, mas a InfinitePay não confirmou o pagamento.',
+    AGUARDA_CONFIRMACAO: 'Já havia cobrança online deste contrato na data do envio, mas a InfinitePay não confirmou o pagamento.',
 };
 export const RESULTADOS = ['CREDITO_LOCALIZADO', 'CREDITO_NAO_LOCALIZADO', 'AGUARDA_PROVA', 'VALOR_DIVERGENTE'] as const;
 
@@ -37,7 +37,8 @@ export function classificarAberto(f: { donoConfere: boolean; parcelaStatus: stri
     if (f.repetido) return 'POSSIVEL_DUPLICIDADE';
     if (!f.informado) return 'SEM_VALOR';
     if (f.exigido != null && f.informado !== f.exigido) return 'DIVERGENCIA_VALOR';
-    return f.houveCobrancaAteEnvio || f.cobrancas.length ? 'AGUARDA_CONFIRMACAO' : 'SEM_REFERENCIA';
+    // Cobrança criada depois do envio não é a referência deste pagamento.
+    return f.houveCobrancaAteEnvio ? 'AGUARDA_CONFIRMACAO' : 'SEM_REFERENCIA';
 }
 
 /**
