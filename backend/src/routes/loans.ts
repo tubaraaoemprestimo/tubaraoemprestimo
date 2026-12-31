@@ -1,3 +1,5 @@
+import { avisarSemPix, recebedorPix, SEM_PIX } from '../services/recebedorPix';
+import { cadastroDaConta, idsDaConta } from '../services/vinculo';
 import { Router, Request, Response } from 'express';
 import { prisma } from '../services/prisma';
 import { authenticate, requireAdmin } from '../middleware/auth';
@@ -559,13 +561,11 @@ loansRouter.get('/', async (req: Request, res: Response) => {
             });
         } else {
             // Busca customer do user
-            const customer = await prisma.customer.findFirst({
-                where: { userId: req.user!.id }
-            });
-            if (!customer) { res.json([]); return; }
+            const ids = await idsDaConta(req.user!.id);
+            if (!ids.length) { res.json([]); return; }
 
             loans = await prisma.loan.findMany({
-                where: { customerId: customer.id },
+                where: { customerId: { in: ids } },
                 include: {
                     customer: true,
                     installments: true,
@@ -701,10 +701,7 @@ loansRouter.put('/:loanId/installments/:installmentId/proof', requireAdmin, asyn
 // GET /api/loans/pre-approval — Pré-aprovação do cliente
 loansRouter.get('/pre-approval', async (req: Request, res: Response) => {
     try {
-        const customer = await prisma.customer.findFirst({
-            where: { userId: req.user!.id },
-            select: { preApprovedAmount: true }
-        });
+        const customer = await cadastroDaConta(req.user!.id);
         res.json({ amount: customer?.preApprovedAmount || null });
     } catch (error) {
         res.status(500).json({ error: 'Erro' });
@@ -714,10 +711,7 @@ loansRouter.get('/pre-approval', async (req: Request, res: Response) => {
 // GET /api/loans/installment-offer — Oferta de parcelamento do cliente
 loansRouter.get('/installment-offer', async (req: Request, res: Response) => {
     try {
-        const customer = await prisma.customer.findFirst({
-            where: { userId: req.user!.id },
-            select: { installmentOffer: true }
-        });
+        const customer = await cadastroDaConta(req.user!.id);
         res.json({ offer: customer?.installmentOffer || null });
     } catch (error) {
         res.status(500).json({ error: 'Erro' });
@@ -756,13 +750,16 @@ loansRouter.post('/:loanId/generate-payment', authenticate, async (req: Request,
         }
 
         // Verificar se pertence ao usuário
-        const customer = await prisma.customer.findFirst({
-            where: { userId: req.user!.id }
-        });
-        if (!customer || customer.id !== loan.customerId) {
+        const customer = await cadastroDaConta(req.user!.id, undefined, loan.customerId);
+        if (!customer) {
             res.status(403).json({ error: 'Sem permissão' });
             return;
         }
+
+        // Para onde vai o Pix, antes de qualquer aviso, e-mail ou QR. Sem configuração válida, nada sai.
+        const destino = await recebedorPix();
+        if (!destino.ok) { await avisarSemPix(destino.motivo); res.status(409).json(SEM_PIX); return; }
+        const { chave: pixKey, tipo: pixKeyType, recebedor: pixReceiver } = destino;
 
         // 2-3. Valor via computeLoanPaymentQuote (mesmo cálculo de sempre,
         //      agora compartilhado com a cobrança online da InfinitePay).
@@ -771,15 +768,6 @@ loansRouter.post('/:loanId/generate-payment', authenticate, async (req: Request,
             originalAmount, remainingAmount, interestAmount, lateFeeAmount, baseChargeAmount,
             paymentAmount, paymentDescription,
         } = await computeLoanPaymentQuote(loan, customer, type);
-
-        // 4. Buscar PIX da empresa
-        const pixKeySetting = await prisma.systemSettings.findFirst({ where: { key: 'pixKey' } });
-        const pixKeyTypeSetting = await prisma.systemSettings.findFirst({ where: { key: 'pixKeyType' } });
-        const pixReceiverSetting = await prisma.systemSettings.findFirst({ where: { key: 'pixReceiverName' } });
-
-        const pixKey = pixKeySetting?.value || '61.086.937/0001-16';
-        const pixKeyType = pixKeyTypeSetting?.value || 'CNPJ';
-        const pixReceiver = pixReceiverSetting?.value || 'TUBARÃO EMPRÉSTIMOS LTDA';
 
         // 5. Criar notificação para admin
         await prisma.notification.create({
@@ -892,10 +880,8 @@ loansRouter.post('/:loanId/nivel-ouro', authenticate, async (req: Request, res: 
         }
 
         // Verificar se pertence ao usuário
-        const customer = await prisma.customer.findFirst({
-            where: { userId: req.user!.id }
-        });
-        if (!customer || customer.id !== loan.customerId) {
+        const customer = await cadastroDaConta(req.user!.id, undefined, loan.customerId);
+        if (!customer) {
             res.status(403).json({ error: 'Sem permissão' });
             return;
         }
@@ -1130,10 +1116,8 @@ loansRouter.get('/:loanId/nivel-ouro/eligibility', authenticate, async (req: Req
         }
 
         // Verificar se pertence ao usuário
-        const customer = await prisma.customer.findFirst({
-            where: { userId: req.user!.id }
-        });
-        if (!customer || customer.id !== loan.customerId) {
+        const customer = await cadastroDaConta(req.user!.id, undefined, loan.customerId);
+        if (!customer) {
             res.status(403).json({ error: 'Sem permissão' });
             return;
         }

@@ -1,3 +1,4 @@
+import { cadastroDaConta, idsDaConta } from '../vinculo';
 import { prisma } from '../prisma';
 import { ErroConta } from './titular';
 
@@ -13,7 +14,7 @@ export const OPCOES: { categoria: Categoria; canal: Canal }[] = [{ categoria: 'O
 export async function lerPreferencias(userId: string) {
     const [escolhas, c, inscricoes] = await Promise.all([
         prisma.communicationChoice.findMany({ where: { userId } }),
-        prisma.customer.findFirst({ where: { userId }, select: { promoOptOut: true, whatsappOptOut: true, commSuspendedUntil: true, commSuspendedReason: true } }),
+        cadastroDaConta(userId),
         prisma.pushSubscription.count({ where: { userId } }),
     ]);
     const gravada = (canal: string, categoria: string) => escolhas.find((e: any) => e.channel === canal && e.category === categoria)?.enabled ?? true;
@@ -27,10 +28,12 @@ export async function salvarPreferencia(userId: string, b: any) {
     const o = OPCOES.find(x => x.canal === b?.canal && x.categoria === b?.categoria);
     if (!o || typeof b?.ligado !== 'boolean') throw new ErroConta(422, 'PREFERENCIA_INVALIDA', 'Este aviso não pode ser alterado aqui.');
     if (o.canal === 'WHATSAPP') {
-        const c = await prisma.customer.findFirst({ where: { userId }, select: { id: true, whatsappOptOut: true } });
+        const c = await cadastroDaConta(userId);
         if (!c || (c.whatsappOptOut && b.ligado)) throw new ErroConta(409, 'CANAL_RECUSADO', 'O WhatsApp está desligado para o seu cadastro. Fale com a equipe para voltar a receber.');
-        await prisma.customer.update({ where: { id: c.id }, data: { promoOptOut: !b.ligado, commPrefsUpdatedAt: new Date() } });
-    } else await prisma.communicationChoice.upsert({ where: { userId_channel_category: { userId, channel: o.canal, category: o.categoria } }, create: { userId, channel: o.canal, category: o.categoria, enabled: b.ligado }, update: { enabled: b.ligado, updatedAt: new Date() } });
+        // Vale para todos os cadastros da conta. A escolha também fica gravada como do titular: é ela que autoriza oferta.
+        await prisma.customer.updateMany({ where: { id: { in: await idsDaConta(userId) } }, data: { promoOptOut: !b.ligado, commPrefsUpdatedAt: new Date() } });
+    }
+    await prisma.communicationChoice.upsert({ where: { userId_channel_category: { userId, channel: o.canal, category: o.categoria } }, create: { userId, channel: o.canal, category: o.categoria, enabled: b.ligado }, update: { enabled: b.ligado, updatedAt: new Date() } });
     return lerPreferencias(userId);
 }
 

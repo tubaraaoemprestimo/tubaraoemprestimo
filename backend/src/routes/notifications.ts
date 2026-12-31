@@ -1,3 +1,4 @@
+import { idsDaConta } from '../services/vinculo';
 import { recurrenceText } from '../services/recurrence';
 import { Router, Request, Response } from 'express';
 import { prisma } from '../services/prisma';
@@ -160,9 +161,11 @@ notificationsRouter.get('/coupons', async (req: Request, res: Response) => {
         const email = (isAdminUser(req) && (req.query.email as string)) || req.user!.email;
         const coupons = await prisma.coupon.findMany({
             where: {
+                // Cupom com destinatário, por e-mail ou por cadastro, só aparece para ele.
                 OR: [
                     { customerEmail: email },
-                    { customerEmail: null }
+                    { customerEmail: null, customerId: null },
+                    { customerEmail: null, customerId: { in: await idsDaConta(req.user!.id) } }
                 ],
                 active: true,
                 expiresAt: { gte: new Date() },

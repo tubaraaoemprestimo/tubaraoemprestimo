@@ -329,7 +329,7 @@ test('quem não tem a Operação 360 não vê guia, passo nem janela dela, nem p
 test('cada parte libera só o que é dela', () => {
   const de = (k: string) => guiasPermitidos(ADMIN, r => r === k), passos = (gs: typeof ADMIN, id: string) => gs.find(g => g.id === id)?.steps.map(s => s.id);
   assert.deepEqual(passos(de('promessas'), 'admin.conversas-360'), ['identidade', 'promessa']);
-  assert.deepEqual(passos(de('cliente'), 'admin.conversas-360'), ['ficha', 'atendimento', 'identidade']);
+  assert.deepEqual(passos(de('cliente'), 'admin.conversas-360'), ['ficha', 'atendimento', 'vinculo', 'identidade']);
   assert.deepEqual(passos(de('central'), 'admin.central-dia'), ['filtros', 'cartoes', 'lista']);
   assert.equal(passos(de('central'), 'admin.conversas-360'), undefined);
   const nome = (tem: string[]) => guiasPermitidos(ADMIN, r => tem.includes(r)).find(g => g.id === 'admin.conversas-360')?.name;

@@ -129,7 +129,7 @@ describe.skipIf(!URL_TESTE)('Minha conta e atendimento — PostgreSQL descartáv
             expect(await foto(['customers', ...FINANCEIRO])).toBe(antes);
         });
         it('número de consultas não cresce com a quantidade de clientes', async () => {
-            const contar = async () => { consultas = 0; await require('../../services/conta/indicadores').indicadoresDaLista(); return consultas; }, poucos = await contar();
+            const contar = async () => { await new Promise(f => setTimeout(f, 300)); consultas = 0; /* o aviso das consultas de antes chega com atraso */ await require('../../services/conta/indicadores').indicadoresDaLista(); return consultas; }, poucos = await contar();
             for (let i = 0; i < 60; i++) await db.customer.create({ data: { id: `m-${i}`, name: `Pessoa ${i}`, cpf: `REG_${i}`, email: `m${i}@exemplo.invalid`, phone: '11955550001' } }); await doisContratos(); const muitos = await contar(); expect(muitos).toBeLessThanOrEqual(poucos + 2); expect(muitos).toBeLessThan(12); // + 2: parcelas só são lidas quando há contrato
         });
         it('acesso, convite e faltas: cada situação com a evidência do servidor', async () => {

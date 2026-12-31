@@ -11,7 +11,7 @@ vi.mock('../../services/prisma', () => {
     const TODAS = [{ id: 'r-cli', referrerCustomerId: 'c-cli', referredName: 'Pessoa do titular', bonusAmount: 10 }, { id: 'r-outro', referrerCustomerId: 'c-outro', referredName: 'Pessoa de outra conta', bonusAmount: 99 }];
     return { prisma: {
         user: { findUnique: async ({ where }: any) => (PAPEL[where.id] ? { id: where.id, email: `${where.id}@exemplo.invalid`, name: 'x', role: PAPEL[where.id] } : null) },
-        customer: { findFirst: f('titular', ({ where }: any) => { banco.onde.push(where); return { id: `c-${where.OR[0].userId}`, referralCode: `COD-${where.OR[0].userId}`, referralPoints: 5 }; }) },
+        customer: { findMany: f('titular', ({ where }: any) => { banco.onde.push(where); return [{ id: `c-${where.userId}`, userId: where.userId, referralCode: `COD-${where.userId}`, referralPoints: 5 }]; }) },
         referral: { findMany: f('listar', ({ where }: any) => { banco.donos.push(where.referrerCustomerId); return TODAS.filter(r => !where.referrerCustomerId || r.referrerCustomerId === where.referrerCustomerId); }), create: f('criar', { id: 'r' }), update: f('alterar', {}) },
     } };
 });

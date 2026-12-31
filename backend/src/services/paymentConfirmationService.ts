@@ -1,3 +1,4 @@
+import { avisarIdentidade, IdentidadeAusente } from './identidadeEmpresa';
 import { proximoVencimento, taxaDaContratacao, valorDaRecorrencia } from './contratacao';
 import type { Prisma } from '@prisma/client';
 import { prisma } from './prisma';
@@ -232,9 +233,10 @@ export async function notifyApprovedPayment(receipt: any, result: { installment:
         // ====== GERAR RECIBO OU QUITAÇÃO ======
         const documentoId = `pagamento-${receipt.id}`;
         {
-            const settings = await getCompanySettings();
+            // Sem credor identificado o documento não é emitido; o pagamento já confirmado e os avisos seguem.
+            const settings = await getCompanySettings(loan.loanRequest?.profileType).catch(async (err: any) => { if (!(err instanceof IdentidadeAusente)) throw err; await avisarIdentidade(); return null; });
 
-            if (isDischarge) {
+            if (settings && isDischarge) {
                 // Calcular total pago para quitação
                 const totalPaidForDischarge = loan.installments
                     .reduce((sum: number, i: any) => sum + Number(i.amount), 0);
@@ -268,7 +270,7 @@ export async function notifyApprovedPayment(receipt: any, result: { installment:
                 }));
 
                 console.log(`[PaymentReceipts] ✅ Quitação gerada e enviada para ${customer.email}`);
-            } else {
+            } else if (settings) {
                 // Gerar recibo de pagamento
                 const receiptHTML = generateReceiptHTML({
                     receipt,

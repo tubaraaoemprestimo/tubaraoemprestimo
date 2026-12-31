@@ -1,3 +1,4 @@
+import { cadastroDaConta, idsDaConta } from '../services/vinculo';
 import { Router, Request, Response } from 'express';
 import { prisma } from '../services/prisma';
 import { authenticate, requireAdmin } from '../middleware/auth';
@@ -9,6 +10,8 @@ import { publicMediaUrl } from './loans';
 import { buildReconciliationReport } from '../services/receiptReconciliation';
 import { baixaPeloPainel } from '../services/baixaPeloPainel';
 import { reaisParaCentavos } from '../services/valorExato';
+import { comprovantesAbertos, registrarConferencia } from '../services/comprovantesAbertos';
+import { ErroOperacao } from '../services/operacao360/erro';
 
 export const paymentReceiptsRouter = Router();
 paymentReceiptsRouter.use(authenticate);
@@ -39,7 +42,7 @@ paymentReceiptsRouter.post('/', async (req: Request, res: Response) => {
             return;
         }
         // Cliente só envia comprovante da própria parcela (mesma resposta de "não encontrada").
-        if (req.user!.role !== 'ADMIN' && customer.userId !== req.user!.id) {
+        if (req.user!.role !== 'ADMIN' && !(await cadastroDaConta(req.user!.id, undefined, customer.id))) {
             res.status(404).json({ error: 'Recorrência não encontrada' });
             return;
         }
@@ -94,9 +97,9 @@ paymentReceiptsRouter.get('/', async (req: Request, res: Response) => {
         let where: any = {};
 
         if (!isAdmin) {
-            const customer = await prisma.customer.findFirst({ where: { userId: req.user!.id } });
-            if (!customer) { res.json([]); return; }
-            where = { customerId: customer.id };
+            const ids = await idsDaConta(req.user!.id);
+            if (!ids.length) { res.json([]); return; }
+            where = { customerId: { in: ids } };
         }
 
         // Filtrar por status (ignorar 'ALL')
@@ -161,6 +164,27 @@ paymentReceiptsRouter.get('/reconciliation', requireAdmin, async (req: Request, 
     } catch (error: any) {
         console.error('[PaymentReceipts] Conciliação:', error?.message);
         res.status(500).json({ error: 'Erro ao montar conciliação' });
+    }
+});
+
+// GET /api/payment-receipts/abertos — comprovantes pendentes de parcela ainda não paga. Somente leitura.
+paymentReceiptsRouter.get('/abertos', requireAdmin, async (req: Request, res: Response) => {
+    try {
+        res.set('Cache-Control', 'private, no-store');
+        res.json({ items: (await comprovantesAbertos()).map(i => ({ ...i, receiptUrl: publicMediaUrl(i.receiptUrl, req) })) });
+    } catch (error: any) {
+        console.error('[PaymentReceipts] Abertos:', error?.code || error?.name);
+        res.status(500).json({ error: 'Erro ao montar a lista de comprovantes em aberto' });
+    }
+});
+
+// POST /api/payment-receipts/:id/conferencia — anota o que a equipe verificou. Não dá baixa e não avisa o cliente.
+paymentReceiptsRouter.post('/:id/conferencia', requireAdmin, async (req: Request, res: Response) => {
+    try { res.json({ success: true, ...(await registrarConferencia(req.user!, String(req.params.id), req.body)) }); }
+    catch (e: any) {
+        if (e instanceof ErroOperacao) { res.status(e.status).json({ error: e.message, code: e.codigo }); return; }
+        console.error('[PaymentReceipts] Conferência:', e?.code || e?.name);
+        res.status(500).json({ error: 'Não foi possível registrar a conferência' });
     }
 });
 

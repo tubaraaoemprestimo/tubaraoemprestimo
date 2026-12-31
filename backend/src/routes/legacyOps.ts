@@ -1,3 +1,4 @@
+import { cadastroDaConta, idsDaConta } from '../services/vinculo';
 import { Router, Request } from 'express';
 import { prisma } from '../services/prisma';
 import { authenticate, requireAdmin } from '../middleware/auth';
@@ -326,13 +327,13 @@ legacyOpsRouter.get('/dashboard', async (_req, res) => {
 clientDisputesRouter.use(authenticate);
 
 async function myCustomer(req: Request) {
-    return prisma.customer.findFirst({ where: { userId: req.user!.id }, select: { id: true } });
+    const principal = await cadastroDaConta(req.user!.id); return principal ? { id: principal.id as string, ids: await idsDaConta(req.user!.id) } : null;
 }
 
 /** Cliente informa divergência/pede conferência de um contrato próprio. Suspende cobranças daquela obrigação. */
 clientDisputesRouter.post('/', async (req, res) => {
     const me = await myCustomer(req);
-    const loan = me && await prisma.loan.findFirst({ where: { id: str(req.body?.loanId, 60), customerId: me.id }, select: { id: true } });
+    const loan = me && await prisma.loan.findFirst({ where: { id: str(req.body?.loanId, 60), customerId: { in: me.ids } }, select: { id: true, customerId: true } });
     if (!me || !loan) { res.status(404).json({ error: 'Contrato não encontrado' }); return; }
     const installmentId = str(req.body?.installmentId, 60) || null;
     if (installmentId && !await prisma.installment.count({ where: { id: installmentId, loanId: loan.id } })) { res.status(404).json({ error: 'Cobrança não encontrada' }); return; }
@@ -342,7 +343,7 @@ clientDisputesRouter.post('/', async (req, res) => {
         res.status(429).json({ error: 'Você já tem pedidos de conferência abertos neste contrato. Aguarde nosso retorno.' }); return;
     }
     const d = await prisma.dispute.create({
-        data: { customerId: me.id, loanId: loan.id, installmentId, reason: str(req.body?.reason, 120) || 'Divergência informada pelo cliente', description,
+        data: { customerId: loan.customerId, loanId: loan.id, installmentId, reason: str(req.body?.reason, 120) || 'Divergência informada pelo cliente', description,
             status: 'OPEN', openedBy: req.user!.id, openedByRole: 'CLIENT', documentUrls: (Array.isArray(req.body?.documentUrls) ? req.body.documentUrls : []).map(url).filter(Boolean).slice(0, 5),
             history: [{ at: new Date().toISOString(), by: 'Cliente', role: 'CLIENT', action: 'ABERTA' }] },
     });
@@ -353,7 +354,7 @@ clientDisputesRouter.post('/', async (req, res) => {
 clientDisputesRouter.get('/', async (req, res) => {
     const me = await myCustomer(req);
     if (!me) { res.json({ items: [] }); return; }
-    const items = await prisma.dispute.findMany({ where: { customerId: me.id }, orderBy: { createdAt: 'desc' }, select: { id: true, loanId: true, installmentId: true, reason: true, status: true, createdAt: true, resolution: true } });
+    const items = await prisma.dispute.findMany({ where: { customerId: { in: me.ids } }, orderBy: { createdAt: 'desc' }, select: { id: true, loanId: true, installmentId: true, reason: true, status: true, createdAt: true, resolution: true } });
     res.json({ items });
 });
 
@@ -361,6 +362,6 @@ clientDisputesRouter.get('/', async (req, res) => {
 clientDisputesRouter.get('/investments', async (req, res) => {
     const me = await myCustomer(req);
     if (!me) { res.json({ items: [] }); return; }
-    const items = await prisma.investmentRecord.findMany({ where: { customerId: me.id }, orderBy: { createdAt: 'desc' }, include: { payouts: { orderBy: { paidAt: 'desc' }, select: { paidAt: true, amount: true, receiptUrl: true } } } });
+    const items = await prisma.investmentRecord.findMany({ where: { customerId: { in: me.ids } }, orderBy: { createdAt: 'desc' }, include: { payouts: { orderBy: { paidAt: 'desc' }, select: { paidAt: true, amount: true, receiptUrl: true } } } });
     res.json({ items: items.map(({ notes, createdBy, ...i }) => i) });
 });

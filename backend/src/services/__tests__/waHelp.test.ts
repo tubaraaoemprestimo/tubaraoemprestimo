@@ -30,13 +30,13 @@ function fakeDb() {
             update: async ({ where, data }: any) => { sessions.set(where.phone, { ...sessions.get(where.phone), ...structuredClone(data) }); },
         },
         user: { findUnique: async ({ where }: any) => (where.email ? users.get(where.email) : [...users.values()].find(u => u.id === where.id)) || null },
-        customer: { findFirst: async ({ where }: any) => (where.userId === 'u1' ? { id: 'c1', name: 'Ana' } : null) },
+        customer: { findFirst: async ({ where }: any) => (where.userId === 'u1' ? { id: 'c1', name: 'Ana' } : null), findMany: async ({ where }: any) => (where.userId === 'u1' ? [{ id: 'c1', name: 'Ana', userId: 'u1' }] : []) },
         installment: {
             findMany: async () => [{ id: 'I1', amount: 300, dueDate: new Date('2026-12-19T12:00:00Z') }],
             findUnique: async ({ where }: any) => (where.id === 'I1' ? { id: 'I1', amount: 300, loan: { customerId: 'c1' } } : null),
         },
         paymentReceipt: { count: async () => receipts.length, create: async ({ data }: any) => { receipts.push(data); return data; } },
-        systemSetting: { findUnique: async ({ where }: any) => (where.key === 'pix_key' ? { value: 'pix@tubarao.com.br' } : null) },
+        systemSetting: { findMany: async () => [{ key: 'pix_key', value: 'pix@tubarao.com.br' }, { key: 'pix_key_type', value: 'EMAIL' }, { key: 'pixReceiverName', value: 'Recebedora Fictícia' }], findUnique: async ({ where }: any) => (where.key === 'pix_key' ? { value: 'pix@tubarao.com.br' } : null) },
         notification: { create: async ({ data }: any) => { notes.push(data); return data; } },
         auditLog: { create: async () => ({}) },
     };

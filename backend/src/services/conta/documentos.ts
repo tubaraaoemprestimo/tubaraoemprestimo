@@ -12,8 +12,8 @@ const final = (id: string | null) => (id ? id.slice(-4) : null);
 
 export const SITUACAO_COMPROVANTE: Record<string, string> = { PENDING: 'Recebido, aguardando análise', APPROVED: 'Aprovado', REJECTED: 'Recusado' };
 /** Recibo criado pela cobrança online usa o id da cobrança: é registro do sistema, não um arquivo que a pessoa enviou. */
-export async function comprovantesDaConta(clienteId: string) {
-    const rows = await prisma.paymentReceipt.findMany({ where: { customerId: clienteId }, orderBy: [{ createdAt: 'desc' }, { id: 'asc' }] });
+export async function comprovantesDaConta(clientes: string[]) {
+    const rows = await prisma.paymentReceipt.findMany({ where: { customerId: { in: clientes } }, orderBy: [{ createdAt: 'desc' }, { id: 'asc' }] });
     if (!rows.length) return [];
     const [parcelas, cobrancas] = await Promise.all([
         prisma.installment.findMany({ where: { id: { in: rows.map((r: any) => r.installmentId) } }, select: { id: true, loanId: true, dueDate: true, status: true } }),
@@ -30,7 +30,7 @@ export async function comprovantesDaConta(clienteId: string) {
         };
     });
 }
-export const recusadosEmAberto = async (clienteId: string): Promise<Recusado[]> => (await comprovantesDaConta(clienteId)).filter(r => r.status === 'REJECTED' && r.vale).map(r => ({ id: r.id, contratoId: r.contratoId, contratoFinal: r.contratoFinal, obrigacaoId: r.obrigacaoId, vencimento: r.vencimento, motivo: r.motivo, em: r.analisadoEm || r.em, podeReenviar: r.podeReenviar }));
+export const recusadosEmAberto = async (clientes: string[]): Promise<Recusado[]> => (await comprovantesDaConta(clientes)).filter(r => r.status === 'REJECTED' && r.vale).map(r => ({ id: r.id, contratoId: r.contratoId, contratoFinal: r.contratoFinal, obrigacaoId: r.obrigacaoId, vencimento: r.vencimento, motivo: r.motivo, em: r.analisadoEm || r.em, podeReenviar: r.podeReenviar }));
 
 const ANDAMENTO = ['PENDING', 'RETURNING_PENDING', 'WAITING_DOCS', 'PENDING_ACCEPTANCE'];
 /** Mesma leitura da tela: texto da equipe; JSON antigo com dados do formulário não é pedido. */
@@ -40,12 +40,12 @@ export async function pedidosDaConta(userId: string): Promise<Pedido[]> {
     return rows.map((r: any) => ({ id: r.id, status: r.status, valorCentavos: centavos(r.approvedAmount ?? r.amount) || null, criadoEm: r.createdAt, aceitou: r.counterOfferAccepted, complementar: r.supplementalRequestedAt || r.status === 'WAITING_DOCS' ? { pedido: pedidoComplementar(r), revisao: r.supplementalReviewStatus || (r.supplementalUploadedAt >= r.supplementalRequestedAt && r.supplementalUploadedAt ? 'PENDING' : null), motivo: r.supplementalReviewReason, pedidoEm: r.supplementalRequestedAt, enviadoEm: r.supplementalUploadedAt } : null }));
 }
 
-export async function documentosDaConta(userId: string, clienteId: string | null): Promise<Documento[]> {
+export async function documentosDaConta(userId: string, clientes: string[]): Promise<Documento[]> {
     const [gerados, pedidos, loans, comprovantes] = await Promise.all([
-        clienteId ? prisma.$queryRaw<any[]>`SELECT id, type, loan_id, title, amount, created_at FROM generated_documents WHERE customer_id = ${clienteId}` : [],
-        prisma.loanRequest.findMany({ where: { OR: [{ userId }, ...(clienteId ? [{ customerId: clienteId, userId: null }] : [])] }, include: { loan: { select: { id: true } } } }),
-        clienteId ? prisma.loan.findMany({ where: { customerId: clienteId, isInvestment: false, pixReceiptUrl: { not: null } }, select: { id: true, pixReceiptUrl: true, startDate: true, amount: true } }) : [],
-        clienteId ? comprovantesDaConta(clienteId) : [],
+        clientes.length ? prisma.$queryRaw<any[]>`SELECT id, type, loan_id, title, amount, created_at FROM generated_documents WHERE customer_id = ANY(${clientes})` : [],
+        prisma.loanRequest.findMany({ where: { OR: [{ userId }, ...(clientes.length ? [{ customerId: { in: clientes }, userId: null }] : [])] }, include: { loan: { select: { id: true } } } }),
+        clientes.length ? prisma.loan.findMany({ where: { customerId: { in: clientes }, isInvestment: false, pixReceiptUrl: { not: null } }, select: { id: true, pixReceiptUrl: true, startDate: true, amount: true } }) : [],
+        clientes.length ? comprovantesDaConta(clientes) : [],
     ]);
     const saida: Documento[] = [];
     for (const g of gerados) saida.push({ id: g.id, categoria: g.type === 'CONTRACT' ? 'CONTRATO' : g.type === 'DISCHARGE' ? 'QUITACAO' : 'RECIBO', titulo: g.title, contratoId: g.loan_id, contratoFinal: final(g.loan_id), em: g.created_at, situacao: g.type === 'CONTRACT' ? 'Emitido' : 'Confirmado', motivo: null, valorCentavos: g.amount == null ? null : centavos(Number(g.amount)), abrir: { tipo: 'HTML', id: g.id }, reenviar: null });

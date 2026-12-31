@@ -262,7 +262,7 @@ npm run preview
 │   │   ├── Messages.tsx     # Templates e disparos
 │   │   ├── Blacklist.tsx    # Gestão de blacklist
 │   │   ├── Audit.tsx        # Logs de auditoria
-│   │   ├── Marketing.tsx    # Campanhas
+│   │   ├── CommunicationHub.tsx # Mensagens, campanhas, status e indicações
 │   │   ├── Settings.tsx     # Configurações
 │   │   └── Users.tsx        # Gestão de acessos
 │   ├── 📂 client/           # Páginas do cliente

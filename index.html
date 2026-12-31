@@ -158,12 +158,6 @@
               };
             }
           };
-
-          // Also register Firebase SW if needed
-          if (window.firebase) {
-            await navigator.serviceWorker.register('/firebase-messaging-sw.js');
-            console.log('[PWA] Firebase SW registered');
-          }
         } catch (error) {
           console.error('[PWA] SW registration failed:', error);
         }

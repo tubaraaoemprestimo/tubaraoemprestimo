@@ -4,6 +4,7 @@ import { prisma } from '../services/prisma';
 import { algumaLigada, Capacidades, capacidadesDe, chaves, noPiloto } from '../services/operacao360/capacidades';
 import { indicadores, criar, reagendar, corrigir, trocarResponsavel, cancelar, cumprir, naoCumprida, detalhar, listarDoCliente } from '../services/operacao360/promessas';
 import { lerFiltro, lista, resumo } from '../services/operacao360/central';
+import { decidirVinculo, desfazerVinculo, lerVinculos } from '../services/operacao360/vinculos';
 import { ErroOperacao } from '../services/operacao360/erro';
 import { montarFicha } from '../services/operacao360/ficha';
 import { buscarCandidatos, clienteDaConversa, conferirCpf, conversaAutorizada } from '../services/operacao360/identidade';
@@ -89,6 +90,9 @@ operacaoRouter.post('/clientes/:id/retornos/novo', soCliente, rota(req => criarR
 operacaoRouter.post('/retornos/:id/:acao', soCliente, rota(req => agirRetorno(ator(req), alvo(req), p(req, 'acao'), corpo(req))));
 operacaoRouter.post('/protocolos/:id', soCliente, rota(async req => ({ protocolo: await detalheDaEquipe(alvo(req)) })));
 operacaoRouter.post('/protocolos/:id/:acao', soCliente, rota(async req => { const acao = p(req, 'acao'); if (!ehAcao(acao)) throw new ErroOperacao(404, 'ACAO_INVALIDA', 'Ação não encontrada.'); return { protocolo: await agirNoProtocolo(req, alvo(req), acao, req.body) }; }));
+operacaoRouter.post('/clientes/:id/vinculo', soCliente, rota(req => lerVinculos(alvo(req))));
+operacaoRouter.post('/clientes/:id/vinculo/decidir', soCliente, rota(req => decidirVinculo(ator(req), alvo(req), corpo(req), chave(req))));
+operacaoRouter.post('/clientes/:id/vinculo/desfazer', soCliente, rota(req => desfazerVinculo(ator(req), alvo(req), corpo(req))));
 operacaoRouter.post('/duplicidades', soCliente, rota(req => listarDuplicidades(req.body?.clienteId ? String(req.body.clienteId) : undefined)));
 operacaoRouter.post('/duplicidades/analise', soCliente, rota(req => analisarDuplicidade(req, req.body)));
 

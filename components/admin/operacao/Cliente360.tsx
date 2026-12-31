@@ -7,6 +7,7 @@ import { AcaoPrincipal, AtendimentoDoCliente, JanelaAtalhos, Secao360, SituacaoD
 import { Origem, PromessaDetalhe, PromessaForm } from './PromessaForm';
 import { cartao, corpo, dataHora, evento, type DaTela } from '../investigacao/loja';
 import { VerDetalhes } from '../investigacao/Investigacao';
+import { VinculoDaConta } from './VinculoDaConta';
 import { Avatar } from '../../foto/Avatar';
 import { fotoDaFicha } from '../../../services/foto';
 
@@ -132,6 +133,7 @@ export function Cliente360({ alvo, versao, onJanela, semAtalho, onContratos, con
         {!semAtalho && <Link to={`/admin/customers?open=${c.id}`} className="mt-2 inline-flex min-h-[40px] items-center gap-1 rounded-lg bg-z-apoio px-3 font-semibold hover:bg-z-trilho">Abrir ficha completa <ExternalLink size={13} aria-hidden="true" /></Link>}
         <VerDetalhes chave="admin.cliente360.cliente" origem={evento('clientes', c.id, c.nome)} rotulo={c.nome} className="mt-2" />
       </section>}
+      {caps.cliente && <VinculoDaConta key={`v-${c.id}`} clienteId={c.id} onMudou={recarregar} />}
       {caps.cliente && <AtendimentoDoCliente key={c.id} clienteId={c.id} abrirSecao={pedida} />}
       {atalhos && <JanelaAtalhos cliente={{ id: c.id, nome: c.nome }} onFicha={s => { setPedida(null); requestAnimationFrame(() => setPedida(s)); }} onFechar={() => setAtalhos(false)} />}
       {ficha.promessas && <Bloco titulo="Promessas de pagamento" secao={ficha.promessas} acao={podePrometer ? <Botao tom="dourado" className="px-3" onClick={() => onJanela({ nova: {} })}>Registrar promessa</Botao> : undefined}>{d => <ListaPromessas clienteId={c.id} dados={d} onVer={p => onJanela({ ver: p })} />}</Bloco>}

@@ -1,7 +1,8 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { X, CheckCircle2, Share2, Download, Building2, Phone } from 'lucide-react';
 import { Button } from './Button';
 import { useBrand } from '../contexts/BrandContext';
+import { lerEmpresas, type Empresa } from '../services/empresa';
 
 interface ReceiptModalProps {
   data: {
@@ -15,6 +16,8 @@ interface ReceiptModalProps {
 
 export const ReceiptModal: React.FC<ReceiptModalProps> = ({ data, onClose }) => {
   const { settings } = useBrand();
+  const [empresa, setEmpresa] = useState<Empresa | null>(null);
+  useEffect(() => { let vivo = true; lerEmpresas().then(e => { if (vivo) setEmpresa(e?.credor || null); }); return () => { vivo = false; }; }, []);
 
   const handleShare = async () => {
     if (navigator.share) {
@@ -49,9 +52,9 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({ data, onClose }) => 
             
             {/* Dynamic Company Info */}
             <div className="text-center text-xs text-gray-500 mb-6 flex flex-col gap-1">
-                <p className="font-bold uppercase text-black">{settings.companyName}</p>
-                <p>CNPJ: {settings.cnpj}</p>
-                <p>{settings.address}</p>
+                <p className="font-bold uppercase text-black">{empresa?.razaoSocial || settings.systemName}</p>
+                {empresa && <p>CNPJ: {empresa.cnpj}</p>}
+                {empresa?.endereco && <p>{empresa.endereco}</p>}
             </div>
 
             <div className="border-t-2 border-dashed border-gray-300 my-4"></div>

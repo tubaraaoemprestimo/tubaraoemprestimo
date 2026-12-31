@@ -620,8 +620,8 @@ export const apiService = {
         return data;
     },
 
-    async updateContractPdfUrl(id: string, contractPdfUrl: string) {
-        const { data, error } = await api.put(`/loan-requests/${id}/contract`, { contractPdfUrl });
+    async updateContractPdfUrl(id: string, contractPdfUrl: string, seVazio = false) {
+        const { data, error } = await api.put(`/loan-requests/${id}/contract`, { contractPdfUrl, ...(seVazio ? { seVazio } : {}) });
         if (error) throw new Error(error.error || 'Erro ao atualizar contrato');
         return data;
     },
@@ -1025,18 +1025,6 @@ export const apiService = {
         const { data, error } = await api.get('/campaigns/active');
         if (error) return [];
         return data || [];
-    },
-
-    async sendCampaign(id: string) {
-        const { data, error } = await api.post('/campaigns/send', { type: 'campaign', id });
-        if (error) throw new Error(error.error || 'Erro ao disparar campanha');
-        return data;
-    },
-
-    async sendCouponNotification(id: string) {
-        const { data, error } = await api.post('/campaigns/send', { type: 'coupon', id });
-        if (error) throw new Error(error.error || 'Erro ao disparar cupom');
-        return data;
     },
 
     // ============= GOALS =============

@@ -53,8 +53,9 @@ vi.mock('axios', () => {
     };
 });
 
-vi.mock('../prisma', () => ({
+vi.mock('../prisma', async () => { const m: any = ({
     prisma: {
+        $executeRaw: vi.fn(async () => 0), $transaction: vi.fn(async (f: any) => f(m.prisma)),
         systemSetting: {
             findUnique: vi.fn(async ({ where }: any) => {
                 if (where.key === 'wa_buttons_engine') return settingValue ? { value: settingValue } : null;
@@ -88,12 +89,13 @@ vi.mock('../prisma', () => ({
             }),
         },
         user: { findUnique: vi.fn(async () => ({ id: 'test-user', role: 'CLIENT', phone: '5511900001234' })), findMany: vi.fn(async () => []) },
-        customer: { findFirst: vi.fn(async () => ({id:'client-1',userId:'test-user'})), update: vi.fn(async () => ({})) },
+        requestDraft: { updateMany: vi.fn(async () => ({ count: 0 })), findUnique: vi.fn(async () => null) },
+        customer: { findFirst: vi.fn(async () => null), findMany: vi.fn(async () => [{id:'client-1',userId:'test-user'}]), findUnique: vi.fn(async () => null), update: vi.fn(async () => ({})) },
         notification: { create: vi.fn(async () => ({})) },
         loanRequest: { findFirst: vi.fn(async () => null), create: vi.fn(async ({data}: any) => ({id:'request-1', ...data})) },
         waAdminPhone: { findUnique: vi.fn(async () => null) },
     },
-}));
+}); return m; });
 
 vi.mock('../inbox', () => ({
     ingestMessage: vi.fn(async (msg: any, opts: any) => {

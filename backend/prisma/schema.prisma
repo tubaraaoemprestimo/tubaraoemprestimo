@@ -216,6 +216,7 @@ model Customer {
   referralsGiven        Referral[]     @relation("ReferrerCustomer")
   serviceTickets        ServiceTicket[]
   customerNotes         CustomerNote[]
+  accountLinkReviews    AccountLinkReview[]
   followUps             FollowUp[]
   duplicatesA           DuplicateReview[] @relation("DuplicateA")
   duplicatesB           DuplicateReview[] @relation("DuplicateB")
@@ -693,6 +694,9 @@ model User {
   accessLog            AccessLog[]
   communicationChoices CommunicationChoice[]
   serviceTickets       ServiceTicket[]
+  accountLinkReviews   AccountLinkReview[]
+  requestDrafts        RequestDraft[]
+  pushTests            PushTest[]
 
   @@map("users")
 }
@@ -853,6 +857,7 @@ model PaymentReceipt {
   reviewedBy    String?   @map("reviewed_by")
   reviewedAt    DateTime? @map("reviewed_at")
   createdAt     DateTime  @default(now()) @map("created_at")
+  checks        ReceiptCheck[]
 
   @@map("payment_receipts")
 }
@@ -2291,4 +2296,129 @@ model DuplicateReview {
 
   @@id([customerA, customerB])
   @@map("duplicate_reviews")
+}
+
+/// Conferência documental de um comprovante. Não é baixa. CHECK só na migração.
+model ReceiptCheck {
+  id              String         @id @default(uuid())
+  receiptId       String         @map("receipt_id")
+  result          String // CREDITO_LOCALIZADO | CREDITO_NAO_LOCALIZADO | AGUARDA_PROVA | VALOR_DIVERGENTE
+  reason          String
+  referenceTail   String?        @map("reference_tail")
+  authorId        String         @map("author_id")
+  clientRequestId String         @map("client_request_id")
+  createdAt       DateTime       @default(now()) @map("created_at")
+  receipt         PaymentReceipt @relation(fields: [receiptId], references: [id], onDelete: Cascade)
+
+  @@unique([authorId, clientRequestId])
+  @@index([receiptId, createdAt(sort: Desc)])
+  @@map("receipt_checks")
+}
+
+/// Decisão da equipe sobre um cadastro de conta que tem mais de um. Índices parciais (uma decisão valendo, um principal) só na migração.
+model AccountLinkReview {
+  id              String    @id @default(uuid())
+  userId          String    @map("user_id")
+  customerId      String    @map("customer_id")
+  decision        String // CONFIRMADO | RECUSADO
+  isPrimary       Boolean   @default(false) @map("is_primary")
+  reason          String
+  evidence        Json
+  evidenceHash    String    @map("evidence_hash")
+  authorId        String    @map("author_id")
+  clientRequestId String    @map("client_request_id")
+  createdAt       DateTime  @default(now()) @map("created_at")
+  revokedAt       DateTime? @map("revoked_at")
+  revokedBy       String?   @map("revoked_by")
+  revokeReason    String?   @map("revoke_reason")
+  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  customer        Customer  @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@unique([authorId, clientRequestId])
+  @@index([userId])
+  @@map("account_link_reviews")
+}
+
+/// Rascunho da solicitação. O id nasce no aparelho e identifica também o envio final. Índice parcial (um ativo) só na migração.
+model RequestDraft {
+  id            String   @id
+  userId        String   @map("user_id")
+  kind          String   @default("SOLICITACAO")
+  profileType   String   @default("") @map("profile_type")
+  formVersion   Int      @default(1) @map("form_version")
+  step          Int      @default(1)
+  data          Json     @default("{}")
+  version       Int      @default(1)
+  status        String   @default("ATIVO") // ATIVO | ENVIADO | DESCARTADO | VENCIDO
+  loanRequestId String?  @map("loan_request_id")
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @default(now()) @map("updated_at")
+  expiresAt     DateTime @map("expires_at")
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([status, expiresAt])
+  @@map("request_drafts")
+}
+
+/// Disparo de campanha ou cupom. Índice parcial (um aberto por item) só na migração.
+model CampaignRun {
+  id              String             @id @default(uuid())
+  kind            String // campaign | coupon
+  targetId        String             @map("target_id")
+  title           String
+  audience        String
+  content         Json
+  status          String             @default("ACEITO") // ACEITO | PROCESSANDO | CONCLUIDO | PARCIAL | SEM_PUBLICO | FALHOU | PARADO
+  people          Int                @default(0)
+  errorCode       String?            @map("error_code")
+  createdBy       String             @map("created_by")
+  clientRequestId String             @map("client_request_id")
+  createdAt       DateTime           @default(now()) @map("created_at")
+  startedAt       DateTime?          @map("started_at")
+  finishedAt      DateTime?          @map("finished_at")
+  updatedAt       DateTime           @default(now()) @map("updated_at")
+  deliveries      CampaignDelivery[]
+
+  @@unique([createdBy, clientRequestId])
+  @@index([createdAt(sort: Desc)])
+  @@map("campaign_runs")
+}
+
+model CampaignDelivery {
+  id          String      @id @default(uuid())
+  runId       String      @map("run_id")
+  customerId  String      @map("customer_id")
+  channel     String // WHATSAPP | EMAIL | PUSH
+  destination String // resumo irreversível do destino
+  status      String      @default("PENDENTE") // PENDENTE | ENVIANDO | ACEITO | FALHOU | IGNORADO | INDETERMINADO
+  reason      String?
+  attemptedAt DateTime?   @map("attempted_at")
+  createdAt   DateTime    @default(now()) @map("created_at")
+  run         CampaignRun @relation(fields: [runId], references: [id], onDelete: Cascade)
+
+  @@unique([runId, channel, destination])
+  @@index([runId, status])
+  @@map("campaign_deliveries")
+}
+
+/// Teste de notificação de um administrador no próprio aparelho.
+model PushTest {
+  id              String    @id @default(uuid())
+  userId          String    @map("user_id")
+  subscriptionId  String    @map("subscription_id")
+  device          String?
+  tokenHash       String    @map("token_hash")
+  clientRequestId String    @map("client_request_id")
+  status          String    @default("ENVIANDO") // ENVIANDO | ACEITO | FALHOU | INDETERMINADO
+  errorCode       String?   @map("error_code")
+  createdAt       DateTime  @default(now()) @map("created_at")
+  acceptedAt      DateTime? @map("accepted_at")
+  receivedAt      DateTime? @map("received_at")
+  shownAt         DateTime? @map("shown_at")
+  openedAt        DateTime? @map("opened_at")
+  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, clientRequestId])
+  @@index([userId, createdAt(sort: Desc)])
+  @@map("push_tests")
 }

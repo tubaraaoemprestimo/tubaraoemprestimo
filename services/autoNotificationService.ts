@@ -652,40 +652,8 @@ export const autoNotificationService = {
     },
 
     // ============================================
-    // 📱 WHATSAPP - CAMPANHAS E CUPONS
+    // 📱 COBRANÇAS
     // ============================================
-
-    /**
-     * Dispara automação de CAMPANHA (WhatsApp + Email)
-     * Usa o novo endpoint /campaigns/send do backend
-     */
-    triggerManualCampaign: async (campaignId: string): Promise<{ success: boolean; results?: any; error?: string }> => {
-        try {
-            const { data, error } = await api.post<any>('/campaigns/send', { type: 'campaign', id: campaignId });
-
-            if (error) throw error;
-            return { success: true, results: { campaigns: data } };
-        } catch (error: any) {
-            console.error('[Auto] Campaign error:', error);
-            return { success: false, error: error.message || 'Erro ao processar campanha' };
-        }
-    },
-
-    /**
-     * Dispara automação de CUPOM (WhatsApp + Email)
-     * Usa o novo endpoint /campaigns/send do backend
-     */
-    triggerManualCoupon: async (couponId: string): Promise<{ success: boolean; results?: any; error?: string }> => {
-        try {
-            const { data, error } = await api.post<any>('/campaigns/send', { type: 'coupon', id: couponId });
-
-            if (error) throw error;
-            return { success: true, results: { coupons: data } };
-        } catch (error: any) {
-            console.error('[Auto] Coupon error:', error);
-            return { success: false, error: error.message || 'Erro ao processar cupom' };
-        }
-    },
 
     /**
      * Dispara automação de COBRANÇAS (WhatsApp + Email + Push)

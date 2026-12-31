@@ -1,3 +1,4 @@
+import { cadastroDaConta } from '../services/vinculo';
 import { Router, Request, Response, NextFunction } from 'express';
 import { randomUUID } from 'crypto';
 import { prisma } from '../services/prisma';
@@ -39,7 +40,7 @@ async function getSettings() {
     return db.phoneFinancingSettings.upsert({ where: { id: 'default' }, update: {}, create: { id: 'default' } });
 }
 async function customerOf(userId: string) {
-    return db.customer.findFirst({ where: { userId } });
+    return cadastroDaConta(userId);
 }
 function wrap(fn: (req: Request, res: Response) => Promise<any>) {
     return async (req: Request, res: Response) => {

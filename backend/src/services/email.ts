@@ -18,36 +18,32 @@ async function throttle() {
     lastEmailTime = Date.now();
 }
 
-async function sendViaResend(to: string, subject: string, html: string): Promise<boolean> {
+/** Recusado é recusado; sem resposta ou erro do lado deles pode ter saído. */
+export type ResultadoEmail = { resultado: 'ACEITO' | 'FALHOU' | 'INDETERMINADO'; codigo: string | null };
+export const emailConfigurado = () => !!RESEND_API_KEY;
+const mascarado = (e: string) => String(e).replace(/^(.).*(@.*)$/, '$1***$2');
+
+async function tentarResend(to: string, subject: string, html: string, chave?: string): Promise<ResultadoEmail> {
     if (!RESEND_API_KEY) {
         console.error('[Email] RESEND_API_KEY não configurada no .env');
-        return false;
+        return { resultado: 'FALHOU', codigo: 'INDISPONIVEL' };
     }
 
     await throttle();
     try {
-        const response = await axios.post(RESEND_API_URL, {
-            from: RESEND_FROM,
-            to: [to],
-            subject,
-            html
-        }, {
-            headers: {
-                'Authorization': `Bearer ${RESEND_API_KEY}`,
-                'Content-Type': 'application/json'
-            },
+        await axios.post(RESEND_API_URL, { from: RESEND_FROM, to: [to], subject, html }, {
+            headers: { 'Authorization': `Bearer ${RESEND_API_KEY}`, 'Content-Type': 'application/json', ...(chave ? { 'Idempotency-Key': chave } : {}) },
             timeout: 15000
         });
-
-        console.log(`[Email] ✅ Enviado para ${to} via Resend (id: ${response.data?.id || 'ok'})`);
-        return true;
+        console.log(`[Email] ✅ Aceito pelo Resend para ${mascarado(to)}`);
+        return { resultado: 'ACEITO', codigo: null };
     } catch (error: any) {
-        const errData = error?.response?.data;
-        const errMsg = errData?.message || errData?.error || error.message;
-        console.error(`[Email] ❌ Erro Resend para ${to}:`, errMsg);
-        return false;
+        const status = Number(error?.response?.status) || 0, recusado = (status >= 400 && status < 500 && status !== 408) || (!status && /ECONNREFUSED|ENOTFOUND|EAI_AGAIN/.test(error?.code || ''));
+        console.error(`[Email] ❌ Erro Resend para ${mascarado(to)}: ${status || error?.code || 'sem resposta'}`);
+        return { resultado: recusado ? 'FALHOU' : 'INDETERMINADO', codigo: status ? `HTTP_${status}` : 'SEM_RESPOSTA' };
     }
 }
+const sendViaResend = async (to: string, subject: string, html: string) => (await tentarResend(to, subject, html)).resultado === 'ACEITO';
 
 export const emailService = {
     /**
@@ -83,7 +79,7 @@ export const emailService = {
         `;
 
         const sent = await sendViaResend(email, '✅ Confirme seu email — Tubarão Empréstimos', html);
-        if (sent) console.log('[Email] Confirmação enviada para:', email);
+        if (sent) console.log('[Email] Confirmação enviada');
         return sent;
     },
 
@@ -127,6 +123,8 @@ export const emailService = {
     /**
      * Enviar email genérico (usado por campaigns, loans, etc.)
      */
+    async enviarComResultado(to: string, subject: string, html: string, chave?: string): Promise<ResultadoEmail> { return tentarResend(to, subject, html, chave); },
+
     async send(to: string, subject: string, html: string): Promise<boolean> {
         return sendViaResend(to, subject, html);
     }

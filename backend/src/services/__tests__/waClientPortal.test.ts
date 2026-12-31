@@ -89,7 +89,7 @@ function makePortalDb() {
         },
         customer: {
             findFirst: async ({ where }: any) => [...customers.values()].find(c => (where.userId && c.userId === where.userId) || (where.email && c.email === where.email)) || null,
-            findMany: async () => [...customers.values()],
+            findMany: async ({ where }: any = {}) => [...customers.values()].filter(c => !where?.userId || c.userId === where.userId),
             update: async ({ where, data }: any) => {
                 const c = customers.get(where.id);
                 if (c) {

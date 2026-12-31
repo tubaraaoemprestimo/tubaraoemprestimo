@@ -1,3 +1,4 @@
+import { cadastroDaConta, idsDaConta } from './vinculo';
 import axios from 'axios';
 import bcrypt from 'bcryptjs';
 import { createHash, randomBytes, randomInt } from 'node:crypto';
@@ -290,9 +291,9 @@ const brl = (n: any) => Number(n || 0).toLocaleString('pt-BR', { style: 'currenc
 const OPEN_LOAN = ['ACTIVE', 'APPROVED', 'DEFAULT', 'PAUSED'];
 
 async function myLoans(ctx: Ctx, s: Session, db: any) {
-    const customer = await db.customer.findFirst({ where: { userId: s.userId }, select: { id: true } });
-    const loans = customer ? await db.loan.findMany({
-        where: { customerId: customer.id, status: { in: OPEN_LOAN } }, orderBy: { createdAt: 'desc' }, take: 9,
+    const ids = await idsDaConta(s.userId!, db);
+    const loans = ids.length ? await db.loan.findMany({
+        where: { customerId: { in: ids }, status: { in: OPEN_LOAN } }, orderBy: { createdAt: 'desc' }, take: 9,
         select: { id: true, amount: true, remainingAmount: true, status: true, installments: { where: { status: { in: ['OPEN', 'LATE', 'PARTIAL'] } }, orderBy: { dueDate: 'asc' }, take: 1, select: { dueDate: true, amount: true } } },
     }) : [];
     if (!loans.length) { await ctx.send({ text: 'Você não tem empréstimos em aberto. 🎉' }); return menu(ctx, s, false); }
@@ -312,9 +313,9 @@ async function myLoans(ctx: Ctx, s: Session, db: any) {
  * (computeLoanPaymentQuote → interestEngine). Nada é recalculado aqui.
  */
 export async function debtText(db: any, userId: string, loanId: string) {
-    const customer = await db.customer.findFirst({ where: { userId } });
     const loan = await db.loan.findUnique({ where: { id: loanId }, include: { installments: true, loanRequest: { select: { profileType: true } } } });
-    if (!customer || !loan || loan.customerId !== customer.id) return null;
+    const customer = loan && await cadastroDaConta(userId, db, loan.customerId);
+    if (!customer) return null;
     const { computeLoanPaymentQuote } = await import('../routes/loans');
     const [interest, full] = await Promise.all([computeLoanPaymentQuote(loan, customer, 'interest_only'), computeLoanPaymentQuote(loan, customer, 'full')]);
     const inst = interest.targetInstallment;
@@ -346,7 +347,7 @@ async function loansStep(ev: BotEvent, ctx: Ctx, s: Session, db: any) {
     }
     const pay = /^pay:(interest_only|full)$/.exec(id);
     if (pay && s.data.loanId && ids.includes(s.data.loanId)) {
-        const customer = await db.customer.findFirst({ where: { userId: s.userId } });
+        const contrato = await db.loan.findUnique({ where: { id: s.data.loanId }, select: { customerId: true } }), customer = contrato && await cadastroDaConta(s.userId!, db, contrato.customerId);
         try {
             // Mesma função do app: o servidor recalcula o valor, valida a posse do contrato e reaproveita o link se nada mudou.
             const charge = await getInfinitePayService().createChargeForCustomer(customer, s.data.loanId, pay[1] as any);
@@ -490,8 +491,8 @@ async function helpStep(ev: BotEvent, ctx: Ctx, s: Session, db: any) {
         const mime = String(ctx.media.mimetype || '').split(';')[0];
         if (!/^(image\/(jpeg|png|webp|heic)|application\/pdf)$/.test(mime)) return ctx.send({ text: 'Formato não aceito. Envie foto ou PDF.' });
         const inst = await db.installment.findUnique({ where: { id: s.data.installmentId }, include: { loan: { select: { customerId: true } } } });
-        const customer = await db.customer.findFirst({ where: { userId: s.userId } });
-        if (!inst || !customer || inst.loan?.customerId !== customer.id) return helpMenu(ctx, s);
+        const customer = inst && await cadastroDaConta(s.userId!, db, inst.loan?.customerId);
+        if (!inst || !customer) return helpMenu(ctx, s);
         const dup = await db.paymentReceipt.count({ where: { installmentId: inst.id, status: 'PENDING' } });
         if (dup) { await ctx.send({ text: '📎 Já existe um comprovante desta recorrência em conferência. Assim que a equipe conferir, você recebe o aviso.' }); return menu(ctx, s, false); }
         const url = await saveBufferToStorage(Buffer.from(ctx.media.data, 'base64'), mime, `comprovantes/${customer.id}`, 'whatsapp-comprovante');
@@ -555,8 +556,8 @@ async function pwdSent(ctx: Ctx, s: Session, db: any, rawEmail: string) {
 
 /** Lista as parcelas em aberto do cliente para anexar o comprovante. */
 async function receiptPick(ctx: Ctx, s: Session, db: any) {
-    const customer = await db.customer.findFirst({ where: { userId: s.userId }, select: { id: true } });
-    const insts = customer ? await db.installment.findMany({ where: { loan: { customerId: customer.id, status: { in: OPEN_LOAN } }, status: { in: ['OPEN', 'LATE', 'AWAITING_CONFIRMATION'] } }, orderBy: { dueDate: 'asc' }, take: 9, select: { id: true, amount: true, dueDate: true } }) : [];
+    const ids = await idsDaConta(s.userId!, db);
+    const insts = ids.length ? await db.installment.findMany({ where: { loan: { customerId: { in: ids }, status: { in: OPEN_LOAN } }, status: { in: ['OPEN', 'LATE', 'AWAITING_CONFIRMATION'] } }, orderBy: { dueDate: 'asc' }, take: 9, select: { id: true, amount: true, dueDate: true } }) : [];
     if (!insts.length) { await ctx.send({ text: 'Não encontrei recorrência em aberto no seu cadastro. Se você acabou de pagar, a baixa pode já ter sido feita. 🎉' }); return menu(ctx, s, false); }
     s.step = 'HELP'; s.data = { phone: s.data.phone, insts: insts.map((i: any) => ({ id: i.id, amount: i.amount, dueDate: i.dueDate })) };
     if (insts.length === 1) return helpStep({ kind: 'action', id: 'rcl:0' }, ctx, s, db);

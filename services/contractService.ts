@@ -1,4 +1,5 @@
 // 📄 Contract Service - Sistema completo de contratos com autenticidade
+import { identidadeDoEmitido, SEM_CREDOR, type Empresa } from './empresa';
 import { ContractTemplate, Customer, Loan, Receipt, DischargeDeclaration } from '../types';
 import { v4 as uuidv4 } from 'uuid';
 
@@ -11,6 +12,7 @@ const STORAGE_KEYS = {
 
 // Types
 export interface GeneratedDocument {
+    /** Credor na data da emissão. */ empresa?: Empresa;
     id: string;
     type: 'CONTRACT' | 'RECEIPT' | 'DISCHARGE';
     customerId: string;
@@ -90,7 +92,7 @@ const getDefaultTemplates = (): ContractTemplateExtended[] => [
         sections: [
             {
                 title: 'IDENTIFICAÇÃO DAS PARTES',
-                content: `**CREDOR:** BM SOLUCTION MARKETING LTDA, inscrita no CNPJ sob nº {cnpj}, com sede em {endereco_empresa}.
+                content: `**CREDOR:** {credor}, inscrita no CNPJ sob nº {cnpj}, com sede em {endereco_empresa}.
 
 **DEVEDOR:** {nome}, brasileiro(a), portador(a) do CPF nº {cpf}, residente e domiciliado(a) em {endereco}.`
             },
@@ -185,8 +187,9 @@ export const contractService = {
         customer: Customer,
         loan: Loan,
         customVariables?: Record<string, string>,
-        brandSettings?: any
+        empresa?: Empresa
     ): GeneratedDocument => {
+        if (!empresa?.razaoSocial || !empresa.cnpj) throw new Error(SEM_CREDOR);
         const templates = contractService.getTemplates();
         const template = templates.find(t => t.id === templateId) || templates[0];
 
@@ -206,15 +209,18 @@ export const contractService = {
             '{dia_vencimento}': new Date(loan.installments[0]?.dueDate || new Date()).getDate().toString(),
             '{primeiro_vencimento}': new Date(loan.installments[0]?.dueDate || new Date()).toLocaleDateString('pt-BR'),
             '{data}': new Date().toLocaleDateString('pt-BR'),
-            '{cidade}': brandSettings?.city || 'São Paulo',
-            '{cnpj}': brandSettings?.cnpj || '57.241.795/0001-47',
-            '{endereco_empresa}': brandSettings?.address || 'Rua Principal, 123',
+            '{cidade}': 'São Paulo',
+            '{credor}': empresa.razaoSocial,
+            '{cnpj}': empresa.cnpj,
+            '{endereco_empresa}': empresa.endereco || '',
             ...customVariables
         };
 
         // Generate content from sections
         let fullContent = template.sections.map(section => {
-            let content = section.content;
+            // Modelo salvo antes trazia o nome abreviado da mesma empresa. Sem endereço conferido, a cláusula sai inteira.
+            let content = section.content.replace('**CREDOR:** BM SOLUCTION MARKETING LTDA,', '**CREDOR:** {credor},');
+            if (!empresa.endereco) content = content.replace(', com sede em {endereco_empresa}', '');
             Object.entries(variables).forEach(([key, value]) => {
                 content = content.replace(new RegExp(key.replace(/[{}]/g, '\\$&'), 'g'), value);
             });
@@ -239,7 +245,8 @@ export const contractService = {
             variables,
             createdAt: new Date().toISOString(),
             validUntil: template.validityDays ? new Date(Date.now() + template.validityDays * 24 * 60 * 60 * 1000).toISOString() : undefined,
-            status: 'DRAFT'
+            status: 'DRAFT',
+            empresa
         };
 
         // Save to storage
@@ -286,8 +293,7 @@ export const contractService = {
     // Generate document HTML for printing/PDF
     generateDocumentHTML: (doc: GeneratedDocument, brandSettings?: any): string => {
         const logo = brandSettings?.logoUrl || '/Logo.png';
-        const companyName = brandSettings?.companyName || 'BM SOLUCTION MARKETING LTDA';
-        const cnpj = brandSettings?.cnpj || '57.241.795/0001-47';
+        const { razaoSocial: companyName, cnpj } = identidadeDoEmitido(doc, brandSettings);
 
         // Convert markdown-like content to HTML
         let htmlContent = doc.content

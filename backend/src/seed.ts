@@ -34,7 +34,7 @@ async function main() {
         await prisma.brandSettings.create({
             data: {
                 systemName: 'TUBARÃO EMPRÉSTIMO',
-                companyName: 'Tubarão Financeira S.A.',
+                companyName: '',
                 primaryColor: '#FF0000',
                 secondaryColor: '#D4AF37',
                 backgroundColor: '#000000',

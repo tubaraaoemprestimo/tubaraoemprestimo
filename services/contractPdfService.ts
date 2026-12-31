@@ -2,6 +2,7 @@ import { recurrenceCount } from '../utils/recurrence';
 // Contract PDF Service - gera PDF real do contrato assinado e faz upload via API backend
 import { api } from './apiClient';
 import { SERVICE_TERMS } from '../constants/serviceTerms';
+import type { Empresa } from './empresa';
 
 // Generate hash for document verification
 const generateHash = (content: string): string => {
@@ -255,11 +256,11 @@ const getDocumentCSS = () => `
 export function generateLimpaNomeContractHTML(
   formData: { name: string; cpf: string; phone: string; email: string },
   signatureUrl: string,
-  brandSettings?: { companyName?: string; cnpj?: string; logoUrl?: string | null }
+  empresa: Empresa,
+  logoUrl?: string | null
 ): string {
-  const companyName = brandSettings?.companyName || 'BM SOLUCTION MARKETING LTDA';
-  const cnpj = brandSettings?.cnpj || '57.241.795/0001-47';
-  const logo = brandSettings?.logoUrl || '/Logo.png';
+  const { razaoSocial: companyName, cnpj } = empresa;
+  const logo = logoUrl || '/Logo.png';
   const now = new Date();
   const dateStr = now.toLocaleDateString('pt-BR');
   const dateTimeStr = now.toLocaleString('pt-BR');
@@ -373,12 +374,11 @@ export function generateGenericContractHTML(
     profileType: string;
   },
   signatureUrl: string,
-  brandSettings?: { companyName?: string; cnpj?: string; logoUrl?: string | null; address?: string }
+  empresa: Empresa,
+  logoUrl?: string | null
 ): string {
-  const companyName = brandSettings?.companyName || 'BM SOLUCTION MARKETING LTDA';
-  const cnpj = brandSettings?.cnpj || '57.241.795/0001-47';
-  const logo = brandSettings?.logoUrl || '/Logo.png';
-  const companyAddress = brandSettings?.address || 'Av. Paulista, 1000 - São Paulo, SP';
+  const { razaoSocial: companyName, cnpj } = empresa;
+  const logo = logoUrl || '/Logo.png';
   const now = new Date();
   const dateStr = now.toLocaleDateString('pt-BR');
   const dateTimeStr = now.toLocaleString('pt-BR');
@@ -428,7 +428,7 @@ export function generateGenericContractHTML(
 
     <div class="content">
       <h3 class="section-title">IDENTIFICAÇÃO DAS PARTES</h3>
-      <p><strong>CREDOR:</strong> ${companyName}, inscrita no CNPJ sob nº ${cnpj}, com sede em ${companyAddress}.</p>
+      <p><strong>CREDOR:</strong> ${companyName}, inscrita no CNPJ sob nº ${cnpj}${empresa.endereco ? `, com sede em ${empresa.endereco}` : ''}.</p>
       <p><strong>DEVEDOR:</strong> ${formData.name}, portador(a) do CPF nº ${formData.cpf}.</p>
 
       <h3 class="section-title">DADOS DO CONTRATO</h3>
@@ -602,14 +602,16 @@ export async function generateAndUploadContract(
     totalAmount?: number;
   },
   signatureUrl: string,
-  brandSettings?: { companyName?: string; cnpj?: string; logoUrl?: string | null; address?: string }
+  empresa: Empresa,
+  logoUrl?: string | null
 ): Promise<string> {
   console.log(`📄 Gerando PDF do contrato (${profileType})...`);
 
+  if (!empresa?.razaoSocial || !empresa.cnpj) throw new Error('Credor sem identificação válida: contrato não emitido');
   // 1. Gerar HTML
   let html: string;
   if (profileType === 'LIMPA_NOME') {
-    html = generateLimpaNomeContractHTML(formData, signatureUrl, brandSettings);
+    html = generateLimpaNomeContractHTML(formData, signatureUrl, empresa, logoUrl);
   } else {
     html = generateGenericContractHTML(
       {
@@ -625,7 +627,8 @@ export async function generateAndUploadContract(
         profileType,
       },
       signatureUrl,
-      brandSettings
+      empresa,
+      logoUrl
     );
   }
 

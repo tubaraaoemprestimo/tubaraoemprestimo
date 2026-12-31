@@ -27,7 +27,7 @@ async function eventos(clienteId: string, caps: Capacidades): Promise<Evento[]> 
         prisma.loanRequest.findMany({ where: { customerId: clienteId }, select: { id: true, createdAt: true, status: true, profileType: true, amount: true, supplementalRequestedAt: true, supplementalUploadedAt: true, supplementalReviewedAt: true, supplementalReviewStatus: true } }),
         prisma.loan.findMany({ where: { customerId: clienteId, isInvestment: false }, select: { id: true, createdAt: true, updatedAt: true, status: true, amount: true, loanRequest: { select: { profileType: true } }, installments: { where: { status: 'PAID' }, select: { paidAt: true } } } }),
         prisma.phoneSale.findMany({ where: { customerId: clienteId }, select: { id: true, createdAt: true, status: true, paidOffAt: true, totalCents: true } }),
-        pagamentosDaConta(clienteId), comprovantesDaConta(clienteId),
+        pagamentosDaConta([clienteId]), comprovantesDaConta([clienteId]),
         caps.promessas ? prisma.paymentPromise.findMany({ where: { customerId: clienteId }, select: { id: true, createdAt: true, status: true, amountCents: true, promisedDate: true } }) : [],
         prisma.serviceTicket.findMany({ where: { customerId: clienteId }, select: { id: true, protocol: true, kind: true, subject: true, status: true, createdAt: true, resolvedAt: true } }),
         prisma.waConversation.findMany({ where: { customerId: clienteId, instance: { in: await instancias() }, lastMessageAt: { not: null } }, select: { id: true, lastMessageAt: true, mode: true } }),

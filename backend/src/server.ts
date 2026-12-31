@@ -65,6 +65,8 @@ import { servicesCatalogRouter, phoneProductsRouter, phoneFinancingRouter, phone
 import { appleMdmRouter, mdmWebhookRouter } from './routes/appleMdm';
 import { initCronJobs } from './cron/installmentReminders';
 import { startCollectionCron } from './cron/collectionCron';
+import { retomarEnvios } from './services/campanhas';
+import { limparRascunhosVencidos } from './services/conta/rascunho';
 import { varrerFila } from './services/voltaDoRobo';
 import { arquivosRouter } from './routes/arquivos';
 import { documentosNaApi, uploadsSoPublicos } from './services/documentosPrivados';
@@ -239,6 +241,9 @@ initCronJobs();
 startCollectionCron();
 // Conversa sem atendente há 24 horas volta para o robô. Confere a cada 10 minutos.
 setInterval(() => { varrerFila().catch((e: any) => console.error('[Robô] fila:', e?.message)); }, 10 * 60_000).unref();
+// Disparo de campanha interrompido por reinício: retoma só o que ainda não foi tentado. Rascunho vencido perde o conteúdo.
+const cuidar = () => { retomarEnvios().catch((e: any) => console.error('[Campanhas] retomada:', e?.code || e?.name)); limparRascunhosVencidos().catch((e: any) => console.error('[Rascunho] limpeza:', e?.code || e?.name)); };
+setTimeout(cuidar, 30_000).unref(); setInterval(cuidar, 6 * 60_000).unref();
 
 app.listen(Number(PORT), "0.0.0.0", () => {
     console.log(`ðŸ¦ˆ TubarÃ£o Backend rodando na porta ${PORT}`);

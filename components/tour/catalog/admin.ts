@@ -264,11 +264,13 @@ const FINANCEIRO: TourGuide[] = [
     must('admin.financeiro.lista', 'lista', 'Recebido não é confirmado', 'O arquivo é o que o cliente enviou. O pagamento só vale depois da análise.'),
   ], [win('analisar', 'Analisar comprovante', 'Confira nome, valor e data no arquivo. A cobrança só muda se a InfinitePay confirmar o valor exato. Rejeitar avisa o cliente.')]),
   guide('admin.conciliacao', 'Central Financeira', 'Conciliação', 'Menu, Central Financeira, Conciliação', ['admin.financeiro.reconciliation'], [
-    when('admin.conciliacao.aviso', 'aviso', 'O que esta aba faz', 'Aqui ficam comprovantes pendentes de cobranças que já mudaram de situação. Leia o aviso antes de começar.'),
+    must('admin.conciliacao.abas', 'abas', 'Duas filas', 'Parcelas em aberto traz comprovantes que ainda esperam uma decisão. Parcelas já pagas traz os que sobraram depois da baixa.'),
+    when('admin.conciliacao.abertos.lista', 'abertos', 'Comprovante em aberto', 'Compare o valor informado com o exigido no dia do envio. Conferir na InfinitePay só dá baixa com pagamento confirmado no valor exato.'),
+    when('admin.conciliacao.aviso', 'aviso', 'Parcelas já pagas', 'Aqui ficam comprovantes pendentes de cobranças que já mudaram de situação. Leia o aviso antes de começar.'),
     when('admin.conciliacao.filtros', 'filtros', 'Separe o que precisa de revisão', 'Já conciliado, possível duplicidade, excedente, divergência de valor e análise manual pedem cuidados diferentes.'),
     when('admin.conciliacao.lista', 'lista', 'Compare antes de decidir', 'Veja o valor do comprovante, o da recorrência e o que já foi aprovado. O guia não confirma nem rejeita pagamentos.'),
     step('rejeitar', 'Rejeição com motivo', 'Rejeitar pede confirmação e registra o motivo da classificação. O saldo, a recorrência e o contrato não mudam. A seleção múltipla rejeita vários de uma vez.'),
-  ], [win('rejeitar', 'Rejeitar com motivo', 'O motivo registrado vem da classificação do item, como duplicidade ou valor divergente. O navegador pede uma confirmação antes. Este guia não decide por você.')]),
+  ], [win('conferencia', 'Registrar conferência', 'Anota o que a equipe verificou no extrato, com motivo e data. Não dá baixa e não avisa o cliente.'), win('rejeitar', 'Rejeitar com motivo', 'O motivo registrado vem da classificação do item, como duplicidade ou valor divergente. O navegador pede uma confirmação antes. Este guia não decide por você.')]),
   guide('admin.ranking', 'Central Financeira', 'Ranking de clientes', 'Menu, Central Financeira, Ranking', ['admin.financeiro.ranking'], [
     must('admin.financeiro.ranking', 'ranking', 'Pontualidade em pontos', 'Os pontos vêm de pagamentos em dia. A posição não representa limite nem aprovação de crédito.'),
     must('admin.financeiro.conquistas', 'conquistas', 'Conquistas', 'Mostra o que cada selo significa e como o cliente chega até ele.'),
@@ -343,10 +345,11 @@ const COMUNICACAO: TourGuide[] = [
     must('admin.comunicacao.modelos', 'modelos', 'Confira a finalidade', 'Leia categoria e campos variáveis. Alguns modelos são usados por mensagens automáticas.'),
   ], [win('modelo', 'Criar ou editar modelo', 'Alterar o texto muda as próximas mensagens que usam este modelo. As já enviadas não mudam.')]),
   guide('admin.campanhas', 'Comunicação', 'Campanhas e cupons', 'Menu, Central de Comunicação, Campanhas', ['admin.comunicacao.campaigns'], [
-    must('admin.comunicacao.campanhas', 'campanhas', 'Campanhas', 'Uma campanha ativa aparece para clientes. Disparar envia mensagens na hora a todos os clientes com telefone, sem pedir confirmação.'),
-    must('admin.comunicacao.cupons', 'cupons', 'Cupons', 'Confira desconto, validade e limite de uso. A lixeira exclui campanha ou cupom na hora, sem pedir confirmação.'),
+    must('admin.comunicacao.campanhas', 'campanhas', 'Campanhas', 'Uma campanha ativa aparece para clientes dentro do prazo. Conferir e enviar mostra quem receberia em cada canal e só envia depois da sua confirmação.'),
+    must('admin.comunicacao.cupons', 'cupons', 'Cupons', 'Confira desconto, validade e limite de uso. Cupom de um cliente só vai para aquela pessoa.'),
+    must('admin.comunicacao.envios', 'envios', 'Envios', 'Mostra o resultado gravado de cada envio: aceitos pelo provedor, falhas, sem confirmação e quem ficou de fora. Aceito não é entregue nem lido.'),
   ], [
-    win('campanha', 'Criar ou editar campanha', 'Defina nome, descrição, imagem e link. Salvar como ativa já exibe a campanha.'),
+    win('campanha', 'Criar ou editar campanha', 'Defina nome, descrição, início, término, imagem e link. Salvar não envia mensagem.'),
     win('cupom', 'Criar ou editar cupom', 'Defina código, desconto, limite e validade. O código precisa ser fácil de digitar.'),
   ]),
   guide('admin.status', 'Comunicação', 'Status do WhatsApp', 'Menu, Central de Comunicação, Agendar Status', ['admin.comunicacao.status'], [
@@ -432,6 +435,7 @@ const IA: TourGuide[] = [
   guide('admin.conversas-360', 'Central de IA', 'Cliente 360 e promessas na conversa', 'Menu, Central de IA, WhatsApp ao vivo, com uma conversa aberta', ['admin.ia.conversations.atendimento-360'], [
     when('admin.cliente360', 'ficha', 'Cliente 360', 'Reúne contratos, atrasos, pagamentos confirmados e promessas. É consulta: nada aqui recalcula, cobra ou dá baixa.', { keepScroll: true, recurso: ['cliente'] }),
     when('admin.cliente360.atendimento', 'atendimento', 'Resumo, notas e retornos', 'Abra cada parte para ver protocolos, retornos, anotações da equipe, linha do tempo e alterações do cadastro. O cliente não vê as anotações.', { recurso: ['cliente'] }),
+    when('admin.cliente360.vinculo', 'vinculo', 'Conta com dois cadastros', 'Aparece quando a mesma conta tem mais de um cadastro. Confirme só com documento conferido. Nada é unido nem transferido, e dá para desfazer.', { recurso: ['cliente'] }),
     step('identidade', 'Confirme quem é', 'Sem vínculo, escolha o cadastro e confira os quatro últimos números do CPF com o cliente. Telefone igual não basta.'),
     step('promessa', 'Registrar uma promessa', 'Use o botão da ficha ou o menu da mensagem. A mensagem sozinha não cria nada: você escolhe contrato, valor e data.', undefined, { recurso: ['promessas'] }),
   ], [
@@ -509,10 +513,12 @@ const AJUSTES: TourGuide[] = [
   ajuste('integracoes', 'Integrações', 'INTEGRATION', [
     step('whatsapp', 'WhatsApp da empresa', 'Mostra se a conexão está ativa. Desconectar interrompe o atendimento pelo número.'),
     must('admin.ajustes.email', 'email', 'E-mail do sistema', 'O teste envia um e-mail real ao endereço informado. O guia não revela chaves nem testa conexões.'),
+    must('admin.ajustes.teste-push', 'teste-push', 'Teste de notificação', 'Envia uma única notificação neutra para este aparelho e mostra cada etapa confirmada. Nenhum cliente recebe.'),
   ], [win('conectar', 'Conectar WhatsApp', 'O pareamento usa um código no aparelho da empresa. Faça só com o celular certo em mãos.')]),
   ajuste('identidade', 'Identidade Visual', 'BRANDING', [
     step('marca', 'Nome, logotipo e cores da marca', 'Aparecem no aplicativo e nas telas de entrada. A paleta da interface tem outra aba, chamada Cores.'),
-    must('admin.ajustes.empresa', 'empresa', 'Dados da empresa', 'São usados em recibos e contratos. Um erro aqui sai impresso nos documentos.'),
+    must('admin.ajustes.empresa', 'empresa', 'Dados da marca', 'Nome e contato mostrados nas telas. A empresa dos documentos fica logo abaixo, em Empresa por função.'),
+    must('admin.ajustes.funcoes', 'funcoes', 'Empresa por função', 'Define quem assina documentos novos. Copie do cartão da Receita Federal. Documento já emitido não muda.'),
   ]),
   ajuste('cores', 'Cores', 'TEMA', [
     when('admin.ajustes.paleta', 'paleta', 'Paleta da interface', 'Muda fundo, texto, cartões e avisos do sistema. É diferente das cores da marca.'),

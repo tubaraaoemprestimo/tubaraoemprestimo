@@ -93,7 +93,7 @@ describe.skipIf(!URL_TESTE)('Valor exato — rotas reais e PostgreSQL descartáv
     async function semear() {
         await limpar(db); correio.length = 0; ip.links.length = 0; ip.consultas.length = 0; ip.respostas.clear(); ip.fora = false; ip.atraso = 0; relogio(AGORA);
         await pessoa('adm'); await pessoa('cli'); await pessoa('outro');
-        for (const [key, value] of [['monthlyInterestRate', '30'], ['pixKey', 'chave-ficticia'], ['pix_key', 'chave-ficticia'], ['payment_receipts_data', '[]']]) await db.systemSetting.create({ data: { key, value } });
+        for (const [key, value] of [['monthlyInterestRate', '30'], ['companyName', 'Credora Fictícia Ltda'], ['cnpj', '11222333000181'], ['pixKey', 'chave-ficticia'], ['pix_key', 'chave-ficticia'], ['payment_receipts_data', '[]']]) await db.systemSetting.create({ data: { key, value } });
     }
 
     beforeAll(async () => {

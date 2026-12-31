@@ -12,14 +12,14 @@ import { situacaoDoContrato } from './contratos';
 export type Pagamento = { id: string; em: Date; dia: string; contratoId: string; contratoFinal: string; produto: string; descricao: string; valorCentavos: number | null; situacao: 'CONFIRMADO'; reciboId: string | null; parcelaId: string | null };
 const JANELA_QUITACAO = 5 * 60_000;
 
-export async function pagamentosDaConta(clienteId: string): Promise<Pagamento[]> {
-    const loans = await prisma.loan.findMany({ where: { customerId: clienteId, isInvestment: false }, select: { id: true, loanRequest: { select: { profileType: true } }, installments: { select: { id: true, amount: true, status: true, paidAt: true, isInterestPayment: true } } } });
+export async function pagamentosDaConta(clientes: string[]): Promise<Pagamento[]> {
+    const loans = await prisma.loan.findMany({ where: { customerId: { in: clientes }, isInvestment: false }, select: { id: true, loanRequest: { select: { profileType: true } }, installments: { select: { id: true, amount: true, status: true, paidAt: true, isInterestPayment: true } } } });
     const ids = loans.map((l: any) => l.id), parcelas = loans.flatMap((l: any) => l.installments.map((i: any) => i.id));
     const [recibos, cobrancas, documentos, celular] = await Promise.all([
-        parcelas.length ? prisma.paymentReceipt.findMany({ where: { customerId: clienteId, status: 'APPROVED', installmentId: { in: parcelas } }, select: { id: true, installmentId: true, amount: true, reviewedAt: true, createdAt: true } }) : [],
-        ids.length ? prisma.paymentCharge.findMany({ where: { customerId: clienteId, status: 'PAID', loanId: { in: ids } }, select: { id: true, installmentId: true, loanId: true, chargeType: true, amountCents: true, paidAmountCents: true, paidAt: true } }) : [],
-        prisma.$queryRaw<{ id: string; type: string; loan_id: string | null; installment_id: string | null; metadata: any; created_at: Date }[]>`SELECT id, type, loan_id, installment_id, metadata, created_at FROM generated_documents WHERE customer_id = ${clienteId} AND type IN ('RECEIPT','DISCHARGE')`,
-        prisma.phoneSalePayment.findMany({ where: { status: 'PAID', sale: { customerId: clienteId } }, select: { id: true, saleId: true, amountCents: true, paidAmountCents: true, paidAt: true, createdAt: true } }),
+        parcelas.length ? prisma.paymentReceipt.findMany({ where: { customerId: { in: clientes }, status: 'APPROVED', installmentId: { in: parcelas } }, select: { id: true, installmentId: true, amount: true, reviewedAt: true, createdAt: true } }) : [],
+        ids.length ? prisma.paymentCharge.findMany({ where: { customerId: { in: clientes }, status: 'PAID', loanId: { in: ids } }, select: { id: true, installmentId: true, loanId: true, chargeType: true, amountCents: true, paidAmountCents: true, paidAt: true } }) : [],
+        prisma.$queryRaw<{ id: string; type: string; loan_id: string | null; installment_id: string | null; metadata: any; created_at: Date }[]>`SELECT id, type, loan_id, installment_id, metadata, created_at FROM generated_documents WHERE customer_id = ANY(${clientes}) AND type IN ('RECEIPT','DISCHARGE')`,
+        prisma.phoneSalePayment.findMany({ where: { status: 'PAID', sale: { customerId: { in: clientes } } }, select: { id: true, saleId: true, amountCents: true, paidAmountCents: true, paidAt: true, createdAt: true } }),
     ]);
     const saida: Pagamento[] = [];
     for (const l of loans as any[]) {
@@ -55,16 +55,16 @@ export function lerPeriodo(b: any): { de: string | null; ate: string | null } {
 }
 
 /** Tudo do período, sem corte silencioso: é a mesma lista do PDF. */
-export async function extrato(clienteId: string, b: any) {
-    const { de, ate } = lerPeriodo(b), todos = await pagamentosDaConta(clienteId), itens = todos.filter(p => (!de || p.dia >= de) && (!ate || p.dia <= ate));
+export async function extrato(clientes: string[], b: any) {
+    const { de, ate } = lerPeriodo(b), todos = await pagamentosDaConta(clientes), itens = todos.filter(p => (!de || p.dia >= de) && (!ate || p.dia <= ate));
     return { de, ate, itens, totalCentavos: itens.reduce((s, p) => s + (p.valorCentavos || 0), 0), semValor: itens.filter(p => p.valorCentavos === null).length, primeiroRegistro: todos.length ? todos[todos.length - 1].dia : null, existeForaDoPeriodo: todos.length > itens.length };
 }
 
 /** Relação com a empresa e conta no aplicativo são datas diferentes. Cancelado não é quitado; promessa não é pagamento. */
-export async function historico(conta: { createdAt: Date }, cliente: { id: string; joinedAt: Date; isLegacy: boolean }) {
+export async function historico(conta: { createdAt: Date }, cliente: { id: string; joinedAt: Date; isLegacy: boolean }, clientes: string[]) {
     const [loans, vendas, pagos] = await Promise.all([
-        prisma.loan.findMany({ where: { customerId: cliente.id, isInvestment: false }, select: { id: true, status: true, createdAt: true, startDate: true, updatedAt: true, isLegacy: true, legacyOriginalDate: true, legacyPaidAmount: true, loanRequest: { select: { profileType: true } }, installments: { where: { status: 'PAID' }, select: { paidAt: true } } } }),
-        prisma.phoneSale.findMany({ where: { customerId: cliente.id }, select: { id: true, status: true, createdAt: true, paidOffAt: true } }), pagamentosDaConta(cliente.id),
+        prisma.loan.findMany({ where: { customerId: { in: clientes }, isInvestment: false }, select: { id: true, status: true, createdAt: true, startDate: true, updatedAt: true, isLegacy: true, legacyOriginalDate: true, legacyPaidAmount: true, loanRequest: { select: { profileType: true } }, installments: { where: { status: 'PAID' }, select: { paidAt: true } } } }),
+        prisma.phoneSale.findMany({ where: { customerId: { in: clientes } }, select: { id: true, status: true, createdAt: true, paidOffAt: true } }), pagamentosDaConta(clientes),
     ]);
     const inicio = (l: any): Date => l.legacyOriginalDate || l.startDate || l.createdAt;
     const desde = new Date(Math.min(+cliente.joinedAt, +conta.createdAt, ...loans.map((l: any) => +inicio(l)), ...vendas.map((v: any) => +v.createdAt)));

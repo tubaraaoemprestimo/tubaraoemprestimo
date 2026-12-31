@@ -1,3 +1,4 @@
+import { cadastroDaConta } from '../services/vinculo';
 import { Router, Request, Response } from 'express';
 import { prisma } from '../services/prisma';
 import { authenticate, requireAdmin } from '../middleware/auth';
@@ -49,9 +50,7 @@ referralsRouter.get('/', authenticate, requireAdmin, async (req: Request, res: R
 // GET /api/referrals/my — Indicações do cliente logado
 referralsRouter.get('/my', authenticate, async (req: Request, res: Response) => {
     try {
-        const customer = await prisma.customer.findFirst({
-            where: { OR: [{ userId: req.user!.id }, { email: req.user!.email }] }
-        });
+        const customer = await cadastroDaConta(req.user!.id);
 
         if (!customer) {
             res.json({ referralCode: '', points: 0, referrals: [], totalBonus: 0 });

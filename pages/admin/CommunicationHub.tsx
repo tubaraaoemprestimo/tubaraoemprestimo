@@ -10,11 +10,12 @@ import {
 import { Button } from '../../components/Button';
 import { api } from '../../services/apiClient';
 import { apiService } from '../../services/apiService';
-import { whatsappService } from '../../services/whatsappService';
 import { useToast } from '../../components/Toast';
+import { AlvoDisparo, DisparoCampanha, EnviosDeCampanha } from '../../components/admin/campanhas/Disparo';
+import { lerErro } from '../../services/operacao360';
 import { AIGenerateCaption } from '../../components/AIGenerateCaption';
 import { ImageUpload } from '../../components/ImageUpload';
-import { MessageTemplate, Campaign, Customer, Referral } from '../../types';
+import { MessageTemplate, Campaign, Referral } from '../../types';
 import { cartao, corpo, brl, dia, dataHora, type DaTela, type Registro } from '../../components/admin/investigacao/loja';
 import { VerDetalhes } from '../../components/admin/investigacao/Investigacao';
 
@@ -30,19 +31,13 @@ interface ScheduledStatus {
     created_at: string;
 }
 
-interface Coupon {
-    id: string;
-    code: string;
-    discount_percent: number;
-    valid_until: string;
-    usage_limit: number;
-    times_used: number;
-    active: boolean;
-    description?: string;
-    partner_name?: string;
-    image_url?: string;
-    partner_logo?: string;
-}
+/** Nomes gravados no servidor. O formulário manda os nomes que a rota de cupons espera. */
+interface Coupon { id: string; code: string; discount: number; expiresAt: string; usageLimit: number; usageCount: number; active: boolean; description?: string; partnerName?: string | null; imageUrl?: string | null; partnerLogo?: string | null; customerId?: string | null; customerEmail?: string | null }
+const CUPOM_NOVO: Partial<Coupon> = { discount: 10, usageLimit: 100, active: true };
+/** Dia no horário de São Paulo. A campanha começa à meia-noite e vale até o fim do último dia. */
+const diaDe = (v?: string | null) => (!v ? '' : /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date(v)));
+const inicioDo = (d: string) => `${d}T00:00:00-03:00`, fimDo = (d: string) => `${d}T23:59:59-03:00`;
+const novaCampanha = (): Partial<Campaign> => ({ active: true, frequency: 'ONCE', priority: 0, startDate: diaDe(new Date().toISOString()), endDate: diaDe(new Date(Date.now() + 30 * 864e5).toISOString()) });
 
 const inputStyle = "w-full bg-base-campo border border-z-campo-700 rounded-lg p-3 text-tinta focus:border-acento-foco outline-none transition-colors";
 
@@ -69,7 +64,6 @@ export const CommunicationHub: React.FC = () => {
     const [bonusValue, setBonusValue] = useState(50);
 
     // Customers
-    const [customers, setCustomers] = useState<Customer[]>([]);
 
 // Modals
   const [isTemplateModalOpen, setIsTemplateModalOpen] = useState(false);
@@ -79,7 +73,8 @@ export const CommunicationHub: React.FC = () => {
   
   // Editing states
   const [editingCampaign, setEditingCampaign] = useState<Partial<Campaign>>({});
-  const [editingCoupon, setEditingCoupon] = useState<Partial<Coupon>>({ discount_percent: 10, usage_limit: 100, active: true });
+  const [editingCoupon, setEditingCoupon] = useState<Partial<Coupon>>(CUPOM_NOVO);
+  const [disparo, setDisparo] = useState<AlvoDisparo | null>(null), [envios, setEnvios] = useState(0), [salvando, setSalvando] = useState(false);
   const [newStatus, setNewStatus] = useState({
     imageUrl: '',
     caption: '',
@@ -106,9 +101,6 @@ export const CommunicationHub: React.FC = () => {
     const loadAllData = async () => {
         setLoading(true);
         try {
-            const customersData = await apiService.getCustomers();
-            setCustomers(customersData);
-
             // Templates via API
             const { data: templatesData } = await api.get('/communication/templates');
             if (templatesData) setTemplates(templatesData as any[]);
@@ -253,90 +245,35 @@ export const CommunicationHub: React.FC = () => {
         loadAllData();
     };
 
-// Send campaign
-  const handleSendCampaign = async (campaign: Campaign) => {
-    const activeCustomers = customers.filter(c => c.phone);
-    if (activeCustomers.length === 0) {
-      addToast('Nenhum cliente com telefone', 'warning');
-      return;
-    }
-
-    for (const customer of activeCustomers.slice(0, 10)) {
-      await whatsappService.sendMessage(customer.phone, campaign.description);
-    }
-    addToast(`Campanha enviada para ${Math.min(activeCustomers.length, 10)} clientes`, 'success');
+  /** A API devolve o erro em vez de lançar: só diz que salvou quando o servidor confirmou. */
+  const gravar = async (pedido: Promise<{ data: any; error: any }>, ok: string, depois?: () => void) => {
+    setSalvando(true); const { data, error } = await pedido; setSalvando(false);
+    if (!data) { addToast(lerErro(error).mensagem, 'error'); return; }
+    addToast(ok, 'success'); depois?.(); loadAllData();
   };
 
-  // Campaign handlers
-  const handleSaveCampaign = async () => {
-    if (!editingCampaign.name || !editingCampaign.description) {
-      addToast('Preencha nome e descrição', 'warning');
-      return;
-    }
-
-    try {
-      if (editingCampaign.id) {
-        await api.put(`/campaigns/${editingCampaign.id}`, editingCampaign);
-      } else {
-        await api.post('/campaigns', editingCampaign);
-      }
-      addToast('Campanha salva!', 'success');
-      setIsCampaignModalOpen(false);
-      setEditingCampaign({});
-      loadAllData();
-    } catch {
-      addToast('Erro ao salvar campanha', 'error');
-    }
+  const handleSaveCampaign = () => {
+    const c = editingCampaign, inicio = diaDe(c.startDate), fim = diaDe(c.endDate);
+    if (!c.title?.trim() || !c.description?.trim() || !inicio || !fim) { addToast('Preencha nome, descrição, início e término', 'warning'); return; }
+    if (fim < inicio) { addToast('O término não pode ser antes do início', 'warning'); return; }
+    const corpoDaCampanha = { title: c.title, description: c.description, imageUrl: c.imageUrl || '', link: c.link || '', active: c.active !== false, frequency: c.frequency || 'ONCE', priority: c.priority || 0, startDate: inicioDo(inicio), endDate: fimDo(fim) };
+    gravar(c.id ? api.put(`/campaigns/${c.id}`, corpoDaCampanha) : api.post('/campaigns', corpoDaCampanha), 'Campanha salva!', () => { setIsCampaignModalOpen(false); setEditingCampaign({}); });
   };
+  const handleDeleteCampaign = (c: Campaign) => { if (window.confirm(`Excluir a campanha ${c.title}? Os envios já feitos continuam registrados.`)) gravar(api.delete(`/campaigns/${c.id}`), 'Campanha excluída'); };
 
-  const handleDeleteCampaign = async (id: string) => {
-    
-    try {
-      await api.delete(`/campaigns/${id}`);
-      addToast('Campanha excluída', 'success');
-      loadAllData();
-    } catch {
-      addToast('Erro ao excluir campanha', 'error');
-    }
+  const handleSaveCoupon = () => {
+    const c = editingCoupon, fim = diaDe(c.expiresAt);
+    if (!c.code?.trim() || !c.discount || c.discount < 1 || c.discount > 100) { addToast('Informe o código e um desconto entre 1 e 100', 'warning'); return; }
+    if (!fim || !c.usageLimit || c.usageLimit < 1) { addToast('Informe a validade e o limite de uso', 'warning'); return; }
+    const corpoDoCupom = { code: c.code.trim(), discount_percent: c.discount, description: c.description || '', partner_name: c.partnerName || '', image_url: c.imageUrl || '', partner_logo: c.partnerLogo || '', usage_limit: c.usageLimit, expires_at: fimDo(fim), active: c.active !== false };
+    gravar(c.id ? api.put(`/communication/coupons/${c.id}`, corpoDoCupom) : api.post('/communication/coupons', corpoDoCupom), 'Cupom salvo!', () => { setIsCouponModalOpen(false); setEditingCoupon(CUPOM_NOVO); });
   };
-
-  // Coupon handlers
-  const handleSaveCoupon = async () => {
-    if (!editingCoupon.code || !editingCoupon.discount_percent) {
-      addToast('Preencha código e desconto', 'warning');
-      return;
-    }
-
-    try {
-      if (editingCoupon.id) {
-        await api.put(`/communication/coupons/${editingCoupon.id}`, editingCoupon);
-      } else {
-        await api.post('/communication/coupons', editingCoupon);
-      }
-      addToast('Cupom salvo!', 'success');
-      setIsCouponModalOpen(false);
-      setEditingCoupon({ discount_percent: 10, usage_limit: 100, active: true });
-      loadAllData();
-    } catch {
-      addToast('Erro ao salvar cupom', 'error');
-    }
-  };
-
-  const handleDeleteCoupon = async (id: string) => {
-    
-    try {
-      await api.delete(`/communication/coupons/${id}`);
-      addToast('Cupom excluído', 'success');
-      loadAllData();
-    } catch {
-      addToast('Erro ao excluir cupom', 'error');
-    }
-  };
+  const handleDeleteCoupon = (c: Coupon) => { if (window.confirm(`Excluir o cupom ${c.code}?`)) gravar(api.delete(`/communication/coupons/${c.id}`), 'Cupom excluído'); };
 
   // Stats
     const stats = {
         totalTemplates: templates.length,
-        activeCampaigns: campaigns.filter(c => c.status === 'ACTIVE').length,
+        activeCampaigns: campaigns.filter(c => c.active).length,
         pendingStatus: scheduledStatus.filter(s => s.status === 'PENDING').length,
         pendingReferrals: referrals.filter(r => r.status === 'PENDING').length,
         totalReferrals: referrals.length,
@@ -385,24 +322,21 @@ export const CommunicationHub: React.FC = () => {
     });
     const detalheDoModelo = (t: any): DaTela => ({ titulo: t.name, valor: CATEGORIA[t.category] || t.category || 'Sem categoria', definicao: t.content, fonte: FONTE_MODELOS, periodo: 'Posição de agora', campos: camposDoModelo(t) });
 
-    const nomeDaCampanha = (c: any): string => c.name || c.title || 'Campanha sem nome';
+    const nomeDaCampanha = (c: any): string => c.title || 'Campanha sem nome';
     const camposDaCampanha = (c: any): [string, string][] => [['Situação no cadastro', c.active ? 'Ativa' : 'Inativa'], ['Início', dia(c.startDate)], ['Fim', dia(c.endDate)], ['Link', c.link || '']];
     const detalheDasCampanhas = (): DaTela => ({
-        titulo: 'Campanhas ativas', valor: 'Indisponível', definicao: 'Deveria contar as campanhas ativas.', fonte: FONTE_CAMPANHAS, periodo: 'Posição de agora',
-        aviso: 'A tela procura a situação num campo que o servidor não envia, e por isso o resultado era sempre zero. A lista abaixo traz todas as campanhas com a situação gravada no cadastro.',
-        campos: [['Campanhas cadastradas', campaigns.length], ['Marcadas como ativas no cadastro', campaigns.filter(c => c.active).length]],
-        registros: campaigns.map(c => ({ id: c.id, titulo: nomeDaCampanha(c), detalhe: c.description, situacao: c.active ? 'Ativa' : 'Inativa', campos: camposDaCampanha(c) }))
+        titulo: 'Campanhas ativas', valor: String(stats.activeCampaigns), definicao: 'Campanhas marcadas como ativas no cadastro.', fonte: FONTE_CAMPANHAS, periodo: 'Posição de agora', aviso: SE_FALHAR, total: stats.activeCampaigns,
+        campos: [['Campanhas cadastradas', campaigns.length]],
+        registros: campaigns.map(c => ({ id: c.id, titulo: nomeDaCampanha(c), detalhe: c.description, situacao: c.active ? 'Ativa' : 'Inativa', soma: c.active ? 1 : 0, campos: camposDaCampanha(c) }))
     });
     const detalheDaCampanha = (c: any): DaTela => ({
-        titulo: nomeDaCampanha(c), valor: c.active ? 'Ativa' : 'Inativa', definicao: c.description || 'Campanha sem descrição.', fonte: FONTE_CAMPANHAS, periodo: 'Posição de agora', campos: camposDaCampanha(c),
-        aviso: 'O card procura nome e situação em campos que o servidor não envia. Os dados gravados estão aqui. O botão Disparar envia só aos 10 primeiros clientes com telefone.'
+        titulo: nomeDaCampanha(c), valor: c.active ? 'Ativa' : 'Inativa', definicao: c.description || 'Campanha sem descrição.', fonte: FONTE_CAMPANHAS, periodo: 'Posição de agora', campos: camposDaCampanha(c)
     });
 
     const detalheDoCupom = (c: any): DaTela => ({
         titulo: `Cupom ${c.code}`, valor: c.active ? 'Ativo' : 'Inativo', definicao: c.description || 'Cupom de desconto, sem descrição.', fonte: FONTE_CUPONS, periodo: 'Posição de agora',
-        aviso: c.discount_percent == null ? 'O card procura o desconto e o uso em campos que o servidor não envia. Os valores gravados estão aqui.' : undefined,
-        campos: [['Desconto gravado', (c.discount_percent ?? c.discount) == null ? 'Indisponível' : `${c.discount_percent ?? c.discount}%`], ['Usos', c.times_used ?? c.usageCount ?? 'Indisponível'], ['Limite de usos', c.usage_limit ?? c.usageLimit ?? 'Indisponível'],
-            ['Parceiro', c.partner_name || c.partnerName], ['Válido até', c.valid_until || c.expiresAt ? dia(c.valid_until || c.expiresAt) : 'Sem data']]
+        campos: [['Desconto gravado', c.discount == null ? 'Indisponível' : `${c.discount}%`], ['Usos', c.usageCount ?? 'Indisponível'], ['Limite de usos', c.usageLimit ?? 'Indisponível'], ['Público', c.customerId || c.customerEmail ? 'Um cliente' : 'Geral'],
+            ['Parceiro', c.partnerName], ['Válido até', c.expiresAt ? dia(c.expiresAt) : 'Sem data']]
     });
 
     const SITUACAO_STATUS: Record<string, string> = { PENDING: 'Pendente', SCHEDULED: 'Agendado', POSTING: 'Publicando', POSTED: 'Publicado', FAILED: 'Falhou', EXPIRED: 'Expirado' };
@@ -475,7 +409,7 @@ export const CommunicationHub: React.FC = () => {
                         <Megaphone size={16} className="text-sinal-green-400" />
                         <span className="text-z-secundario text-sm">Campanhas Ativas</span>
                     </div>
-                    <p className="text-base xl:text-2xl font-bold text-tinta break-words">Indisponível</p>
+                    <p className="text-2xl font-bold text-tinta">{stats.activeCampaigns}</p>
                 </div>
                 <div {...cartao('admin.comunicacao.status_agendados', detalheDosStatus)} className="bg-z-cartao border border-z-divisoria rounded-xl p-4">
                     <div className="flex items-center gap-2 mb-1">
@@ -576,13 +510,13 @@ export const CommunicationHub: React.FC = () => {
             {/* Campaigns Tab */}
             {activeTab === 'campaigns' && (
                 <div className="space-y-6">
-<div className="flex justify-between items-center">
+<div className="flex flex-wrap justify-between items-center gap-3">
         <p className="text-z-secundario">Gerencie campanhas e cupons</p>
-        <div className="flex gap-2">
-          <Button variant="secondary" onClick={() => { setEditingCoupon({ discount_percent: 10, usage_limit: 100, active: true }); setIsCouponModalOpen(true); }}>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="secondary" onClick={() => { setEditingCoupon(CUPOM_NOVO); setIsCouponModalOpen(true); }}>
             <Plus size={18} /> Novo Cupom
           </Button>
-          <Button onClick={() => { setEditingCampaign({ status: 'ACTIVE' }); setIsCampaignModalOpen(true); }}>
+          <Button onClick={() => { setEditingCampaign(novaCampanha()); setIsCampaignModalOpen(true); }}>
             <Plus size={18} /> Nova Campanha
           </Button>
         </div>
@@ -593,30 +527,30 @@ export const CommunicationHub: React.FC = () => {
                             <div key={campaign.id} {...corpo('admin.comunicacao.campanha', () => detalheDaCampanha(campaign))} className="bg-z-cartao border border-z-divisoria rounded-xl p-6">
                                 <div className="flex justify-between items-start mb-4">
                                     <div>
-                                        <h3 className="font-bold text-tinta text-lg">{campaign.name}</h3>
-                                        <span className={`inline-block px-2 py-0.5 rounded text-xs mt-1 ${campaign.status === 'ACTIVE' ? 'bg-sinal-green-900/30 text-sinal-green-400' : 'bg-z-apoio text-z-secundario'
+                                        <h3 className="font-bold text-tinta text-lg">{nomeDaCampanha(campaign)}</h3>
+                                        <span className={`inline-block px-2 py-0.5 rounded text-xs mt-1 ${campaign.active ? 'bg-sinal-green-900/30 text-sinal-green-400' : 'bg-z-apoio text-z-secundario'
                                             }`}>
-                                            {campaign.status}
+                                            {campaign.active ? 'Ativa' : 'Inativa'}
                                         </span>
                                     </div>
-                                    {campaign.image_url && (
-                                        <img src={campaign.image_url} alt="" className="w-16 h-16 rounded-lg object-cover" />
+                                    {campaign.imageUrl && (
+                                        <img src={campaign.imageUrl} alt="" className="w-16 h-16 rounded-lg object-cover" />
                                     )}
                                 </div>
 <p className="text-z-secundario text-sm mb-4">{campaign.description}</p>
               <div className="flex gap-2">
-                <Button size="sm" onClick={() => handleSendCampaign(campaign)}>
-                  <Send size={14} /> Disparar
+                <Button size="sm" onClick={() => setDisparo({ tipo: 'campaign', id: campaign.id, titulo: nomeDaCampanha(campaign) })}>
+                  <Send size={14} /> Conferir e enviar
                 </Button>
                 <button
-                  onClick={() => { setEditingCampaign(campaign); setIsCampaignModalOpen(true); }}
-                  className="p-2 bg-z-apoio text-z-secundario rounded-lg hover:bg-z-trilho"
+                  aria-label={`Editar campanha ${nomeDaCampanha(campaign)}`} onClick={() => { setEditingCampaign(campaign); setIsCampaignModalOpen(true); }}
+                  className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center p-2 bg-z-apoio text-z-secundario rounded-lg hover:bg-z-trilho"
                 >
                   <Edit2 size={14} />
                 </button>
                 <button
-                  onClick={() => handleDeleteCampaign(campaign.id)}
-                  className="p-2 bg-sinal-red-900/30 text-sinal-red-400 rounded-lg hover:bg-sinal-red-900/50"
+                  aria-label={`Excluir campanha ${nomeDaCampanha(campaign)}`} onClick={() => handleDeleteCampaign(campaign)}
+                  className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center p-2 bg-sinal-red-900/30 text-sinal-red-400 rounded-lg hover:bg-sinal-red-900/50"
                 >
                   <Trash2 size={14} />
                 </button>
@@ -640,8 +574,8 @@ export const CommunicationHub: React.FC = () => {
                         <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                             {coupons.map(coupon => (
                                 <div key={coupon.id} {...corpo('admin.comunicacao.cupom', () => detalheDoCupom(coupon))} className={`bg-base-poco border rounded-lg overflow-hidden ${coupon.active ? 'border-green-500/30' : 'border-z-borda'}`}>
-                                    {coupon.image_url && (
-                                        <img src={coupon.image_url} className="w-full h-32 object-cover" alt={coupon.partner_name || 'Cupom'} />
+                                    {coupon.imageUrl && (
+                                        <img src={coupon.imageUrl} className="w-full h-32 object-cover" alt={coupon.partnerName || 'Cupom'} />
                                     )}
                                     <div className="p-4">
                                         <div className="flex justify-between items-center mb-2">
@@ -650,38 +584,32 @@ export const CommunicationHub: React.FC = () => {
                                                 {coupon.active ? 'Ativo' : 'Inativo'}
                                             </span>
                                         </div>
-                                        <p className="text-tinta font-bold text-2xl">{coupon.discount_percent == null ? 'Indisponível' : `${coupon.discount_percent}% OFF`}</p>
-                                        {coupon.partner_name && (
+                                        <p className="text-tinta font-bold text-2xl">{coupon.discount == null ? 'Indisponível' : `${coupon.discount}% OFF`}</p>
+                                        {coupon.partnerName && (
                                             <p className="text-sm text-z-tinta-300 mt-1 flex items-center gap-1">
-                                                <UserPlus size={12} className="text-acento-marca" /> {coupon.partner_name}
+                                                <UserPlus size={12} className="text-acento-marca" /> {coupon.partnerName}
                                             </p>
                                         )}
                                         {coupon.description && (
                                             <p className="text-xs text-z-secundario mt-1 line-clamp-2">{coupon.description}</p>
                                         )}
                                         <p className="text-xs text-z-apagado mt-1">
-                                            {coupon.times_used == null || coupon.usage_limit == null ? 'Uso: Indisponível' : `Usado ${coupon.times_used}/${coupon.usage_limit} vezes`}
+                                            {coupon.usageCount == null || coupon.usageLimit == null ? 'Uso: Indisponível' : `Usado ${coupon.usageCount}/${coupon.usageLimit} vezes`}{coupon.expiresAt ? `. Válido até ${dia(coupon.expiresAt)}` : ''}{coupon.customerId || coupon.customerEmail ? '. Só para um cliente' : ''}
                                         </p>
                                         <VerDetalhes chave="admin.comunicacao.cupom" origem={() => detalheDoCupom(coupon)} rotulo={`cupom ${coupon.code}`} className="-ml-2" />
                                         <div className="flex gap-2 mt-3">
-                                            <button
-                                                onClick={() => { setEditingCoupon(coupon); setIsCouponModalOpen(true); }}
-                                                className="p-1.5 bg-z-apoio text-z-secundario rounded hover:bg-z-trilho"
-                                            >
-                                                <Edit2 size={12} />
-                                            </button>
-                                            <button
-                                                onClick={() => handleDeleteCoupon(coupon.id)}
-                                                className="p-1.5 bg-sinal-red-900/30 text-sinal-red-400 rounded hover:bg-sinal-red-900/50"
-                                            >
-                                                <Trash2 size={12} />
-                                            </button>
+                                            <Button size="sm" onClick={() => setDisparo({ tipo: 'coupon', id: coupon.id, titulo: `Cupom ${coupon.code}`, direcionado: !!(coupon.customerId || coupon.customerEmail) })}><Send size={14} /> Conferir e enviar</Button>
+                                            <button aria-label={`Editar cupom ${coupon.code}`} onClick={() => { setEditingCoupon(coupon); setIsCouponModalOpen(true); }} className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center bg-z-apoio text-z-secundario rounded hover:bg-z-trilho"><Edit2 size={14} /></button>
+                                            <button aria-label={`Excluir cupom ${coupon.code}`} onClick={() => handleDeleteCoupon(coupon)} className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center bg-sinal-red-900/30 text-sinal-red-400 rounded hover:bg-sinal-red-900/50"><Trash2 size={14} /></button>
                                         </div>
                                     </div>
                                 </div>
                             ))}
                         </div>
                     </div>
+
+                    <EnviosDeCampanha versao={envios} />
+                    {disparo && <DisparoCampanha key={disparo.id} alvo={disparo} onFechar={() => setDisparo(null)} onMudou={() => setEnvios(n => n + 1)} />}
                 </div>
             )}
 
@@ -882,21 +810,21 @@ export const CommunicationHub: React.FC = () => {
   <div className="bg-z-cartao border border-z-divisoria rounded-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
     <div className="sticky top-0 bg-z-cartao p-6 border-b border-z-divisoria flex justify-between items-center">
       <h3 className="text-xl font-bold text-tinta">{editingCampaign.id ? 'Editar Campanha' : 'Nova Campanha'}</h3>
-      <button onClick={() => setIsCampaignModalOpen(false)}><X className="text-z-apagado hover:text-tinta" /></button>
+      <button aria-label="Fechar" onClick={() => setIsCampaignModalOpen(false)}><X className="text-z-apagado hover:text-tinta" /></button>
     </div>
     <div className="p-6 space-y-4">
       <div>
         <label className="block text-sm text-z-secundario mb-1">Nome</label>
-        <input
+        <input aria-label="Nome"
           type="text"
-          value={editingCampaign.name || ''}
-          onChange={e => setEditingCampaign(prev => ({ ...prev, name: e.target.value }))}
+          value={editingCampaign.title || ''}
+          onChange={e => setEditingCampaign(prev => ({ ...prev, title: e.target.value }))}
           className={inputStyle}
         />
       </div>
       <div>
         <label className="block text-sm text-z-secundario mb-1">Descrição</label>
-        <textarea
+        <textarea aria-label="Descrição"
           value={editingCampaign.description || ''}
           onChange={e => setEditingCampaign(prev => ({ ...prev, description: e.target.value }))}
           className={`${inputStyle} h-32 resize-none`}
@@ -904,17 +832,17 @@ export const CommunicationHub: React.FC = () => {
       </div>
       <div>
         <label className="block text-sm text-z-secundario mb-1">URL da Imagem (opcional)</label>
-        <input
+        <input aria-label="URL da Imagem (opcional)"
           type="text"
-          value={editingCampaign.image_url || ''}
-          onChange={e => setEditingCampaign(prev => ({ ...prev, image_url: e.target.value }))}
+          value={editingCampaign.imageUrl || ''}
+          onChange={e => setEditingCampaign(prev => ({ ...prev, imageUrl: e.target.value }))}
           className={inputStyle}
           placeholder="https://..."
         />
       </div>
       <div>
         <label className="block text-sm text-z-secundario mb-1">Link (opcional)</label>
-        <input
+        <input aria-label="Link (opcional)"
           type="text"
           value={editingCampaign.link || ''}
           onChange={e => setEditingCampaign(prev => ({ ...prev, link: e.target.value }))}
@@ -922,18 +850,22 @@ export const CommunicationHub: React.FC = () => {
           placeholder="https://..."
         />
       </div>
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <label className="block text-sm text-z-secundario">Início<input type="date" value={diaDe(editingCampaign.startDate)} onChange={e => setEditingCampaign(prev => ({ ...prev, startDate: e.target.value }))} className={`${inputStyle} mt-1`} /></label>
+        <label className="block text-sm text-z-secundario">Término<input type="date" value={diaDe(editingCampaign.endDate)} onChange={e => setEditingCampaign(prev => ({ ...prev, endDate: e.target.value }))} className={`${inputStyle} mt-1`} /></label>
+      </div>
       <div>
         <label className="block text-sm text-z-secundario mb-1">Status</label>
-        <select
-          value={editingCampaign.status || 'ACTIVE'}
-          onChange={e => setEditingCampaign(prev => ({ ...prev, status: e.target.value as any }))}
+        <select aria-label="Status"
+          value={editingCampaign.active === false ? 'INACTIVE' : 'ACTIVE'}
+          onChange={e => setEditingCampaign(prev => ({ ...prev, active: e.target.value === 'ACTIVE' }))}
           className={inputStyle}
         >
           <option value="ACTIVE">Ativa</option>
           <option value="INACTIVE">Inativa</option>
         </select>
       </div>
-      <Button onClick={handleSaveCampaign} className="w-full">
+      <Button onClick={handleSaveCampaign} isLoading={salvando} className="w-full">
         <Save size={18} /> Salvar Campanha
       </Button>
     </div>
@@ -947,20 +879,20 @@ export const CommunicationHub: React.FC = () => {
   <div className="bg-z-cartao border border-z-divisoria rounded-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
     <div className="sticky top-0 bg-z-cartao p-6 border-b border-z-divisoria flex justify-between items-center">
       <h3 className="text-xl font-bold text-tinta">{editingCoupon.id ? 'Editar Cupom' : 'Novo Cupom'}</h3>
-      <button onClick={() => setIsCouponModalOpen(false)}><X className="text-z-apagado hover:text-tinta" /></button>
+      <button aria-label="Fechar" onClick={() => setIsCouponModalOpen(false)}><X className="text-z-apagado hover:text-tinta" /></button>
     </div>
     <div className="p-6 space-y-4">
       <ImageUpload
         label="Imagem do Cupom"
         subtitle="Imagem promocional do parceiro (opcional)"
-        imageUrl={editingCoupon.image_url}
-        onUpload={(url) => setEditingCoupon(prev => ({ ...prev, image_url: url }))}
-        onRemove={() => setEditingCoupon(prev => ({ ...prev, image_url: undefined }))}
+        imageUrl={editingCoupon.imageUrl || undefined}
+        onUpload={(url) => setEditingCoupon(prev => ({ ...prev, imageUrl: url }))}
+        onRemove={() => setEditingCoupon(prev => ({ ...prev, imageUrl: undefined }))}
         aspectRatio="16:9"
       />
       <div>
         <label className="block text-sm text-z-secundario mb-1">Código</label>
-        <input
+        <input aria-label="Código"
           type="text"
           value={editingCoupon.code || ''}
           onChange={e => setEditingCoupon(prev => ({ ...prev, code: e.target.value.toUpperCase() }))}
@@ -970,21 +902,21 @@ export const CommunicationHub: React.FC = () => {
       </div>
       <div>
         <label className="block text-sm text-z-secundario mb-1">Desconto (%)</label>
-        <input
+        <input aria-label="Desconto (%)"
           type="number"
           min="1"
           max="100"
-          value={editingCoupon.discount_percent || ''}
-          onChange={e => setEditingCoupon(prev => ({ ...prev, discount_percent: parseInt(e.target.value) }))}
+          value={editingCoupon.discount || ''}
+          onChange={e => setEditingCoupon(prev => ({ ...prev, discount: parseInt(e.target.value) || 0 }))}
           className={inputStyle}
         />
       </div>
       <div>
         <label className="block text-sm text-z-secundario mb-1">Parceiro</label>
-        <input
+        <input aria-label="Parceiro"
           type="text"
-          value={editingCoupon.partner_name || ''}
-          onChange={e => setEditingCoupon(prev => ({ ...prev, partner_name: e.target.value }))}
+          value={editingCoupon.partnerName || ''}
+          onChange={e => setEditingCoupon(prev => ({ ...prev, partnerName: e.target.value }))}
           className={inputStyle}
           placeholder="Nome do parceiro (ex: iFood, Uber)"
         />
@@ -992,15 +924,15 @@ export const CommunicationHub: React.FC = () => {
       <ImageUpload
         label="Logo do Parceiro"
         subtitle="Logo pequeno do parceiro (opcional)"
-        imageUrl={editingCoupon.partner_logo}
-        onUpload={(url) => setEditingCoupon(prev => ({ ...prev, partner_logo: url }))}
-        onRemove={() => setEditingCoupon(prev => ({ ...prev, partner_logo: undefined }))}
+        imageUrl={editingCoupon.partnerLogo || undefined}
+        onUpload={(url) => setEditingCoupon(prev => ({ ...prev, partnerLogo: url }))}
+        onRemove={() => setEditingCoupon(prev => ({ ...prev, partnerLogo: undefined }))}
         aspectRatio="1:1"
         maxSize={5}
       />
       <div>
         <label className="block text-sm text-z-secundario mb-1">Descrição</label>
-        <textarea
+        <textarea aria-label="Descrição"
           value={editingCoupon.description || ''}
           onChange={e => setEditingCoupon(prev => ({ ...prev, description: e.target.value }))}
           className={`${inputStyle} h-24 resize-none`}
@@ -1009,20 +941,20 @@ export const CommunicationHub: React.FC = () => {
       </div>
       <div>
         <label className="block text-sm text-z-secundario mb-1">Limite de Uso</label>
-        <input
+        <input aria-label="Limite de Uso"
           type="number"
           min="1"
-          value={editingCoupon.usage_limit || ''}
-          onChange={e => setEditingCoupon(prev => ({ ...prev, usage_limit: parseInt(e.target.value) }))}
+          value={editingCoupon.usageLimit || ''}
+          onChange={e => setEditingCoupon(prev => ({ ...prev, usageLimit: parseInt(e.target.value) || 0 }))}
           className={inputStyle}
         />
       </div>
       <div>
         <label className="block text-sm text-z-secundario mb-1">Válido até</label>
-        <input
+        <input aria-label="Válido até"
           type="date"
-          value={editingCoupon.valid_until || ''}
-          onChange={e => setEditingCoupon(prev => ({ ...prev, valid_until: e.target.value }))}
+          value={diaDe(editingCoupon.expiresAt)}
+          onChange={e => setEditingCoupon(prev => ({ ...prev, expiresAt: e.target.value }))}
           className={inputStyle}
         />
       </div>
@@ -1036,7 +968,7 @@ export const CommunicationHub: React.FC = () => {
         />
         <label htmlFor="coupon-active" className="text-sm text-z-secundario">Ativo</label>
       </div>
-      <Button onClick={handleSaveCoupon} className="w-full">
+      <Button onClick={handleSaveCoupon} isLoading={salvando} className="w-full">
         <Save size={18} /> Salvar Cupom
       </Button>
     </div>

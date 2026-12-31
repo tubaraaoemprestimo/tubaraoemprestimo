@@ -1,3 +1,5 @@
+import { credorOuErro } from './identidadeEmpresa';
+import { recebedorConfigurado } from './recebedorPix';
 import { prisma } from './prisma';
 
 // ============================================================
@@ -7,9 +9,7 @@ import { prisma } from './prisma';
 export interface CompanySettings {
     cnpj: string;
     companyName: string;
-    pixKey: string;
-    pixKeyType: string;
-    pixReceiverName: string;
+    pix: { chave: string; tipo: string; recebedor: string } | null;
     appUrl: string;
 }
 
@@ -41,21 +41,10 @@ function docId(id: string): string {
 // BUSCAR SETTINGS DA EMPRESA
 // ============================================================
 
-export async function getCompanySettings(): Promise<CompanySettings> {
-    const rows = await prisma.$queryRaw<{ key: string; value: string }[]>`
-        SELECT key, value FROM system_settings
-        WHERE key IN ('cnpj','companyName','pixKey','pixKeyType','pixReceiverName')
-    `;
-    const map: Record<string, string> = {};
-    for (const r of rows) map[r.key] = r.value;
-    return {
-        cnpj: map['cnpj'] || '57.241.795/0001-47',
-        companyName: map['companyName'] || 'BM SOLUCTION MARKETING LTDA',
-        pixKey: map['pixKey'] || '57.241.795/0001-47',
-        pixKeyType: map['pixKeyType'] || 'CNPJ',
-        pixReceiverName: map['pixReceiverName'] || 'BM SOLUCTION MARKETING LTDA',
-        appUrl: process.env.NEXT_PUBLIC_APP_URL || 'https://www.tubaraoemprestimo.com.br',
-    };
+/** Dados para um documento novo. Sem credor identificado não há documento: lança IdentidadeAusente em vez de preencher com outro nome. */
+export async function getCompanySettings(modalidade?: string | null): Promise<CompanySettings> {
+    const credor = await credorOuErro(modalidade), pix = await recebedorConfigurado();
+    return { cnpj: credor.cnpj, companyName: credor.razaoSocial, pix: pix.ok ? { chave: pix.chave, tipo: pix.tipo, recebedor: pix.recebedor } : null, appUrl: process.env.NEXT_PUBLIC_APP_URL || 'https://www.tubaraoemprestimo.com.br' };
 }
 
 // ============================================================
@@ -194,10 +183,10 @@ export function generateContractHTML(params: {
         <div class="section">
             <div class="section-title">Dados para Pagamento</div>
             <div class="pix-box">
-                <div class="pix-label">💚 Chave PIX para Pagamento</div>
-                <div class="pix-row"><span class="k">Tipo</span><span class="v">${settings.pixKeyType}</span></div>
-                <div class="pix-row"><span class="k">Chave</span><span class="v">${settings.pixKey}</span></div>
-                <div class="pix-row"><span class="k">Favorecido</span><span class="v">${settings.pixReceiverName}</span></div>
+                ${settings.pix ? `<div class="pix-label">💚 Chave PIX para Pagamento</div>
+                <div class="pix-row"><span class="k">Tipo</span><span class="v">${settings.pix.tipo}</span></div>
+                <div class="pix-row"><span class="k">Chave</span><span class="v">${settings.pix.chave}</span></div>
+                <div class="pix-row"><span class="k">Favorecido</span><span class="v">${settings.pix.recebedor}</span></div>` : '<div class="pix-label">Pagamento pelo aplicativo, na tela do contrato</div>'}
             </div>
         </div>
 

@@ -23,14 +23,14 @@ export const situacaoDoContrato = (status: string): Situacao => FINAIS[status.to
 export const emAberto = (s: Situacao) => s !== 'QUITADO' && s !== 'CANCELADO';
 const porVencimento = (a: Obrigacao, b: Obrigacao) => (a.vencimento < b.vencimento ? -1 : a.vencimento > b.vencimento ? 1 : a.id < b.id ? -1 : 1);
 
-export async function contratosDaConta(userId: string, clienteId: string, agora = new Date()): Promise<ContratoConta[]> {
+export async function contratosDaConta(userId: string, clientes: string[], agora = new Date()): Promise<ContratoConta[]> {
     const hoje = diaDoInstante(agora);
     const [brutos, vendas] = await Promise.all([
-        prisma.loan.findMany({ where: { customerId: clienteId, isInvestment: false }, orderBy: [{ createdAt: 'desc' }, { id: 'asc' }], include: { customer: true, installments: true, loanRequest: { select: { profileType: true, monthlyRate: true, contractMonths: true } } } }),
-        prisma.phoneSale.findMany({ where: { customerId: clienteId }, orderBy: [{ createdAt: 'desc' }, { id: 'asc' }], select: { id: true, status: true, createdAt: true, paidOffAt: true, installments: { orderBy: { number: 'asc' } }, payments: { where: { status: { in: ['CONFIRMING', 'NEEDS_REVIEW', 'AWAITING_SECOND_APPROVAL'] } }, orderBy: { updatedAt: 'desc' }, take: 1, select: { installmentId: true, amountCents: true, paidAmountCents: true, updatedAt: true } } } }),
+        prisma.loan.findMany({ where: { customerId: { in: clientes }, isInvestment: false }, orderBy: [{ createdAt: 'desc' }, { id: 'asc' }], include: { customer: true, installments: true, loanRequest: { select: { profileType: true, monthlyRate: true, contractMonths: true } } } }),
+        prisma.phoneSale.findMany({ where: { customerId: { in: clientes } }, orderBy: [{ createdAt: 'desc' }, { id: 'asc' }], select: { id: true, status: true, createdAt: true, paidOffAt: true, installments: { orderBy: { number: 'asc' } }, payments: { where: { status: { in: ['CONFIRMING', 'NEEDS_REVIEW', 'AWAITING_SECOND_APPROVAL'] } }, orderBy: { updatedAt: 'desc' }, take: 1, select: { installmentId: true, amountCents: true, paidAmountCents: true, updatedAt: true } } } }),
     ]);
     const loans = await withInstallmentTotalsList(brutos), ids = loans.flatMap((l: any) => l.installments.map((i: any) => i.id));
-    const enviados = ids.length ? await prisma.paymentReceipt.findMany({ where: { customerId: clienteId, status: 'PENDING', installmentId: { in: ids } }, orderBy: { createdAt: 'desc' }, select: { id: true, installmentId: true, createdAt: true } }) : [];
+    const enviados = ids.length ? await prisma.paymentReceipt.findMany({ where: { customerId: { in: clientes }, status: 'PENDING', installmentId: { in: ids } }, orderBy: { createdAt: 'desc' }, select: { id: true, installmentId: true, createdAt: true } }) : [];
     const saida: ContratoConta[] = [];
     for (const l of loans as any[]) {
         const situacao = situacaoDoContrato(l.status), rolagem = ['CLT', 'GARANTIA', 'GARANTIA_VEICULO'].includes(l.loanRequest?.profileType || ''), saldoConferido = !l.isLegacy || l.legacyBalanceConfirmed;

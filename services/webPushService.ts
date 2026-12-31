@@ -15,52 +15,30 @@ const urlBase64ToUint8Array = (base64String: string) => {
     return outputArray;
 };
 
+export type ResultadoInscricao = { ok: true; endpoint: string } | { ok: false; motivo: 'SEM_SUPORTE' | 'NEGADO' | 'SEM_CONFIGURACAO' | 'FALHOU' };
+
 export const webPushService = {
-    async subscribe() {
-        if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
-            console.log('Push messaging isn\'t supported.');
-            return;
-        }
-
+    /** Inscreve este aparelho na conta da sessão. Só dá certo quando o servidor confirma o registro. */
+    async inscrever(): Promise<ResultadoInscricao> {
+        if (!('serviceWorker' in navigator) || !('PushManager' in window)) return { ok: false, motivo: 'SEM_SUPORTE' };
+        if (Notification.permission === 'denied') return { ok: false, motivo: 'NEGADO' };
         try {
-            // Wait for SW to be ready
-            let registration = await navigator.serviceWorker.ready;
-
-            // Check current permission
-            if (Notification.permission === 'denied') {
-                console.log('Permission for notifications was denied');
-                return;
-            }
-
-            // Get VAPID key from backend
-            const { data: vapidData, error: vapidError } = await api.get<{ publicKey: string }>('/push/vapid-key');
-            if (vapidError || !vapidData?.publicKey) {
-                console.log('[WebPush] VAPID key not configured, skipping push subscription');
-                return;
-            }
-
-            const convertedVapidKey = urlBase64ToUint8Array(vapidData.publicKey);
-
-            // Subscribe
-            const subscription = await registration.pushManager.subscribe({
-                userVisibleOnly: true,
-                applicationServerKey: convertedVapidKey
-            });
-
-            // Send to backend
+            const registration = await navigator.serviceWorker.ready;
+            const { data: vapidData } = await api.get<{ publicKey: string }>('/push/vapid-key');
+            if (!vapidData?.publicKey) return { ok: false, motivo: 'SEM_CONFIGURACAO' };
+            const chave = urlBase64ToUint8Array(vapidData.publicKey);
+            let subscription = await registration.pushManager.getSubscription();
+            // Inscrição feita com outra chave do servidor não recebe mais nada: renova.
+            const antiga = subscription?.options?.applicationServerKey;
+            if (subscription && antiga && String(new Uint8Array(antiga)) !== String(chave)) { await subscription.unsubscribe(); subscription = null; }
+            subscription = subscription || await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: chave });
             const { endpoint, keys } = subscription.toJSON();
-            if (endpoint && keys) {
-                await api.post('/push/register', {
-                    endpoint,
-                    p256dh: keys.p256dh,
-                    auth: keys.auth,
-                    userAgent: navigator.userAgent
-                });
-                console.log('Web Push subscribed!');
-            }
-
-        } catch (e) {
-            console.error('Web Push subscription failed:', e);
+            if (!endpoint || !keys) return { ok: false, motivo: 'FALHOU' };
+            const { data } = await api.post<any>('/push/register', { endpoint, p256dh: keys.p256dh, auth: keys.auth, userAgent: navigator.userAgent });
+            return data ? { ok: true, endpoint } : { ok: false, motivo: 'FALHOU' };
+        } catch {
+            return { ok: false, motivo: Notification.permission === 'denied' ? 'NEGADO' : 'FALHOU' };
         }
-    }
+    },
+    async subscribe() { await webPushService.inscrever(); }
 };

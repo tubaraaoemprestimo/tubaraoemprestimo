@@ -55,6 +55,7 @@ const SOLICITACAO: TourGuide[] = [
     contexts: ['cliente.solicitar', 'cliente.solicitar.servico'],
     steps: [
       step('opcoes', 'Compare as opções', 'Cada cartão é um serviço diferente, com documentos e etapas próprias. Leia a descrição antes de escolher.'),
+      when('cliente.solicitar.rascunho', 'rascunho', 'Solicitação começada', 'O que você já preencheu fica salvo na sua conta. Continue de onde parou ou descarte. Aceite, selfie, fotos, vídeos e assinatura são refeitos.'),
       must('cliente.solicitar.progresso', 'etapas', 'Quantas etapas são', 'O número de etapas muda conforme o serviço. Escolher um cartão ainda não envia nenhum pedido.'),
     ],
   },

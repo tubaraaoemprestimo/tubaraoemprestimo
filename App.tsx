@@ -93,7 +93,6 @@ import {
 import { Logo } from './components/Logo';
 import { apiService } from './services/apiService';
 import { BrandProvider } from './contexts/BrandContext';
-import { firebasePushService } from './services/firebasePushService';
 import { themeService } from './services/themeService';
 import { PermissionGate } from './components/PermissionGate';
 import { BiometricAccessGate } from './components/BiometricAccessGate';
@@ -540,10 +539,7 @@ function App() {
       import('./services/demoSeed').then(({ seedDemoData }) => seedDemoData()).catch(() => {});
     }
 
-    // Try to initialize push notifications
     if (!IS_DEMO) {
-      firebasePushService.init().catch(console.error);
-
       // Iniciar CRON de cobrança omnichannel se usuário for admin
       const storedUser = localStorage.getItem('tubarao_user');
       if (storedUser) {

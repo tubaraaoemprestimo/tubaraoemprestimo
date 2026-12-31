@@ -379,7 +379,7 @@ describe.skipIf(!URL_TESTE)('Operação 360 — PostgreSQL descartável', () => 
     });
 
     it('T15 | volume sintético: consultas não crescem com os itens', async () => {
-        const mede = async (r: string) => { consultas = []; const t = performance.now(); const x = await api('op-ana', 'GET', r); return { s: x.s, consultas: consultas.length, ms: Math.round(performance.now() - t), kb: Math.round(JSON.stringify(x.j).length / 1024) }; };
+        const mede = async (r: string) => { await new Promise(f => setTimeout(f, 300)); /* o aviso das consultas de antes chega com atraso */ consultas = []; const t = performance.now(); const x = await api('op-ana', 'GET', r); return { s: x.s, consultas: consultas.length, ms: Math.round(performance.now() - t), kb: Math.round(JSON.stringify(x.j).length / 1024) }; };
         const pequeno = { central: await mede(`${T}/central`), promessas: await mede(`${T}/central/promessas_dia?data=2027-03-11`), ficha: await mede(`${T}/clientes/c-aurora/ficha`) };
         const N = 2000, ms = (i: number) => new Date(+AGORA - i * 60000);
         await db.customer.createMany({ data: Array.from({ length: N }, (_, i) => ({ id: `v-c${i}`, name: `Cliente Volume ${i}`, cpf: `8${String(i).padStart(10, '0')}`, email: `v${i}@exemplo.invalid`, phone: `1190${String(i).padStart(7, '0')}` })) });

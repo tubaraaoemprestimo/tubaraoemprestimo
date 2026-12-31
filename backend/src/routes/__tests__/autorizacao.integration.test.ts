@@ -34,7 +34,7 @@ describe.skipIf(!URL_TESTE)('Autorização por papel e titular — PostgreSQL de
         await db.loanRequest.create({ data: { id: 'req-t', userId: 'titular', customerId: 'c-titular', clientName: 'Cliente titular', cpf: '00000000001', email: 'titular@exemplo.invalid', phone: '11955550001', amount: 1000, status: 'ACTIVE', profileType: 'CLT' } });
         await db.loan.create({ data: { id: 'loan-t', customerId: 'c-titular', requestId: 'req-t', amount: 1000, principalAmount: 1000, remainingAmount: 1000, installmentsCount: 1, totalInstallments: 1, status: 'ACTIVE', startDate: new Date(), interestRate: 30 } });
         await db.installment.create({ data: { id: 'inst-t', loanId: 'loan-t', amount: 300, dueDate: new Date(Date.now() + 9 * 864e5) } });
-        for (const [key, value] of [['monthlyInterestRate', '30'], ['pixKey', 'chave-ficticia-original'], ['pixKeyType', 'ALEATORIA'], ['pixReceiverName', 'EMPRESA FICTICIA'], ['pix_key', 'chave-ficticia-original'], ['admin_phone', '11999990000'], ['payment_receipts_data', '[]'], ['max_devices_per_user', '2']]) await db.systemSetting.create({ data: { key, value } });
+        for (const [key, value] of [['monthlyInterestRate', '30'], ['pixKey', '11111111-2222-4333-8444-555555555555'], ['pixKeyType', 'ALEATORIA'], ['pixReceiverName', 'EMPRESA FICTICIA'], ['pix_key', '11111111-2222-4333-8444-555555555555'], ['admin_phone', '11999990000'], ['payment_receipts_data', '[]'], ['max_devices_per_user', '2']]) await db.systemSetting.create({ data: { key, value } });
         await db.aiChatbotConfig.create({ data: { enabled: true, provider: 'gemini', apiKey: 'CHAVE-DE-PROVEDOR-FICTICIA', systemPrompt: 'instrução interna' } as any });
         await db.creditScore.create({ data: { id: 'cs-t', customerId: 'c-titular', score: 612, classification: 'B', source: 'INTERNAL' } }); await db.openFinanceConsent.create({ data: { id: 'of-t', customerId: 'c-titular', scope: ['INCOME'], status: 'ACTIVE', expiresAt: new Date(Date.now() + 864e5) } });
         await db.notification.createMany({ data: [{ id: 'n-t', title: 'Do titular', message: 'x', type: 'INFO', customerEmail: 'titular@exemplo.invalid' }, { id: 'n-o', title: 'Do outro', message: 'x', type: 'INFO', customerEmail: 'outro@exemplo.invalid' }, { id: 'n-a', title: 'Da equipe', message: 'x', type: 'INFO' }] });
@@ -93,7 +93,7 @@ describe.skipIf(!URL_TESTE)('Autorização por papel e titular — PostgreSQL de
     it('nenhuma resposta leva senha, chave de provedor ou configuração interna', async () => {
         for (const q of ['adm', 'titular', 'outro'] as const) for (const r of ['/api/partners', '/api/partners/parceira', '/api/partners/my-dashboard', '/api/users', '/api/customers', '/api/loans', '/api/auth/me']) expect((await pedir(q, 'GET', r)).x, `${q} ${r}`).not.toMatch(/HASH-FICTICIO|"password"/);
         for (const c of [['POST', '/api/partners/outro/toggle', { isPartner: true }], ['PUT', '/api/partners/parceira', { partnerScore: 60 }], ['POST', '/api/partners', { userId: 'titular' }]] as const) { const r = await pedir('adm', ...c); expect(r.s, r.x).toBe(200); expect(r.x).not.toMatch(/HASH-FICTICIO|"password"/); }
-        const s = await pedir('outro', 'GET', '/api/settings'); expect(s.s).toBe(200); expect(s.j).toMatchObject({ pixKey: 'chave-ficticia-original', monthlyInterestRate: '30' }); expect(Object.keys(s.j)).not.toEqual(expect.arrayContaining(['admin_phone'])); expect(s.x).not.toMatch(/payment_receipts_data|max_devices/);
+        const s = await pedir('outro', 'GET', '/api/settings'); expect(s.s).toBe(200); expect(s.j).toMatchObject({ pixKey: '11111111-2222-4333-8444-555555555555', monthlyInterestRate: '30' }); expect(Object.keys(s.j)).not.toEqual(expect.arrayContaining(['admin_phone'])); expect(s.x).not.toMatch(/payment_receipts_data|max_devices/);
         const b = await pedir('outro', 'GET', '/api/chatbot/config'); expect(b.x).not.toMatch(/CHAVE-DE-PROVEDOR|instrução interna/); expect((await pedir('adm', 'GET', '/api/chatbot/config')).x).toMatch(/CHAVE-DE-PROVEDOR/);
     });
     it('administração continua fazendo o que fazia', async () => {
@@ -133,7 +133,7 @@ describe.skipIf(!URL_TESTE)('Autorização por papel e titular — PostgreSQL de
     }, 30000);
     it('se a trilha não puder ser gravada, a mudança também não fica', async () => {
         await db.$executeRawUnsafe('ALTER TABLE audit_logs RENAME TO audit_logs_x'); let s = 0; try { s = (await pedir('adm', 'PUT', '/api/settings', { pixKey: 'sem-trilha' })).s; } finally { await db.$executeRawUnsafe('ALTER TABLE audit_logs_x RENAME TO audit_logs'); }
-        expect(s).toBe(500); expect((await db.systemSetting.findUnique({ where: { key: 'pixKey' } })).value).toBe('chave-ficticia-original');
+        expect(s).toBe(500); expect((await db.systemSetting.findUnique({ where: { key: 'pixKey' } })).value).toBe('11111111-2222-4333-8444-555555555555');
     });
     it('o aviso de pedido novo continua saindo do servidor: um para o cliente e um para a equipe', async () => {
         const { submitLoanRequest } = require('../loanRequests'); const r = await submitLoanRequest({ profileType: 'LIMPA_NOME', clientName: 'Cliente outro', cpf: '00000000002', phone: '11955550002', signatureUrl: 'x', amount: 0 }, { id: 'outro', email: 'outro@exemplo.invalid', name: 'Cliente outro' }); expect(r.status, JSON.stringify(r.body)).toBe(201);

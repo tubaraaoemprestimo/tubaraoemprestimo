@@ -1,3 +1,4 @@
+import { cadastroDaConta } from '../vinculo';
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import {
     createInfinitePayClient,
@@ -474,7 +475,8 @@ export function createInfinitePayService(deps: InfinitePayDeps) {
 
         /** Cria (ou reaproveita) a cobrança e devolve a URL do checkout. */
         async createCharge(userId: string, loanId: string, type: ChargeType, pedido: Record<string, unknown> = {}) {
-            const customer = await prisma.customer.findFirst({ where: { userId } });
+            const contrato = await prisma.loan.findUnique({ where: { id: loanId }, select: { customerId: true } });
+            const customer = contrato && await cadastroDaConta(userId, prisma, contrato.customerId);
             return this.createChargeForCustomer(customer, loanId, type, pedido);
         },
 
@@ -485,7 +487,7 @@ export function createInfinitePayService(deps: InfinitePayDeps) {
         async getOptions(userId: string, isAdmin: boolean, loanId: string) {
             const now = deps.now();
             const base = await prisma.loan.findUnique({ where: { id: loanId }, include: { customer: true, ...incluirContrato } });
-            const dono = isAdmin ? base?.customer : await prisma.customer.findFirst({ where: { userId } });
+            const dono = isAdmin || !base ? base?.customer : await cadastroDaConta(userId, prisma, base.customerId);
             if (!base || !dono || dono.id !== base.customerId) throw new ChargeError('Empréstimo não encontrado', 'NOT_FOUND');
             const abertas = base.installments.filter((i: any) => ['OPEN', 'LATE', 'AWAITING_CONFIRMATION'].includes(i.status)).map((i: any) => i.id);
             const revisao = await prisma.paymentCharge.findFirst({
@@ -743,8 +745,7 @@ export function createInfinitePayService(deps: InfinitePayDeps) {
             if (!charge) throw new ChargeError('Cobrança não encontrada', 'NOT_FOUND');
 
             if (!isAdmin) {
-                const customer = await prisma.customer.findFirst({ where: { userId } });
-                if (!customer || customer.id !== charge.customerId) throw new ChargeError('Cobrança não encontrada', 'NOT_FOUND');
+                if (!(await cadastroDaConta(userId, prisma, charge.customerId))) throw new ChargeError('Cobrança não encontrada', 'NOT_FOUND');
             }
 
             const now = deps.now();

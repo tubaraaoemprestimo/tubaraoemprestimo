@@ -1,4 +1,6 @@
-﻿import React, { useState, useEffect } from 'react';
+﻿import { EmpresaPorFuncao } from '../../components/admin/EmpresaPorFuncao';
+import { TesteDePush } from '../../components/admin/TesteDePush';
+import React, { useState, useEffect } from 'react';
 import { Save, Plus, Trash2, Edit2, X, Percent, Zap, QrCode, RotateCcw, MessageSquare, Clock, Palette, Upload, Image as ImageIcon, Building2, Settings as SettingsIcon, AlertCircle, Target, TrendingUp, DollarSign, Users } from 'lucide-react';
 import { Button } from '../../components/Button';
 import { Aparencia } from '../../components/SeletorDeTema';
@@ -31,7 +33,7 @@ export const Settings: React.FC = () => {
   const { addToast } = useToast();
   const { settings: brandSettings, updateSettings: updateBrand, resetSettings: resetBrand } = useBrand();
 
-  const [activeTab, setActiveTab] = useState<'FINANCIAL' | 'AUTOMATION' | 'INTEGRATION' | 'BRANDING' | 'GOALS' | 'TEMA' | 'PAYMENTS' | 'GEOFENCING'>('FINANCIAL');
+  const [activeTab, setActiveTab] = useState<'FINANCIAL' | 'AUTOMATION' | 'INTEGRATION' | 'BRANDING' | 'GOALS' | 'TEMA' | 'PAYMENTS' | 'GEOFENCING'>(() => (/[?&]teste-push=1/.test(window.location.hash) ? 'INTEGRATION' : 'FINANCIAL'));
 
   // Geofencing State
   const [geofence, setGeofence] = useState<{
@@ -706,7 +708,7 @@ export const Settings: React.FC = () => {
         {/* Company Info Settings */}
         <div data-tb-tour="admin.ajustes.empresa" className="space-y-6">
           <h3 className="text-acento-ouro font-bold uppercase text-xs tracking-wider flex items-center gap-2">
-            <Building2 size={16} /> Dados da Empresa (Recibos/Contratos)
+            <Building2 size={16} /> Dados da marca
           </h3>
 
           <div>
@@ -1243,8 +1245,8 @@ export const Settings: React.FC = () => {
       {activeTab === 'FINANCIAL' && renderFinancialTab()}
       {activeTab === 'GOALS' && renderGoalsTab()}
       {activeTab === 'AUTOMATION' && renderAutomationTab()}
-      {activeTab === 'INTEGRATION' && renderIntegrationTab()}
-      {activeTab === 'BRANDING' && renderBrandingTab()}
+      {activeTab === 'INTEGRATION' && <>{renderIntegrationTab()}<div className="mt-6"><TesteDePush /></div></>}
+      {activeTab === 'BRANDING' && <>{renderBrandingTab()}<EmpresaPorFuncao /></>}
       {activeTab === 'TEMA' && renderThemeTab()}
       {activeTab === 'PAYMENTS' && <PIXSettings settings={settings} onUpdate={loadData} />}
       {activeTab === 'GEOFENCING' && renderGeofencingTab()}

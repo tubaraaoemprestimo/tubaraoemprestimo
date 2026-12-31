@@ -1,3 +1,4 @@
+import { podeUsarCadastro } from '../services/vinculo';
 import { Router, Request, Response } from 'express';
 import { prisma } from '../services/prisma';
 import { authenticate, negar, podeUsar, requireAdmin } from '../middleware/auth';
@@ -851,8 +852,8 @@ antifraudRouter.put('/temporary-link/use', async (req: Request, res: Response) =
 antifraudRouter.post('/contract-signature', authenticate, async (req: Request, res: Response) => {
     try {
         const body = req.body;
-        const pedido = body.contract_id ? await prisma.loanRequest.findUnique({ where: { id: String(body.contract_id) }, select: { userId: true, customer: { select: { userId: true } } } }) : null;
-        if (pedido && !podeUsar(req, pedido.userId) && !podeUsar(req, pedido.customer?.userId)) { negar(req, res); return; }
+        const pedido = body.contract_id ? await prisma.loanRequest.findUnique({ where: { id: String(body.contract_id) }, select: { userId: true, customerId: true } }) : null;
+        if (pedido && !podeUsar(req, pedido.userId) && !(await podeUsarCadastro(req, pedido.customerId))) { negar(req, res); return; }
 
         await prisma.contractSignature.create({
             data: {

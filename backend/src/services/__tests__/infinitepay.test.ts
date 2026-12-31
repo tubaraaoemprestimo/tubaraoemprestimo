@@ -76,6 +76,7 @@ function makeDb() {
         },
         customer: {
             findFirst: async ({ where }: any) => db.customers.find((c: any) => c.userId === where.userId) || null,
+            findMany: async ({ where }: any) => db.customers.filter((c: any) => c.userId === where.userId),
         },
         loan: {
             findUnique: async ({ where }: any) => db.loans.find((l: any) => l.id === where.id) || null,

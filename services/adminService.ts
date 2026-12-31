@@ -1,6 +1,7 @@
 // 🔧 Admin Service - Gerenciamento completo para o administrador
 // Inclui: Blacklist, Auditoria, Permissões, Score, Renegociação, Templates, Documentos
 
+import { identidadeDoEmitido, type Empresa } from './empresa';
 import { api } from './apiClient';
 import {
     BlacklistEntry, AuditLog, UserPermission, PermissionLevel, ClientScore,
@@ -712,7 +713,7 @@ export const conversationService = {
 // 📄 DOCUMENT GENERATION
 // ==========================================
 export const documentService = {
-    generateReceipt: (data: Omit<Receipt, 'id' | 'generatedAt'>): Receipt => {
+    generateReceipt: (data: Omit<Receipt, 'id' | 'generatedAt'> & { empresa: Empresa }): Receipt => {
         const receipt: Receipt = {
             ...data,
             id: Date.now().toString(),
@@ -727,7 +728,7 @@ export const documentService = {
         return receipt;
     },
 
-    generateDischarge: (data: Omit<DischargeDeclaration, 'id' | 'generatedAt'>): DischargeDeclaration => {
+    generateDischarge: (data: Omit<DischargeDeclaration, 'id' | 'generatedAt'> & { empresa: Empresa }): DischargeDeclaration => {
         const declaration: DischargeDeclaration = {
             ...data,
             id: Date.now().toString(),
@@ -784,8 +785,8 @@ export const documentService = {
           <div class="amount">R$ ${receipt.amount.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</div>
         </div>
         <div class="footer">
-          <p>${brandSettings?.companyName || 'BM SOLUCTION MARKETING LTDA'}</p>
-          <p>CNPJ: ${brandSettings?.cnpj || '57.241.795/0001-47'}</p>
+          <p>${identidadeDoEmitido(receipt as any, brandSettings).razaoSocial}</p>
+          <p>CNPJ: ${identidadeDoEmitido(receipt as any, brandSettings).cnpj}</p>
           <p>Documento gerado em ${new Date().toLocaleString('pt-BR')}</p>
         </div>
       </body>
@@ -831,11 +832,11 @@ export const documentService = {
           efeitos legais cabíveis.</p>
         </div>
         <div class="signature">
-          <div class="signature-line">${brandSettings?.companyName || 'BM SOLUCTION MARKETING LTDA'}</div>
+          <div class="signature-line">${identidadeDoEmitido(declaration as any, brandSettings).razaoSocial}</div>
         </div>
         <div class="footer">
-          <p>CNPJ: ${brandSettings?.cnpj || '57.241.795/0001-47'}</p>
-          <p>${brandSettings?.address || ''}</p>
+          <p>CNPJ: ${identidadeDoEmitido(declaration as any, brandSettings).cnpj}</p>
+          <p>${identidadeDoEmitido(declaration as any, brandSettings).endereco || ''}</p>
           <p>Documento gerado em ${new Date().toLocaleString('pt-BR')}</p>
         </div>
       </body>

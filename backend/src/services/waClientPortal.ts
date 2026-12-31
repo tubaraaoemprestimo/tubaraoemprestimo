@@ -1,3 +1,4 @@
+import { cadastroDaConta } from './vinculo';
 import { aceitarContraproposta, ContratacaoRecusada } from './contratacao';
 import { recurrenceCount, recurrenceText } from './recurrence';
 import { supplementalUpload } from './supplementalReview';
@@ -50,8 +51,8 @@ export function phonesMatch(waPhone: unknown, dbPhone: unknown): boolean {
 }
 
 async function findCustomerByUser(db: any, userId: string) {
-    if (typeof db.customer?.findFirst !== 'function') return null;
-    return db.customer.findFirst({ where: { userId } });
+    if (typeof db.customer?.findMany !== 'function') return null;
+    return cadastroDaConta(userId, db);
 }
 
 async function findCustomerByEmail(db: any, email: string) {

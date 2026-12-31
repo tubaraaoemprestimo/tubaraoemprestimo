@@ -54,7 +54,7 @@ export async function abrirProtocolo(req: Request, t: Titular, n: Novo) {
 export async function abrirAjuda(req: Request, t: Titular, b: any) {
     const chave = lerChave(b?.chave), subject = lerTexto(b?.assunto, 4, 120, 'o assunto'), body = lerTexto(b?.descricao, 10, 4000, 'a descrição');
     const loanId = b?.contratoId ? String(b.contratoId).slice(0, 80) : null;
-    if (loanId && !(t.cliente && (await prisma.loan.count({ where: { id: loanId, customerId: t.cliente.id } })) + (await prisma.phoneSale.count({ where: { id: loanId, customerId: t.cliente.id } })))) throw new ErroConta(404, 'CONTRATO_NAO_ENCONTRADO', 'Contrato não encontrado nesta conta.');
+    if (loanId && !((await prisma.loan.count({ where: { id: loanId, customerId: { in: t.ids } } })) + (await prisma.phoneSale.count({ where: { id: loanId, customerId: { in: t.ids } } })))) throw new ErroConta(404, 'CONTRATO_NAO_ENCONTRADO', 'Contrato não encontrado nesta conta.');
     return abrirProtocolo(req, t, { kind: 'AJUDA', subject, body, chave, loanId, anexos: await lerAnexos(b?.anexos, { id: t.conta.id, role: 'CLIENT' }) });
 }
 

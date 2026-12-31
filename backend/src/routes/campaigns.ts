@@ -1,70 +1,12 @@
 import { Router, Request, Response } from 'express';
 import { prisma } from '../services/prisma';
-import { whatsappAllowed } from '../services/collectionRules';
 import { authenticate, requireAdmin } from '../middleware/auth';
-import { emailService } from '../services/email';
-import { sendWhatsAppMessage, sendWhatsAppMedia } from '../services/whatsapp';
 import { publicar } from '../services/documentosPrivados';
-import { evoButtonsEnabled } from '../services/evoButtons';
-import { podeEnviarOpcional } from '../services/conta/preferencias';
-import webpush from 'web-push';
-
-// Configure Web Push (Singleton)
-if (process.env.VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY) {
-    webpush.setVapidDetails(
-        process.env.VAPID_SUBJECT || 'mailto:admin@tubarao.com',
-        process.env.VAPID_PUBLIC_KEY,
-        process.env.VAPID_PRIVATE_KEY
-    );
-}
+import { ErroOperacao } from '../services/operacao360/erro';
+import { detalhar, disparar, listarEnvios, parar, previa } from '../services/campanhas';
 
 export const campaignsRouter = Router();
 campaignsRouter.use(authenticate);
-
-// ============ Helpers ============
-
-/**
- * Normaliza telefone para formato internacional
- */
-function normalizePhone(phone: string): string {
-    let number = phone.replace(/\D/g, '');
-    if (!number.startsWith('55') && number.length >= 10) {
-        number = '55' + number;
-    }
-    return number;
-}
-
-/** Envia mensagem pelo número de botões (Whaileys), na fila com intervalo aleatório. */
-async function sendWhatsApp(phone: string, text: string): Promise<boolean> {
-    return sendWhatsAppMessage(normalizePhone(phone), text).catch(() => false);
-}
-
-/** Número de botões não envia arquivo: imagem vira legenda + link. */
-async function sendWhatsAppImage(phone: string, imageUrl: string, caption: string): Promise<boolean> {
-    return sendWhatsAppMedia(normalizePhone(phone), imageUrl, caption).catch(() => false);
-}
-
-/**
- * Envia email branded
- */
-async function sendEmail(to: string, subject: string, body: string, imageUrl?: string): Promise<boolean> {
-    const html = `
-    <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; background: #000; color: #fff; padding: 30px; border-radius: 12px;">
-        <div style="text-align: center; margin-bottom: 20px;">
-            <h1 style="color: #D4AF37; font-size: 24px;">🦈 Tubarão Empréstimos</h1>
-        </div>
-        ${imageUrl ? `<div style="text-align: center; margin-bottom: 20px;"><img src="${imageUrl}" style="width: 100%; max-width: 600px; border-radius: 8px;" alt="Imagem promocional" /></div>` : ''}
-        <div style="color: #ccc; font-size: 15px; line-height: 1.6;">
-            ${body.replace(/\n/g, '<br>')}
-        </div>
-        <hr style="border-color: #333; margin: 25px 0;" />
-        <p style="color: #666; font-size: 12px; text-align: center;">
-            Tubarão Empréstimos — Plataforma de Crédito Premium<br/>
-            <span style="color: #555;">Este é um email automático. Não responda.</span>
-        </p>
-    </div>`;
-    return emailService.send(to, subject, html);
-}
 
 // ============ ROUTES ============
 
@@ -94,21 +36,29 @@ campaignsRouter.get('/active', async (_req: Request, res: Response) => {
     } catch { res.status(500).json({ error: 'Erro' }); }
 });
 
-// POST /api/campaigns - Criar/Atualizar
-campaignsRouter.post('/', requireAdmin, async (req: Request, res: Response) => {
-    try {
-        const { id, title, description, imageUrl, link, startDate, endDate, frequency, priority } = req.body;
-
-        const data: any = { title, description, imageUrl: await publicar(imageUrl), link, frequency, priority, startDate: new Date(startDate), endDate: new Date(endDate) };
-
-        if (id) {
-            await prisma.campaign.update({ where: { id }, data });
-        } else {
-            await prisma.campaign.create({ data: { ...data, active: true } });
-        }
-        res.json({ success: true });
-    } catch { res.status(500).json({ error: 'Erro ao salvar' }); }
-});
+// POST /api/campaigns - Criar. Com id no corpo, ou em PUT /:id, atualiza.
+const lerData = (v: unknown, rotulo: string) => { const d = new Date(String(v || '')); if (isNaN(+d)) throw new ErroOperacao(422, 'DATA_INVALIDA', `Informe a data de ${rotulo}.`); return d; };
+const lerCampanha = async (b: any) => {
+    const title = String(b?.title || '').trim(), link = String(b?.link || '').trim(), startDate = lerData(b?.startDate, 'início'), endDate = lerData(b?.endDate, 'término');
+    if (!title || title.length > 160) throw new ErroOperacao(422, 'TITULO_INVALIDO', 'Informe o título da campanha.');
+    if (link && !/^(https:\/\/|\/)/i.test(link)) throw new ErroOperacao(422, 'LINK_INVALIDO', 'O link precisa começar com https:// ou com uma rota do aplicativo.');
+    if (+endDate < +startDate) throw new ErroOperacao(422, 'DATA_INVALIDA', 'O término não pode ser antes do início.');
+    return { title, description: String(b?.description || '').slice(0, 3000), imageUrl: (await publicar(b?.imageUrl)) || null, link: link || null, frequency: b?.frequency || 'ONCE', priority: Math.trunc(Number(b?.priority)) || 0, startDate, endDate, ...(typeof b?.active === 'boolean' ? { active: b.active } : {}) };
+};
+const responde = (f: (req: Request) => Promise<unknown>, status = 200) => async (req: Request, res: Response) => {
+    try { const r = await f(req); res.set('Cache-Control', 'private, no-store'); res.status(status).json(r); }
+    catch (e: any) {
+        if (e instanceof ErroOperacao) { res.status(e.status).json({ error: e.message, codigo: e.codigo, ...e.extra }); return; }
+        if (e?.code === 'P2025') { res.status(404).json({ error: 'Campanha não encontrada', codigo: 'ITEM_NAO_ENCONTRADO' }); return; }
+        console.error('[Campanhas]', req.method, req.route?.path, e?.code || e?.name);
+        res.status(500).json({ error: 'Não foi possível concluir agora. Confira os envios antes de tentar de novo.', codigo: 'INDISPONIVEL' });
+    }
+};
+campaignsRouter.post('/', requireAdmin, responde(async req => {
+    const id = req.body?.id ? String(req.body.id) : null, dados = await lerCampanha(req.body), c = id ? await prisma.campaign.update({ where: { id }, data: dados }) : await prisma.campaign.create({ data: { active: true, ...dados } });
+    return { success: true, id: c.id };
+}));
+campaignsRouter.put('/:id', requireAdmin, responde(async req => ({ success: true, id: (await prisma.campaign.update({ where: { id: String(req.params.id) }, data: await lerCampanha(req.body) })).id })));
 
 // DELETE /api/campaigns/:id - Deletar
 campaignsRouter.delete('/:id', requireAdmin, async (req: Request, res: Response) => {
@@ -118,184 +68,10 @@ campaignsRouter.delete('/:id', requireAdmin, async (req: Request, res: Response)
     } catch { res.status(500).json({ error: 'Erro' }); }
 });
 
-// ============ DISPATCH (Substitui a Edge Function send-campaign) ============
-
-// POST /api/campaigns/send - Disparar campanha ou cupom para todos os clientes
-campaignsRouter.post('/send', requireAdmin, async (req: Request, res: Response) => {
-    try {
-        const { type, id } = req.body;
-
-        if (!type || !id) {
-            res.status(400).json({ error: 'Campos obrigatórios: type (campaign | coupon), id' });
-            return;
-        }
-
-        console.log(`[Campaigns] Disparando ${type}: ${id}`);
-
-        // 1. Busca config do WhatsApp
-        // WhatsApp: número de botões (Whaileys). O intervalo entre envios é controlado pela fila do serviço.
-        const waEnabled = evoButtonsEnabled();
-
-        // 2. Busca clientes ativos com telefone
-        const customers = await prisma.customer.findMany({
-            where: { status: 'ACTIVE' },
-            select: { id: true, name: true, phone: true, email: true, pushSubscriptions: true }
-        });
-
-        if (customers.length === 0) {
-            res.json({ success: true, sent: 0, message: 'Nenhum cliente ativo para enviar' });
-            return;
-        }
-
-        let message = '';
-        let targetCustomers = customers;
-        let sent = 0, failed = 0, emailsSent = 0;
-        let emailSubject = '';
-
-        // ============= CAMPAIGN =============
-        if (type === 'campaign') {
-            const campaign = await prisma.campaign.findUnique({ where: { id } });
-            if (!campaign) {
-                res.status(404).json({ error: 'Campanha não encontrada' });
-                return;
-            }
-
-            message = `🎯 *${campaign.title}*\n\n` +
-                `${campaign.description || ''}\n\n` +
-                `${campaign.link ? `👉 Acesse: ${campaign.link}` : ''}\n\n` +
-                `📱 *Baixe o App:*\nhttps://www.tubaraoemprestimo.com.br/\n\n` +
-                `_Tubarão Empréstimos 🦈_`;
-
-            emailSubject = `🎯 ${campaign.title} — Tubarão Empréstimos`;
-        }
-
-        // ============= COUPON =============
-        let couponData: any = null;
-        if (type === 'coupon') {
-            const coupon = await prisma.coupon.findUnique({ where: { id } });
-            if (!coupon) {
-                res.status(404).json({ error: 'Cupom não encontrado' });
-                return;
-            }
-
-            couponData = coupon;
-
-            const expiresText = coupon.expiresAt
-                ? `\n⏰ Válido até: ${new Date(coupon.expiresAt).toLocaleDateString('pt-BR')}`
-                : '';
-
-            const partnerText = coupon.partnerName ? `\n🏢 Parceiro: *${coupon.partnerName}*` : '';
-
-            message = `🎉 *CUPOM EXCLUSIVO!*\n\n` +
-                `Use o código *${coupon.code}* e ganhe *${coupon.discount}% de desconto*!\n` +
-                `${coupon.description || ''}\n` +
-                `${partnerText}` +
-                `${expiresText}\n\n` +
-                `📱 *Acesse o App:*\nhttps://www.tubaraoemprestimo.com.br/\n\n` +
-                `_Tubarão Empréstimos 🦈_`;
-
-            emailSubject = coupon.partnerName
-                ? `🎁 Cupom ${coupon.partnerName} — Tubarão Empréstimos`
-                : '🎁 Cupom de Desconto Especial — Tubarão Empréstimos';
-
-            // Se cupom é para cliente específico
-            if (coupon.customerEmail) {
-                targetCustomers = customers.filter(c =>
-                    c.email.toLowerCase() === coupon.customerEmail!.toLowerCase()
-                );
-            }
-        }
-
-        // ============= ENVIAR =============
-        // Responde imediatamente com estimativa
-        res.json({
-            success: true,
-            status: 'SENDING',
-            total: targetCustomers.length,
-            message: `Disparo iniciado para ${targetCustomers.length} clientes. WhatsApp: ${waEnabled ? '✅' : '❌ (desconectado)'}`
-        });
-
-        // Envia em background (não bloqueia a resposta)
-        (async () => {
-            for (const customer of targetCustomers) {
-                // WhatsApp promocional: confere as preferências do titular NA HORA do envio
-                // (bloqueio feito depois do início do disparo também vale).
-                const prefs = await prisma.customer.findUnique({ where: { id: customer.id }, select: { userId: true, promoOptOut: true, whatsappOptOut: true, commSuspendedUntil: true, commSuspendedReason: true, activationStatus: true, phone: true } });
-                const waOk = !!prefs && !prefs.promoOptOut && whatsappAllowed(prefs);
-                if (customer.phone && waEnabled && waOk) {
-                    try {
-                        let success = false;
-                        // Se é cupom com imagem, envia imagem + legenda
-                        if (type === 'coupon' && couponData?.imageUrl) {
-                            success = await sendWhatsAppImage(customer.phone, couponData.imageUrl, message);
-                        } else {
-                            success = await sendWhatsApp(customer.phone, message);
-                        }
-                        if (success) sent++; else failed++;
-                    } catch { failed++; }
-                    // Intervalo aleatório (3–8 s) já aplicado pela fila de envio do WhatsApp.
-                }
-
-                // Escolha do cliente em Preferências, conferida na hora do envio. Quem não escolheu segue como antes.
-                const [querEmail, querPush] = await Promise.all([podeEnviarOpcional(prefs?.userId, 'EMAIL', 'OFERTAS'), podeEnviarOpcional(prefs?.userId, 'PUSH', 'OFERTAS')]).catch(() => [false, false]);
-                // Email
-                if (customer.email && querEmail) {
-                    try {
-                        const imageUrl = type === 'coupon' && couponData?.imageUrl ? couponData.imageUrl : undefined;
-                        const emailSent = await sendEmail(customer.email, emailSubject, message, imageUrl);
-                        if (emailSent) emailsSent++;
-                    } catch { /* email falhou, continua */ }
-                }
-
-                // Web Push
-                if (querPush && customer.pushSubscriptions && customer.pushSubscriptions.length > 0) {
-                    for (const sub of customer.pushSubscriptions) {
-                        try {
-                            const pushTitle = type === 'campaign' ? '🦈 Nova Promoção!' :
-                                (couponData?.partnerName ? `🎁 Cupom ${couponData.partnerName}` : '🎁 Novo Cupom!');
-
-                            const pushBody = type === 'campaign' ? 'Confira as novidades no app!' :
-                                `${couponData?.discount}% OFF - Código: ${couponData?.code}`;
-
-                            const payload = JSON.stringify({
-                                title: pushTitle,
-                                body: pushBody,
-                                icon: couponData?.partnerLogo || couponData?.imageUrl || '/logo.png',
-                                image: couponData?.imageUrl || undefined,
-                                url: '/client/dashboard'
-                            });
-                            await webpush.sendNotification({ endpoint: sub.endpoint, keys: sub.keys as any }, payload);
-                        } catch (e) { console.error('Push failed for user', customer.email, e); }
-                    }
-                }
-            }
-
-            // Log no NotificationLog
-            await prisma.notificationLog.create({
-                data: {
-                    type: type.toUpperCase(),
-                    recipient: `broadcast-${targetCustomers.length}`,
-                    subject: emailSubject,
-                    content: message.substring(0, 500),
-                    status: failed === 0 ? 'SENT' : 'FAILED',
-                    errorMessage: failed > 0 ? `${failed} WhatsApp falharam` : null,
-                    metadata: {
-                        campaignId: id,
-                        type,
-                        total: targetCustomers.length,
-                        whatsappSent: sent,
-                        whatsappFailed: failed,
-                        emailsSent,
-                        sentBy: 'admin'
-                    }
-                }
-            }).catch(() => { });
-
-            console.log(`[Campaigns] ✅ Disparo completo: ${sent} WhatsApp OK, ${failed} falhas, ${emailsSent} emails`);
-        })();
-
-    } catch (error: any) {
-        console.error('[Campaigns] Erro ao disparar:', error);
-        res.status(500).json({ error: 'Erro ao disparar campanha' });
-    }
-});
+// ============ DISPARO ============
+// Regras, público, canais e retomada em services/campanhas. A prévia só consulta; o envio exige confirmação e uma chave por toque.
+campaignsRouter.post('/previa', requireAdmin, responde(req => previa(req.body)));
+campaignsRouter.post('/send', requireAdmin, responde(req => disparar(req.user!, req.body), 202));
+campaignsRouter.get('/envios', requireAdmin, responde(async () => ({ itens: await listarEnvios() })));
+campaignsRouter.get('/envios/:id', requireAdmin, responde(async req => ({ envio: await detalhar(String(req.params.id)) })));
+campaignsRouter.post('/envios/:id/parar', requireAdmin, responde(async req => ({ envio: await parar(req.user!, String(req.params.id)) })));

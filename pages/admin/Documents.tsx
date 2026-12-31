@@ -9,6 +9,7 @@ import {
 import { Button } from '../../components/Button';
 import { contractService, GeneratedDocument, ContractTemplateExtended } from '../../services/contractService';
 import { documentService } from '../../services/adminService';
+import { credorDoDocumento, type Empresa } from '../../services/empresa';
 import { apiService } from '../../services/apiService';
 import { useBrand } from '../../contexts/BrandContext';
 import { Receipt, DischargeDeclaration, Customer, Loan } from '../../types';
@@ -86,7 +87,7 @@ export const DocumentsPage: React.FC = () => {
         }
     };
 
-    const handleGenerateContract = () => {
+    const handleGenerateContract = async () => {
         const customer = customers.find(c => c.id === selectedCustomerId);
         const loan = loans.find(l => l.id === selectedLoanId);
 
@@ -103,7 +104,8 @@ export const DocumentsPage: React.FC = () => {
             return;
         }
 
-        const doc = contractService.generateContract(selectedTemplateId, customer, loan, undefined, brandSettings);
+        const empresa = await credor((loan as any).loanRequest?.profileType || ''); if (!empresa) return;
+        const doc = contractService.generateContract(selectedTemplateId, customer, loan, undefined, empresa);
         addToast('Contrato gerado com sucesso!', 'success');
         setIsGenerateModalOpen(false);
         setSelectedCustomerId('');
@@ -178,13 +180,17 @@ export const DocumentsPage: React.FC = () => {
     };
 
     // Receipt handlers
-    const handleGenerateReceipt = () => {
+    /** Sem credor identificado nada é emitido, e a equipe vê por quê. */
+    const credor = async (modalidade = ''): Promise<Empresa | null> => { try { return await credorDoDocumento(modalidade); } catch (e: any) { addToast(e.message, 'error'); return null; } };
+    const handleGenerateReceipt = async () => {
         const customer = customers.find(c => c.id === receiptCustomerId);
         if (!customer || !receiptAmount) {
             addToast('Preencha todos os campos', 'warning');
             return;
         }
+        const empresa = await credor(); if (!empresa) return;
         const receipt = documentService.generateReceipt({
+            empresa,
             customerId: customer.id,
             customerName: customer.name,
             amount: parseFloat(receiptAmount),
@@ -220,14 +226,16 @@ export const DocumentsPage: React.FC = () => {
     };
 
     // Declaration handlers
-    const handleGenerateDeclaration = () => {
+    const handleGenerateDeclaration = async () => {
         const customer = customers.find(c => c.id === declarationCustomerId);
         const loan = loans.find(l => l.id === declarationLoanId);
         if (!customer || !loan) {
             addToast('Selecione cliente e empréstimo', 'warning');
             return;
         }
+        const empresa = await credor((loan as any).loanRequest?.profileType || ''); if (!empresa) return;
         const declaration = documentService.generateDischarge({
+            empresa,
             customerId: customer.id,
             customerName: customer.name,
             cpf: customer.cpf,

@@ -68,7 +68,7 @@ async function record(number: string, text: string, messageId: string, origin: O
  * Envia texto (com botões opcionais) pelo motor oficial de botões configurado (Whaileys ou Evolution V2).
  * Retorna false sem lançar erro: quem chama segue o fluxo (e-mail, push etc.).
  */
-export async function sendWhatsAppMessage(to: string, message: string, opts: { origin?: Origin; buttons?: Button[] } = {}): Promise<boolean> {
+export async function sendWhatsAppMessage(to: string, message: string, opts: { origin?: Origin; buttons?: Button[]; aoFalhar?: (e: any) => void } = {}): Promise<boolean> {
     if (!to || !message) { console.log('[WhatsApp] Telefone ou mensagem vazia, ignorando'); return false; }
     const engine = 'evolution';
     const ready = evoButtonsEnabled();
@@ -85,6 +85,7 @@ export async function sendWhatsAppMessage(to: string, message: string, opts: { o
         record(number, text, r.messageId, opts.origin || 'AUTOMACAO').catch((e: any) => console.error('[WhatsApp] falha ao gravar na Central:', e?.message));
         return true;
     } catch (error: any) {
+        opts.aoFalhar?.(error);
         console.error(`[WhatsApp] ❌ Falha ao enviar via ${engine} (final ${number.slice(-4)}): ${error?.message}`);
         return false;
     }

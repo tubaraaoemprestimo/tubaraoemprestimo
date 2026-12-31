@@ -1,6 +1,6 @@
+import { chavePixParaTexto } from '../services/recebedorPix';
 import { Router, Request, Response } from 'express';
 import { prisma } from '../services/prisma';
-import { pagamentoAutomaticoAtivo } from '../services/baixaPeloPainel';
 import { authenticate, requireAdmin } from '../middleware/auth';
 import { sendWhatsAppMessage } from '../services/whatsapp';
 import { emailService } from '../services/email';
@@ -57,8 +57,7 @@ collectionsRouter.post('/dispatch', async (req: Request, res: Response) => {
         console.log(`[Collections] Encontradas: ${dueIn3.length} vencendo em 3 dias, ${dueToday.length} vencendo hoje, ${overdueInstallments.length} atrasadas`);
 
         // Obter chave PIX
-        const pixSetting = await prisma.systemSetting.findFirst({ where: { key: 'pix_key' } });
-        const pixKey = pagamentoAutomaticoAtivo() ? '' : pixSetting?.value || '';
+        const pixKey = await chavePixParaTexto();
 
         let sentWhatsApp = 0;
         let sentEmail = 0;

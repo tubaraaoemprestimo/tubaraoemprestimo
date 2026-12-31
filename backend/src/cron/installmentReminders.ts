@@ -1,3 +1,4 @@
+import { chavePixParaTexto } from '../services/recebedorPix';
 import { recurrenceCount } from '../services/recurrence';
 import { CronJob } from 'cron';
 import { prisma } from '../services/prisma';
@@ -27,21 +28,8 @@ function brandedHtml(body: string): string {
   </div>`;
 }
 
-async function getPixKey(): Promise<string> {
-  try {
-    const pk = await (prisma as any).systemSettings?.findFirst?.({ where: { key: 'pix_key' } })
-      || await (prisma as any).systemSetting?.findFirst?.({ where: { key: 'pix_key' } });
-    return pk?.value || '';
-  } catch {
-    try {
-      // Fallback: tenta o outro nome
-      const pk = await (prisma as any).systemSetting?.findFirst?.({ where: { key: 'pix_key' } });
-      return pk?.value || '';
-    } catch {
-      return '';
-    }
-  }
-}
+/** Mesma regra dos outros canais: com a cobrança online ligada ou sem configuração válida, a linha da chave não aparece. */
+const getPixKey = (): Promise<string> => chavePixParaTexto();
 
 // ============ CRON 1: Lembretes de parcelas (3 dias antes + no dia) ============
 export const scheduleInstallmentReminders = () => {

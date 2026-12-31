@@ -21,6 +21,9 @@ import { useToast } from '../../components/Toast';
 import { InstallPwaButton } from '../../components/InstallPwaButton';
 import { SERVICE_TERMS } from '../../constants/serviceTerms';
 import { contractPdfService } from '../../services/contractPdfService';
+import { credorDoDocumento } from '../../services/empresa';
+import { etapaDeRetomada, montarDados, useRascunho, type Rascunho } from '../../services/rascunhoSolicitacao';
+import { OfertaDeRascunho, SituacaoDoRascunho } from '../../components/conta/RascunhoDaSolicitacao';
 
 // Tipos de garantia (para CLT com valores altos)
 const guaranteeTypes = [
@@ -352,6 +355,27 @@ export const Wizard: React.FC = () => {
     assetValue: 0,
     assetProofUrl: '',
   });
+
+  // Rascunho no servidor: só campos da lista, sem aceite, assinatura, selfie, foto, vídeo ou localização.
+  const rascunho = useRascunho({ perfil: profileType, etapa: currentStep, dados: montarDados({ formData, investorData, guarantee, collateralItems, selectedAmount, customAmount, isReturningClient, returningClientNote }) });
+  const aplicarRascunho = (r: Rascunho) => {
+    const d = r.dados, valor = d.valor.digitado ? parseFloat(d.valor.digitado) || 0 : d.valor.escolhido || 1000;
+    setProfileType(r.perfil as ProfileType); setIsReturningClient(d.clienteAntigo as any); setReturningClientNote(d.notaClienteAntigo);
+    setSelectedAmount(d.valor.escolhido || 1000); setCustomAmount(d.valor.digitado);
+    setFormData(prev => ({ ...prev, ...d.form, ...d.arquivos }));
+    setInvestorData(prev => ({ ...prev, ...d.investidor })); setGuarantee(prev => ({ ...prev, ...d.garantia }));
+    if (d.itens.length) setCollateralItems(d.itens.map(i => ({ type: '', description: '', condition: '', estimatedValue: '', ...i, id: crypto.randomUUID(), hasInvoice: i.hasInvoice === true, photos: [], invoiceUrl: null, video: '' })));
+    // Termos e condições de agora: o aceite é refeito, e limites e taxas são os que o servidor acabou de informar.
+    setTermsAccepted(false); setCurrentStep(etapaDeRetomada(r, !!settings && valor > settings.maxLoanNoGuarantee)); rascunho.adotar(r);
+    if (r.arquivosIndisponiveis) addToast('Um documento anexado não está mais disponível. Anexe de novo.', 'warning');
+  };
+
+  // Veio do botão do início: retoma direto, uma vez.
+  const retomou = useRef(false);
+  useEffect(() => {
+    if (retomou.current || !settings || rascunho.situacao !== 'fora' || !rascunho.oferta || searchParams.get('continuar') !== '1') return;
+    retomou.current = true; aplicarRascunho(rascunho.oferta);
+  }, [rascunho.situacao, settings]);
 
   // Geofencing state
   const [geofenceSettings, setGeofenceSettings] = useState<{enabled:boolean, allowedStates:string[], allowedCities:string[], blockMessage:string} | null>(null);
@@ -865,7 +889,8 @@ export const Wizard: React.FC = () => {
               ...formData,
               ...assetData,
               status: 'REJECTED',
-              cltAutoRejected: true
+              cltAutoRejected: true,
+              chaveEnvio: rascunho.antesDeEnviar().chaveEnvio
             });
           } catch (e) {
             console.error(e);
@@ -1374,6 +1399,7 @@ export const Wizard: React.FC = () => {
       return;
     }
     setLoading(true);
+    const envio = rascunho.antesDeEnviar();
     addToast("Enviando sua solicitação de investimento... Aguarde.", 'info');
 
     try {
@@ -1401,9 +1427,10 @@ export const Wizard: React.FC = () => {
         monthlyRate: investorData.monthlyRate,
         termsAccepted: true,
         signatureUrl,
-      });
+        chaveEnvio: envio.chaveEnvio,
+      }) as any;
 
-      if (!success) throw new Error('Falha ao submeter');
+      if (!success?.id) throw new Error('Falha ao submeter');
 
       // Notificação automática para admin
       autoNotificationService.onLoanRequested(
@@ -1417,8 +1444,8 @@ export const Wizard: React.FC = () => {
       addToast("Solicitação de investimento enviada com sucesso!", 'success');
       navigate('/client/dashboard');
     } catch (error: any) {
-      console.error('Erro ao enviar solicitação de investidor:', error);
-      console.error('Detalhes completos:', error?.response?.data || error?.message || error);
+      console.error('Erro ao enviar solicitação de investidor:', error?.message);
+      envio.retomar();
       setLoading(false);
 
       let errorMsg = 'Erro ao enviar. Tente novamente.';
@@ -1446,6 +1473,7 @@ export const Wizard: React.FC = () => {
     }
 
     setLoading(true);
+    const envio = rascunho.antesDeEnviar();
     addToast("Enviando documentos... Aguarde.", 'info');
 
     try {
@@ -1652,16 +1680,19 @@ export const Wizard: React.FC = () => {
         sessionId: antifraudService.getSessionId(),
         riskScore: riskData?.riskScore || 0,
         riskFactors: riskData?.riskFactors || [],
-      });
+        chaveEnvio: envio.chaveEnvio,
+      }) as any;
 
-      if (!success) {
+      // Só terminou com o identificador do pedido na mão.
+      if (!success?.id) {
         throw new Error('Falha ao submeter');
       }
 
       // Gerar PDF do contrato assinado (silencioso - não bloqueia fluxo)
       (async () => {
         try {
-          const brandData = await apiService.getBrandSettings() as any;
+          // Sem credor identificado o contrato não é emitido aqui: a equipe emite depois de conferir.
+          const [brandData, empresa] = await Promise.all([apiService.getBrandSettings() as any, credorDoDocumento(profileType)]);
           const pdfUrl = await contractPdfService.generateAndUploadContract(
             profileType,
             {
@@ -1676,22 +1707,17 @@ export const Wizard: React.FC = () => {
               totalAmount: profileType === 'MOTO' ? 29396 : calculateTotal(),
             },
             signatureUrl,
-            brandData ? {
-              companyName: brandData.companyName,
-              cnpj: brandData.cnpj,
-              logoUrl: brandData.logoUrl,
-              address: brandData.address,
-            } : undefined
+            empresa,
+            brandData?.logoUrl
           );
 
-          // Buscar request mais recente do cliente para atualizar com o PDF URL
-          const latestReq = await apiService.getClientLatestRequest();
-          if (latestReq?.id && pdfUrl) {
-            await apiService.updateContractPdfUrl(latestReq.id, pdfUrl);
+          // O PDF entra no pedido que acabou de ser criado.
+          if (pdfUrl) {
+            await apiService.updateContractPdfUrl(success.id, pdfUrl, !!success.repetido);
             console.log('✅ Contrato PDF salvo com sucesso!');
           }
         } catch (pdfErr) {
-          console.error('⚠️ Erro ao gerar PDF do contrato (não bloqueia):', pdfErr);
+          console.error('⚠️ Erro ao gerar PDF do contrato (não bloqueia):', (pdfErr as any)?.message);
         }
       })();
 
@@ -1729,8 +1755,8 @@ export const Wizard: React.FC = () => {
       addToast("Solicitação enviada!", 'success');
       navigate('/client/dashboard');
     } catch (error: any) {
-      console.error('❌ Erro ao enviar solicitação:', error);
-      console.error('❌ Detalhes completos:', error?.response?.data || error?.message || error);
+      console.error('❌ Erro ao enviar solicitação:', error?.message);
+      envio.retomar();
       setLoading(false);
 
       // Mostrar erro real do servidor para debug
@@ -1851,6 +1877,20 @@ export const Wizard: React.FC = () => {
   }
 
   if (!settings) return null;
+
+  if (rascunho.situacao === 'lendo') {
+    return <div className="min-h-screen bg-base-fundo flex items-center justify-center"><Loader2 size={48} className="animate-spin text-acento-marca" aria-label="Conferindo rascunho" /></div>;
+  }
+  if (rascunho.situacao === 'fora') {
+    return (
+      <div className="min-h-screen bg-base-fundo text-tinta font-sans pb-32" data-tb-ctx="cliente.solicitar">
+        <div className="max-w-xl mx-auto px-4" style={{ paddingTop: 'max(1.5rem, calc(env(safe-area-inset-top, 0px) + 1rem))' }}>
+          <button type="button" onClick={() => navigate('/client/dashboard')} className="mb-4 inline-flex min-h-[44px] items-center gap-2 font-bold"><ChevronLeft className="text-z-secundario" /> Voltar ao início</button>
+          <div className="bg-z-cartao/50 border border-z-divisoria rounded-3xl p-6"><OfertaDeRascunho r={rascunho} nome={profileOptions.find(p => p.id === rascunho.oferta?.perfil)?.label || 'Solicitação'} onContinuar={aplicarRascunho} /></div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div data-tb-ctx={`cliente.solicitar.${currentStep === 1 || !profileType ? 'servico' : `${profileType}.${currentStep}`}`} className="min-h-screen bg-base-fundo text-tinta font-sans pb-32">
@@ -3916,7 +3956,9 @@ export const Wizard: React.FC = () => {
               style={{ width: `${((currentStep - 1) / Math.max(steps.length - 1, 1)) * 100}%` }}
             />
           </div>
-          <div className="p-4 flex gap-3">
+          {/* Junto dos botões: visível em qualquer altura do formulário. */}
+          <div className="mx-auto max-w-xl px-4 pt-2"><SituacaoDoRascunho r={rascunho} onUsarOutra={aplicarRascunho} /></div>
+          <div className="px-4 pb-4 pt-2 flex gap-3">
             {currentStep > 1 && (
               <Button onClick={handleBack} variant="secondary" className="w-24 shrink-0 font-bold">
                 ← Voltar

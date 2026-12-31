@@ -154,7 +154,6 @@ PUT /api/loan-requests/:id/contract
 PUT /api/loan-requests/:id/supplemental-upload
 PUT /api/notifications/:id/read
 PUT /api/notifications/read-all
-
 GET /api/antifraud/biometric/verify PUBLICA
 GET /api/antifraud/risk-count PUBLICA
 GET /api/antifraud/temporary-link/validate PUBLICA
@@ -269,3 +268,15 @@ POST /api/operacao/protocolos/:id
 POST /api/operacao/protocolos/:id/:acao
 POST /api/operacao/duplicidades
 POST /api/operacao/duplicidades/analise
+GET /api/minha-conta/rascunho
+PUT /api/minha-conta/rascunho
+DELETE /api/minha-conta/rascunho
+POST /api/push/teste/:id/evento
+POST /api/push/teste/:id/evento PUBLICA
+POST /api/operacao/clientes/:id/vinculo
+POST /api/operacao/clientes/:id/vinculo PUBLICA
+POST /api/operacao/clientes/:id/vinculo/decidir
+POST /api/operacao/clientes/:id/vinculo/decidir PUBLICA
+POST /api/operacao/clientes/:id/vinculo/desfazer
+POST /api/operacao/clientes/:id/vinculo/desfazer PUBLICA
+GET /api/settings/empresa

@@ -20,14 +20,14 @@ export type Recusado = { id: string; contratoId: string; contratoFinal: string; 
 export type Fonte<T> = { ok: true; dados: T } | { ok: false };
 export type Entrada = {
     hoje: string; cadastro: Fonte<{ vinculado: boolean; antigo: boolean; faltas: Falta[] }>; contratos: Fonte<ContratoConta[]>; pedidos: Fonte<Pedido[]>;
-    recusados: Fonte<Recusado[]>; protocolos: Fonte<Protocolo[]>;
+    recusados: Fonte<Recusado[]>; protocolos: Fonte<Protocolo[]>; rascunho?: Fonte<{ etapa: number; em: Date | string } | null>;
 };
 export type Inicio = { destaque: Tarefa; outras: Tarefa[]; pendencias: Tarefa[]; quantidade: number; falhas: string[]; tudoEmDia: boolean };
 
 export const PRAZO_CURTO = 7;
 const ORDEM: Tipo[] = ['H05', 'H03', 'COMPROVANTE_RECUSADO', 'H04', 'ATENDIMENTO', 'H01', 'H06', 'H02', 'CADASTRO', 'H07', 'H08', 'NEUTRO', 'INDISPONIVEL'];
 const ANDAMENTO = ['PENDING', 'RETURNING_PENDING', 'WAITING_DOCS', 'PENDING_ACCEPTANCE'];
-const NOME: Record<string, string> = { contratos: 'contratos', pedidos: 'solicitações', recusados: 'comprovantes', protocolos: 'atendimentos', cadastro: 'cadastro' };
+const NOME: Record<string, string> = { contratos: 'contratos', pedidos: 'solicitações', recusados: 'comprovantes', protocolos: 'atendimentos', cadastro: 'cadastro', rascunho: 'rascunho da solicitação' };
 export const destinoContrato = (c: Pick<ContratoConta, 'id' | 'modalidade'>, obrigacaoId?: string | null) => (c.modalidade === 'PHONE' ? '/client/financiamento-celulares' : `/client/contracts?contrato=${c.id}${obrigacaoId ? `&parcela=${obrigacaoId}` : ''}`);
 
 function tarefasDoContrato(c: ContratoConta, hoje: string): Tarefa[] {
@@ -72,12 +72,13 @@ export function ordenar(ts: Tarefa[], hoje: string) {
 }
 
 export function decidirInicio(e: Entrada): Inicio {
-    const falhas = (['contratos', 'pedidos', 'recusados', 'protocolos', 'cadastro'] as const).filter(k => !e[k].ok), t: Tarefa[] = [];
+    const falhas = (['contratos', 'pedidos', 'recusados', 'protocolos', 'cadastro', 'rascunho'] as const).filter(k => e[k] && !e[k]!.ok), t: Tarefa[] = [];
     const contratos = e.contratos.ok ? e.contratos.dados : [], pedidos = e.pedidos.ok ? e.pedidos.dados : [], cad = e.cadastro.ok ? e.cadastro.dados : null;
     // Dado já pedido à equipe não volta como tarefa da pessoa: aparece como alteração em análise.
     const jaPedido = (f: Falta) => e.protocolos.ok && e.protocolos.dados.some(p => p.tipo === 'CADASTRO' && p.status !== 'RESOLVIDO' && p.assunto.toLowerCase() === `alterar ${f.rotulo.toLowerCase()}`), faltas = (cad?.faltas || []).filter(f => !jaPedido(f));
     for (const c of contratos) t.push(...tarefasDoContrato(c, e.hoje));
     for (const p of pedidos) { const x = tarefaDoPedido(p); if (x) t.push(x); }
+    if (e.rascunho?.ok && e.rascunho.dados) t.push({ id: 'rascunho', tipo: 'H01', grupo: 'AGIR', titulo: 'Continue sua solicitação', texto: 'Você começou um pedido e ele está salvo. Nada foi enviado ainda.', desde: e.rascunho.dados.em, acao: { rotulo: 'Continuar de onde parei', destino: '/client/wizard?continuar=1' } });
     if (cad && !cad.vinculado) t.push({ id: 'cadastro', tipo: 'H01', grupo: 'AGIR', titulo: 'Complete seu cadastro', texto: 'Sua conta ainda não está ligada a um cadastro. Se você já era cliente, peça o link de ativação para a equipe em vez de criar outro.', acao: { rotulo: 'Falar com a equipe', destino: '/client/help?novo=1&assunto=ativacao' } });
     else if (faltas.length) t.push({ id: 'cadastro', tipo: 'H01', grupo: 'AGIR', titulo: 'Complete seu cadastro', texto: `Falta informar: ${faltas.map(f => f.rotulo).join(', ')}.`, acao: { rotulo: 'Completar agora', destino: `/client/profile?editar=${faltas[0].campo}` } });
     if (e.recusados.ok) for (const r of e.recusados.dados) {

@@ -1,6 +1,8 @@
+import { avisarSemPix, recebedorPix, SEM_PIX } from '../services/recebedorPix';
+import { podeUsarCadastro } from '../services/vinculo';
 import { Router, Request, Response } from 'express';
 import { prisma } from '../services/prisma';
-import { authenticate, negar, podeUsar, requireAdmin } from '../middleware/auth';
+import { authenticate, negar, requireAdmin } from '../middleware/auth';
 import { diferencas, registrarMudanca } from '../services/trilhaAdministrativa';
 import { pagamentoAutomaticoAtivo } from '../services/baixaPeloPainel';
 import { generateInstallmentPixData, saveInstallmentQRCode } from '../services/pix';
@@ -32,7 +34,7 @@ pixRouter.post('/generate/:installmentId', async (req: Request, res: Response) =
             return;
         }
 
-        if (!podeUsar(req, installment.loan?.customer?.userId)) { negar(req, res); return; }
+        if (!(await podeUsarCadastro(req, installment.loan?.customerId))) { negar(req, res); return; }
 
         if (installment.status !== 'OPEN') {
             res.status(400).json({ error: 'Recorrência não está mais pendente' });
@@ -40,20 +42,14 @@ pixRouter.post('/generate/:installmentId', async (req: Request, res: Response) =
         }
 
         // Buscar chave PIX padrão
-        const pixSetting = await prisma.systemSetting.findUnique({
-            where: { key: 'pix_key' }
-        });
-
-        if (!pixSetting || !pixSetting.value) {
-            res.status(400).json({ error: 'Chave PIX não configurada nas configurações' });
-            return;
-        }
+        const destino = await recebedorPix();
+        if (!destino.ok) { await avisarSemPix(destino.motivo); res.status(409).json(SEM_PIX); return; }
 
         const customer = installment.loan?.customer || { name: 'Cliente', city: 'SAO PAULO' };
 
         // Gerar QR Code
         const { pixCode, qrCodeBuffer } = await generateInstallmentPixData(
-            pixSetting.value,
+            destino.chave,
             Number(installment.amount),
             customer.name,
             customer.city,
@@ -85,16 +81,9 @@ pixRouter.post('/generate/:installmentId', async (req: Request, res: Response) =
 // GET /api/pix/key - Obter chave PIX pública
 pixRouter.get('/key', authenticate, async (_req: Request, res: Response) => {
     try {
-        const setting = await prisma.systemSetting.findUnique({
-            where: { key: 'pix_key' }
-        });
-
-        if (!setting) {
-            res.status(404).json({ error: 'Chave PIX não configurada' });
-            return;
-        }
-
-        res.json({ key: setting.value });
+        const r = await recebedorPix();
+        if (!r.ok) { await avisarSemPix(r.motivo); res.status(r.motivo === 'AUTOMATICO' ? 409 : 404).json(r.motivo === 'AUTOMATICO' ? { error: 'O pagamento é feito pelo link da cobrança.', code: 'USE_ONLINE_PAYMENT' } : SEM_PIX); return; }
+        res.json({ key: r.chave, type: r.tipo, receiver: r.recebedor });
     } catch {
         res.status(500).json({ error: 'Erro ao buscar chave PIX' });
     }

@@ -1,3 +1,5 @@
+import { definirEmpresa, empresaNoPapel, EmpresaInvalida, funcoesDaEmpresa, Papel } from '../services/identidadeEmpresa';
+import { recebedorConfigurado, recebedorPix } from '../services/recebedorPix';
 import { Router, Request, Response } from 'express';
 import { prisma } from '../services/prisma';
 import { authenticate, requireAdmin } from '../middleware/auth';
@@ -15,9 +17,11 @@ const DO_CLIENTE = ['monthlyInterestRate', 'lateFeeRate', 'lateInterestMonthlyTy
 settingsRouter.get('/', authenticate, async (req: Request, res: Response) => {
     try {
         // Estado de conversa do WhatsApp não é configuração: se fosse e voltasse no "Salvar", desfaria o atendimento em curso.
-        const settings = await prisma.systemSetting.findMany(req.user!.role === 'ADMIN' ? { where: { NOT: { key: { startsWith: 'wa_atendimento:' } } } } : { where: { key: { in: DO_CLIENTE } } });
+        const settings = await prisma.systemSetting.findMany(req.user!.role === 'ADMIN' ? { where: { NOT: [{ key: { startsWith: 'wa_atendimento:' } }, { key: 'empresa_por_papel' }] } } : { where: { key: { in: DO_CLIENTE } } });
         const result: Record<string, string> = {};
         settings.forEach(s => { result[s.key] = s.value; });
+        // Cliente só recebe chave que possa ser usada agora: cobrança online ligada ou configuração incompleta não devolvem nenhuma.
+        if (req.user!.role !== 'ADMIN' && !(await recebedorPix()).ok) for (const k of ['pixKey', 'pixKeyType', 'pixReceiverName', 'pix_key', 'pix_key_type']) delete result[k];
         res.json(result);
     } catch (error) {
         res.status(500).json({ error: 'Erro ao buscar configurações' });
@@ -27,8 +31,11 @@ settingsRouter.get('/', authenticate, async (req: Request, res: Response) => {
 // PUT /api/settings — Salvar configurações
 settingsRouter.put('/', authenticate, requireAdmin, async (req: Request, res: Response) => {
     try {
-        const { motivo: _motivo, ...settings } = req.body || {};
+        // A empresa por função tem rota própria, com validação e motivo. Tela aberta antes não pode devolver a versão velha por aqui.
+        const { motivo: _motivo, empresa_por_papel: _empresa, ...settings } = req.body || {};
         await prisma.$transaction(async (tx: any) => {
+            // A chave Pix tem um nome antigo no banco. Mudou a chave, o antigo acompanha: duas chaves diferentes parariam o Pix manual.
+            for (const [nova, antiga] of [['pixKey', 'pix_key'], ['pixKeyType', 'pix_key_type']]) if (settings[nova] !== undefined && settings[antiga] === undefined && await tx.systemSetting.findUnique({ where: { key: antiga }, select: { key: true } })) settings[antiga] = settings[nova];
             const antes = Object.fromEntries((await tx.systemSetting.findMany({ where: { key: { in: Object.keys(settings) } } })).map((s: any) => [s.key, s.value]));
             for (const [key, value] of Object.entries(settings)) {
                 await tx.systemSetting.upsert({
@@ -60,6 +67,37 @@ settingsRouter.get('/brand', async (_req: Request, res: Response) => {
         });
     } catch (error) {
         res.status(500).json({ error: 'Erro ao buscar marca' });
+    }
+});
+
+// GET /api/settings/empresa?modalidade=CLT — Quem assina um documento novo. Sem configuração válida: credor null, e nenhuma tela inventa um nome.
+settingsRouter.get('/empresa', authenticate, async (req: Request, res: Response) => {
+    try {
+        const papeis = Object.fromEntries(await Promise.all((['credor', 'operadora', 'controladora'] as Papel[]).map(async p => [p, await empresaNoPapel(p, p === 'credor' ? String(req.query.modalidade || '') : null)])));
+        res.json(papeis);
+    } catch (error) {
+        res.status(500).json({ error: 'Erro ao buscar os dados da empresa' });
+    }
+});
+
+// GET /api/settings/empresa/funcoes — Conferência da administração: empresa por função e situação do Pix manual, sem a chave.
+settingsRouter.get('/empresa/funcoes', authenticate, requireAdmin, async (_req: Request, res: Response) => {
+    try {
+        const [itens, uso, cadastro] = await Promise.all([funcoesDaEmpresa(), recebedorPix(), recebedorConfigurado()]);
+        res.set('Cache-Control', 'private, no-store'); res.json({ itens, pix: { automatico: uso.motivo === 'AUTOMATICO', valido: cadastro.ok, motivo: cadastro.motivo || null } });
+    } catch { res.status(500).json({ error: 'Erro ao conferir a empresa por função' }); }
+});
+settingsRouter.put('/empresa/funcoes', authenticate, requireAdmin, async (req: Request, res: Response) => {
+    try {
+        const motivo = String(req.body?.motivo || '').trim(); if (motivo.length < 10) { res.status(422).json({ error: 'Escreva o motivo e o documento conferido, com pelo menos 10 letras.' }); return; }
+        await prisma.$transaction(async (tx: any) => {
+            const r = await definirEmpresa(req.body, tx);
+            await tx.auditLog.create({ data: { userId: req.user!.id, userName: req.user!.name || 'Painel', action: 'EMPRESA_POR_FUNCAO', entity: 'SYSTEM_SETTING', entityId: `${r.papel}.${r.modalidade}`, details: JSON.stringify({ antes: r.antes, depois: r.depois, motivo: motivo.slice(0, 500) }) } });
+        });
+        res.json({ success: true, itens: await funcoesDaEmpresa() });
+    } catch (e: any) {
+        if (e instanceof EmpresaInvalida) { res.status(422).json({ error: e.message }); return; }
+        res.status(500).json({ error: 'Não foi possível salvar a empresa' });
     }
 });
 

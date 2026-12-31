@@ -1,5 +1,6 @@
+import { idsDaConta } from '../services/vinculo';
 import { Router, Request, Response } from 'express';
-import { PrismaClient } from '@prisma/client';
+import { Prisma, PrismaClient } from '@prisma/client';
 import { authenticate } from '../middleware/auth';
 
 const router = Router();
@@ -17,11 +18,9 @@ router.get('/', authenticate, async (req: Request, res: Response) => {
         }
 
         // Buscar customer_id do usuário
-        const customer = await prisma.customer.findFirst({
-            where: { userId }
-        });
+        const ids = await idsDaConta(userId);
 
-        if (!customer) {
+        if (!ids.length) {
             return res.status(404).json({ error: 'Cliente não encontrado' });
         }
 
@@ -42,7 +41,7 @@ router.get('/', authenticate, async (req: Request, res: Response) => {
                 id, type, loan_id, installment_id, customer_id,
                 title, amount, metadata, created_at, created_by
             FROM generated_documents
-            WHERE customer_id = ${customer.id}
+            WHERE customer_id IN (${Prisma.join(ids)})
             ORDER BY created_at DESC
         `;
 
@@ -67,11 +66,9 @@ router.get('/:id', authenticate, async (req: Request, res: Response) => {
         }
 
         // Buscar customer_id do usuário
-        const customer = await prisma.customer.findFirst({
-            where: { userId }
-        });
+        const ids = await idsDaConta(userId);
 
-        if (!customer) {
+        if (!ids.length) {
             return res.status(404).json({ error: 'Cliente não encontrado' });
         }
 
@@ -91,7 +88,7 @@ router.get('/:id', authenticate, async (req: Request, res: Response) => {
         }>>`
             SELECT *
             FROM generated_documents
-            WHERE id = ${id} AND customer_id = ${customer.id}
+            WHERE id = ${id} AND customer_id IN (${Prisma.join(ids)})
         `;
 
         if (documents.length === 0) {

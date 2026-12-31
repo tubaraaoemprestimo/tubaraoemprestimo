@@ -1,3 +1,4 @@
+import { podeUsarCadastro } from '../services/vinculo';
 import { Router, Request, Response } from 'express';
 import { prisma } from '../services/prisma';
 import { authenticate, negar, podeUsar, requireAdmin } from '../middleware/auth';
@@ -7,8 +8,8 @@ export const openFinanceRouter = Router();
 
 /** O cliente vê o próprio histórico e consentimentos. Consultar, analisar e gravar score é da administração. */
 const doTitular = async (req: Request, res: Response, next: () => void) => {
-    const alvo = String(req.params.customerId || req.body?.customerId || ''), dono = alvo ? await prisma.customer.findUnique({ where: { id: alvo }, select: { userId: true } }).catch(() => null) : null;
-    if (!podeUsar(req, dono?.userId)) { negar(req, res); return; }
+    const alvo = String(req.params.customerId || req.body?.customerId || '');
+    if (!(await podeUsarCadastro(req, alvo).catch(() => false))) { negar(req, res); return; }
     next();
 };
 
@@ -399,8 +400,7 @@ openFinanceRouter.get('/consents/:customerId', authenticate, doTitular, async (r
 openFinanceRouter.put('/consent/:id/revoke', authenticate, async (req: Request, res: Response) => {
     try {
         const atual = await prisma.openFinanceConsent.findUnique({ where: { id: req.params.id }, select: { customerId: true } });
-        const dono = atual && await prisma.customer.findUnique({ where: { id: atual.customerId }, select: { userId: true } });
-        if (!podeUsar(req, dono?.userId)) { negar(req, res); return; }
+        if (!(await podeUsarCadastro(req, atual?.customerId))) { negar(req, res); return; }
         await prisma.openFinanceConsent.update({
             where: { id: req.params.id },
             data: { status: 'REVOKED', revokedAt: new Date() }

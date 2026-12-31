@@ -5,6 +5,7 @@ import { Button } from '../Button';
 import { useToast } from '../Toast';
 import { cartao, corpo, evento, type DaTela } from './investigacao/loja';
 import { VerDetalhes } from './investigacao/Investigacao';
+import { ComprovantesAbertos } from './ComprovantesAbertos';
 
 /**
  * Conciliação dos comprovantes PENDENTES de parcelas já PAGAS.
@@ -35,7 +36,22 @@ const REJECT_NOTE: Record<string, string> = {
 const fmt = (v: number) => (Number(v) || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 const fmtDate = (d?: string | null) => (d ? new Date(d).toLocaleDateString('pt-BR') : '—');
 
+/** Duas filas separadas: parcela ainda não paga (nova) e parcela já paga (a de sempre). */
 export const ReceiptReconciliation: React.FC = () => {
+  const [aba, setAba] = useState<'abertos' | 'pagas'>('abertos');
+  return (
+    <div className="space-y-4">
+      <div role="tablist" aria-label="Filas de comprovantes" data-tb-tour="admin.conciliacao.abas" className="flex flex-wrap gap-2">
+        {([['abertos', 'Parcelas em aberto'], ['pagas', 'Parcelas já pagas']] as const).map(([k, t]) => (
+          <button key={k} type="button" role="tab" aria-selected={aba === k} onClick={() => setAba(k)} className={`min-h-[44px] rounded-lg px-4 text-sm font-semibold ${aba === k ? 'bg-acento text-base-sobre-destaque' : 'border border-z-divisoria bg-z-cartao text-z-tinta-300'}`}>{t}</button>
+        ))}
+      </div>
+      {aba === 'abertos' ? <ComprovantesAbertos /> : <ParcelasPagas />}
+    </div>
+  );
+};
+
+const ParcelasPagas: React.FC = () => {
   const { addToast } = useToast();
   const [items, setItems] = useState<ReconItem[] | null>(null);
   const [error, setError] = useState<string | null>(null);

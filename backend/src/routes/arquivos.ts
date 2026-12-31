@@ -1,3 +1,4 @@
+import { podeUsarCadastro } from '../services/vinculo';
 import { Router } from 'express';
 import { authenticate } from '../middleware/auth';
 import { prisma } from '../services/prisma';
@@ -15,8 +16,8 @@ arquivosRouter.post('/-/renovar', authenticate, async (req, res) => {
 
 /** Contrato aberto pelo link estável da mensagem. */
 arquivosRouter.get('/-/contrato/:id', authenticate, async (req, res) => {
-    const p = await prisma.loanRequest.findUnique({ where: { id: String(req.params.id) }, select: { userId: true, contractPdfUrl: true, customer: { select: { userId: true } } } });
-    const meu = p && (req.user!.role === 'ADMIN' || p.userId === req.user!.id || p.customer?.userId === req.user!.id), chave = meu ? chaveDe(p.contractPdfUrl) : null;
+    const p = await prisma.loanRequest.findUnique({ where: { id: String(req.params.id) }, select: { userId: true, contractPdfUrl: true, customerId: true } });
+    const meu = p && (req.user!.role === 'ADMIN' || p.userId === req.user!.id || await podeUsarCadastro(req, p.customerId)), chave = meu ? chaveDe(p.contractPdfUrl) : null;
     if (!chave || !(await podeLer(req.user!, chave))) { res.status(404).json({ error: 'Contrato não encontrado nesta conta' }); return; }
     res.json({ url: assinar(chave, req.user!.id) });
 });

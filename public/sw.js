@@ -5,7 +5,7 @@
  * ============================================
  */
 
-const CACHE_VERSION = 'v10';
+const CACHE_VERSION = 'v11';
 const CACHE_STATIC = `tubarao-static-${CACHE_VERSION}`;
 const CACHE_DYNAMIC = `tubarao-dynamic-${CACHE_VERSION}`;
 const CACHE_IMAGES = `tubarao-images-${CACHE_VERSION}`;
@@ -251,6 +251,23 @@ async function syncForms() {
 // ============================================
 // 6. PUSH NOTIFICATIONS
 // ============================================
+// Só abre o próprio site. As telas usam #: endereço sem ele, de aviso antigo, é corrigido aqui.
+function destinoSeguro(link) {
+  const s = typeof link === 'string' && /^\/(client|admin|wizard|partner)(\/|\?|$)/.test(link) ? `/#${link}` : link || '/';
+  try {
+    const u = new URL(s, self.location.origin);
+    return u.origin === self.location.origin ? u.href : `${self.location.origin}/`;
+  } catch (e) {
+    return `${self.location.origin}/`;
+  }
+}
+
+// Teste interno: avisa a API que chegou, apareceu ou foi aberto. Falhar aqui não atrapalha a notificação e não repete o envio.
+function avisarTeste(teste, evento) {
+  if (!teste || !teste.id || !teste.segredo || !/^https:\/\/|^http:\/\/(localhost|127\.0\.0\.1)[:/]/.test(teste.retorno || '')) return Promise.resolve();
+  return fetch(`${teste.retorno}/${encodeURIComponent(teste.id)}/evento`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ evento, segredo: teste.segredo }), credentials: 'omit' }).catch(() => {});
+}
+
 self.addEventListener('push', (event) => {
   console.log('[SW] Push received');
 
@@ -267,6 +284,17 @@ self.addEventListener('push', (event) => {
     } catch (e) {
       body = event.data.text();
     }
+  }
+
+  // O teste fica fora do grupo de avisos da pessoa.
+  if (extraData.teste) {
+    event.waitUntil((async () => {
+      const recebido = avisarTeste(extraData.teste, 'RECEBIDO');
+      await self.registration.showNotification(title, { body, icon: '/icon-192.png', badge: '/badge-72.png', tag: 'tubarao-teste', renotify: true, data: extraData });
+      await recebido;
+      await avisarTeste(extraData.teste, 'EXIBIDO');
+    })());
+    return;
   }
 
   const GROUP_TAG = 'tubarao-inbox';
@@ -336,25 +364,18 @@ self.addEventListener('notificationclick', (event) => {
     return;
   }
 
-  const urlToOpen = event.notification.data?.link || event.notification.data?.url || '/';
+  const urlToOpen = destinoSeguro(event.notification.data?.link || event.notification.data?.url);
 
-  event.waitUntil(
-    clients.matchAll({ type: 'window', includeUncontrolled: true })
-      .then((windowClients) => {
-        // Verifica se já tem janela aberta
-        for (const client of windowClients) {
-          if (client.url.includes(self.location.origin) && 'focus' in client) {
-            client.focus();
-            if (urlToOpen !== '/') {
-              client.navigate(urlToOpen);
-            }
-            return;
-          }
-        }
-        // Abre nova janela
-        return clients.openWindow(urlToOpen);
-      })
-  );
+  const abrir = async () => {
+    const janelas = await clients.matchAll({ type: 'window', includeUncontrolled: true });
+    // Verifica se já tem janela aberta
+    const aberta = janelas.find((c) => c.url.startsWith(self.location.origin) && 'focus' in c);
+    if (!aberta) return clients.openWindow(urlToOpen);
+    aberta.focus().catch(() => {});
+    if (urlToOpen !== `${self.location.origin}/`) await aberta.navigate(urlToOpen).catch(() => clients.openWindow(urlToOpen));
+  };
+
+  event.waitUntil(Promise.all([avisarTeste(event.notification.data?.teste, 'ABERTO'), abrir()]));
 });
 
 // ============================================

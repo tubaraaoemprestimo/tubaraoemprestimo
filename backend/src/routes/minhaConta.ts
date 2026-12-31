@@ -11,6 +11,7 @@ import { extrato, historico, pagamentosDaConta } from '../services/conta/extrato
 import { decidirInicio, Fonte } from '../services/conta/inicio';
 import { lerPreferencias, salvarPreferencia } from '../services/conta/preferencias';
 import { abrirAjuda, abrirProtocolo, complementar, detalheDoCliente, lerChave, listarDoCliente } from '../services/conta/protocolos';
+import { descartarRascunho, lerRascunho, resumoDoRascunho, salvarRascunho } from '../services/conta/rascunho';
 import { ErroConta, Titular, titular } from '../services/conta/titular';
 import { prisma } from '../services/prisma';
 import { diaDoInstante } from '../services/operacao360/tempo';
@@ -26,7 +27,7 @@ type Rota = (t: Titular, req: Request) => Promise<unknown>;
 const rota = (f: Rota) => async (req: Request, res: Response) => {
     try { res.json(await f(await titular(req.user!.id), req)); }
     catch (e: any) {
-        if (e instanceof ErroConta) { res.status(e.status).json({ error: e.message, codigo: e.codigo }); return; }
+        if (e instanceof ErroConta) { res.status(e.status).json({ error: e.message, codigo: e.codigo, ...e.extra }); return; }
         console.error('[MinhaConta]', req.method, req.route?.path, e?.code || e?.name); // sem corpo nem dado da pessoa
         res.status(503).json({ error: 'Não foi possível consultar agora. Tente de novo.', codigo: 'INDISPONIVEL' });
     }
@@ -39,11 +40,12 @@ async function fonte<T>(nome: string, f: () => Promise<T>): Promise<Fonte<T>> { 
 /** Início e pendências em uma consulta: cada parte falha sozinha e diz que falhou. */
 minhaContaRouter.get('/inicio', rota(async t => {
     const agora = new Date(), c = t.cliente, vazio = async () => [];
-    const [contratos, pedidos, recusados, protocolos] = await Promise.all([
-        fonte('contratos', c ? () => contratosDaConta(t.conta.id, c.id, agora) : vazio), fonte('pedidos', () => pedidosDaConta(t.conta.id)),
-        fonte('comprovantes', c ? () => recusadosEmAberto(c.id) : vazio), fonte('protocolos', async () => (await listarDoCliente(t.conta.id)).map(p => ({ id: p.id, protocolo: p.protocolo, tipo: p.tipo, assunto: p.assunto, status: p.status, em: p.atualizadoEm }))),
+    const [contratos, pedidos, recusados, protocolos, rascunho] = await Promise.all([
+        fonte('contratos', c ? () => contratosDaConta(t.conta.id, t.ids, agora) : vazio), fonte('pedidos', () => pedidosDaConta(t.conta.id)),
+        fonte('comprovantes', c ? () => recusadosEmAberto(t.ids) : vazio), fonte('protocolos', async () => (await listarDoCliente(t.conta.id)).map(p => ({ id: p.id, protocolo: p.protocolo, tipo: p.tipo, assunto: p.assunto, status: p.status, em: p.atualizadoEm }))),
+        fonte('rascunho', () => resumoDoRascunho(t.conta.id)),
     ]);
-    const decisao = decidirInicio({ hoje: diaDoInstante(agora), cadastro: { ok: true, dados: { vinculado: !!c, antigo: !!c?.isLegacy, faltas: c ? faltasDoCadastro(c) : [] } }, contratos, pedidos, recusados, protocolos });
+    const decisao = decidirInicio({ hoje: diaDoInstante(agora), cadastro: { ok: true, dados: { vinculado: !!c, antigo: !!c?.isLegacy, faltas: c ? faltasDoCadastro(c) : [] } }, contratos, pedidos, recusados, protocolos, rascunho });
     const ativos = contratos.ok ? contratos.dados.filter(x => x.situacao === 'ATIVO') : null;
     const somar = (k: 'saldoCentavos' | 'vencidoCentavos') => (!ativos || ativos.some(x => x[k] === null) ? null : ativos.reduce((s, x) => s + x[k]!, 0));
     // A próxima obrigação é a mais antiga que ainda não está em conferência: contrato, data e valor saem juntos.
@@ -55,7 +57,7 @@ minhaContaRouter.get('/inicio', rota(async t => {
 }));
 minhaContaRouter.get('/contratos', rota(async t => {
     if (!t.cliente) return { itens: [] };
-    const [itens, pagos] = await Promise.all([contratosDaConta(t.conta.id, t.cliente.id), pagamentosDaConta(t.cliente.id)]), pago = new Map(pagos.map(p => [p.parcelaId, p]));
+    const [itens, pagos] = await Promise.all([contratosDaConta(t.conta.id, t.ids), pagamentosDaConta(t.ids)]), pago = new Map(pagos.map(p => [p.parcelaId, p]));
     return { itens: itens.map(c => ({ ...c, obrigacoes: c.obrigacoes.map(o => (o.situacao === 'PAGO' ? { ...o, valorCentavos: pago.get(o.id)?.valorCentavos ?? null, reciboId: pago.get(o.id)?.reciboId || null } : o)) })) };
 }));
 
@@ -74,11 +76,16 @@ minhaContaRouter.post('/alteracoes', grava(async (t, req) => {
     return { protocolo: await abrirProtocolo(req, t, { kind: 'CADASTRO', chave, subject: `Alterar ${CAMPOS[campo].toLowerCase()}`, body: `Pedido para alterar ${CAMPOS[campo].toLowerCase()} do cadastro.`, payload: { campo, novo } }) };
 }));
 
-minhaContaRouter.get('/extrato', rota((t, req) => extrato(comCadastro(t).id, req.query)));
-minhaContaRouter.get('/historico', rota(t => historico(t.conta, comCadastro(t))));
-minhaContaRouter.get('/agenda', rota(async (t, req) => { const c = comCadastro(t), [contratos, pagos] = await Promise.all([contratosDaConta(t.conta.id, c.id), pagamentosDaConta(c.id)]); return agendaDoMes(contratos, pagos, req.query.mes); }));
-minhaContaRouter.get('/documentos', rota(async t => ({ itens: await documentosDaConta(t.conta.id, t.cliente?.id || null) })));
-minhaContaRouter.get('/comprovantes', rota(async t => ({ itens: t.cliente ? await comprovantesDaConta(t.cliente.id) : [] })));
+/** Rascunho da solicitação: só da conta da sessão. Salvar não cria pedido. */
+minhaContaRouter.get('/rascunho', rota(async t => ({ rascunho: await lerRascunho(t.conta.id) })));
+minhaContaRouter.put('/rascunho', rota((t, req) => { if (!allowRequest(`rascunho:${t.conta.id}`, 600)) throw new ErroConta(429, 'MUITAS_TENTATIVAS', 'Aguarde um pouco e tente de novo.'); return salvarRascunho(t.conta.id, req.body); }));
+minhaContaRouter.delete('/rascunho', rota((t, req) => descartarRascunho(t.conta.id, req.query.id)));
+
+minhaContaRouter.get('/extrato', rota((t, req) => { comCadastro(t); return extrato(t.ids, req.query); }));
+minhaContaRouter.get('/historico', rota(t => historico(t.conta, comCadastro(t), t.ids)));
+minhaContaRouter.get('/agenda', rota(async (t, req) => { comCadastro(t); const [contratos, pagos] = await Promise.all([contratosDaConta(t.conta.id, t.ids), pagamentosDaConta(t.ids)]); return agendaDoMes(contratos, pagos, req.query.mes); }));
+minhaContaRouter.get('/documentos', rota(async t => ({ itens: await documentosDaConta(t.conta.id, t.ids) })));
+minhaContaRouter.get('/comprovantes', rota(async t => ({ itens: await comprovantesDaConta(t.ids) })));
 
 minhaContaRouter.get('/acessos', rota((t, req) => listarAcessos(t.conta.id, Number(req.query.pagina) || 1)));
 minhaContaRouter.post('/acessos/nao-reconheco', grava(async (t, req) => ({ protocolo: await naoReconheco(req, t, req.body) })));

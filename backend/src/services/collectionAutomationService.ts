@@ -1,3 +1,4 @@
+import { chavePixParaTexto } from './recebedorPix';
 import { prisma } from './prisma';
 import { templateService } from './templateService';
 import { getLoanPayoffBalance } from './loanPayoffService';
@@ -38,12 +39,8 @@ async function getAdminPixKey(customer?: any, loanId?: string): Promise<string> 
       return fallback;
     }
   }
-  try {
-    const setting = await prisma.systemSetting.findFirst({ where: { key: 'pixKey' } });
-    return setting?.value || process.env.PIX_KEY || '57.241.795/0001-47';
-  } catch {
-    return process.env.PIX_KEY || '57.241.795/0001-47';
-  }
+  // Sem chave válida, o aviso leva ao contrato no aplicativo. Nunca uma chave de reserva.
+  return (await chavePixParaTexto()) || `${(process.env.FRONTEND_URL || 'https://www.tubaraoemprestimo.com.br').replace(/\/$/, '')}/#/client/contracts`;
 }
 
 /**

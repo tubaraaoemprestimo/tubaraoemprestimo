@@ -1,3 +1,7 @@
+import { cadastroDaConta } from '../services/vinculo';
+import { garantirFicha } from '../services/fichaDoUsuario';
+import { chavePixParaTexto } from '../services/recebedorPix';
+import { avisarIdentidade, IdentidadeAusente } from '../services/identidadeEmpresa';
 import { recurrenceCount } from '../services/recurrence';
 import { Router, Request, Response } from 'express';
 import { prisma } from '../services/prisma';
@@ -228,37 +232,11 @@ export async function submitLoanRequest(data: any, user: Submitter): Promise<{ s
             return { status: 400, body: { error: validationError } };
         }
 
-        // Verificar se cliente já tem solicitação ativa (prevenção de duplicatas)
-        // INVESTIDOR não informa CPF (vem ''): sem isso, todo investidor colidia
-        // com o pedido pendente de qualquer outro investidor.
-        const existingRequest = await prisma.loanRequest.findFirst({
-            where: {
-                ...(data.cpf ? { cpf: data.cpf } : { userId: req.user!.id }),
-                status: {
-                    in: ['PENDING', 'WAITING_DOCS', 'PENDING_ACCEPTANCE', 'APPROVED']
-                },
-                OR: [
-                    { loan: null },
-                    { loan: { status: { in: ['ACTIVE', 'APPROVED', 'DEFAULT', 'PAUSED'] } } }
-                ]
-            },
-            orderBy: { createdAt: 'desc' }
-        });
-
-        if (existingRequest) {
-            return { status: 400, body: {
-                error: 'Você já possui uma solicitação em andamento',
-                existingRequestId: existingRequest.id,
-                status: existingRequest.status
-            } };
-        }
-
-        // Busca ou cria customer
-        // CPF vazio (INVESTIDOR) não pode entrar no OR: casaria com o customer
-        // de outra pessoa que também tenha cpf ''.
-        let customer = await prisma.customer.findFirst({
-            where: { OR: [...(data.cpf ? [{ cpf: data.cpf }] : []), { email: req.user!.email }] }
-        });
+        // Identificador do envio, criado no aparelho junto com o rascunho: repetir o mesmo envio devolve o mesmo pedido.
+        const chaveEnvio = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(String(data.chaveEnvio || '')) ? String(data.chaveEnvio).toLowerCase() : null;
+        const enviado = async (db: any) => (chaveEnvio ? (await db.requestDraft.findFirst({ where: { id: chaveEnvio, userId: req.user!.id, status: 'ENVIADO' }, select: { loanRequestId: true } }))?.loanRequestId || null : null);
+        const repetido = await enviado(prisma);
+        if (repetido) return { status: 200, body: { success: true, id: repetido, repetido: true } };
 
         // Verificar se o cliente veio de um parceiro
         let partnerId = null;
@@ -291,39 +269,45 @@ export async function submitLoanRequest(data: any, user: Submitter): Promise<{ s
             }
         }
 
-        if (!customer) {
-            customer = await prisma.customer.create({
-                data: {
-                    userId: req.user!.id,
-                    name: data.clientName || req.user!.name,
-                    // customers.cpf é UNIQUE: INVESTIDOR sem CPF não pode gravar ''
-                    cpf: data.cpf || `INV_${req.user!.id.substring(0, 8)}`,
-                    email: req.user!.email,
-                    phone: data.phone,
-                    address: data.address,
-                    neighborhood: data.neighborhood,
-                    city: data.city,
-                    state: data.state,
-                    zipCode: data.zipCode,
-                    monthlyIncome: data.monthlyIncome,
-                    birthDate: data.birthDate,
-                    instagram: data.instagram,
-                    status: 'ACTIVE',
-                    // Novos campos para sistema de parceiros
-                    partnerId,
-                    isPartnerCustomer: isPartnerReferral,
-                    partnerCommissionRate,
-                    // Geocalização
-                    latitude: data.latitude,
-                    longitude: data.longitude,
-                    locationUpdatedAt: data.locationCapturedAt ? new Date(data.locationCapturedAt) : null
-                }
+        // O cadastro é o da conta. CPF digitado não escolhe cadastro nem muda o dono de nenhum: se já existe em outro, a equipe confere.
+        if (!(await cadastroDaConta(req.user!.id))) await prisma.$transaction(async (tx: any) => {
+            await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`ficha:${req.user!.id}`}))`; // dois envios juntos não criam duas fichas
+            await garantirFicha({ id: req.user!.id, name: req.user!.name, email: req.user!.email, phone: data.phone || null });
+        }, { timeout: 20000 });
+        const criado = await prisma.$transaction(async (tx: any) => {
+            await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`solicitacao:${req.user!.id}`}))`;
+            const ja = await enviado(tx); if (ja) return { repetido: ja };
+
+            // Verificar se cliente já tem solicitação ativa (prevenção de duplicatas)
+            // INVESTIDOR não informa CPF (vem ''): sem isso, todo investidor colidia
+            // com o pedido pendente de qualquer outro investidor.
+            const existingRequest = await tx.loanRequest.findFirst({
+                where: {
+                    ...(data.cpf ? { cpf: data.cpf } : { userId: req.user!.id }),
+                    status: {
+                        in: ['PENDING', 'WAITING_DOCS', 'PENDING_ACCEPTANCE', 'APPROVED']
+                    },
+                    OR: [
+                        { loan: null },
+                        { loan: { status: { in: ['ACTIVE', 'APPROVED', 'DEFAULT', 'PAUSED'] } } }
+                    ]
+                },
+                orderBy: { createdAt: 'desc' }
             });
-        } else {
+            if (existingRequest) {
+                return { recusa: { status: 400, body: {
+                    error: 'Você já possui uma solicitação em andamento',
+                    existingRequestId: existingRequest.id,
+                    status: existingRequest.status
+                } } };
+            }
+
+            const customer = await cadastroDaConta(req.user!.id, tx);
+            if (!customer) return { recusa: { status: 409, body: { error: 'Seu cadastro está em conferência com a equipe. Abra um chamado em Ajuda para continuar.', code: 'VINCULO_EM_CONFERENCIA' } } };
+            const digitado = String(data.cpf || '').replace(/\D/g, ''), outroDono = digitado.length === 11 && !!(await tx.customer.findFirst({ where: { id: { not: customer.id }, cpf: { in: [String(data.cpf), digitado, digitado.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, '$1.$2.$3-$4')] } }, select: { id: true } }));
+
             // Atualiza dados do customer
-            // Preparar atualização do customer
             const customerUpdateData: any = {
-                userId: req.user!.id,
                 name: data.clientName || req.user!.name,
                 phone: data.phone,
                 address: data.address,
@@ -333,6 +317,9 @@ export async function submitLoanRequest(data: any, user: Submitter): Promise<{ s
                 zipCode: data.zipCode,
                 monthlyIncome: data.monthlyIncome
             };
+
+            // Ficha que o sistema abriu na entrada, ainda com número provisório: recebe os dados do primeiro pedido.
+            if (/^MIG_/.test(customer.cpf || '') && digitado.length === 11 && !outroDono) Object.assign(customerUpdateData, { cpf: data.cpf, birthDate: data.birthDate, instagram: data.instagram });
 
             // Atualizar campos de parceiros se for uma referência de parceiro
             if (isPartnerReferral) {
@@ -352,102 +339,116 @@ export async function submitLoanRequest(data: any, user: Submitter): Promise<{ s
                 customerUpdateData.locationUpdatedAt = new Date(data.locationCapturedAt);
             }
 
-            await prisma.customer.update({
+            await tx.customer.update({
                 where: { id: customer.id },
                 data: customerUpdateData
             });
-        }
 
-        // Cria solicitação
-        const request = await prisma.loanRequest.create({
-            data: {
-                customerId: customer.id,
-                userId: req.user!.id,
-                clientName: data.clientName || data.name || req.user!.name,
-                cpf: data.cpf,
-                email: req.user!.email,
-                phone: data.phone,
-                amount: data.amount || 0,
-                installments: data.installments || 1,
-                profileType: data.profileType,
-                referralCode: data.referralCode,
-                fatherPhone: data.fatherPhone || data.contactTrust1 || null,
-                motherPhone: data.motherPhone || data.contactTrust2 || null,
-                spousePhone: data.spousePhone || null,
-                // Novos campos - Relacionamentos familiares
-                fatherPhoneRelationship: data.fatherPhoneRelationship || null,
-                motherPhoneRelationship: data.motherPhoneRelationship || null,
-                spousePhoneRelationship: data.spousePhoneRelationship || null,
-                // Referências pessoais (aceitar ambos os formatos: reference1Name ou contactTrust1Name)
-                reference1Name: data.reference1Name || data.contactTrust1Name || null,
-                reference1Phone: data.reference1Phone || data.contactTrust1 || null,
-                reference2Name: data.reference2Name || data.contactTrust2Name || null,
-                reference2Phone: data.reference2Phone || data.contactTrust2 || null,
-                // Novos campos - Dados profissionais
-                companyAddress: data.companyAddress || null,
-                companyProfession: data.companyProfession || null,
-                companyWorkSince: data.companyWorkSince || null,
-                companyIncome: data.companyIncome || null,
-                companyPaymentDay: data.companyPaymentDay || null,
-                companyName: data.companyName || null,
-                // Novos campos - Termo de veracidade
-                contractTermsAccepted: data.contractTermsAccepted || false,
-                declarationAccepted: data.declarationAccepted || false,
-                address: data.address,
-                neighborhood: data.neighborhood,
-                city: data.city,
-                state: data.state,
-                zipCode: data.zipCode || data.cep || null,
-                birthDate: data.birthDate,
-                preferredDueDay: data.preferredDueDay,
-                instagram: data.instagram,
-                monthlyIncome: data.monthlyIncome || (data.income ? parseFloat(String(data.income).replace(/[^\d.,]/g, '').replace(',', '.')) || null : null),
-                // Documentos (aceita nomes do wizard OU do backend, e normaliza arrays)
-                selfieUrl: normalizeDocField(data.selfieUrl || data.selfie),
-                idCardUrl: normalizeDocField(data.idCardUrl || data.idCardFront),
-                idCardBackUrl: normalizeDocField(data.idCardBackUrl || data.idCardBack),
-                proofOfAddressUrl: normalizeDocField(data.proofOfAddressUrl || data.proofAddress),
-                proofIncomeUrl: normalizeDocField(data.proofIncomeUrl || data.proofIncome),
-                vehicleUrl: normalizeDocField(data.vehicleUrl || data.vehicleFront),
-                videoSelfieUrl: normalizeDocField(data.videoSelfieUrl || data.videoSelfie),
-                videoHouseUrl: normalizeDocField(data.videoHouseUrl || data.videoHouse),
-                videoVehicleUrl: normalizeDocField(data.videoVehicleUrl),
-                signatureUrl: normalizeDocField(data.signatureUrl || data.signature),
-                workCardUrl: normalizeDocField(data.workCardUrl || data.workCard),
-                // Dados extras (endereço detalhado, fotos casa, garantia, etc.)
-                supplementalDescription: data.supplementalDescription || null,
-                collateralItems: data.collateralItems || null,
-                // Banco
-                bankName: data.bankName,
-                bankAgency: data.bankAgency,
-                bankAccount: data.bankAccount,
-                bankAccountType: data.bankAccountType,
-                pixKey: data.pixKey,
-                pixKeyType: data.pixKeyType,
-                // Geo
-                latitude: data.latitude,
-                longitude: data.longitude,
-                accuracy: data.accuracy,
-                contractAccepted: data.contractAccepted || false,
-                // Campos para sistema de parceiros
-                partnerId,
-                isPartnerReferral,
-                partnerCommissionRate,
-                // Campos específicos para INVESTIDOR
-                investmentTier: data.investmentTier || null,
-                payoutMode: data.payoutMode || null,
-                monthlyRate: data.monthlyRate || null,
-                contractMonths: data.contractMonths || null,
-                autoRenew: data.autoRenew !== undefined ? data.autoRenew : true,
-                withdrawalNoticeMonths: data.withdrawalNoticeMonths || null,
-                accountHolderName: data.accountHolderName || null,
-                // Flags de classificação de contrato
-                isService: data.profileType === 'LIMPA_NOME',
-                isInvestment: data.profileType === 'INVESTIDOR',
-                isLoan: ['CLT', 'AUTONOMO', 'MOTO', 'GARANTIA'].includes(data.profileType || ''),
-                status: 'PENDING'
-            }
-        });
+            // Cria solicitação
+            const request = await tx.loanRequest.create({
+                data: {
+                    customerId: customer.id,
+                    userId: req.user!.id,
+                    clientName: data.clientName || data.name || req.user!.name,
+                    cpf: data.cpf,
+                    email: req.user!.email,
+                    phone: data.phone,
+                    amount: data.amount || 0,
+                    installments: data.installments || 1,
+                    profileType: data.profileType,
+                    referralCode: data.referralCode,
+                    fatherPhone: data.fatherPhone || data.contactTrust1 || null,
+                    motherPhone: data.motherPhone || data.contactTrust2 || null,
+                    spousePhone: data.spousePhone || null,
+                    // Novos campos - Relacionamentos familiares
+                    fatherPhoneRelationship: data.fatherPhoneRelationship || null,
+                    motherPhoneRelationship: data.motherPhoneRelationship || null,
+                    spousePhoneRelationship: data.spousePhoneRelationship || null,
+                    // Referências pessoais (aceitar ambos os formatos: reference1Name ou contactTrust1Name)
+                    reference1Name: data.reference1Name || data.contactTrust1Name || null,
+                    reference1Phone: data.reference1Phone || data.contactTrust1 || null,
+                    reference2Name: data.reference2Name || data.contactTrust2Name || null,
+                    reference2Phone: data.reference2Phone || data.contactTrust2 || null,
+                    // Novos campos - Dados profissionais
+                    companyAddress: data.companyAddress || null,
+                    companyProfession: data.companyProfession || null,
+                    companyWorkSince: data.companyWorkSince || null,
+                    companyIncome: data.companyIncome || null,
+                    companyPaymentDay: data.companyPaymentDay || null,
+                    companyName: data.companyName || null,
+                    // Novos campos - Termo de veracidade
+                    contractTermsAccepted: data.contractTermsAccepted || false,
+                    declarationAccepted: data.declarationAccepted || false,
+                    address: data.address,
+                    neighborhood: data.neighborhood,
+                    city: data.city,
+                    state: data.state,
+                    zipCode: data.zipCode || data.cep || null,
+                    birthDate: data.birthDate,
+                    preferredDueDay: data.preferredDueDay,
+                    instagram: data.instagram,
+                    monthlyIncome: data.monthlyIncome || (data.income ? parseFloat(String(data.income).replace(/[^\d.,]/g, '').replace(',', '.')) || null : null),
+                    // Documentos (aceita nomes do wizard OU do backend, e normaliza arrays)
+                    selfieUrl: normalizeDocField(data.selfieUrl || data.selfie),
+                    idCardUrl: normalizeDocField(data.idCardUrl || data.idCardFront),
+                    idCardBackUrl: normalizeDocField(data.idCardBackUrl || data.idCardBack),
+                    proofOfAddressUrl: normalizeDocField(data.proofOfAddressUrl || data.proofAddress),
+                    proofIncomeUrl: normalizeDocField(data.proofIncomeUrl || data.proofIncome),
+                    vehicleUrl: normalizeDocField(data.vehicleUrl || data.vehicleFront),
+                    videoSelfieUrl: normalizeDocField(data.videoSelfieUrl || data.videoSelfie),
+                    videoHouseUrl: normalizeDocField(data.videoHouseUrl || data.videoHouse),
+                    videoVehicleUrl: normalizeDocField(data.videoVehicleUrl),
+                    signatureUrl: normalizeDocField(data.signatureUrl || data.signature),
+                    workCardUrl: normalizeDocField(data.workCardUrl || data.workCard),
+                    // Dados extras (endereço detalhado, fotos casa, garantia, etc.)
+                    supplementalDescription: data.supplementalDescription || null,
+                    collateralItems: data.collateralItems || null,
+                    // Banco
+                    bankName: data.bankName,
+                    bankAgency: data.bankAgency,
+                    bankAccount: data.bankAccount,
+                    bankAccountType: data.bankAccountType,
+                    pixKey: data.pixKey,
+                    pixKeyType: data.pixKeyType,
+                    // Geo
+                    latitude: data.latitude,
+                    longitude: data.longitude,
+                    accuracy: data.accuracy,
+                    contractAccepted: data.contractAccepted || false,
+                    // Campos para sistema de parceiros
+                    partnerId,
+                    isPartnerReferral,
+                    partnerCommissionRate,
+                    // Campos específicos para INVESTIDOR
+                    investmentTier: data.investmentTier || null,
+                    payoutMode: data.payoutMode || null,
+                    monthlyRate: data.monthlyRate || null,
+                    contractMonths: data.contractMonths || null,
+                    autoRenew: data.autoRenew !== undefined ? data.autoRenew : true,
+                    withdrawalNoticeMonths: data.withdrawalNoticeMonths || null,
+                    accountHolderName: data.accountHolderName || null,
+                    // Flags de classificação de contrato
+                    isService: data.profileType === 'LIMPA_NOME',
+                    isInvestment: data.profileType === 'INVESTIDOR',
+                    isLoan: ['CLT', 'AUTONOMO', 'MOTO', 'GARANTIA'].includes(data.profileType || ''),
+                    status: 'PENDING'
+                }
+            });
+            // O rascunho só termina aqui, junto com o pedido. O conteúdo sai do rascunho: agora ele está no pedido.
+            const quando = new Date(), fim = { status: 'ENVIADO', loanRequestId: request.id, data: {}, updatedAt: quando };
+            await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`rascunho:${req.user!.id}`}))`;
+            // Um rascunho por conta. Quem enviou pelo formulário novo terminou; robô e aplicativo antigo só encerram o da mesma modalidade.
+            await tx.requestDraft.updateMany({ where: { userId: req.user!.id, status: 'ATIVO', ...(chaveEnvio ? {} : { profileType: data.profileType || '' }) }, data: fim });
+            const dono = chaveEnvio ? await tx.requestDraft.findUnique({ where: { id: chaveEnvio }, select: { userId: true } }) : null;
+            if (chaveEnvio && (!dono || dono.userId === req.user!.id)) await tx.requestDraft.upsert({ where: { id: chaveEnvio }, create: { id: chaveEnvio, userId: req.user!.id, profileType: data.profileType || '', expiresAt: quando, ...fim }, update: { ...fim, version: { increment: 1 } } });
+            return { request, customer, outroDono };
+        }, { timeout: 20000 });
+        if (criado.recusa) return criado.recusa;
+        if (criado.repetido) return { status: 200, body: { success: true, id: criado.repetido, repetido: true } };
+        const { request, customer } = criado;
+        if (criado.outroDono) {
+            await prisma.notification.create({ data: { title: 'CPF já usado em outro cadastro', message: `A solicitação de ${request.clientName} traz um CPF que está em outro cadastro. Confira a titularidade em Possíveis duplicidades antes de aprovar.`, type: 'WARNING', requestId: request.id } }).catch(() => { });
+        }
 
         // ====== NOTIFICAÇÕES DE NOVA SOLICITAÇÃO ======
         const isMoto = request.profileType === 'MOTO';
@@ -795,15 +796,15 @@ loanRequestsRouter.put('/:id/approve', requireAdmin, async (req: Request, res: R
 
         // ====== GERAR PIX PARA PARCELAS ======
         try {
-            const pixSetting = await prisma.systemSetting.findFirst({ where: { key: 'pix_key' } });
-            if (pixSetting?.value) {
+            const chave = await chavePixParaTexto();
+            if (chave) {
                 const loan = await prisma.loan.findFirst({ where: { requestId: request.id }, include: { installments: true, customer: true } });
                 if (loan) {
                     const { generateInstallmentPixData, saveInstallmentQRCode } = await import('../services/pix');
                     for (const [index, inst] of loan.installments.entries()) {
                         const installmentNum = index + 1;
                         const { pixCode, qrCodeBuffer } = await generateInstallmentPixData(
-                            pixSetting.value,
+                            chave,
                             Number(inst.amount),
                             loan.customer.name,
                             loan.customer.city || 'SAO PAULO',
@@ -823,9 +824,7 @@ loanRequestsRouter.put('/:id/approve', requireAdmin, async (req: Request, res: R
 
         // Buscar chave PIX para incluir nas notificações
         // Com a cobrança online ligada, o cliente paga pelo link de valor fechado; a chave solta aceitaria qualquer valor.
-        const pixSetting = pagamentoAutomaticoAtivo() ? null : await prisma.systemSetting.findUnique({
-            where: { key: 'pix_key' }
-        });
+        const chavePix = await chavePixParaTexto(), pixSetting = chavePix ? { value: chavePix } : null;
 
         // Email de aprovação
         if (request.email) {
@@ -1049,7 +1048,7 @@ loanRequestsRouter.post('/:id/activate-contract', requireAdmin, async (req: Requ
         // ====== GERAR CONTRATO AUTOMATICAMENTE ======
         try {
             const { generateContractHTML, saveDocument, getCompanySettings } = await import('../services/documentService');
-            const settings = await getCompanySettings();
+            const settings = await getCompanySettings(request.profileType);
 
             const customer = await prisma.customer.findUnique({
                 where: { id: request.customerId! }
@@ -1090,6 +1089,7 @@ loanRequestsRouter.post('/:id/activate-contract', requireAdmin, async (req: Requ
                 console.log(`[LoanRequests] ✅ Contrato gerado e enviado para ${request.email}`);
             }
         } catch (docError: any) {
+            if (docError instanceof IdentidadeAusente) await avisarIdentidade();
             console.error('[LoanRequests] Erro ao gerar contrato:', docError.message);
         }
 
@@ -1724,7 +1724,7 @@ loanRequestsRouter.post('/broadcast', authenticate, requireAdmin, async (req: Re
 // PUT /api/loan-requests/:id/contract — Atualizar URL do PDF do contrato
 loanRequestsRouter.put('/:id/contract', async (req: Request, res: Response) => {
     try {
-        const { contractPdfUrl } = req.body;
+        const { contractPdfUrl, seVazio } = req.body;
         const id = req.params.id as string;
 
         const request = await prisma.loanRequest.findUnique({ where: { id } });
@@ -1748,6 +1748,8 @@ loanRequestsRouter.put('/:id/contract', async (req: Request, res: Response) => {
             return;
         }
 
+        // Repetição do envio: completa o que faltou, sem trocar o contrato que já entrou.
+        if (seVazio === true && request.contractPdfUrl) { res.json({ success: true, mantido: true }); return; }
         await prisma.loanRequest.update({
             where: { id },
             data: { contractPdfUrl }

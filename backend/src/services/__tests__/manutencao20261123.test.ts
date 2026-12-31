@@ -82,7 +82,7 @@ describe('comprovantes', () => {
             },
             create: async ({ data }: any) => ({ id: 'new', ...data }),
         };
-        db.customer = { findUnique: async () => null };
+        db.customer = { findUnique: async () => null, findMany: async () => [] };
         db.notification = { create: async () => ({}) };
         db.user = { findMany: async () => [] };
         db.loan = { findUnique: async () => ({ id: 'l1' }) };

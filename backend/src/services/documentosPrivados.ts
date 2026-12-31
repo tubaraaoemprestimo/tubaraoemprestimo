@@ -1,8 +1,9 @@
+import { idsDaConta } from './vinculo';
 import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
 import { Readable } from 'stream';
-import { GetObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
+import { GetObjectCommand, HeadObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
 import { prisma } from './prisma';
 
 /**
@@ -110,9 +111,9 @@ export async function uploadsSoPublicos(req: any, res: any, next: any) {
 export async function podeLer(user: { id: string; role: string }, chave: string, db: any = prisma): Promise<boolean> {
     if (!chaveValida(chave)) return false;
     if (user.role === 'ADMIN') return true;
-    const [pasta, dono] = chave.split('/'), contem = { contains: chave }, meu = { customer: { userId: user.id } };
+    const [pasta, dono] = chave.split('/'), contem = { contains: chave }, ids = await idsDaConta(user.id, db), meu = { customerId: { in: ids } };
     if (pasta === 'solicitacoes' && dono === user.id) return true;
-    if (pasta === 'comprovantes' || pasta === 'payment-receipts') return (await db.customer.count({ where: { id: dono, userId: user.id } })) > 0;
+    if (pasta === 'comprovantes' || pasta === 'payment-receipts') return ids.includes(dono);
     const venda = { sale: { application: { userId: user.id } } }, investimentos = await db.investmentRecord.findMany({ where: meu, select: { id: true, contractUrl: true } });
     if (investimentos.some((i: any) => i.contractUrl?.includes(chave))) return true;
     const daEmpresa = await Promise.all([
@@ -128,13 +129,12 @@ export async function podeLer(user: { id: string; role: string }, chave: string,
     // Arquivo antigo, sem dono no nome: precisa estar em registro da pessoa e em nenhum de outra.
     const campos = ['selfieUrl', 'idCardUrl', 'idCardBackUrl', 'proofOfAddressUrl', 'proofIncomeUrl', 'vehicleUrl', 'videoSelfieUrl', 'videoHouseUrl', 'videoVehicleUrl', 'signatureUrl', 'workCardUrl', 'supplementalDescription', 'supplementalDocUrl', 'contractPdfUrl'].map(c => ({ [c]: contem }));
     const [pedidos, parcelas, recibos] = await Promise.all([
-        db.loanRequest.findMany({ where: { OR: campos }, select: { userId: true, customer: { select: { userId: true } } } }),
-        db.installment.findMany({ where: { proofUrl: contem }, select: { loan: { select: { customer: { select: { userId: true } } } } } }),
+        db.loanRequest.findMany({ where: { OR: campos }, select: { userId: true, customerId: true } }),
+        db.installment.findMany({ where: { proofUrl: contem }, select: { loan: { select: { customerId: true } } } }),
         db.paymentReceipt.findMany({ where: { receiptUrl: contem }, select: { customerId: true } }),
     ]);
-    const fichas = recibos.length ? await db.customer.findMany({ where: { id: { in: recibos.map((r: any) => r.customerId) } }, select: { userId: true } }) : [];
-    const donos = new Set([...pedidos.map((p: any) => p.userId || p.customer?.userId), ...parcelas.map((p: any) => p.loan?.customer?.userId), ...fichas.map((f: any) => f.userId)]);
-    return donos.size === 1 && donos.has(user.id);
+    const meus = [...pedidos.map((p: any) => (p.userId ? p.userId === user.id : ids.includes(p.customerId))), ...parcelas.map((p: any) => ids.includes(p.loan?.customerId)), ...recibos.map((r: any) => ids.includes(r.customerId))];
+    return meus.length > 0 && meus.every(Boolean);
 }
 
 // ───────── Armazenamento ─────────
@@ -169,6 +169,20 @@ export async function lerArquivo(chave: string, faixa?: string): Promise<Arquivo
         catch (e) { if (!ausente(e)) throw e; }
     }
     return null;
+}
+/** O arquivo ainda está guardado? null: o armazenamento não respondeu ou não está configurado, e não se afirma que sumiu. */
+export async function existeArquivo(chave: string): Promise<boolean | null> {
+    if (!chaveValida(chave)) return false;
+    if (chave.startsWith('uploads/')) { const a = doDisco(chave); a?.corpo.destroy(); return !!a; }
+    if (!env('R2_ACCOUNT_ID') && !env('R2_ENDPOINT')) return null;
+    try {
+        const c = s3();
+        for (const [cliente, Bucket] of [[c.b, env('R2_PRIVATE_BUCKET_NAME')], [c.a, env('R2_BUCKET_NAME') || 'videos']] as [S3Client, string][]) {
+            if (!Bucket) continue;
+            try { await cliente.send(new HeadObjectCommand({ Bucket, Key: chave })); return true; } catch (e: any) { if (!ausente(e) && e?.name !== 'NotFound') throw e; }
+        }
+        return false;
+    } catch { return null; }
 }
 export async function bytesDe(chave: string, limite = 20 * 1024 * 1024): Promise<{ dados: Buffer; tipo: string } | null> {
     const a = await lerArquivo(chave); if (!a) return null;
