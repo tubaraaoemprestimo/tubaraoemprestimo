@@ -1,4 +1,5 @@
 ﻿
+import { telaSobDemanda } from '../../services/versao';
 import React, { useState, useEffect, useMemo } from 'react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, LineChart, Line } from 'recharts';
 import { DollarSign, Users, AlertTriangle, TrendingUp, Check, X, Maximize, Layers, Activity, BarChart3, LayoutGrid, Clock, Zap, Target, Timer } from 'lucide-react';
@@ -20,7 +21,7 @@ import { CalendarDays } from 'lucide-react';
 import { ParteIndisponivel, Protegido } from '../../components/admin/operacao/Protegido';
 import { useCapacidades } from '../../services/operacao360';
 
-const CentralDoDia = React.lazy(() => import('../../components/admin/operacao/CentralDoDia').then(m => ({ default: m.CentralDoDia })));
+const CentralDoDia = telaSobDemanda(() => import('../../components/admin/operacao/CentralDoDia').then(m => ({ default: m.CentralDoDia })));
 
 const MONTH_NAMES = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
 const PADRAO = ['credito_aprovado', 'contratos_ativos', 'contratos_atrasados', 'vencido', 'pedidos_pendentes', 'contrapropostas', 'contrapropostas_aceitas', 'contrapropostas_taxa', 'contrapropostas_aguardando', 'contrapropostas_valor', 'contrapropostas_pedido'];

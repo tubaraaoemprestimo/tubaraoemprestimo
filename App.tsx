@@ -77,6 +77,7 @@ import { Chatbot } from './components/Chatbot';
 import { BottomNav } from './components/BottomNav';
 import { SplashScreen } from './components/SplashScreen';
 import { InstallPrompt } from './components/InstallPrompt';
+import { VersaoNova } from './components/VersaoNova';
 import { ToastProvider } from './components/Toast';
 import { NotificationCenter } from './components/NotificationCenter';
 import { PushPermissionBanner } from './components/PushPermissionBanner';
@@ -594,6 +595,7 @@ function App() {
           <TemaDaTela />
           <OfflineStatus />
           <InstallPrompt />
+          <VersaoNova />
           <PushPermissionBanner />
           <Routes>
             {/* Public Routes */}

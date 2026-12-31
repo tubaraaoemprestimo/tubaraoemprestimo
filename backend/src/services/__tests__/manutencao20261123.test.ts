@@ -46,13 +46,23 @@ async function call(router: any, mount: string, method: string, path: string, us
 describe('clientes: ficha só para admin', () => {
     beforeEach(() => {
         db.customer = { findMany: async () => [{ id: 'c1', name: 'X', _count: { loanRequests: 0 } }], findUnique: async () => ({ id: 'c1', cpf: '1' }) };
+        // A lista também consulta contrato, acesso, convite e pedido em lote.
+        db.loan = { findMany: async () => [{ customerId: 'c1', status: 'ACTIVE', installments: [{ dueDate: new Date('2020-01-10T03:00:00Z') }] }] }; db.phoneSale = { findMany: async () => [] };
+        db.user = { findMany: async () => [] }; db.accessLog = { groupBy: async () => [] }; db.activationInvite = { findMany: async () => [] }; db.loanRequest = { findMany: async () => [] };
     });
     it('cliente comum recebe 403 na lista e na ficha; admin recebe 200', async () => {
         const { customersRouter } = await import('../../routes/customers');
         expect((await call(customersRouter, '/api/customers', 'GET', '/', CLIENT)).status).toBe(403);
         expect((await call(customersRouter, '/api/customers', 'GET', '/c1', CLIENT)).status).toBe(403);
-        expect((await call(customersRouter, '/api/customers', 'GET', '/', ADMIN)).status).toBe(200);
+        const lista = await call(customersRouter, '/api/customers', 'GET', '/', ADMIN); expect(lista.status).toBe(200); expect(lista.body[0].indicadores.contratos).toMatchObject({ vigentes: 1, emAtraso: 1 });
         expect((await call(customersRouter, '/api/customers', 'GET', '/c1', ADMIN)).status).toBe(200);
+    });
+    it.each([['tabela ausente', () => { db.activationInvite = undefined; db.loan = undefined; db.accessLog = undefined; }], ['banco recusa', () => { db.loan = { findMany: async () => { throw new Error('fora'); } }; db.accessLog = { groupBy: async () => { throw new Error('fora'); } }; }]])('indicadores falham (%s): a lista abre sem eles e nenhuma recusa fica solta', async (_n, estragar) => {
+        const soltas: unknown[] = [], ouvir = (e: unknown) => { soltas.push(e); }; process.on('unhandledRejection', ouvir); estragar();
+        try {
+            const { customersRouter } = await import('../../routes/customers'), r = await call(customersRouter, '/api/customers', 'GET', '/', ADMIN); await new Promise(ok => setTimeout(ok, 20));
+            expect(r.status).toBe(200); expect(r.body).toHaveLength(1); expect(r.body[0].indicadores).toBeNull(); expect(soltas).toEqual([]);
+        } finally { process.off('unhandledRejection', ouvir); }
     });
 });
 

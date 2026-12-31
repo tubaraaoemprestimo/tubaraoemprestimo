@@ -39,6 +39,10 @@
     "quantidade": 1,
     "motivo": "sai no commit que exige configuração (seguranca/r2-exige-config)"
   },
+  "components/google/SegurancaDaConta.tsx": {
+    "quantidade": 1,
+    "motivo": "texto do botão \"Atualizar senha\" ao lado de outro rótulo; não é senha"
+  },
   "deploy/docker-compose.db.yml": {
     "quantidade": 1,
     "motivo": "sai no commit que exige configuração (seguranca/r2-exige-config)"

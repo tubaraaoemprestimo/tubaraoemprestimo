@@ -41,13 +41,15 @@ export function situacaoDaAtivacao(temConta: boolean, convite: { status: string;
 }
 
 type Ficha = { id: string; userId: string | null; name: string; phone: string };
+/** Erro ao montar uma consulta vira recusa dela: as que já começaram continuam acompanhadas, sem recusa solta no processo. */
+const consulta = async (f: () => any) => f();
 export async function indicadoresDaLista(clienteId?: string, agora = new Date()): Promise<(c: Ficha) => Indicadores> {
     const dono = clienteId ? { customerId: clienteId } : {};
     const contas = clienteId ? await prisma.customer.findMany({ where: { id: clienteId, userId: { not: null } }, select: { userId: true } }) : null, ids = contas?.map((c: any) => c.userId as string);
     const [contratos, acessos, usuarios, convites, pedidos] = await Promise.all([
-        contratosPorCliente(clienteId, agora), ultimosAcessos(ids), prisma.user.findMany({ where: { role: 'CLIENT', ...(ids ? { id: { in: ids } } : {}) }, select: { id: true, createdAt: true } }),
-        prisma.activationInvite.findMany({ where: dono, orderBy: { createdAt: 'asc' }, select: { customerId: true, status: true, expiresAt: true, sentAt: true } }),
-        prisma.loanRequest.findMany({ where: { ...dono, customerId: clienteId || { not: null }, status: { in: ANALISE } }, select: { customerId: true, supplementalReviewStatus: true, ...CAMPOS_DO_PEDIDO } }),
+        contratosPorCliente(clienteId, agora), ultimosAcessos(ids), consulta(() => prisma.user.findMany({ where: { role: 'CLIENT', ...(ids ? { id: { in: ids } } : {}) }, select: { id: true, createdAt: true } })),
+        consulta(() => prisma.activationInvite.findMany({ where: dono, orderBy: { createdAt: 'asc' }, select: { customerId: true, status: true, expiresAt: true, sentAt: true } })),
+        consulta(() => prisma.loanRequest.findMany({ where: { ...dono, customerId: clienteId || { not: null }, status: { in: ANALISE } }, select: { customerId: true, supplementalReviewStatus: true, ...CAMPOS_DO_PEDIDO } })),
     ]);
     const conta = new Map(usuarios.map((u: any) => [u.id, u])), convite = new Map(convites.map((i: any) => [i.customerId, i])), doPedido = new Map<string, Set<string>>();
     for (const p of pedidos as any[]) { const s = doPedido.get(p.customerId) || new Set<string>(); faltasDoPedido(p).forEach(f => s.add(f.rotulo)); if (p.status === 'WAITING_DOCS') s.add(p.supplementalReviewStatus === 'REJECTED' ? 'documento recusado, aguardando reenvio' : 'documento solicitado'); doPedido.set(p.customerId, s); }

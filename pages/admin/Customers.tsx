@@ -1,6 +1,7 @@
 ﻿import { recurrenceCount } from '../../utils/recurrence';
 
 
+import { telaSobDemanda } from '../../services/versao';
 import React, { useState, useEffect, useRef } from 'react';
 import ReactDOM from 'react-dom';
 import { useLocation, useNavigate } from 'react-router-dom';
@@ -145,6 +146,8 @@ export const Customers: React.FC = () => {
   const ind = (c: Customer) => (c as any).indicadores as Indicadores | null | undefined, comIndicadores = customers.some(c => ind(c));
   const vigentes = (c: Customer) => ind(c)?.contratos.vigentes || 0, emAtraso = (c: Customer) => ind(c)?.contratos.emAtraso || 0;
   const soCadastro = (c: Customer) => (c.loanRequestsCount || 0) === 0 && !vigentes(c) && !ind(c)?.contratos.quitados && !ind(c)?.contratos.cancelados;
+  /** Só quem ainda não tem conta tem convite a mostrar. */
+  const textoConvite = (c: Customer) => (/^CONVITE/.test(ind(c)?.ativacao || '') ? `. ${ATIVACAO[ind(c)!.ativacao]}` : '');
   const semVigente = (c: Customer) => !soCadastro(c) && !vigentes(c);
   const DIA = 864e5, noAcesso = (c: Customer) => { const x = ind(c)?.acesso; return !comIndicadores || !acessoFilter || (!!x && (/^\d+$/.test(acessoFilter) ? !!x.em && Date.now() - Date.parse(x.em) <= Number(acessoFilter) * DIA : acessoFilter === 'ANTES_30' ? !!x.em && Date.now() - Date.parse(x.em) > 30 * DIA : x.situacao === acessoFilter)); };
   const textQuery = normalizeText(filter.trim());
@@ -912,7 +915,7 @@ export const Customers: React.FC = () => {
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-z-secundario">
                   {vigentes(cust) > 0 && <span className="text-sinal-green-400">{vigentes(cust)} contrato(s) vigente(s)</span>}
                   {emAtraso(cust) > 0 && <span className="text-sinal-red-400">{emAtraso(cust)} em atraso</span>}
-                  {ind(cust) && <span>{textoAcesso(ind(cust)!.acesso)}</span>}
+                  {ind(cust) && <span>{textoAcesso(ind(cust)!.acesso)}{textoConvite(cust)}</span>}
                   {ind(cust) && ind(cust)!.ativacao !== 'CONTA_ATIVA' && <span>{ATIVACAO[ind(cust)!.ativacao]}</span>}
                   {!!ind(cust)?.faltas.length && <span className="text-sinal-amber-200">Falta: {ind(cust)!.faltas.join(', ')}</span>}
                   {(cust.loanRequestsCount || 0) > 0 && <span>{cust.loanRequestsCount} solicitação(ões)</span>}
@@ -992,7 +995,7 @@ export const Customers: React.FC = () => {
                         {cust.name}
                       </div>
                       <div className="text-xs text-z-apagado pl-10">{cust.cpf} • {formatPhone(cust.phone)}</div>
-                      {ind(cust) && <div className="pl-10 text-xs text-z-secundario">{textoAcesso(ind(cust)!.acesso)}{ind(cust)!.ativacao !== 'CONTA_ATIVA' && ind(cust)!.acesso.situacao !== 'SEM_CONTA' ? `. ${ATIVACAO[ind(cust)!.ativacao]}` : ''}{!!ind(cust)!.faltas.length && <span className="block text-sinal-amber-200">Falta: {ind(cust)!.faltas.join(', ')}</span>}</div>}
+                      {ind(cust) && <div className="pl-10 text-xs text-z-secundario">{textoAcesso(ind(cust)!.acesso)}{textoConvite(cust)}{!!ind(cust)!.faltas.length && <span className="block text-sinal-amber-200">Falta: {ind(cust)!.faltas.join(', ')}</span>}</div>}
                       <VerDetalhes chave="admin.clientes.cliente" origem={evento('clientes', cust.id, cust.name)} rotulo={cust.name} className="ml-8 -mb-3" />
                     </td>
                     <td className="p-4">
@@ -2058,7 +2061,7 @@ const CapivaraPanel: React.FC<{ cpf: string }> = ({ cpf }) => {
   return null;
 };
 
-const Cliente360NoCadastro = React.lazy(() => import('../../components/admin/operacao/Cliente360').then(m => ({ default: m.Cliente360NoCadastro })));
+const Cliente360NoCadastro = telaSobDemanda(() => import('../../components/admin/operacao/Cliente360').then(m => ({ default: m.Cliente360NoCadastro })));
 const HistoryModal: React.FC<{ customer: any; loading: boolean; onClose: () => void; onFotoSumiu: (id: string) => void; secao?: Secao360 | null }> = ({ customer, loading, onClose, onFotoSumiu, secao }) => {
   const caps360 = useCapacidades();
   const fmt = (v: number) => `R$ ${(v || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`;

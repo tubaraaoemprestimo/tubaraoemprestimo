@@ -7,7 +7,7 @@
 - Os metadados da página inicial apontavam para `tubaraoemprestimo.vercel.app` e prometiam "aprovação rápida e taxas baixas". Foram trocados pelo domínio oficial e por uma descrição neutra.
 - O domínio sem `www` redireciona uma vez para o `www`, com HTTPS.
 
-## Identificação da empresa: há divergência
+## Identificação da empresa
 
 | Onde | Nome | CNPJ |
 |---|---|---|
@@ -15,7 +15,7 @@
 | Configuração em produção e contrato de investidor | BM SOLUCTION MARKETING LTDA | 57.241.795/0001-47 |
 | Marca devolvida pela API pública | Tubarão Financeira S.A. | vazio |
 
-As páginas usam Tubarão Empréstimos LTDA, como pedido, **sem CNPJ**, porque o único CNPJ encontrado é de outra razão social. O responsável precisa confirmar.
+**Decisão do proprietário em 30/12/2026:** a empresa responsável é a BM SOLUCTION MARKETING E GERENCIAMENTO LTDA, CNPJ 57.241.795/0001-47. A política, os termos, os rodapés e os e-mails passaram a usá-la. Tubarão Empréstimos é o nome da plataforma. O nome completo é o do registro na Receita Federal, conferido no mesmo dia (situação ativa); os contratos ainda trazem a forma curta.
 
 ## Contato
 

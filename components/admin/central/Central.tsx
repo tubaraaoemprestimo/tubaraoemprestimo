@@ -1,3 +1,4 @@
+import { telaSobDemanda } from '../../../services/versao';
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useSearchParams } from 'react-router-dom';
 import { ChevronDown, Maximize2, MessageCircle, Minimize2, PanelLeft, Settings2, Volume2, VolumeX, X } from 'lucide-react';
@@ -13,7 +14,7 @@ import { Filtros, Lista, LINHAS, SEM_FILTRO } from './Lista';
 import { ACAO, Conv, Etiqueta, Flutuante, Icone, lerErro, linhaDe, Menu, meuId, Msg, Operador, situacaoDaConversa, usePreferencia, useTela, useVoltarFecha } from './comum';
 import './central.css';
 
-const parte = <K extends 'FaixaPromessas' | 'JanelasPromessa'>(k: K) => React.lazy(() => import('../operacao/Cliente360').then(m => ({ default: m[k] as React.ComponentType<any> })));
+const parte = <K extends 'FaixaPromessas' | 'JanelasPromessa'>(k: K) => telaSobDemanda(() => import('../operacao/Cliente360').then(m => ({ default: m[k] as React.ComponentType<any> })));
 const FaixaPromessas = parte('FaixaPromessas'), JanelasPromessa = parte('JanelasPromessa');
 const recentes = (l: Conv[]) => [...l].sort((a, b) => +new Date(b.lastMessageAt || 0) - +new Date(a.lastMessageAt || 0));
 const NO_SERVIDOR: Record<string, string> = { ia: 'ai', bot: 'ai' };

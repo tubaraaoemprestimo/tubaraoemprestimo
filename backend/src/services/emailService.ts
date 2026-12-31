@@ -140,7 +140,7 @@ function getWelcomeEmailHTML(name: string, email: string, password: string, isNe
                                 🦈 Tubarão Empréstimos
                             </p>
                             <p style="margin: 0; color: #666; font-size: 12px; line-height: 1.6;">
-                                © ${new Date().getFullYear()} Tubarão Empréstimos LTDA. Todos os direitos reservados.<br>
+                                © ${new Date().getFullYear()} BM SOLUCTION MARKETING E GERENCIAMENTO LTDA, CNPJ 57.241.795/0001-47. Todos os direitos reservados.<br>
                                 Este é um e-mail automático, por favor não responda.
                             </p>
                         </td>
@@ -310,8 +310,8 @@ function getLoanWelcomeEmailHTML(name: string, email: string, password: string, 
     <!-- Footer -->
     <tr>
         <td style="background-color:#0d0d0d;padding:24px 30px;text-align:center;border-top:1px solid #333;">
-            <p style="margin:0 0 6px 0;color:#D4AF37;font-size:16px;font-weight:bold;">🦈 Tubarão Empréstimos LTDA</p>
-            <p style="margin:0;color:#555;font-size:12px;">© ${new Date().getFullYear()} Todos os direitos reservados. Este é um e-mail automático.</p>
+            <p style="margin:0 0 6px 0;color:#D4AF37;font-size:16px;font-weight:bold;">🦈 Tubarão Empréstimos</p>
+            <p style="margin:0;color:#555;font-size:12px;">© ${new Date().getFullYear()} BM SOLUCTION MARKETING E GERENCIAMENTO LTDA, CNPJ 57.241.795/0001-47. Todos os direitos reservados. Este é um e-mail automático.</p>
         </td>
     </tr>
 
@@ -435,8 +435,8 @@ export async function sendContractEmail({ email, name, contractHTML, loanAmount,
     <!-- Footer -->
     <tr>
         <td style="background-color:#0d0d0d;padding:24px 30px;text-align:center;border-top:1px solid #333;">
-            <p style="margin:0 0 6px 0;color:#D4AF37;font-size:16px;font-weight:bold;">🦈 Tubarão Empréstimos LTDA</p>
-            <p style="margin:0;color:#555;font-size:12px;">© ${new Date().getFullYear()} Todos os direitos reservados.</p>
+            <p style="margin:0 0 6px 0;color:#D4AF37;font-size:16px;font-weight:bold;">🦈 Tubarão Empréstimos</p>
+            <p style="margin:0;color:#555;font-size:12px;">© ${new Date().getFullYear()} BM SOLUCTION MARKETING E GERENCIAMENTO LTDA, CNPJ 57.241.795/0001-47. Todos os direitos reservados.</p>
         </td>
     </tr>
 
@@ -527,8 +527,8 @@ export async function sendReceiptEmail({ email, name, receiptHTML, amount, remai
 
     <tr>
         <td style="background-color:#0d0d0d;padding:24px 30px;text-align:center;border-top:1px solid #333;">
-            <p style="margin:0 0 6px 0;color:#D4AF37;font-size:16px;font-weight:bold;">🦈 Tubarão Empréstimos LTDA</p>
-            <p style="margin:0;color:#555;font-size:12px;">© ${new Date().getFullYear()} Todos os direitos reservados.</p>
+            <p style="margin:0 0 6px 0;color:#D4AF37;font-size:16px;font-weight:bold;">🦈 Tubarão Empréstimos</p>
+            <p style="margin:0;color:#555;font-size:12px;">© ${new Date().getFullYear()} BM SOLUCTION MARKETING E GERENCIAMENTO LTDA, CNPJ 57.241.795/0001-47. Todos os direitos reservados.</p>
         </td>
     </tr>
 
@@ -626,8 +626,8 @@ export async function sendDischargeEmail({ email, name, dischargeHTML, loanAmoun
 
     <tr>
         <td style="background-color:#0d0d0d;padding:24px 30px;text-align:center;border-top:1px solid #333;">
-            <p style="margin:0 0 6px 0;color:#D4AF37;font-size:16px;font-weight:bold;">🦈 Tubarão Empréstimos LTDA</p>
-            <p style="margin:0;color:#555;font-size:12px;">© ${new Date().getFullYear()} Todos os direitos reservados.</p>
+            <p style="margin:0 0 6px 0;color:#D4AF37;font-size:16px;font-weight:bold;">🦈 Tubarão Empréstimos</p>
+            <p style="margin:0;color:#555;font-size:12px;">© ${new Date().getFullYear()} BM SOLUCTION MARKETING E GERENCIAMENTO LTDA, CNPJ 57.241.795/0001-47. Todos os direitos reservados.</p>
         </td>
     </tr>
 

@@ -14,7 +14,7 @@
 
 ## Para o responsável confirmar
 
-1. Razão social, CNPJ e endereço do controlador.
+1. Endereço do controlador. Razão social e CNPJ foram confirmados pelo proprietário.
 2. Encarregado pelo tratamento de dados e um e-mail que receba mensagens.
 3. Prazos de guarda por tipo de documento.
 4. Bases legais por finalidade, em especial biometria do rosto e localização.

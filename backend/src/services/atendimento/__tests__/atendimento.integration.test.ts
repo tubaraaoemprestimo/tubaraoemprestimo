@@ -326,7 +326,8 @@ describe.skipIf(!URL_TESTE)('Atendimento no WhatsApp — PostgreSQL descartável
         it('estado da conversa não sai nas configurações nem guarda texto, telefone ou valor', async () => {
             await moto(); await identificar(ANA, 'ana@exemplo.invalid', await dizer(ANA, 'quero pagar')); await dizer(ANA, 'sim'); await dizer(ANA, 'segredo do cliente 11144477735');
             expect(Object.keys((await pedir('op1', 'GET', '/api/settings')).j).some(k => k.startsWith('wa_atendimento'))).toBe(false); const bruto = JSON.stringify([await db.systemSetting.findMany({ where: { key: { startsWith: 'wa_atendimento:' } } }), await db.auditLog.findMany({ where: { action: 'WA_DEMANDA' } })]);
-            for (const x of ['segredo', '11144477735', '955550001', '485', 'checkout', 'ana@']) expect(bruto, x).not.toContain(x);
+            for (const x of ['segredo', '11144477735', '955550001', 'checkout', 'ana@']) expect(bruto, x).not.toContain(x);
+            expect(bruto).not.toMatch(/(?<![\da-f-])485(?:00|[.,]00)?(?![\da-f-])/i); // o valor, e não um pedaço de identificador sorteado
         });
     });
 

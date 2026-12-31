@@ -1,3 +1,4 @@
+import { telaSobDemanda } from '../../../services/versao';
 import React, { useEffect, useState } from 'react';
 import { ChevronDown, ExternalLink, Link2, Search, X } from 'lucide-react';
 import { api } from '../../../services/apiClient';
@@ -11,7 +12,7 @@ import { Agir, EditorDeEtiquetas } from './Conversa';
 import { ACAO, Avatar, Botao, Conv, Etiqueta, fone, Icone, lerErro } from './comum';
 
 // Operação 360: carregada só quando o servidor libera. Desligada, nem o arquivo é baixado.
-const parte = <K extends 'Cliente360' | 'IdentificarCliente'>(k: K) => React.lazy(() => import('../operacao/Cliente360').then(m => ({ default: m[k] as React.ComponentType<any> })));
+const parte = <K extends 'Cliente360' | 'IdentificarCliente'>(k: K) => telaSobDemanda(() => import('../operacao/Cliente360').then(m => ({ default: m[k] as React.ComponentType<any> })));
 const Cliente360 = parte('Cliente360'), IdentificarCliente = parte('IdentificarCliente');
 /** Muda quando o vínculo da conversa muda, para reler a identidade. */
 export const vinculoDe = (c: Conv) => (c.customerId !== undefined ? c.customerId : c.customer?.confirmed ? c.customer.id : '') || '';

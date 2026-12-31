@@ -11,5 +11,4 @@ A marca não foi analisada nem aprovada pelo Google.
 ## Jurídicas
 
 1. Revisão da política e dos termos.
-2. Definir qual empresa é a controladora: ver a divergência em `01-DIAGNOSTICO.md`.
-3. Indicar encarregado e e-mail de contato.
+2. Indicar encarregado e e-mail de contato.
